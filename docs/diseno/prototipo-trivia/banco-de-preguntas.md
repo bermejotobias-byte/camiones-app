@@ -1,0 +1,326 @@
+# Trivia del camionero — banco de preguntas, borrador
+
+**Estado:** borrador para revisar con el usuario.
+
+| Fecha | Qué pasó |
+|---|---|
+| 07/10/2026 | El usuario aprobó las 30 primeras (marcadas **★**) y las 84 siguientes |
+| 07/10/2026 | Pidió preguntas un poco menos simples, las marcas y la mecánica **a lo argentino**, una categoría de **historia**, y preguntas con **la foto de un auto o camión** para decir cuál es, históricos y actuales |
+
+**Cómo se lee:**
+- La **primera opción es la correcta**; en el juego se mezclan.
+- Cada pregunta nueva lleva su **nivel**: **F** fácil, **M** media, **D** difícil. Las aprobadas
+  antes son casi todas F.
+- Cada pregunta dice cómo está su dato:
+  - **✅** verificado contra una fuente, que va en la tabla de fuentes al final;
+  - **📚** conocimiento general o de oficio, que hay que verificar antes de cargarlo en el
+    banco de verdad.
+- La regla del proyecto es **no inventar datos**: ninguna pregunta entra al juego sin su fuente.
+
+**Lo que se dejó afuera a propósito:**
+
+| Qué | Por qué |
+|---|---|
+| El largo máximo de los camiones | Se actualizó en julio de 2026 |
+| La licencia profesional | La LiNTI se eliminó en 2025 y las categorías están cambiando |
+| La nueva planta de Mercedes-Benz en Zárate | Es de 2026, todavía no está asentada |
+| La planta de Scania en Tucumán y la fecha de Zárate–Brazo Largo | No se pudieron confirmar |
+| Lo rebuscado | La consigna es entretenido y accesible, aunque ahora con algo más de picante |
+
+| Categoría | De qué | Preguntas |
+|---|---|---|
+| **Rutas** | Rutas nacionales, distancias, cruces, pasos | 23 |
+| **Señales** | Señales y Ley de Tránsito | 18 |
+| **Mecánica** | Motor, frenos, enganche, con la jerga del taller argentino | 23 |
+| **Marcas** | Los camiones que andan y anduvieron por la Argentina | 21 |
+| **Geografía** | Provincias, capitales, lugares | 21 |
+| **Fútbol** | La Selección y los clubes | 20 |
+| **Argentina** | Símbolos y cultura | 14 |
+| **Historia** | El país, las rutas y los fierros | 14 |
+| **El oficio** | Documentos, pesos y medidas, carga | 19 |
+| **¿Cuál es?** | Una foto de un auto o un camión, y hay que decir cuál es | 21 |
+| | **Total** | **194** |
+
+---
+
+## Rutas
+
+| # | Pregunta | Correcta | Incorrectas | Dato |
+|---|---|---|---|---|
+| R1 ★ | ¿Qué ruta nacional une Buenos Aires con Rosario y Córdoba? | RN 9 | RN 7 · RN 3 · RN 5 | 📚 |
+| R2 ★ | ¿Por qué ruta nacional se va de Buenos Aires a Mar del Plata? | RN 2 | RN 5 · RN 3 · RN 8 | 📚 |
+| R3 ★ | ¿Qué ruta nacional recorre el país de norte a sur, al pie de la cordillera? | RN 40 | RN 3 · RN 14 · RN 7 | 📚 |
+| R4 ★ | ¿Dónde termina la Ruta Nacional 3? | Ushuaia | Río Gallegos · Bahía Blanca · Comodoro Rivadavia | 📚 |
+| R5 ★ | ¿Cuántos km hay, más o menos, de Buenos Aires a Córdoba? | 700 | 300 · 1.050 · 1.500 | ✅ [1] |
+| R6 | ¿Qué ruta nacional une Buenos Aires con Mendoza? | RN 7 | RN 9 · RN 5 · RN 8 | 📚 |
+| R7 | ¿Qué ruta nacional acompaña al río Uruguay por Entre Ríos y Corrientes? | RN 14 | RN 12 · RN 9 · RN 11 | 📚 |
+| R8 | ¿Por qué paso se cruza a Chile desde Mendoza por la RN 7? | Cristo Redentor | Paso de Jama · Pino Hachado · Paso Cardenal Samoré | 📚 |
+| R9 | ¿Qué une las ciudades de Santa Fe y Paraná por debajo del río? | El Túnel Subfluvial | El puente Rosario–Victoria · El complejo Zárate–Brazo Largo · El puente Chaco–Corrientes | ✅ [8] |
+| R10 | El puente Rosario–Victoria cruza el río… | Paraná | Uruguay · Salado · Carcarañá | 📚 |
+| R11 | La Panamericana, ramal Campana, es parte de la… | RN 9 | RN 8 · RN 7 · RN 3 | 📚 |
+| R12 | ¿Qué avenida separa la Ciudad de Buenos Aires de la provincia? | General Paz | 9 de Julio · Rivadavia · Juan B. Justo | 📚 |
+| R13 | La autopista Riccheri lleva al aeropuerto de… | Ezeiza | Aeroparque · El Palomar · San Fernando | 📚 |
+| R14 | ¿Cuántos km hay, más o menos, de Buenos Aires a Rosario? | 300 | 150 · 500 · 700 | 📚 |
+| R15 | ¿Cuántos km hay, más o menos, de Buenos Aires a Mendoza? | 1.050 | 700 · 1.500 · 2.000 | 📚 |
+| R16 · D | ¿Qué une la Ruta Nacional 1? | Buenos Aires y La Plata | Buenos Aires y Rosario · Buenos Aires y Mar del Plata · Buenos Aires y Luján | ✅ [7] |
+| R17 · M | ¿Desde dónde se cuentan los kilómetros de las rutas nacionales? | Del Kilómetro 0, en la Plaza del Congreso | Del Obelisco · De Plaza de Mayo · Del puerto de Buenos Aires | 📚 |
+| R18 · M | ¿Qué ruta nacional es la "Autovía del Mercosur"? | RN 14 | RN 9 · RN 12 · RN 7 | 📚 |
+| R19 · D | ¿Por qué paso se cruza a Chile por la RN 52, en Jujuy? | Paso de Jama | Paso Sico · Cristo Redentor · Paso San Francisco | 📚 |
+| R20 · D | ¿Qué ruta nacional lleva al paso Pino Hachado, en Neuquén? | RN 242 | RN 22 · RN 40 · RN 237 | 📚 |
+| R21 · M | El puente General Belgrano une… | Resistencia y Corrientes | Rosario y Victoria · Santa Fe y Paraná · Posadas y Encarnación | 📚 |
+| R22 · D | ¿En qué año se inauguró el Túnel Subfluvial Santa Fe–Paraná? | 1969 | 1958 · 1977 · 1985 | ✅ [8] |
+| R23 · M | La autopista Rosario–Córdoba es parte de la… | RN 9 | RN 19 · RN 8 · RN 34 | 📚 |
+
+## Señales
+
+| # | Pregunta | Correcta | Incorrectas | Dato |
+|---|---|---|---|---|
+| S1 ★ | ¿Cuál es la velocidad máxima de un camión en ruta según la Ley Nacional de Tránsito? | 80 km/h | 90 km/h · 100 km/h · 110 km/h | ✅ [2] |
+| S2 ★ | Una señal octogonal roja significa… | PARE | Ceda el paso · Prohibido estacionar · Contramano | 📚 |
+| S3 ★ | ¿Qué indica un triángulo con la punta para abajo y borde rojo? | Ceda el paso | Peligro · Pare · Fin de prohibición | 📚 |
+| S4 | En autopista, ¿cuál es la velocidad máxima de un camión? | 80 km/h | 100 km/h · 110 km/h · 130 km/h | ✅ [2] |
+| S5 | Una señal amarilla en forma de rombo es de… | Advertencia de peligro | Prohibición · Información turística · Obligación | 📚 |
+| S6 | Una doble línea amarilla continua en el centro de la ruta indica que… | No se puede adelantar | Se puede adelantar con cuidado · Viene una curva · Es zona de banquina | 📚 |
+| S7 | Una cruz de San Andrés avisa de… | Un paso a nivel | Una rotonda · Un cruce de escuela · Un puente angosto | 📚 |
+| S8 | Una señal con un camión tachado en un círculo rojo indica… | Prohibido circular camiones | Zona de carga y descarga · Balanza adelante · Estacionamiento de camiones | 📚 |
+| S9 | Una señal con un número y flechas verticales, como "4,10 m", indica… | La altura máxima permitida | El ancho máximo · La distancia al próximo puente · La velocidad mínima | 📚 |
+| S10 | ¿Cuánto alcohol en sangre se tolera para manejar un camión? | Cero | 0,2 g/l · 0,5 g/l · 1 g/l | ✅ [9] |
+| S11 | En ruta, de día, ¿hay que llevar las luces bajas prendidas? | Sí, siempre | Sólo si llueve · Sólo de noche · No hace falta | 📚 |
+| S12 | La luz amarilla del semáforo indica… | Precaución: va a cambiar a rojo | Acelerar para pasar · Paso libre · Semáforo roto | 📚 |
+| S13 | Las balizas portátiles se ponen cuando… | El vehículo queda detenido en la calzada o la banquina | Se estaciona en un playón · Se maneja de noche · Se carga combustible | 📚 |
+| S14 · M | Sin otra señal, ¿cuál es la velocidad máxima en una avenida de la ciudad? | 60 km/h | 40 km/h · 80 km/h · 50 km/h | 📚 (art. 51 de la Ley 24.449) |
+| S15 · M | Sin otra señal, ¿cuál es la velocidad máxima en una calle de la ciudad? | 40 km/h | 30 km/h · 60 km/h · 50 km/h | 📚 (art. 51 de la Ley 24.449) |
+| S16 · M | En una esquina sin semáforo ni señales, ¿quién pasa primero? | El que viene por la derecha | El que viene por la izquierda · El más grande · El que llega primero | 📚 |
+| S17 · M | ¿Qué número tiene la Ley Nacional de Tránsito? | 24.449 | 26.363 · 11.658 · 20.744 | ✅ [2] |
+| S18 · D | ¿Qué ley llevó el alcohol cero a la Ley de Tránsito, en 2023? | Ley 27.714 | Ley 24.449 · Ley 26.363 · Ley 25.456 | ✅ [9] |
+
+## Mecánica
+
+Las nuevas usan **la jerga del taller argentino**: el burro, el palier, la masa, el cardán,
+rectificar.
+
+| # | Pregunta | Correcta | Incorrectas | Dato |
+|---|---|---|---|---|
+| M1 ★ | ¿Para qué sirve el freno motor? | Para retener el camión sin gastar los frenos | Para arrancar en subida · Para enfriar el motor · Para frenar de golpe | 📚 |
+| M2 ★ | Si un diésel larga mucho humo negro, lo más probable es… | Exceso de combustible o falta de aire | Que quema aceite · Que pierde refrigerante · Que anda bien | 📚 |
+| M3 ★ | ¿Para qué es el AdBlue (ARLA 32)? | Para bajar las emisiones del escape | Para enfriar el motor · Para limpiar inyectores · Para lubricar la caja | 📚 |
+| M4 | Humo azul por el escape suele ser señal de que el motor… | Quema aceite | Tiene exceso de gasoil · Está frío · Pierde aire | 📚 |
+| M5 | Humo blanco que no se va, con el motor caliente, puede ser… | Refrigerante entrando a la combustión | Exceso de gasoil · Filtro de aire tapado · Escape roto | 📚 |
+| M6 | En un camión con frenos de aire, ¿qué marca el manómetro? | La presión de aire de los tanques | La presión del aceite · La temperatura · La carga de la batería | 📚 |
+| M7 | ¿Por qué se purgan los tanques de aire? | Para sacar el agua que se condensa | Para cargar más aire · Para enfriarlos · Para limpiar el filtro | 📚 |
+| M8 | ¿Qué hace el turbo? | Usa los gases de escape para meter más aire al motor | Enfría el gasoil · Ayuda a frenar · Carga la batería | 📚 |
+| M9 | ¿Cómo se llama la pieza del tractor donde se engancha el semirremolque? | El plato o quinta rueda | La lanza · El diferencial · El cardán | 📚 |
+| M10 | El perno rey, ¿dónde está? | En el semirremolque | En el tractor · En la caja de cambios · En el eje delantero | 📚 |
+| M11 | ¿Qué hace el diferencial? | Deja que las ruedas de un eje giren distinto en las curvas | Cambia las marchas · Frena las ruedas traseras · Reparte el aire | 📚 |
+| M12 | Con el motor recalentado, ¿qué NO hay que hacer? | Abrir la tapa del radiador en caliente | Parar en un lugar seguro · Dejar que se enfríe · Revisar si pierde agua | 📚 |
+| M13 | El nivel de aceite del motor se controla… | Con la varilla, con el motor detenido | Con el motor acelerado · Mirando el humo · Por el tablero, nada más | 📚 |
+| M14 | ¿Qué es recapar una cubierta? | Renovarle la banda de rodamiento | Inflarla con nitrógeno · Cambiarle la llanta · Balancearla | 📚 |
+| M15 · M | En el taller, "el burro" es… | El motor de arranque | El gato hidráulico · El compresor · El caballete | 📚 |
+| M16 · M | El palier es… | El semieje que lleva la fuerza a la rueda | El caño de escape · La barra de dirección · El soporte del motor | 📚 |
+| M17 · M | La masa de la rueda es… | El cubo donde se montan la llanta y el tambor | La cubierta · El contrapeso del balanceo · La tuerca de la rueda | 📚 |
+| M18 · M | ¿Qué es el cardán? | El eje que lleva la fuerza de la caja al diferencial | Un tipo de freno · El soporte de la cabina · La bomba de agua | 📚 |
+| M19 · D | Rectificar el motor es… | Maquinar cilindros y cigüeñal para volverlos a medida | Cambiarle el aceite · Regular las válvulas · Limpiar los inyectores | 📚 |
+| M20 · M | Si se quema la junta de tapa, puede pasar que… | Se mezclen el agua y el aceite | Se descargue la batería · Se trabe la dirección · Se pinche una cubierta | 📚 |
+| M21 · F | Las patas del semirremolque sirven para… | Apoyarlo cuando se desengancha | Frenarlo en bajada · Subir la carga · Engancharlo al tractor | 📚 |
+| M22 · D | Si un camión con frenos de aire pierde todo el aire… | Se aplican solos los frenos de resorte | Se queda sin frenos · Se apaga el motor · No pasa nada | 📚 |
+| M23 · D | El intercooler… | Enfría el aire que sale del turbo | Calienta el gasoil · Enfría el aceite de la caja · Filtra el aire de los frenos | 📚 |
+
+## Marcas — los camiones que andan por la Argentina
+
+Las aprobadas que hablaban de marcas que casi no se ven acá (DAF y MAN) **se sacaron**. Entran
+los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que llegaron.
+
+| # | Pregunta | Correcta | Incorrectas | Dato |
+|---|---|---|---|---|
+| B1 ★ | ¿De qué país es Scania? | Suecia | Alemania · Países Bajos · Italia | 📚 |
+| B2 ★ | ¿Qué marca fabrica el Actros? | Mercedes-Benz | Volvo · Scania · Iveco | 📚 |
+| B3 ★ | El FH, ¿de qué marca es? | Volvo | Ford · Scania · Iveco | 📚 |
+| B4 ★ | Iveco es una marca de origen… | Italiano | Francés · Alemán · Sueco | 📚 |
+| B5 | ¿Qué marca fabrica el Stralis y el Tector? | Iveco | Scania · Mercedes-Benz · Volvo | 📚 |
+| B6 | ¿Qué marca fabricaba el Cargo, el de las rutas argentinas? | Ford | Iveco · Volkswagen · Mercedes-Benz | 📚 |
+| B7 | El Constellation y el Delivery son camiones… | Volkswagen | Ford · Mercedes-Benz · Iveco | 📚 |
+| B8 | El Atego y el Axor son de… | Mercedes-Benz | Scania · Volvo · Iveco | 📚 |
+| B9 | Las cabinas R, G y S son de… | Scania | Volvo · Mercedes-Benz · Iveco | 📚 |
+| B10 | Volvo es una marca de… | Suecia | Noruega · Finlandia · Alemania | 📚 |
+| B11 | Un camión "6x4" tiene… | 3 ejes, 2 con tracción | 6 ejes y 4 ruedas · 4 ejes, 6 con tracción · 6 marchas y 4 de reversa | 📚 |
+| B12 · F | El "1114", un clásico de las rutas argentinas, es un… | Mercedes-Benz | Scania · Fiat · Ford | 📚 |
+| B13 · M | El "619" de las rutas de los 70 era un camión… | Fiat | Ford · Dodge · Mercedes-Benz | 📚 |
+| B14 · M | El "111" de las rutas de los 70 y 80 era un… | Scania | Volvo · Mercedes-Benz · Fiat | 📚 |
+| B15 · M | ¿Dónde fabrica Iveco sus camiones en la Argentina? | En Córdoba | En Pacheco · En Tucumán · En Rosario | ✅ [11] |
+| B16 · D | ¿Qué marca tuvo en Virrey del Pino su primera planta fuera de Alemania? | Mercedes-Benz | Volkswagen · MAN · Scania | ✅ [10] |
+| B17 · D | ¿Cómo se llama la planta de Mercedes-Benz en Virrey del Pino? | Juan Manuel Fangio | Carlos Reutemann · Oreste Berta · Ernesto Lieto | ✅ [10] |
+| B18 · M | Hino es la marca de camiones del grupo… | Toyota | Nissan · Honda · Mitsubishi | 📚 |
+| B19 · M | Agrale es una marca… | Brasileña | Argentina · Uruguaya · Chilena | 📚 |
+| B20 · M | ¿Cuál de estas marcas de camiones es china? | Foton | Agrale · Hino · Iveco | 📚 |
+| B21 · F | En la jerga del transporte, el "tractor" es… | El camión que tira del semirremolque | Una máquina del campo · El acoplado · El auxilio pesado | 📚 |
+
+## Geografía
+
+| # | Pregunta | Correcta | Incorrectas | Dato |
+|---|---|---|---|---|
+| G1 ★ | ¿Cuál es la capital de Chubut? | Rawson | Trelew · Comodoro Rivadavia · Puerto Madryn | 📚 |
+| G2 ★ | ¿Cuántas provincias tiene la Argentina? | 23 | 24 · 22 · 25 | 📚 |
+| G3 ★ | ¿Qué provincia limita con Chile, Bolivia y Paraguay? | Salta | Jujuy · Formosa · Catamarca | 📚 |
+| G4 ★ | ¿Qué río separa la Ciudad de Buenos Aires de Avellaneda? | El Riachuelo | El Luján · El Reconquista · El Paraná | 📚 |
+| G5 | ¿Cuál es la capital de Entre Ríos? | Paraná | Concordia · Gualeguaychú · Concepción del Uruguay | 📚 |
+| G6 | ¿Cuál es la capital de Río Negro? | Viedma | Bariloche · General Roca · Cipolletti | 📚 |
+| G7 | ¿Cuál es la capital de La Pampa? | Santa Rosa | General Pico · Toay · General Acha | 📚 |
+| G8 | ¿Cuál es la capital de Santa Cruz? | Río Gallegos | Caleta Olivia · El Calafate · Puerto Deseado | 📚 |
+| G9 | ¿Cuál es la capital de Misiones? | Posadas | Oberá · Puerto Iguazú · Eldorado | 📚 |
+| G10 | ¿Cuál es la montaña más alta de América? | El Aconcagua | El Lanín · El Fitz Roy · El Tronador | 📚 |
+| G11 | ¿En qué provincia están las Cataratas del Iguazú? | Misiones | Corrientes · Entre Ríos · Formosa | 📚 |
+| G12 | ¿Cuál es la provincia más austral? | Tierra del Fuego | Santa Cruz · Chubut · Río Negro | 📚 |
+| G13 | ¿En qué provincia está la mayor parte de Vaca Muerta? | Neuquén | Mendoza · Río Negro · Chubut | 📚 |
+| G14 | ¿A qué ciudad le dicen "La Docta"? | Córdoba | Salta · Santa Fe · La Plata | 📚 |
+| G15 | ¿Cuál es la provincia más chica? | Tucumán | Misiones · Jujuy · Catamarca | 📚 |
+| G16 | ¿Cuál es la provincia más grande? | Buenos Aires | Santa Cruz · Chubut · Salta | 📚 |
+| G17 | 🗺️ ¿Qué provincia es esta? *(se ve la silueta)* | La de la silueta | Tres provincias más | Necesita los contornos de una fuente con licencia; hay que revisar la del Instituto Geográfico Nacional |
+| G18 · M | ¿Cuál es la capital de Catamarca? | San Fernando del Valle de Catamarca | Andalgalá · Belén · Tinogasta | 📚 |
+| G19 · M | ¿A qué provincia le dicen "el Jardín de la República"? | Tucumán | Mendoza · Corrientes · Misiones | 📚 |
+| G20 · M | ¿Qué ciudad está donde se juntan los ríos Limay y Neuquén? | Neuquén | Bariloche · Zapala · Cipolletti | 📚 |
+| G21 · M | Después de Buenos Aires, ¿cuál es la ciudad con más habitantes? | Córdoba | Rosario · Mendoza · La Plata | 📚 |
+
+## Fútbol
+
+| # | Pregunta | Correcta | Incorrectas | Dato |
+|---|---|---|---|---|
+| F1 ★ | ¿Cuántos Mundiales ganó la Selección? | 3 | 2 · 4 · 1 | 📚 |
+| F2 ★ | ¿Contra quién fue la final de Qatar 2022? | Francia | Croacia · Brasil · Países Bajos | 📚 |
+| F3 ★ | ¿A qué club le dicen "el Xeneize"? | Boca Juniors | River Plate · Racing · Independiente | 📚 |
+| F4 ★ | ¿Cómo se llama el estadio de River? | Monumental | La Bombonera · El Cilindro · El Gasómetro | 📚 |
+| F5 | ¿En qué año ganó la Argentina su primer Mundial? | 1978 | 1986 · 1930 · 1966 | 📚 |
+| F6 | ¿Quién era el técnico de la Selección en Qatar 2022? | Lionel Scaloni | Jorge Sampaoli · Alejandro Sabella · Gerardo Martino | 📚 |
+| F7 | ¿Contra qué selección fue "la mano de Dios"? | Inglaterra | Alemania · Bélgica · Italia | 📚 |
+| F8 | ¿A qué club le dicen "la Academia"? | Racing Club | Independiente · Estudiantes · Vélez | 📚 |
+| F9 | ¿A qué club le dicen "el Rojo"? | Independiente | Racing · Huracán · Argentinos Juniors | 📚 |
+| F10 | ¿A qué club le dicen "el Ciclón"? | San Lorenzo | Huracán · Lanús · Banfield | 📚 |
+| F11 | ¿Cómo se le dice al estadio de Boca? | La Bombonera | El Monumental · El Cilindro · El Fortín | 📚 |
+| F12 | El clásico de Avellaneda es… | Racing–Independiente | Lanús–Banfield · Boca–River · Arsenal–Quilmes | 📚 |
+| F13 | El clásico rosarino es… | Newell's–Rosario Central | Central–Colón · Newell's–Unión · Colón–Unión | 📚 |
+| F14 | ¿Quién fue elegido mejor jugador del Mundial de Qatar 2022? | Lionel Messi | Kylian Mbappé · Luka Modrić · Emiliano Martínez | 📚 |
+| F15 · M | ¿Quién hizo el gol del triunfo en la final de México 86? | Jorge Burruchaga | Diego Maradona · Jorge Valdano · José Luis Brown | 📚 |
+| F16 · M | ¿Quién fue el técnico campeón en 1978? | César Luis Menotti | Carlos Bilardo · Alfio Basile · Juan Carlos Lorenzo | 📚 |
+| F17 · M | ¿Y el técnico campeón en 1986? | Carlos Bilardo | César Luis Menotti · Alfio Basile · Marcelo Bielsa | 📚 |
+| F18 · M | ¿Quién fue el goleador del Mundial 78? | Mario Kempes | Leopoldo Luque · Daniel Bertoni · René Houseman | 📚 |
+| F19 · M | ¿Qué club argentino ganó más Copas Libertadores? | Independiente | Boca Juniors · River Plate · Estudiantes | 📚 |
+| F20 · F | ¿Quién fue el arquero campeón en Qatar 2022? | Emiliano "Dibu" Martínez | Franco Armani · Gerónimo Rulli · Sergio Romero | 📚 |
+
+## Argentina
+
+| # | Pregunta | Correcta | Incorrectas | Dato |
+|---|---|---|---|---|
+| A1 ★ | ¿En qué año se declaró la independencia? | 1816 | 1810 · 1853 · 1806 | 📚 |
+| A2 ★ | ¿Quién creó la bandera? | Manuel Belgrano | José de San Martín · Domingo Sarmiento · Juan Manuel de Rosas | 📚 |
+| A3 ★ | El fileteado porteño, el de los camiones, fue declarado Patrimonio de la Humanidad en… | 2015 | 2005 · 2010 · 2020 | ✅ [3] |
+| A4 | ¿En qué ciudad se declaró la independencia? | San Miguel de Tucumán | Buenos Aires · Córdoba · Salta | 📚 |
+| A5 | ¿Qué se recuerda el 25 de mayo? | La Revolución de Mayo de 1810 | La independencia · La creación de la bandera · La Constitución | 📚 |
+| A6 | ¿Cuánto mide el Obelisco? | 67,5 metros | 45 metros · 90 metros · 120 metros | 📚 |
+| A7 | ¿En qué año se inauguró el Obelisco? | 1936 | 1910 · 1950 · 1916 | 📚 |
+| A8 | ¿Cuál es la flor nacional? | El ceibo | El jacarandá · El lapacho · El girasol | 📚 |
+| A9 | ¿Cuál es el ave nacional? | El hornero | El cóndor · El ñandú · El chajá | 📚 |
+| A10 | ¿Quién escribió el *Martín Fierro*? | José Hernández | Jorge Luis Borges · Ricardo Güiraldes · Domingo Sarmiento | 📚 |
+| A11 | ¿Quién escribió *El Aleph*? | Jorge Luis Borges | Julio Cortázar · Ernesto Sabato · Adolfo Bioy Casares | 📚 |
+| A12 | ¿Qué instrumento identifica al tango? | El bandoneón | La guitarra · El bombo · El acordeón | 📚 |
+| A13 | ¿Qué provincias producen la mayor parte de la yerba mate? | Misiones y Corrientes | Salta y Jujuy · Tucumán y Catamarca · Chaco y Formosa | 📚 |
+| A14 | ¿Cuándo es el Día del Camionero? | El 15 de diciembre | El 1 de mayo · El 20 de junio · El 12 de octubre | ✅ [4] |
+
+## Historia — el país, las rutas y los fierros
+
+| # | Pregunta | Correcta | Incorrectas | Dato |
+|---|---|---|---|---|
+| H1 · F | ¿Quién cruzó los Andes con el Ejército de los Andes? | José de San Martín | Manuel Belgrano · Martín Miguel de Güemes · Juan Lavalle | 📚 |
+| H2 · M | ¿En qué año se sancionó la Constitución Nacional? | 1853 | 1816 · 1880 · 1810 | 📚 |
+| H3 · D | ¿Quién fue el primer presidente con la Constitución de 1853? | Justo José de Urquiza | Bernardino Rivadavia · Bartolomé Mitre · Domingo Sarmiento | 📚 |
+| H4 · D | ¿En qué año se creó YPF? | 1922 | 1907 · 1946 · 1958 | 📚 |
+| H5 · F | ¿En qué año fue la guerra de Malvinas? | 1982 | 1978 · 1983 · 1976 | 📚 |
+| H6 · F | ¿En qué año volvió la democracia? | 1983 | 1982 · 1976 · 1989 | 📚 |
+| H7 · M | ¿Qué ley de 1912 hizo el voto secreto y obligatorio? | La Ley Sáenz Peña | La Ley Avellaneda · La Ley Láinez · La Ley de Residencia | 📚 |
+| H8 · D | ¿En qué año se creó Vialidad Nacional? | 1932 | 1910 · 1946 · 1958 | ✅ [7] |
+| H9 · D | ¿En qué gobierno se creó Vialidad Nacional? | El de Agustín P. Justo | El de Hipólito Yrigoyen · El de Juan Domingo Perón · El de Arturo Frondizi | ✅ [7] |
+| H10 · M | ¿Qué auto argentino corrió las 84 Horas de Nürburgring en 1969? | El Torino | El Falcon · El Fiat 600 · El Peugeot 504 | ✅ [12] |
+| H11 · D | ¿Quién dirigió el equipo de los Torino en Nürburgring? | Juan Manuel Fangio | Oreste Berta · Juan Gálvez · Carlos Reutemann | ✅ [12] |
+| H12 · F | ¿Cuántos campeonatos de Fórmula 1 ganó Fangio? | 5 | 3 · 4 · 7 | 📚 |
+| H13 · M | ¿Qué fábrica hacía el Torino, en Córdoba? | IKA, Industrias Kaiser Argentina | Fiat Concord · Ford Argentina · General Motors | ✅ [12] |
+| H14 · D | ¿En qué año empezó Mercedes-Benz a fabricar en la Argentina? | 1951 | 1936 · 1968 · 1978 | ✅ [10] |
+
+## El oficio
+
+| # | Pregunta | Correcta | Incorrectas | Dato |
+|---|---|---|---|---|
+| O1 ★ | ¿Qué documento acompaña la carga y detalla la mercadería? | El remito | La VTV · La cédula verde · El carnet | 📚 |
+| O2 ★ | ¿Qué es la RTO? | La Revisión Técnica Obligatoria | Un registro de transportistas · Una ruta troncal · Un seguro de carga | 📚 |
+| O3 ★ | La Red de Tránsito Pesado de la Ciudad es… | Las calles por donde pueden circular los camiones | Un sindicato · Una empresa de logística · Un peaje | 📚 (Ley 2148 de CABA, la fuente de la app) |
+| O4 | ¿Cuál es la altura máxima de un camión con su carga? | 4,10 m | 3,50 m · 4,50 m · 5 m | ✅ [5] |
+| O5 | ¿Cuál es el ancho máximo de un camión? | 2,60 m | 2,20 m · 3 m · 3,20 m | ✅ [5] |
+| O6 | ¿Cuánto peso se permite en un eje simple con rueda doble? | 10,5 toneladas | 6 toneladas · 15 toneladas · 18 toneladas | ✅ [6] |
+| O7 | ¿Cuánto peso se permite en un eje simple con ruedas individuales? | 6 toneladas | 10,5 toneladas · 4 toneladas · 8 toneladas | ✅ [6] |
+| O8 | La "tara" de un camión es… | Su peso vacío | El peso de la carga · El peso total cargado · El peso por eje | 📚 |
+| O9 | El "peso bruto" es… | El camión más la carga | Sólo la carga · Sólo el camión · El peso de la cabina | 📚 |
+| O10 | ¿Qué documento acompaña un viaje de granos? | La carta de porte | El remito de devolución · La VTV · El manifiesto aéreo | 📚 |
+| O11 | Un semirremolque es un acoplado que… | No tiene eje delantero y se apoya en el tractor | Tiene dos ejes delanteros · Va adelante del camión · Lleva su propio motor | 📚 |
+| O12 | Un bitren es… | Un tractor con dos semirremolques | Un camión con dos cabinas · Un tren de carga · Un acoplado de dos pisos | 📚 |
+| O13 | El panel naranja con números en un camión indica que lleva… | Mercancías peligrosas | Carga refrigerada · Exceso de largo · Carga liviana | 📚 |
+| O14 | ¿Qué organismo nacional fiscaliza el transporte de cargas? | La CNRT | La AFIP · El ENARGAS · La ANMAT | 📚 |
+| O15 · D | ¿Cuánto peso se permite en un tándem doble con ruedas dobles? | 18 toneladas | 10,5 toneladas · 24 toneladas · 30 toneladas | ✅ [6] |
+| O16 · D | En el panel naranja, ¿qué es el número de abajo? | El número ONU de la sustancia | El número de riesgo · El peso de la carga · La patente del semi | 📚 |
+| O17 · M | Un carretón es… | Un semirremolque de cama baja para maquinaria | Un acoplado para hacienda · Una grúa de auxilio · Un tanque de combustible | 📚 |
+| O18 · D | ¿Qué camiones pueden llegar a 4,30 m de alto, con circulación restringida? | Los portacontenedores y los portavehículos | Las cisternas · Los volcadores · Las jaulas de hacienda | ✅ [5] |
+| O19 · M | En una balanza de ruta, ¿qué se controla? | El peso por eje y el total | Sólo el peso de la carga · La velocidad · La altura | 📚 |
+
+## ¿Cuál es? — la foto de un auto o un camión
+
+**Formato nuevo, pedido por el usuario el 07/10/2026:** se muestra **la foto** de un vehículo y
+hay que elegir cuál es. Las incorrectas son de la misma época y del mismo tipo, así nadie acierta
+por descarte.
+
+**De dónde salen las fotos:** de **Wikimedia Commons**, sólo con licencia libre (dominio público,
+CC BY o CC BY-SA). Cada foto guarda **autor, licencia y enlace**, y el juego muestra el crédito
+chiquito abajo de la foto. Se buscan una por una al armar el prototipo; **ninguna foto entra sin
+su licencia**, por la misma regla que las preguntas sin fuente.
+
+**La otra opción** es dibujarlos en pixel art, como los vehículos de Cruzá, Mono, que ya tienen el
+Torino, el Fiat 600 y el 504. Pero para reconocer un modelo **la foto es más justa**: el pixel art
+evoca la silueta y no la marca, a propósito.
+
+| # | Época | Tipo | En la foto | Incorrectas |
+|---|---|---|---|---|
+| V1 · F | Histórico | Auto | IKA Torino | Ford Falcon · Chevrolet Chevy · Dodge Polara |
+| V2 · F | Histórico | Auto | Ford Falcon | IKA Torino · Peugeot 404 · Chevrolet 400 |
+| V3 · F | Histórico | Auto | Fiat 600, el Fitito | Renault 4 · Citroën 3CV · Fiat 128 |
+| V4 · F | Histórico | Auto | Peugeot 504 | Renault 18 · Ford Sierra · Fiat Regatta |
+| V5 · M | Histórico | Auto | Renault 12 | Peugeot 504 · Fiat 128 · Ford Taunus |
+| V6 · M | Histórico | Auto | IKA Estanciera | Ford F-100 · Rastrojero · Chevrolet C-10 |
+| V7 · F | Histórico | Auto | Citroën 3CV | Renault 4 · Fiat 600 · Volkswagen Escarabajo |
+| V8 · M | Histórico | Camioneta | Ford F-100 | Chevrolet C-10 · Dodge D-100 · IKA Estanciera |
+| V9 · M | Histórico | Camión | Mercedes-Benz 1114 | Fiat 619 · Scania 111 · Ford F-600 |
+| V10 · M | Histórico | Camión | Fiat 619 | Mercedes-Benz 1114 · Dodge DP 800 · Scania 111 |
+| V11 · M | Histórico | Camión | Scania 111 | Volvo N10 · Mercedes-Benz 1114 · Fiat 619 |
+| V12 · F | Actual | Camioneta | Toyota Hilux | Ford Ranger · Volkswagen Amarok · Nissan Frontier |
+| V13 · F | Actual | Camioneta | Ford Ranger | Toyota Hilux · Chevrolet S10 · Volkswagen Amarok |
+| V14 · F | Actual | Camioneta | Volkswagen Amarok | Ford Ranger · Toyota Hilux · Renault Alaskan |
+| V15 · F | Actual | Auto | Fiat Cronos | Peugeot 208 · Chevrolet Onix · Toyota Yaris |
+| V16 · F | Actual | Auto | Peugeot 208 | Fiat Cronos · Renault Sandero · Volkswagen Polo |
+| V17 · M | Actual | Camión | Mercedes-Benz Actros | Scania serie R · Volvo FH · Iveco Hi-Way |
+| V18 · M | Actual | Camión | Scania serie R | Mercedes-Benz Actros · Volvo FH · Iveco Hi-Way |
+| V19 · M | Actual | Camión | Volvo FH | Scania serie R · Mercedes-Benz Actros · Iveco Hi-Way |
+| V20 · D | Actual | Camión | Iveco Tector | Mercedes-Benz Atego · Volkswagen Constellation · Ford Cargo |
+| V21 · D | Actual | Camión | Volkswagen Constellation | Iveco Tector · Mercedes-Benz Atego · Ford Cargo |
+
+---
+
+## Fuentes de lo verificado
+
+| | Dato | Fuente |
+|---|---|---|
+| [1] | Buenos Aires–Córdoba: 715 km | [argentina.gob.ar](https://www.argentina.gob.ar/node/190988) |
+| [2] | Ley 24.449, art. 51: camiones a 80 km/h en zona rural, semiautopista y autopista | [Ley 24.449, art. 51](https://leyes-ar.com/ley_de_transito/51.htm) |
+| [3] | Fileteado porteño, Patrimonio Cultural Inmaterial de la Humanidad, diciembre de 2015 | [La Nación](https://lanacion.com.ar/buenos-aires/el-fileteado-porteno-fue-declarado-patrimonio-cultural-inmaterial-de-la-humanidad-nid1849547) |
+| [4] | Día del Camionero: 15 de diciembre, por el primer convenio colectivo de 1967 | [La Capital](https://www.lacapital.com.ar/informacion-general/dia-del-camionero-que-se-celebra-el-15-diciembre-n10107290.html) |
+| [5] | Altura máxima 4,10 m (4,30 m portacontenedores y portavehículos, con circulación restringida) y ancho máximo 2,60 m | [Decreto 79/98, anexo de pesos y dimensiones](https://www.argentina.gob.ar/normativa/nacional/norma-48817/texto) |
+| [6] | Eje simple con rueda doble 10,5 t; con ruedas individuales 6 t; tándem doble con ruedas dobles 18 t | [Caracterización del transporte, UTN](https://www.edutecne.utn.edu.ar/transporte/caracterizacion.pdf) |
+| [7] | Vialidad Nacional: Ley 11.658, octubre de 1932, gobierno de Agustín P. Justo; en 1935 numeró las rutas y la 1 fue Buenos Aires–La Plata | [Dirección Nacional de Vialidad](https://en.wikipedia.org/wiki/Direcci%C3%B3n_Nacional_de_Vialidad) |
+| [8] | Túnel Subfluvial Raúl Uranga – Carlos Sylvestre Begnis, inaugurado el 13/12/1969 | [Túnel Subfluvial](https://en.wikipedia.org/wiki/Ra%C3%BAl_Uranga_%E2%80%93_Carlos_Sylvestre_Begnis_Subfluvial_Tunnel) |
+| [9] | Ley 27.714, alcohol cero, sancionada el 13/04/2023 | [La Capital](https://www.lacapital.com.ar/informacion-general/promulgan-la-ley-alcohol-cero-al-volante-y-ya-rige-todas-las-rutas-nacionales-del-pais-n10061917.html) |
+| [10] | Mercedes-Benz fabrica en Virrey del Pino desde 1951, su primera planta fuera de Alemania; hoy planta Juan Manuel Fangio | [El Economista](https://eleconomista.com.ar/autos/mercedes-benz-construira-una-nueva-planta-zarate-camiones-buses-n71949/amp) |
+| [11] | Iveco fabrica camiones en Córdoba, en Ferreyra, desde 1969 | [La Voz](https://grupoclarin-la-voz-prod.cdn.arcpublishing.com/negocios/iveco-de-paralisis-a-multiplicar-casi-por-cuatro-su-produccion-de-camiones) |
+| [12] | Torino de IKA (Santa Isabel, Córdoba) en las 84 Horas de Nürburgring de 1969, con Fangio como director del equipo | [La Nación](https://www.lanacion.com.ar/autos/al-volante/y-le-torino-hizo-historia-nid628746) |

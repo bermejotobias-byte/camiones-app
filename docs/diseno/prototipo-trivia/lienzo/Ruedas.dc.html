@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Las ruedas: las vidas de la trivia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes rueda-girar{to{transform:rotate(360deg)}}
+@keyframes rueda-temblar{0%,100%{transform:translateX(0) scaleY(1)}20%{transform:translateX(-1.2px) scaleY(.97)}40%{transform:translateX(1.2px) scaleY(.94)}60%{transform:translateX(-.8px) scaleY(.92)}80%{transform:translateX(.6px) scaleY(.92)}}
+@keyframes rueda-soplo{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(3px,-3px)}}
+@keyframes rueda-latir{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion: reduce){.rueda-anim *{animation:none!important}}
+a{color:#8fdcf7}a:hover{color:#bdeeff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0b1116; color: #eaf1f5; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; overflow: hidden; padding: 22px 18px; gap: 16px">
+
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <span style="font-size: 12px; font-weight: 900; letter-spacing: .14em; color: #8fdcf7">LAS VIDAS</span>
+    <h1 style="margin: 0; font-size: 26px; font-weight: 900">Cinco ruedas por día</h1>
+    <p style="margin: 0; font-size: 14px; font-weight: 700; color: #a8bcc7; line-height: 1.35">Cada error pincha una. Cada rueda pinchada vuelve sola 24 horas después.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <div style="padding: 14px; border-radius: 18px; background: #131b21; border: 1px solid #222e36; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+      <svg class="rueda-anim" width="96" height="96" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="13" fill="#050607"></circle><circle cx="16" cy="16" r="13" fill="#1c1f23"></circle><g style="transform-origin:16px 16px;animation:rueda-girar 9s linear infinite"><circle cx="16" cy="16" r="11.3" fill="none" stroke="#33383e" stroke-width="2.4" stroke-dasharray="3.2 3.9"></circle><circle cx="16" cy="17.4" r="7.6" fill="#6f7a84"></circle><circle cx="16" cy="16" r="7.6" fill="#c3ccd4"></circle><path d="M16 8.4a7.6 7.6 0 0 1 7.6 7.6H16z" fill="#f4f7fa" opacity=".7"></path><circle cx="16.00" cy="11.70" r="1.05" fill="#4a535c"></circle><circle cx="20.09" cy="14.67" r="1.05" fill="#4a535c"></circle><circle cx="18.53" cy="19.48" r="1.05" fill="#4a535c"></circle><circle cx="13.47" cy="19.48" r="1.05" fill="#4a535c"></circle><circle cx="11.91" cy="14.67" r="1.05" fill="#4a535c"></circle><circle cx="16" cy="16" r="2.3" fill="#8a949d"></circle><circle cx="16" cy="16" r="1.1" fill="#f4f7fa"></circle></g></svg>
+      <b style="font-size: 15px; font-weight: 900">Inflada</b>
+      <span style="font-size: 12px; font-weight: 700; color: #a8bcc7">Una vida para jugar</span>
+    </div>
+    <div style="padding: 14px; border-radius: 18px; background: #131b21; border: 1px solid #222e36; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+      <svg class="rueda-anim" width="96" height="96" viewBox="0 0 32 32" aria-hidden="true"><g style="transform-origin:16px 30px;animation:rueda-temblar .9s ease-in-out infinite"><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#050607" transform="translate(0 2)"></path><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#1c1f23"></path><circle cx="16" cy="19.6" r="6.6" fill="#4b545c"></circle><circle cx="16" cy="18.4" r="6.6" fill="#8d979f"></circle><circle cx="16" cy="18.4" r="2" fill="#5a636b"></circle><path d="M24.6 4.2l-3 4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"></path><circle cx="25" cy="3.7" r="1.6" fill="#ffffff"></circle></g><g style="animation:rueda-soplo 1.1s ease-out infinite"><path d="M26.5 9.5c1.6-.4 2.6-1.4 3-2.8" stroke="#f0736a" stroke-width="2" stroke-linecap="round" fill="none"></path></g><g style="animation:rueda-soplo 1.1s ease-out .35s infinite"><path d="M27.8 13c1.5.1 2.7-.4 3.4-1.4" stroke="#f0736a" stroke-width="2" stroke-linecap="round" fill="none"></path></g></svg>
+      <b style="font-size: 15px; font-weight: 900; color: #f0736a">Pinchándose</b>
+      <span style="font-size: 12px; font-weight: 700; color: #a8bcc7">El momento del error: el clavo, el aire que se escapa</span>
+    </div>
+    <div style="padding: 14px; border-radius: 18px; background: #131b21; border: 1px solid #222e36; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+      <svg class="rueda-anim" width="96" height="96" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#050607" transform="translate(0 2)"></path><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#1c1f23"></path><circle cx="16" cy="19.6" r="6.6" fill="#4b545c"></circle><circle cx="16" cy="18.4" r="6.6" fill="#8d979f"></circle><circle cx="16" cy="18.4" r="2" fill="#5a636b"></circle><path d="M24.6 4.2l-3 4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"></path><circle cx="25" cy="3.7" r="1.6" fill="#ffffff"></circle></svg>
+      <b style="font-size: 15px; font-weight: 900">Pinchada</b>
+      <span style="font-size: 12px; font-weight: 700; color: #a8bcc7">Aplastada abajo, sin color</span>
+    </div>
+    <div style="padding: 14px; border-radius: 18px; background: #131b21; border: 1px solid #222e36; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+      <svg class="rueda-anim" width="96" height="96" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#050607" transform="translate(0 2)"></path><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#1c1f23"></path><circle cx="16" cy="19.6" r="6.6" fill="#4b545c"></circle><circle cx="16" cy="18.4" r="6.6" fill="#8d979f"></circle><circle cx="16" cy="18.4" r="2" fill="#5a636b"></circle><path d="M24.6 4.2l-3 4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"></path><circle cx="25" cy="3.7" r="1.6" fill="#ffffff"></circle><circle cx="16" cy="16" r="14.6" fill="none" stroke="#27373f" stroke-width="2.2"></circle><circle cx="16" cy="16" r="14.6" fill="none" stroke="#35b8e8" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="68.8 91.7" transform="rotate(-90 16 16)" style="animation:rueda-latir 1.8s ease-in-out infinite"></circle></svg>
+      <b style="font-size: 15px; font-weight: 900; color: #8fdcf7">Volviendo</b>
+      <span style="font-size: 12px; font-weight: 700; color: #a8bcc7">El anillo se llena en 24 horas</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: #131b21; border: 1px solid #222e36">
+    <span style="font-size: 11px; font-weight: 900; letter-spacing: .12em; color: #6f8794">ASÍ SE VEN EN LA PARTIDA</span>
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <svg class="rueda-anim" width="48" height="48" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="13" fill="#050607"></circle><circle cx="16" cy="16" r="13" fill="#1c1f23"></circle><g style="transform-origin:16px 16px;animation:rueda-girar 9s linear infinite"><circle cx="16" cy="16" r="11.3" fill="none" stroke="#33383e" stroke-width="2.4" stroke-dasharray="3.2 3.9"></circle><circle cx="16" cy="17.4" r="7.6" fill="#6f7a84"></circle><circle cx="16" cy="16" r="7.6" fill="#c3ccd4"></circle><path d="M16 8.4a7.6 7.6 0 0 1 7.6 7.6H16z" fill="#f4f7fa" opacity=".7"></path><circle cx="16.00" cy="11.70" r="1.05" fill="#4a535c"></circle><circle cx="20.09" cy="14.67" r="1.05" fill="#4a535c"></circle><circle cx="18.53" cy="19.48" r="1.05" fill="#4a535c"></circle><circle cx="13.47" cy="19.48" r="1.05" fill="#4a535c"></circle><circle cx="11.91" cy="14.67" r="1.05" fill="#4a535c"></circle><circle cx="16" cy="16" r="2.3" fill="#8a949d"></circle><circle cx="16" cy="16" r="1.1" fill="#f4f7fa"></circle></g></svg>
+      <svg class="rueda-anim" width="48" height="48" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="13" fill="#050607"></circle><circle cx="16" cy="16" r="13" fill="#1c1f23"></circle><g style="transform-origin:16px 16px;animation:rueda-girar 9s linear infinite"><circle cx="16" cy="16" r="11.3" fill="none" stroke="#33383e" stroke-width="2.4" stroke-dasharray="3.2 3.9"></circle><circle cx="16" cy="17.4" r="7.6" fill="#6f7a84"></circle><circle cx="16" cy="16" r="7.6" fill="#c3ccd4"></circle><path d="M16 8.4a7.6 7.6 0 0 1 7.6 7.6H16z" fill="#f4f7fa" opacity=".7"></path><circle cx="16.00" cy="11.70" r="1.05" fill="#4a535c"></circle><circle cx="20.09" cy="14.67" r="1.05" fill="#4a535c"></circle><circle cx="18.53" cy="19.48" r="1.05" fill="#4a535c"></circle><circle cx="13.47" cy="19.48" r="1.05" fill="#4a535c"></circle><circle cx="11.91" cy="14.67" r="1.05" fill="#4a535c"></circle><circle cx="16" cy="16" r="2.3" fill="#8a949d"></circle><circle cx="16" cy="16" r="1.1" fill="#f4f7fa"></circle></g></svg>
+      <svg class="rueda-anim" width="48" height="48" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="13" fill="#050607"></circle><circle cx="16" cy="16" r="13" fill="#1c1f23"></circle><g style="transform-origin:16px 16px;animation:rueda-girar 9s linear infinite"><circle cx="16" cy="16" r="11.3" fill="none" stroke="#33383e" stroke-width="2.4" stroke-dasharray="3.2 3.9"></circle><circle cx="16" cy="17.4" r="7.6" fill="#6f7a84"></circle><circle cx="16" cy="16" r="7.6" fill="#c3ccd4"></circle><path d="M16 8.4a7.6 7.6 0 0 1 7.6 7.6H16z" fill="#f4f7fa" opacity=".7"></path><circle cx="16.00" cy="11.70" r="1.05" fill="#4a535c"></circle><circle cx="20.09" cy="14.67" r="1.05" fill="#4a535c"></circle><circle cx="18.53" cy="19.48" r="1.05" fill="#4a535c"></circle><circle cx="13.47" cy="19.48" r="1.05" fill="#4a535c"></circle><circle cx="11.91" cy="14.67" r="1.05" fill="#4a535c"></circle><circle cx="16" cy="16" r="2.3" fill="#8a949d"></circle><circle cx="16" cy="16" r="1.1" fill="#f4f7fa"></circle></g></svg>
+      <svg class="rueda-anim" width="48" height="48" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#050607" transform="translate(0 2)"></path><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#1c1f23"></path><circle cx="16" cy="19.6" r="6.6" fill="#4b545c"></circle><circle cx="16" cy="18.4" r="6.6" fill="#8d979f"></circle><circle cx="16" cy="18.4" r="2" fill="#5a636b"></circle><path d="M24.6 4.2l-3 4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"></path><circle cx="25" cy="3.7" r="1.6" fill="#ffffff"></circle><circle cx="16" cy="16" r="14.6" fill="none" stroke="#27373f" stroke-width="2.2"></circle><circle cx="16" cy="16" r="14.6" fill="none" stroke="#35b8e8" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="45.9 91.7" transform="rotate(-90 16 16)" style="animation:rueda-latir 1.8s ease-in-out infinite"></circle></svg>
+      <svg class="rueda-anim" width="48" height="48" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#050607" transform="translate(0 2)"></path><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#1c1f23"></path><circle cx="16" cy="19.6" r="6.6" fill="#4b545c"></circle><circle cx="16" cy="18.4" r="6.6" fill="#8d979f"></circle><circle cx="16" cy="18.4" r="2" fill="#5a636b"></circle><path d="M24.6 4.2l-3 4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"></path><circle cx="25" cy="3.7" r="1.6" fill="#ffffff"></circle><circle cx="16" cy="16" r="14.6" fill="none" stroke="#27373f" stroke-width="2.2"></circle><circle cx="16" cy="16" r="14.6" fill="none" stroke="#35b8e8" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="11.4 91.7" transform="rotate(-90 16 16)" style="animation:rueda-latir 1.8s ease-in-out infinite"></circle></svg>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #6f8794">
+      <span style="width: 48px; text-align: center">lista</span><span style="width: 48px; text-align: center">lista</span><span style="width: 48px; text-align: center">lista</span><span style="width: 48px; text-align: center; color: #8fdcf7">12 h</span><span style="width: 48px; text-align: center">21 h</span>
+    </div>
+  </div>
+
+  <p style="margin: auto 0 0; font-size: 12px; font-weight: 700; color: #6f8794; line-height: 1.4; text-align: center">Más adelante se van a poder sumar ruedas mirando un video o comprándolas.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
