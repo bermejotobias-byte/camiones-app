@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Pois;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Reports;
@@ -57,6 +58,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ReportVote> ReportVotes => Set<ReportVote>();
 
     public DbSet<DriverReputation> DriverReputations => Set<DriverReputation>();
+
+    public DbSet<TriviaPartida> TriviaPartidas => Set<TriviaPartida>();
+
+    public DbSet<TriviaRespuesta> TriviaRespuestas => Set<TriviaRespuesta>();
+
+    public DbSet<TriviaRueda> TriviaRuedas => Set<TriviaRueda>();
 
     /// <summary>
     /// Guarda un instante como ticks UTC en lugar de texto.
@@ -478,6 +485,58 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         reputation.HasOne<AppUser>()
             .WithOne()
             .HasForeignKey<DriverReputation>(r => r.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ------------------------------------------------- la trivia (07/10/2026)
+
+        var triviaPartida = modelBuilder.Entity<TriviaPartida>();
+
+        triviaPartida.HasKey(p => p.Id);
+        triviaPartida.Property(p => p.EmpezadaAt).HasConversion(UtcTicks);
+        triviaPartida.Property(p => p.TerminadaAt).HasConversion(NullableUtcTicks);
+
+        // Lo que se pregunta: la partida abierta de un camionero.
+        triviaPartida.HasIndex(p => new { p.DriverId, p.TerminadaAt });
+
+        triviaPartida.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(p => p.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var triviaRespuesta = modelBuilder.Entity<TriviaRespuesta>();
+
+        triviaRespuesta.HasKey(r => r.Id);
+        triviaRespuesta.Property(r => r.Codigo).HasMaxLength(8);
+        triviaRespuesta.Property(r => r.Categoria).HasConversion<string>().HasMaxLength(16);
+        triviaRespuesta.Property(r => r.Orden).HasMaxLength(4);
+        triviaRespuesta.Property(r => r.DadaAt).HasConversion(UtcTicks);
+        triviaRespuesta.Property(r => r.RespondidaAt).HasConversion(NullableUtcTicks);
+
+        // Las ultimas 100 de un camionero (para no repetir) y las correctas de un
+        // periodo (el ranking).
+        triviaRespuesta.HasIndex(r => new { r.DriverId, r.DadaAt });
+        triviaRespuesta.HasIndex(r => new { r.Correcta, r.RespondidaAt });
+        triviaRespuesta.HasIndex(r => r.PartidaId);
+
+        triviaRespuesta.HasOne<TriviaPartida>()
+            .WithMany()
+            .HasForeignKey(r => r.PartidaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        triviaRespuesta.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var triviaRueda = modelBuilder.Entity<TriviaRueda>();
+
+        // Una fila por posicion: cinco ruedas, nunca seis.
+        triviaRueda.HasKey(r => new { r.DriverId, r.Posicion });
+        triviaRueda.Property(r => r.PinchadaAt).HasConversion(NullableUtcTicks);
+
+        triviaRueda.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.DriverId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
