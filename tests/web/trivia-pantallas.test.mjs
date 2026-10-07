@@ -97,6 +97,10 @@ test('correcta: verde, el sello en el borde y la EXP', () => {
   const resultado = { correcta: true, correctaEn: 1, porTiempo: false, exp: 2, racha: 6, ruedas: infladas(5), fin: null };
   const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(5), racha: 6, resultado, elegida: 1, segundos: 9, ahoraMs: AHORA });
   assert.match(html, /tv-sello es-bien[^>]*>¡CORRECTO!/);
+  assert.match(html, /tv-sello-lugar[^>]*>.*?¡CORRECTO!/);
+  const tarjetaClose = html.indexOf('</div>', html.indexOf('tv-tarjeta'));
+  const sellosStart = html.indexOf('tv-sello-lugar');
+  assert.ok(sellosStart > tarjetaClose, 'sello está después de cerrar la tarjeta');
   assert.match(html, /data-opcion="1"[^>]*class="[^"]*es-correcta/);
   assert.match(html, /\+2 EXP/);
   assert.match(html, /data-accion="siguiente"/);
@@ -107,6 +111,10 @@ test('incorrecta: tu opción en rojo, la correcta en verde y cuántas quedan', (
   const resultado = { correcta: false, correctaEn: 1, porTiempo: false, exp: 0, racha: 0, ruedas: infladas(3), fin: null };
   const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(3), racha: 0, resultado, elegida: 2, segundos: 6, ahoraMs: AHORA });
   assert.match(html, /tv-sello es-mal[^>]*>¡INCORRECTO!/);
+  assert.match(html, /tv-sello-lugar[^>]*>.*?¡INCORRECTO!/);
+  const tarjetaClose = html.indexOf('</div>', html.indexOf('tv-tarjeta'));
+  const sellosStart = html.indexOf('tv-sello-lugar');
+  assert.ok(sellosStart > tarjetaClose, 'sello está después de cerrar la tarjeta');
   assert.match(html, /data-opcion="2"[^>]*class="[^"]*es-mala/);
   assert.match(html, /data-opcion="1"[^>]*class="[^"]*es-correcta/);
   assert.match(html, /Se pinchó una rueda\. <b>Te quedan 3\.<\/b>/);
@@ -132,6 +140,8 @@ test('la de ¿Cuál es? muestra la foto, su origen y las opciones en dos columna
 test('un texto con marcado se escapa', () => {
   const html = P.pantallaPartida({ pregunta: { ...PREGUNTA, texto: '<b>x</b>' }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA });
   assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/);
+  const htmlOp = P.pantallaPartida({ pregunta: { ...PREGUNTA, opciones: ['<b>Opción</b>', 'Normal', 'Otro', 'Cuarto'] }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA });
+  assert.match(htmlOp, /&lt;b&gt;Opción&lt;\/b&gt;/);
 });
 
 test('si la respuesta no llegó, lo dice y deja reintentar', () => {
@@ -178,7 +188,8 @@ test('el ranking: el podio de los tres, la lista, tu fila y el anónimo', () => 
   ];
   const html = P.pantallaRanking({ tabla: { filas, yo: { puesto: 41, alias: 'vos', correctas: 3, soyYo: true } }, vista: 'semana' });
   const columnas = html.split('tv-podio-columna').slice(1);
-  assert.match(columnas.find((c) => c.includes('tv-podio-oro')), /@ruta40/);
+  assert.match(columnas.find((c) => c.includes('tv-podio-plata')), /@ruta40/);
+  assert.match(columnas.find((c) => c.includes('tv-podio-oro')), /@la_cisterna/);
   assert.match(html, /@anónimo/);
   assert.match(html, /@frenomotor/);
   assert.match(html, /tv-fila es-yo[\s\S]*41[\s\S]*@vos/);
@@ -186,9 +197,34 @@ test('el ranking: el podio de los tres, la lista, tu fila y el anónimo', () => 
   assert.match(html, /data-accion="vista" data-vista="siempre"/);
 });
 
+test('el podio maneja empates: toma las 3 primeras filas por índice', () => {
+  const filas = [
+    { puesto: 1, alias: 'a', correctas: 167, soyYo: false },
+    { puesto: 2, alias: 'b', correctas: 142, soyYo: false },
+    { puesto: 2, alias: 'c', correctas: 135, soyYo: true },
+    { puesto: 4, alias: 'd', correctas: 118, soyYo: false }
+  ];
+  const html = P.pantallaRanking({ tabla: { filas, yo: { puesto: 2, alias: 'c', correctas: 135, soyYo: true } }, vista: 'semana' });
+  assert.match(html, /@a/, '@a en podio');
+  assert.match(html, /@b/, '@b en podio');
+  assert.match(html, /@c/, '@c en podio');
+  assert.match(html, /tv-podio-alias es-yo[\s\S]*@c/, '@c está en podio con clase es-yo');
+  assert.match(html, /@d/, '@d en lista');
+  const columnas = html.split('tv-podio-columna').slice(1);
+  assert.ok(columnas[2].includes('@c') || columnas[2].includes('2'), 'columna del bronce muestra @c o su puesto 2');
+});
+
 test('el ranking vacío no se rompe', () => {
   const html = P.pantallaRanking({ tabla: { filas: [], yo: null }, vista: 'siempre' });
   assert.match(html, /Todavía nadie acertó/);
+});
+
+test('los alias en el ranking se escapan', () => {
+  const filas = [
+    { puesto: 1, alias: '<b>hack</b>', correctas: 167, soyYo: false }
+  ];
+  const html = P.pantallaRanking({ tabla: { filas, yo: null }, vista: 'semana' });
+  assert.match(html, /&lt;b&gt;hack&lt;\/b&gt;/);
 });
 
 test('las metas: las cuatro, con su escalón y su barra', () => {

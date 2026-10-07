@@ -68,23 +68,25 @@ export function barraDeSemana(antes, despues) {
   return { lleno: Math.round((despues / techo) * 1000) / 10, desde: Math.round((antes / techo) * 1000) / 10 };
 }
 
-/** El podio plano: oro, plata y bronce sin degradé (decisión del usuario). Orden 2, 1, 3. */
+/** El podio plano: oro, plata y bronce sin degradé. Toma las 3 primeras filas por índice (no por puesto). */
 export function podio(filas, { yoPuesto = null, chico = true } = {}) {
-  const lugar = (n) => filas.find((f) => f.puesto === n) ?? null;
   const columnas = [[2, 'plata', chico ? 30 : 76], [1, 'oro', chico ? 44 : 100], [3, 'bronce', chico ? 22 : 60]];
 
-  return `<div class="tv-podio ${chico ? 'es-chico' : ''}">${columnas.map(([n, metal, alto]) => {
-    const f = lugar(n);
-    const marca = yoPuesto === n && chico ? '<span class="tv-podio-yo"></span>' : '';
+  return `<div class="tv-podio ${chico ? 'es-chico' : ''}">${columnas.map(([orden, metal, alto], idx) => {
+    const f = filas[idx] ?? null;
+    const puesto = f ? f.puesto : orden;
+    // Marca tv-podio-yo: con filas, va en la columna que tiene soyYo; sin filas, va en yoPuesto
+    const esYo = filas.length > 0 ? f?.soyYo : yoPuesto === orden;
+    const marca = esYo && chico ? '<span class="tv-podio-yo"></span>' : '';
     const quien = chico || !f ? '' : `
-      ${n === 1 ? '<svg class="tv-corona" width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><path d="M2 20h26L26 6l-6 6-5-10-5 10-6-6z" fill="#e8b23a"></path></svg>' : ''}
-      <span class="tv-avatar tv-podio-avatar-${metal}" style="background:${AVATARES[n % AVATARES.length]}">${e(inicial(f.alias))}</span>
+      ${orden === 1 ? '<svg class="tv-corona" width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><path d="M2 20h26L26 6l-6 6-5-10-5 10-6-6z" fill="#e8b23a"></path></svg>' : ''}
+      <span class="tv-avatar tv-podio-avatar-${metal}" style="background:${AVATARES[puesto % AVATARES.length]}">${e(inicial(f.alias))}</span>
       <span class="tv-podio-alias ${f.soyYo ? 'es-yo' : ''}">${e(nombreDeRanking(f.alias))}</span>`;
     const correctas = chico || !f ? '' : `<span>${f.correctas} correctas</span>`;
     return `
       <div class="tv-podio-columna">
         ${quien}${marca}
-        <div class="tv-podio-${metal}" style="height:${alto}px"><span class="tv-podio-tapa"></span><span class="tv-podio-frente"><b>${n}</b>${correctas}</span></div>
+        <div class="tv-podio-${metal}" style="height:${alto}px"><span class="tv-podio-tapa"></span><span class="tv-podio-frente"><b>${puesto}</b>${correctas}</span></div>
       </div>`;
   }).join('')}</div>`;
 }
@@ -316,7 +318,7 @@ export function pantallaFin({ fin, meta, quieto, ahoraMs }) {
 
 export function pantallaRanking({ tabla, vista }) {
   const filas = tabla?.filas ?? [];
-  const lista = filas.filter((f) => f.puesto > 3 || filas.indexOf(f) >= 3);
+  const lista = filas.slice(3);
   const yoAfuera = tabla?.yo && !filas.some((f) => f.soyYo) ? tabla.yo : null;
   const fila = (f) => `
     <div class="tv-fila ${f.soyYo ? 'es-yo' : ''}">

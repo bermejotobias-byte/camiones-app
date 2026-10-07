@@ -17,7 +17,7 @@ export const VUELTA_MS = 24 * 60 * 60 * 1000;
 export const CATEGORIAS = {
   Rutas:     { nombre: 'RUTAS',     color: '#1f86ad', sombra: '#135a75', tiempo: '#8fdcf7', icono: 'M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v2' },
   Senales:   { nombre: 'SEÑALES',   color: '#d9631d', sombra: '#8f3f10', tiempo: '#f0c1a5', icono: 'M12 3l9 16H3zM12 10v4M12 17v.5' },
-  Mecanica:  { nombre: 'MECÁNICA',  color: '#5a6b7c', sombra: '#3c4955', tiempo: '#bdc4cb', icono: 'M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z' },
+  Mecanica:  { nombre: 'MECÁNICA',  color: '#5a6b7c', sombra: '#3c4955', tiempo: '#c6d0d8', icono: 'M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z' },
   Marcas:    { nombre: 'MARCAS',    color: '#2f62c4', sombra: '#1d4188', tiempo: '#acc0e7', icono: 'M2 7h11v9H2zM13 10h4l3 3v3h-7zM5 19h2M16 19h2' },
   Geografia: { nombre: 'GEOGRAFÍA', color: '#158b8b', sombra: '#0c5c5c', tiempo: '#a1d1d1', icono: 'M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11zM12 10v.5' },
   Futbol:    { nombre: 'FÚTBOL',    color: '#5552d6', sombra: '#36349a', tiempo: '#bbbaef', icono: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l3 2-1 4h-4l-1-4z' },
