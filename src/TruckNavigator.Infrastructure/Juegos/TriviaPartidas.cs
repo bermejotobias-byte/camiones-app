@@ -239,6 +239,54 @@ public sealed class TriviaPartidas(
             ahora);
     }
 
+    /// <summary>La cruz: termina la partida y devuelve el final. Pedirlo dos veces da lo mismo.</summary>
+    public async Task<TriviaFin?> TerminarAsync(Guid driverId, Guid partidaId, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        await ResolverVencidasAsync(driverId, ahora, ct);
+
+        var partida = await db.TriviaPartidas.SingleOrDefaultAsync(p => p.Id == partidaId && p.DriverId == driverId, ct);
+
+        if (partida is null)
+        {
+            return null;
+        }
+
+        await TerminarAbiertaAsync(partida, ahora, ct);
+
+        return await FinAsync(partida, ahora, ct);
+    }
+
+    /// <summary>Lo que muestra el inicio: las ruedas, lo de hoy, el record y el tamano del banco.</summary>
+    public async Task<TriviaEstadoVista> EstadoAsync(Guid driverId, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        await ResolverVencidasAsync(driverId, ahora, ct);
+
+        var momentos = await MomentosAsync(driverId, ct);
+
+        // Las ruedas de un camionero nuevo nacen aca, infladas.
+        await db.SaveChangesAsync(ct);
+
+        var abierta = await db.TriviaPartidas
+            .Where(p => p.DriverId == driverId && p.TerminadaAt == null)
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefaultAsync(ct);
+
+        var record = await db.Records
+            .Where(r => r.DriverId == driverId && r.RecordCode == Trivia.RecordCode)
+            .Select(r => (long?)r.Value)
+            .FirstOrDefaultAsync(ct);
+
+        return new TriviaEstadoVista(
+            TriviaRuedas.Vista(momentos, ahora),
+            TriviaRuedas.Infladas(momentos, ahora),
+            TriviaRuedas.ProximaVuelta(momentos, ahora),
+            await ranking.HoyAsync(driverId, ahora, ct),
+            record,
+            abierta,
+            banco.Preguntas.Count,
+            ahora);
+    }
+
     /// <summary>Decide la respuesta, paga o pincha, y si fue la ultima rueda cierra la partida. Guarda.</summary>
     private async Task ContestarAsync(TriviaPartida partida, TriviaRespuesta dada, int elegida, DateTimeOffset momento, CancellationToken ct)
     {
