@@ -27,7 +27,13 @@ public enum RateBucket
     Write = 5,
 
     /// <summary>Leer. Generosa a proposito: ver la nota de RateLimitSettings.</summary>
-    Read = 6
+    Read = 6,
+
+    /// <summary>
+    /// Jugar la trivia: cada pregunta son dos escrituras, la siguiente y la respuesta
+    /// (07/10/2026). Aparte para que un jugador rapido no se coma la canasta de escritura.
+    /// </summary>
+    Trivia = 7
 }
 
 /// <summary>
@@ -64,6 +70,7 @@ public static class RateLimitPlan
             "auth" => RateBucket.Auth,
             "places" => RateBucket.Search,
             "routes" => Segment(resto, 1) == "delivery" ? RateBucket.Delivery : RateBucket.Routing,
+            "juegos" when Segment(resto, 1) == "trivia" && !IsRead(method) => RateBucket.Trivia,
             _ => IsRead(method) ? RateBucket.Read : RateBucket.Write
         };
     }

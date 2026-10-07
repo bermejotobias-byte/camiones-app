@@ -980,3 +980,13 @@ public sealed record RecordDeCruzaDto(long Valor, DateTimeOffset Fecha);
 
 /// <summary>Lo que devuelve una partida. Los puntos los calcula el servidor.</summary>
 public sealed record PartidaDeCruzaDto(long Puntos, RecordDeCruzaDto? Record, bool NuevoRecord);
+
+/// <summary>La opcion tocada, 0 a 3 en el orden mostrado; -1 si se acabo el tiempo.</summary>
+public sealed record ResponderTriviaRequest(int Elegida)
+{
+    /// <summary>
+    /// -1 (se acabo el tiempo en el telefono) o 0 a 3. Cualquier otro numero se rechaza
+    /// antes de llegar al servicio, para que no quede guardado como tiempo agotado.
+    /// </summary>
+    public static bool ElegidaValida(int elegida) => elegida is >= -1 and <= 3;
+}
