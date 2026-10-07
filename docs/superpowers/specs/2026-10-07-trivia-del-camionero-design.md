@@ -1,6 +1,6 @@
 # La Trivia del camionero — spec
 
-**Fecha:** 07/10/2026 · **Estado:** diseño aprobado por el usuario; plan por escribir.
+**Fecha:** 07/10/2026 · **Estado:** diseño aprobado por el usuario; plan en `docs/superpowers/plans/2026-10-07-trivia-del-camionero.md`.
 **Prototipo:** `docs/diseno/prototipo-trivia/` (lienzo aprobado y banco de preguntas). **Antecedentes:**
 la Viborita (AD-55) y Cruzá, Mono (AD-56), de los que toma el récord en el servidor; el motor de
 progresión (`docs/superpowers/specs/2026-09-08-motor-de-progresion-design.md`), del que toma la
@@ -64,6 +64,9 @@ trivia** donde el prototipo muestra la chapa de la liga.
   spec; el usuario aprobó el prototipo sin decir lo contrario.)*
 - **La partida termina** cuando se pincha la última rueda, o cuando el camionero sale con la cruz.
   En los dos casos va a *Fin de la partida*.
+- **Salir con una pregunta en pantalla cuenta como tiempo agotado**, y una pregunta que quedó sin
+  contestar porque se cerró la app vence igual, con la rueda pinchada cuando venció. *(Decisión del
+  plan: si no, salir sería la forma de no perder nunca una rueda.)*
 - **La racha** es la cantidad de correctas seguidas; un error o el tiempo la cortan.
 
 ### 3.2 Qué pregunta sale
@@ -160,13 +163,17 @@ los botones con reborde), salvo la franja de cada categoría.
   trivia en Infrastructure, que se puede ampliar y categorizar sin tocar el sistema.
 - **Cada pregunta tiene:** un código estable (`R16`, `M19`…), la categoría, el nivel, el texto, la
   correcta, tres incorrectas y **su fuente** (texto, enlace y fecha de consulta). Las de *¿Cuál es?*
-  llevan además **la foto**: el archivo, el autor, la licencia y el enlace de origen.
-- **Una pregunta sin fuente no se carga.** Lo mismo una de *¿Cuál es?* sin su foto con licencia.
+  llevan además **la foto**: el archivo, el modelo que muestra y el enlace de donde salió.
+- **Una pregunta sin fuente no se carga.** Lo mismo una de *¿Cuál es?* sin su foto.
   Hay un test que recorre el banco y lo exige. De las 194 aprobadas, **25 ya tienen fuente**; las
   demás se verifican antes de cargarse (es una tarea del plan) y las que no se puedan verificar
   quedan afuera, con el motivo anotado.
-- **Las fotos** salen de Wikimedia Commons, sólo con licencia libre (dominio público, CC BY o
-  CC BY-SA). Se guardan en la app, achicadas, y el juego muestra el crédito abajo de la foto.
+- **Las fotos no necesitan licencia libre** (decisión del usuario, 07/10/2026), pero **tienen que
+  mostrar el modelo de la respuesta correcta**: no uno parecido, no otra generación, no otra marca.
+  Cada foto se mira antes de cargarse y su ficha dice qué modelo muestra; un test exige que ese
+  modelo sea el de la correcta. Se guarda **de dónde salió** (el enlace y, si lo hay, el autor),
+  para poder cambiarla si alguien la reclama. Se guardan en la app, achicadas, y el juego muestra
+  el origen abajo de la foto.
 
 ## 9. Cómo encaja en la app
 
@@ -176,7 +183,7 @@ los botones con reborde), salvo la franja de cada categoría.
 | El banco y su cargador | `Infrastructure/Juegos/` (dataset JSON) y las fotos en `wwwroot/img/trivia/` |
 | La partida, las respuestas, las ruedas | Tablas nuevas en SQLite, con migración: partidas, respuestas y ruedas |
 | El servicio de la trivia y el ranking | `Infrastructure/Juegos/` |
-| Los endpoints | Grupo `/api/juegos/trivia`, con sesión; las escrituras caen en la canasta de escritura del límite de tasa |
+| Los endpoints | Grupo `/api/juegos/trivia`, con sesión; las escrituras van a **una canasta propia del límite de tasa, de 60 por minuto**: cada pregunta son dos escrituras (la siguiente y la respuesta) y en la de escritura, de 40, un jugador rápido se chocaría el límite (decisión del plan) |
 | La EXP y las metas | `LedgerReason.TriviaCorrect`, `ExperienceScale.TriviaCorrect = 2`, las cuatro pistas en `TrackCatalog`, el récord `trivia-racha` |
 | La interfaz | `wwwroot/js/views/trivia*.js` y `wwwroot/js/juegos/trivia/` (lo puro, con tests), la sección `.trivia` de `app.css` |
 | Engancharla | La fila de Juegos pasa de *Pronto* a JUGAR; ruta en `app.js` y en `NECESITAN_CUENTA`; `api.js`; el zócalo |
@@ -186,8 +193,8 @@ los botones con reborde), salvo la franja de cada categoría.
 - **Tests .NET:**
   - **las reglas:** la EXP, que una rueda vuelva a las 24 horas exactas y no antes, que el nivel
     siga la racha, las estrellas y el tiempo con su gracia;
-  - **el banco:** ninguna pregunta sin fuente, cuatro opciones distintas, códigos únicos y fotos
-    con licencia;
+  - **el banco:** ninguna pregunta sin fuente, cuatro opciones distintas, códigos únicos, y cada
+    foto existe y muestra el modelo de la correcta;
   - **la partida contra SQLite:**
     - no se puede jugar sin ruedas;
     - la correcta paga una sola vez y la incorrecta pincha;
@@ -215,6 +222,7 @@ los botones con reborde), salvo la franja de cada categoría.
 | Riesgo | Qué se hace |
 |---|---|
 | **Una pregunta con un dato falso** | Ninguna entra sin fuente; el test lo exige |
-| **Una foto sin licencia** | Sólo Commons con licencia libre, con autor y licencia guardados; el test lo exige |
+| **Una foto que no es el modelo** | Se mira cada una antes de cargarla; la ficha dice qué modelo muestra y el test exige que sea el de la correcta |
+| **Una foto sin licencia libre** | Decisión del usuario, 07/10/2026: no se exige. Se guarda de dónde salió, para cambiarla si alguien la reclama |
 | **Farmear EXP sin tope** | El servidor decide todo: la respuesta no viaja antes, cada respuesta paga una vez, las ruedas viven en el servidor y el tiempo se mide allá. Las escrituras tienen el límite de tasa |
 | **Un banco chico que se repite** | Sin repetir en la partida ni entre las últimas 100; el banco crece como dato |

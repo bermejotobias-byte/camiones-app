@@ -273,10 +273,12 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 hay que elegir cuál es. Las incorrectas son de la misma época y del mismo tipo, así nadie acierta
 por descarte.
 
-**De dónde salen las fotos:** de **Wikimedia Commons**, sólo con licencia libre (dominio público,
-CC BY o CC BY-SA). Cada foto guarda **autor, licencia y enlace**, y el juego muestra el crédito
-chiquito abajo de la foto. Se buscan una por una al armar el prototipo; **ninguna foto entra sin
-su licencia**, por la misma regla que las preguntas sin fuente.
+**De dónde salen las fotos:** decisión del usuario del 07/10/2026, *"no hace falta tener la
+licencia de las fotos, sí que coincidan con el modelo de la respuesta correcta"*. Cada foto se mira
+antes de cargarla y su ficha dice **qué modelo muestra**; ese modelo tiene que ser el de la
+correcta, no uno parecido ni otra generación. Se guarda **de dónde salió** (el enlace y, si lo hay,
+el autor), para poder cambiarla si alguien la reclama, y el juego muestra el origen chiquito abajo
+de la foto.
 
 **La otra opción** es dibujarlos en pixel art, como los vehículos de Cruzá, Mono, que ya tienen el
 Torino, el Fiat 600 y el 504. Pero para reconocer un modelo **la foto es más justa**: el pixel art
