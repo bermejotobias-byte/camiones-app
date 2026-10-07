@@ -76,6 +76,17 @@ public static class ExperienceScale
     /// </summary>
     public const int ReportVotesPaidPerDay = 10;
 
+    /// <summary>
+    /// EXP por respuesta correcta en la trivia, una vez por respuesta.
+    /// </summary>
+    /// <remarks>
+    /// Calibrada contra el GPS: un viaje paga 10 mas 1 cada 10 km, unos 25 a 30 por
+    /// dia de trabajo, y votar paga 2. <b>Sin tope</b>, por decision del usuario del
+    /// 07/10/2026: "que la gente quiera usar la app es lo primordial". Lo que frena
+    /// el abuso no es un tope sino que el servidor decide todo y las ruedas se acaban.
+    /// </remarks>
+    public const int TriviaCorrect = 2;
+
     /// <summary>EXP que paga un viaje cerrado.</summary>
     public static int ForTrip(double creditedMeters)
     {

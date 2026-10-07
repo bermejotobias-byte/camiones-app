@@ -23,7 +23,8 @@ public class TrackCatalogTests
     public void The_catalog_only_has_tracks_the_server_can_already_measure()
     {
         Assert.Equal(
-            ["kilometraje", "viajes", "repartos", "nocturnos", "lugares", "reportes"],
+            ["kilometraje", "viajes", "repartos", "nocturnos", "lugares", "reportes",
+             "trivia-correctas", "trivia-partidas", "trivia-rachas", "trivia-categorias"],
             TrackCatalog.All.Select(t => t.Code));
     }
 
@@ -53,13 +54,26 @@ public class TrackCatalogTests
     }
 
     /// <remarks>
+    /// <para>
     /// El primer escalon de toda pista contable es <b>uno</b>: el enganche es que la
     /// primera vez que hacés algo, algo se prende.
+    /// </para>
+    /// <para>
+    /// Dos de la trivia no cuentan acciones sueltas y arrancan mas arriba, por decision
+    /// del usuario del 07/10/2026: las respuestas correctas (10 caen en la primera
+    /// partida, asi que igual se prende el primer dia) y las categorias completas (cada
+    /// una pide 10 correctas de esa categoria). La que cuenta partidas si arranca en uno.
+    /// </para>
     /// </remarks>
     [Fact]
     public void Every_countable_track_lights_up_on_the_first_one()
     {
-        foreach (var track in TrackCatalog.All.Where(t => t.Code != TrackCatalog.Mileage))
+        var noCuentanAcciones = new[]
+        {
+            TrackCatalog.Mileage, TrackCatalog.TriviaCorrect, TrackCatalog.TriviaCategories
+        };
+
+        foreach (var track in TrackCatalog.All.Where(t => !noCuentanAcciones.Contains(t.Code)))
         {
             Assert.Equal(1, track.Tiers[0].Goal);
         }

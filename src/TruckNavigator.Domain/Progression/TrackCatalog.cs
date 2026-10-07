@@ -27,6 +27,18 @@ public static class TrackCatalog
     /// <summary>Codigo de la pista de los reportes: cuenta los que la comunidad valido.</summary>
     public const string Reports = "reportes";
 
+    /// <summary>Codigo de la pista de las respuestas correctas de la trivia.</summary>
+    public const string TriviaCorrect = "trivia-correctas";
+
+    /// <summary>Codigo de la pista de las partidas de trivia terminadas.</summary>
+    public const string TriviaGames = "trivia-partidas";
+
+    /// <summary>Codigo de la pista de las veces que se llego a 10 seguidas.</summary>
+    public const string TriviaStreaks = "trivia-rachas";
+
+    /// <summary>Codigo de la pista de las categorias con 10 correctas o mas.</summary>
+    public const string TriviaCategories = "trivia-categorias";
+
     private static readonly Dictionary<string, Track> ByCode = Build();
 
     public static IReadOnlyList<Track> All { get; } = [.. ByCode.Values];
@@ -74,7 +86,16 @@ public static class TrackCatalog
             // tan frecuente como viajar, y solo cuenta lo que la comunidad confirmo
             // (spec del 19/09/2026). Sus recompensas son las skins de la comunidad
             // de reportes, codigos sistematicos como los demas.
-            Make(Reports,     [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000])
+            Make(Reports,     [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
+
+            // Las cuatro de la trivia, aparte de las del GPS (decision del usuario del
+            // 07/10/2026). Las correctas arrancan en 10 porque una partida da diez o mas;
+            // partidas y rachas usan la escalera de viajes; categorias termina en las diez.
+            // Por estar en el catalogo, /api/progress/tracks las lista solas.
+            Make(TriviaCorrect,    [10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000]),
+            Make(TriviaGames,      [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
+            Make(TriviaStreaks,    [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
+            Make(TriviaCategories, [2, 4, 6, 8, 10])
         };
 
         return tracks.ToDictionary(track => track.Code);

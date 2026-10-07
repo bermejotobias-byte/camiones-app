@@ -28,7 +28,10 @@ public enum LedgerReason
     ReportValidated = 4,
 
     /// <summary>Votaste un reporte ajeno, cerca y dentro del tope diario.</summary>
-    ReportVoted = 5
+    ReportVoted = 5,
+
+    /// <summary>Una respuesta correcta en la trivia (07/10/2026). Sin tope.</summary>
+    TriviaCorrect = 6
 }
 
 /// <summary>
