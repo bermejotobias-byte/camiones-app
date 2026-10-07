@@ -273,4 +273,83 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         Assert.Null(await _partidas.ResponderAsync(otro, arranque.Pregunta!.Id, 0, T0.AddSeconds(2)));
         Assert.Null(await _partidas.SiguienteAsync(otro, arranque.PartidaId!.Value, T0.AddSeconds(2)));
     }
+
+    [Fact]
+    public async Task Starting_twice_in_a_row_returns_the_same_game_and_the_same_question()
+    {
+        var yo = await CrearCamioneroAsync();
+
+        var primero = await _partidas.EmpezarAsync(yo, T0);
+        var segundo = await _partidas.EmpezarAsync(yo, T0.AddSeconds(2));
+
+        Assert.Equal(primero.PartidaId, segundo.PartidaId);
+        Assert.Equal(primero.Pregunta!.Id, segundo.Pregunta!.Id);
+        Assert.Equal(T0, segundo.Pregunta.DadaAt);
+        Assert.Equal(5, segundo.Ruedas.Count(r => r.Inflada));
+        Assert.Equal(1, await _db.TriviaPartidas.CountAsync());
+        Assert.Equal(1, await _db.TriviaRespuestas.CountAsync());
+        Assert.Null((await _db.TriviaPartidas.SingleAsync()).TerminadaAt);
+    }
+
+    [Fact]
+    public async Task A_category_reaching_ten_correct_counts_once_for_the_categories_track()
+    {
+        var yo = await CrearCamioneroAsync();
+
+        // Nueve correctas de Rutas de una partida vieja y terminada, con codigos que no
+        // estan en el banco: la categoria llega a 10 con la primera de Rutas que salga.
+        var vieja = new TriviaPartida
+        {
+            Id = Guid.NewGuid(), DriverId = yo, EmpezadaAt = T0.AddDays(-1),
+            TerminadaAt = T0.AddDays(-1).AddMinutes(5), Respondidas = 9, Correctas = 9
+        };
+        _db.TriviaPartidas.Add(vieja);
+        _db.TriviaRespuestas.AddRange(Enumerable.Range(1, 9).Select(n => new TriviaRespuesta
+        {
+            Id = Guid.NewGuid(), PartidaId = vieja.Id, DriverId = yo, Numero = n, Codigo = $"VIEJA{n}",
+            Categoria = TriviaCategoria.Rutas, Orden = "0123", DadaAt = T0.AddDays(-1).AddSeconds(n),
+            RespondidaAt = T0.AddDays(-1).AddSeconds(n + 1), Elegida = 0, Correcta = true
+        }));
+        await _db.SaveChangesAsync();
+
+        // Se juega toda la partida bien: las 54 del banco, 6 de Rutas entre ellas.
+        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var pregunta = arranque.Pregunta;
+        var t = T0;
+        var categoriasCompletadas = 0L;
+
+        while (pregunta is not null)
+        {
+            t = t.AddSeconds(5);
+            await _partidas.ResponderAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
+            categoriasCompletadas = await _db.TrackProgress
+                .Where(p => p.DriverId == yo && p.TrackCode == TrackCatalog.TriviaCategories)
+                .Select(p => p.Count).SingleOrDefaultAsync();
+            Assert.True(categoriasCompletadas <= 1, "La pista de categorias sumo mas de una vez.");
+            pregunta = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, t.AddSeconds(1)))!.Pregunta;
+        }
+
+        Assert.Equal(1, categoriasCompletadas);
+        Assert.Equal(15, await _db.TriviaRespuestas.CountAsync(r => r.DriverId == yo && r.Correcta && r.Categoria == TriviaCategoria.Rutas));
+    }
+
+    [Fact]
+    public async Task The_correct_option_does_not_always_land_in_the_same_place()
+    {
+        var yo = await CrearCamioneroAsync();
+        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var pregunta = arranque.Pregunta!;
+        var lugares = new HashSet<int>();
+        var t = T0;
+
+        for (var i = 0; i < 12; i++)
+        {
+            t = t.AddSeconds(5);
+            var resultado = await _partidas.ResponderAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
+            lugares.Add(resultado!.CorrectaEn);
+            pregunta = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, t.AddSeconds(1)))!.Pregunta!;
+        }
+
+        Assert.True(lugares.Count >= 2, "La correcta cayo siempre en la misma posicion.");
+    }
 }

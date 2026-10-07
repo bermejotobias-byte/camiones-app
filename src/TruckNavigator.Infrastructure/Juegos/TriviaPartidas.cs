@@ -114,6 +114,30 @@ public sealed class TriviaPartidas(
             .Where(p => p.DriverId == driverId && p.TerminadaAt == null)
             .ToListAsync(ct);
 
+        // Un reintento o un doble toque de JUGAR: la partida abierta no jugo nada y su
+        // primera pregunta sigue en pie (las vencidas ya se resolvieron arriba). Se
+        // devuelve esa misma, con su reloj original: cerrarla pincharia una rueda por
+        // una pregunta que el telefono nunca llego a mostrar.
+        foreach (var intacta in abiertas.Where(p => p.Respondidas == 0))
+        {
+            var pendiente = await db.TriviaRespuestas
+                .SingleOrDefaultAsync(r => r.PartidaId == intacta.Id && r.RespondidaAt == null, ct);
+
+            if (pendiente is null)
+            {
+                continue;
+            }
+
+            foreach (var otra in abiertas.Where(p => p.Id != intacta.Id))
+            {
+                await TerminarAbiertaAsync(otra, ahora, ct);
+            }
+
+            var vigentes = await MomentosAsync(driverId, ct);
+
+            return new TriviaArranque(intacta.Id, Vista(pendiente, ahora), TriviaRuedas.Vista(vigentes, ahora), TriviaRuedas.ProximaVuelta(vigentes, ahora), ahora);
+        }
+
         foreach (var vieja in abiertas)
         {
             await TerminarAbiertaAsync(vieja, ahora, ct);
@@ -181,7 +205,8 @@ public sealed class TriviaPartidas(
 
     /// <summary>
     /// Recibe la opcion tocada (0 a 3, en el orden mostrado; -1 si al telefono se le
-    /// acabo el tiempo). Reintentar una respuesta que ya llego devuelve lo mismo.
+    /// acabo el tiempo). Reintentar una respuesta que ya llego no paga ni pincha dos
+    /// veces; la racha y las ruedas que devuelve son las de ahora.
     /// </summary>
     public async Task<TriviaResultado?> ResponderAsync(Guid driverId, Guid respuestaId, int elegida, DateTimeOffset ahora, CancellationToken ct = default)
     {
