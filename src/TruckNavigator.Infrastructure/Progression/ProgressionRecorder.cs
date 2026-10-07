@@ -237,6 +237,90 @@ public sealed class ProgressionRecorder(AppDbContext db)
         return new ContributionEarnings(ExperienceScale.ReportVote, 0, []);
     }
 
+    /// <summary>
+    /// Acredita una respuesta correcta de la trivia: 2 de EXP, una vez por respuesta, y
+    /// lo que avance en sus pistas. Devuelve <c>null</c> si esa respuesta ya pago.
+    /// </summary>
+    /// <remarks>
+    /// <b>Sin tope diario</b>, por decision del usuario del 07/10/2026. Lo que decide si
+    /// la respuesta esta bien, si llego a 10 seguidas y si completo una categoria es
+    /// <c>TriviaPartida</c>; aca solo se asienta.
+    /// </remarks>
+    public async Task<ContributionEarnings?> RecordTriviaCorrectAsync(
+        Guid driverId,
+        Guid respuestaId,
+        bool rachaDeDiez,
+        bool categoriaCompleta,
+        DateTimeOffset when,
+        CancellationToken ct = default)
+    {
+        var sourceKey = $"trivia:{respuestaId}";
+
+        if (await AlreadyCreditedAsync(driverId, LedgerReason.TriviaCorrect, sourceKey, ct))
+        {
+            return null;
+        }
+
+        var rows = await db.TrackProgress
+            .Where(t => t.DriverId == driverId)
+            .ToDictionaryAsync(t => t.TrackCode, ct);
+
+        var countsBefore = rows.ToDictionary(row => row.Key, row => row.Value.Count);
+        var increments = new Dictionary<string, long> { [TrackCatalog.TriviaCorrect] = 1 };
+
+        if (rachaDeDiez)
+        {
+            increments[TrackCatalog.TriviaStreaks] = 1;
+        }
+
+        if (categoriaCompleta)
+        {
+            increments[TrackCatalog.TriviaCategories] = 1;
+        }
+
+        db.LedgerEntries.Add(Entry(driverId, when, LedgerReason.TriviaCorrect, ExperienceScale.TriviaCorrect, sourceKey));
+
+        var outcome = Apply(driverId, when, countsBefore, increments, rows);
+
+        await db.SaveChangesAsync(ct);
+
+        return new ContributionEarnings(
+            ExperienceScale.TriviaCorrect,
+            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            outcome.CompletedTiers);
+    }
+
+    /// <summary>
+    /// Cuenta una partida de trivia terminada. Terminar no paga EXP por si mismo, solo
+    /// avanza la pista de partidas y sus escalones.
+    /// </summary>
+    /// <remarks>
+    /// No hay asiento propio, asi que la guardia contra contar dos veces no esta aca: es
+    /// <c>TriviaPartida.TerminadaAt</c>, que se escribe una sola vez y en este mismo
+    /// guardado.
+    /// </remarks>
+    public async Task<ContributionEarnings> RecordTriviaGameAsync(
+        Guid driverId,
+        DateTimeOffset when,
+        CancellationToken ct = default)
+    {
+        var rows = await db.TrackProgress
+            .Where(t => t.DriverId == driverId)
+            .ToDictionaryAsync(t => t.TrackCode, ct);
+
+        var countsBefore = rows.ToDictionary(row => row.Key, row => row.Value.Count);
+        var increments = new Dictionary<string, long> { [TrackCatalog.TriviaGames] = 1 };
+
+        var outcome = Apply(driverId, when, countsBefore, increments, rows);
+
+        await db.SaveChangesAsync(ct);
+
+        return new ContributionEarnings(
+            0,
+            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            outcome.CompletedTiers);
+    }
+
     /// <summary>Huso de Buenos Aires, fijo: Argentina no aplica horario de verano.</summary>
     private static readonly TimeSpan LocalOffset = TimeSpan.FromHours(-3);
 
