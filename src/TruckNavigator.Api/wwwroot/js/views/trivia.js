@@ -183,7 +183,8 @@ export function triviaView(host, { go }) {
         confirmLabel: 'TERMINAR',
         cancelLabel: 'SEGUIR JUGANDO'
       });
-      if (!seguro || !vivo) return;
+      // Con el diálogo abierto el reloj pudo llegar a cero y mandar -1: si la partida ya no es esta, no se sigue.
+      if (!seguro || !vivo || enviando || pantalla !== 'partida') return;
     }
 
     enviando = true;
@@ -209,8 +210,22 @@ export function triviaView(host, { go }) {
     if (fin?.ahora) ahora = relojDelServidor(fin.ahora);
     dibujar();
     api.progressTracks()
-      .then((p) => { if (vivo && pantalla === 'fin') { pistas = p; dibujar(); } })
+      .then((p) => { if (vivo && pantalla === 'fin') { pistas = p; actualizarMeta(); } })
       .catch(() => {});
+  }
+
+  /**
+   * Cuando llegan las metas se cambia SOLO su tarjeta: redibujar el final entero haría que
+   * el confeti caiga de nuevo y que el scroll vuelva arriba si el usuario ya estaba leyendo.
+   */
+  function actualizarMeta() {
+    const molde = document.createElement('template');
+    molde.innerHTML = pantallaFin({ fin, meta: metaMasCerca(pistas), quieto, ahoraMs: ahora() });
+    const nueva = molde.content.querySelector('.tv-meta-fin');
+    const actual = host.querySelector('.tv-meta-fin');
+    if (actual && nueva) actual.replaceWith(nueva);
+    else if (actual) actual.remove();
+    else if (nueva) host.querySelector('.tv-fin-botones')?.before(nueva);
   }
 
   async function alTocar(ev) {
