@@ -85,7 +85,7 @@ test('sin ruedas: cada una con su reloj y lo que vendrá apagado', () => {
 test('la pregunta no marca ninguna opción antes de responder', () => {
   const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(5), racha: 5, segundos: 9, fraccion: 0.45, ahoraMs: AHORA });
   assert.match(html, /MECÁNICA/);
-  assert.match(html, /9"/);
+  assert.match(html, /9”/);
   assert.match(html, /PREGUNTA 14 · MEDIA/);
   assert.match(html, /el burro/);
   assert.equal((html.match(/data-opcion="\d"/g) || []).length, 4);
@@ -188,8 +188,8 @@ test('el ranking: el podio de los tres, la lista, tu fila y el anónimo', () => 
   ];
   const html = P.pantallaRanking({ tabla: { filas, yo: { puesto: 41, alias: 'vos', correctas: 3, soyYo: true } }, vista: 'semana' });
   const columnas = html.split('tv-podio-columna').slice(1);
-  assert.match(columnas.find((c) => c.includes('tv-podio-plata')), /@ruta40/);
-  assert.match(columnas.find((c) => c.includes('tv-podio-oro')), /@la_cisterna/);
+  assert.match(columnas.find((c) => c.includes('tv-podio-oro')), /@ruta40/);
+  assert.match(columnas.find((c) => c.includes('tv-podio-plata')), /@la_cisterna/);
   assert.match(html, /@anónimo/);
   assert.match(html, /@frenomotor/);
   assert.match(html, /tv-fila es-yo[\s\S]*41[\s\S]*@vos/);
@@ -197,7 +197,7 @@ test('el ranking: el podio de los tres, la lista, tu fila y el anónimo', () => 
   assert.match(html, /data-accion="vista" data-vista="siempre"/);
 });
 
-test('el podio maneja empates: toma las 3 primeras filas por índice', () => {
+test('el podio maneja empates: las 3 primeras filas por posicion, oro/plata/bronce', () => {
   const filas = [
     { puesto: 1, alias: 'a', correctas: 167, soyYo: false },
     { puesto: 2, alias: 'b', correctas: 142, soyYo: false },
@@ -205,13 +205,36 @@ test('el podio maneja empates: toma las 3 primeras filas por índice', () => {
     { puesto: 4, alias: 'd', correctas: 118, soyYo: false }
   ];
   const html = P.pantallaRanking({ tabla: { filas, yo: { puesto: 2, alias: 'c', correctas: 135, soyYo: true } }, vista: 'semana' });
-  assert.match(html, /@a/, '@a en podio');
-  assert.match(html, /@b/, '@b en podio');
-  assert.match(html, /@c/, '@c en podio');
-  assert.match(html, /tv-podio-alias es-yo[\s\S]*@c/, '@c está en podio con clase es-yo');
-  assert.match(html, /@d/, '@d en lista');
-  const columnas = html.split('tv-podio-columna').slice(1);
-  assert.ok(columnas[2].includes('@c') || columnas[2].includes('2'), 'columna del bronce muestra @c o su puesto 2');
+  // el podio solo (el mismo que arma la pantalla), para que la ultima columna no arrastre la lista
+  const columnas = P.podio(filas, { chico: false }).split('tv-podio-columna').slice(1);
+  assert.equal(columnas.length, 3);
+  const de = (metal) => columnas.find((c) => c.includes('tv-podio-' + metal + '"'));
+  assert.match(de('oro'), /@a/);
+  assert.match(de('plata'), /@b/);
+  assert.match(de('bronce'), /@c/);
+  // el orden visual sigue siendo plata, oro, bronce
+  assert.ok(columnas[0].includes('tv-podio-plata') && columnas[1].includes('tv-podio-oro') && columnas[2].includes('tv-podio-bronce'));
+  // cada columna muestra el puesto de SU fila: la del bronce dice 2 (empate), no 3
+  assert.match(de('bronce'), /<b>2<\/b>/);
+  assert.match(de('plata'), /<b>2<\/b>/);
+  // d va en la lista y no en el podio; ninguna fila sale dos veces en la pantalla
+  assert.doesNotMatch(columnas.join(''), /@d/);
+  for (const alias of ['@a', '@b', '@d']) assert.equal(html.split(alias).length - 1, 1, alias + ' una sola vez');
+  // c es tu fila: sale en el podio (es-yo) y la pantalla no la repite en la lista
+  assert.equal(html.split('@c').length - 1, 1, '@c una sola vez');
+  // el podio chico marca al jugador en la columna de su fila (c, bronce), no en la del puesto 2 (plata)
+  const chico = P.podio(filas, { yoPuesto: 2 }).split('tv-podio-columna').slice(1);
+  const marcada = chico.filter((c) => c.includes('tv-podio-yo'));
+  assert.equal(marcada.length, 1);
+  assert.ok(marcada[0].includes('tv-podio-bronce'));
+});
+
+test('el podio chico sin filas marca la columna cuyo numero es yoPuesto', () => {
+  const col = P.podio([], { yoPuesto: 3 }).split('tv-podio-columna').slice(1);
+  const marcada = col.filter((c) => c.includes('tv-podio-yo'));
+  assert.equal(marcada.length, 1);
+  assert.ok(marcada[0].includes('tv-podio-bronce'));
+  assert.match(marcada[0], /<b>3<\/b>/);
 });
 
 test('el ranking vacío no se rompe', () => {

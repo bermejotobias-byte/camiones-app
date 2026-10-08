@@ -70,10 +70,12 @@ export function barraDeSemana(antes, despues) {
 
 /** El podio plano: oro, plata y bronce sin degradé. Toma las 3 primeras filas por índice (no por puesto). */
 export function podio(filas, { yoPuesto = null, chico = true } = {}) {
-  const columnas = [[2, 'plata', chico ? 30 : 76], [1, 'oro', chico ? 44 : 100], [3, 'bronce', chico ? 22 : 60]];
+  // [numero de columna, metal, alto, indice de la fila]: el orden visual es plata, oro, bronce,
+  // pero la fila 0 (la primera) va en el oro, la 1 en la plata y la 2 en el bronce.
+  const columnas = [[2, 'plata', chico ? 30 : 76, 1], [1, 'oro', chico ? 44 : 100, 0], [3, 'bronce', chico ? 22 : 60, 2]];
 
-  return `<div class="tv-podio ${chico ? 'es-chico' : ''}">${columnas.map(([orden, metal, alto], idx) => {
-    const f = filas[idx] ?? null;
+  return `<div class="tv-podio ${chico ? 'es-chico' : ''}">${columnas.map(([orden, metal, alto, indice]) => {
+    const f = filas[indice] ?? null;
     const puesto = f ? f.puesto : orden;
     // Marca tv-podio-yo: con filas, va en la columna que tiene soyYo; sin filas, va en yoPuesto
     const esYo = filas.length > 0 ? f?.soyYo : yoPuesto === orden;
@@ -242,7 +244,7 @@ export function pantallaPartida({ pregunta, ruedas, racha, resultado = null, ele
       <div class="tv-franja" style="--cat:${cat.color};--cat-sombra:${cat.sombra}">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${cat.icono}"></path></svg>
         <span>${cat.nombre}</span>
-        <b class="tv-reloj">${segundos}"</b>
+        <b class="tv-reloj">${segundos}”</b>
       </div>
       <div class="tv-tiempo"><i style="width:${Math.round(fraccion * 100)}%;background:${cat.tiempo}"></i></div>
       <div class="tv-juego">
