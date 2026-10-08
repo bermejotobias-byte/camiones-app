@@ -30,6 +30,7 @@ import { carnetView } from './views/carnet.js';
 import { juegosView } from './views/juegos.js';
 import { viboritaView } from './views/viborita.js';
 import { cruzaView } from './views/cruza.js';
+import { triviaView } from './views/trivia.js';
 import { finViajeView } from './views/fin-viaje.js';
 import { createDock } from './dock.js';
 
@@ -93,6 +94,7 @@ const ROUTES = {
   juegos: juegosView,
   viborita: viboritaView,
   cruza: cruzaView,
+  trivia: triviaView,
   fin: finViajeView,
 
   // Los reportes vigentes cerca: la cara visible de la Fase 5 (v3 §12).
@@ -130,7 +132,8 @@ const NECESITAN_CUENTA = {
   camiones: 'perfil',
   juegos: 'juegos',
   viborita: 'juegos',
-  cruza: 'juegos'
+  cruza: 'juegos',
+  trivia: 'juegos'
 };
 
 applyTheme();

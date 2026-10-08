@@ -1,0 +1,66 @@
+/**
+ * Cada clase de la trivia que sale en el marcado de una pantalla está DEFINIDA en
+ * app.css. Una clase sin definir no rompe nada: la pantalla sale cruda y no avisa,
+ * así que el port del prototipo se mide con esto, pantalla por pantalla.
+ *
+ * Correr con:  node --test tests/web/
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import * as P from '../../src/TruckNavigator.Api/wwwroot/js/juegos/trivia/pantallas.js';
+
+const css = readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/app.css', import.meta.url), 'utf8');
+
+const AHORA = Date.parse('2026-10-07T15:00:00Z');
+const iso = (ms) => new Date(ms).toISOString();
+const ruedas = (n) => [
+  ...Array.from({ length: n }, () => ({ inflada: true, vuelveAt: null })),
+  ...Array.from({ length: 5 - n }, (_, i) => ({ inflada: false, vuelveAt: iso(AHORA + (i + 2) * 3_600_000) }))
+];
+const PISTAS = [
+  { code: 'trivia-correctas', count: 74, tiersReached: 3, totalTiers: 10, currentGoal: 100 },
+  { code: 'trivia-partidas', count: 12, tiersReached: 3, totalTiers: 10, currentGoal: 15 },
+  { code: 'trivia-rachas', count: 1, tiersReached: 1, totalTiers: 10, currentGoal: 3 },
+  { code: 'trivia-categorias', count: 6, tiersReached: 3, totalTiers: 5, currentGoal: 8 }
+];
+const FILAS = [1, 2, 3, 4, 5].map((n) => ({ puesto: n, alias: n === 3 ? null : `c${n}`, correctas: 100 - n, soyYo: n === 2 }));
+const ESTADO = {
+  ruedas: ruedas(4), infladas: 4, proximaRuedaAt: iso(AHORA + 7_200_000), hoy: { correctas: 14, exp: 28 },
+  mejorRacha: 9, partidaAbierta: null, preguntas: 194, ahora: iso(AHORA)
+};
+const PREGUNTA = {
+  id: 'p', numero: 3, categoria: 'Historia', nivel: 'Dificil', texto: '¿En qué año se creó Vialidad Nacional?',
+  opciones: ['1910', '1932', '1946', '1958'], foto: null, dadaAt: iso(AHORA), venceAt: iso(AHORA + 20_000), ahora: iso(AHORA)
+};
+const FOTO = { ...PREGUNTA, categoria: 'CualEs', texto: '¿Qué camión es?', foto: { url: '/img/trivia/v09.jpg', origen: 'https://commons.wikimedia.org/x', autor: 'Autor' } };
+const FIN = {
+  correctas: 15, respondidas: 20, estrellas: 2, exp: 30, expSemanaAntes: 935, expSemanaDespues: 965, mejorRacha: 9,
+  nuevoRecord: true, record: 9, puestoAntes: 5, puestoDespues: 3, ruedas: ruedas(0), proximaRuedaAt: iso(AHORA + 7_800_000), ahora: iso(AHORA)
+};
+
+const clasesDe = (html) =>
+  [...new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => c.startsWith('tv-')))];
+
+function definidas(pantalla, html) {
+  for (const clase of clasesDe(html)) {
+    test(`${pantalla}: app.css define .${clase}`, () => {
+      assert.match(css, new RegExp(`\\.${clase}(?![a-z0-9-])`), `falta la clase .${clase}`);
+    });
+  }
+}
+
+test('las animaciones de la rueda están, y "reducir movimiento" las apaga', () => {
+  for (const a of ['rueda-girar', 'rueda-temblar', 'rueda-soplo', 'rueda-latir']) {
+    assert.match(css, new RegExp(`@keyframes ${a}`), `falta @keyframes ${a}`);
+  }
+  assert.match(css, /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.rueda-anim \*/);
+});
+
+// --- Task 14: el inicio y lo que lo rodea
+definidas('inicio', P.pantallaInicio({ estado: ESTADO, tabla: { filas: FILAS, yo: FILAS[1] }, meta: P.metaMasCerca(PISTAS), ahoraMs: AHORA }));
+definidas('inicio con todo inflado', P.pantallaInicio({ estado: { ...ESTADO, ruedas: ruedas(5), infladas: 5, proximaRuedaAt: null }, tabla: null, meta: null, ahoraMs: AHORA }));
+definidas('sin ruedas', P.pantallaSinRuedas({ ruedas: ruedas(0), ahoraMs: AHORA }));
+definidas('sin conexión', P.pantallaSinConexion());

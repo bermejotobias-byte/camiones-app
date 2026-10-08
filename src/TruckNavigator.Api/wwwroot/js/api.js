@@ -318,5 +318,14 @@ export const api = {
 
   // Cruza, Mono: el telefono informa filas, cajas y duracion; los puntos y el record
   // los calcula el servidor.
-  cruzaPartida: (filas, cajas, duracionMs) => post('/api/juegos/cruza/partidas', { filas, cajas, duracionMs })
+  cruzaPartida: (filas, cajas, duracionMs) => post('/api/juegos/cruza/partidas', { filas, cajas, duracionMs }),
+
+  // La Trivia del camionero: el servidor elige, mide el tiempo, decide y paga. La
+  // correcta sólo llega en la respuesta a triviaResponder.
+  trivia: () => get('/api/juegos/trivia'),
+  triviaEmpezar: () => post('/api/juegos/trivia/partidas'),
+  triviaSiguiente: (partidaId) => post(`/api/juegos/trivia/partidas/${partidaId}/siguiente`),
+  triviaResponder: (respuestaId, elegida) => post(`/api/juegos/trivia/respuestas/${respuestaId}`, { elegida }),
+  triviaTerminar: (partidaId) => post(`/api/juegos/trivia/partidas/${partidaId}/fin`),
+  triviaRanking: (vista = 'semana') => get(`/api/juegos/trivia/ranking?vista=${vista === 'siempre' ? 'siempre' : 'semana'}`)
 };
