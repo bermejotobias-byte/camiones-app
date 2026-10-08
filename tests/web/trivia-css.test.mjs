@@ -74,3 +74,10 @@ definidas('correcta', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(5),
 definidas('incorrecta', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(3), racha: 0, resultado: mal, elegida: 2, segundos: 6, ahoraMs: AHORA }));
 definidas('foto', P.pantallaPartida({ pregunta: FOTO, ruedas: ruedas(5), racha: 1, segundos: 17, ahoraMs: AHORA }));
 definidas('sin red', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(5), racha: 0, segundos: 12, aviso: 'No llegó.', ahoraMs: AHORA }));
+
+// --- Task 16: el final
+definidas('fin', P.pantallaFin({ fin: FIN, meta: P.metaMasCerca(PISTAS), quieto: false, ahoraMs: AHORA }));
+definidas('fin sin estrellas', P.pantallaFin({
+  fin: { ...FIN, correctas: 0, estrellas: 0, nuevoRecord: false, puestoAntes: null, puestoDespues: null, proximaRuedaAt: null },
+  meta: null, quieto: true, ahoraMs: AHORA
+}));

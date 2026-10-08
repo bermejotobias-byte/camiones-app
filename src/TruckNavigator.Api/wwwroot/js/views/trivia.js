@@ -129,7 +129,7 @@ export function triviaView(host, { go }) {
 
     try {
       const r = await api.triviaResponder(pregunta.id, opcion);
-      if (!vivo) return;
+      if (!vivo || pantalla !== 'partida') return;   // la partida ya terminó: la respuesta se descarta
       ahora = relojDelServidor(r.ahora);
       resultado = r;
       ruedas = r.ruedas;
@@ -153,7 +153,7 @@ export function triviaView(host, { go }) {
     enviando = true;
     try {
       const r = await api.triviaSiguiente(partidaId);
-      if (!vivo) return;
+      if (!vivo || pantalla !== 'partida') return;   // ya se pasó al final o se salió: no se pisa
       if (r.fin) {
         fin = r.fin;
         verFin();
@@ -170,6 +170,9 @@ export function triviaView(host, { go }) {
   }
 
   async function salir() {
+    // Con un pedido de la partida viajando no se sale: si volviera después de terminar,
+    // mostrar() pondría una pregunta nueva sobre una partida cerrada.
+    if (enviando) return;
     if (!partidaId) return go('juegos');
 
     // Con una pregunta en pantalla, salir cuenta como tiempo agotado: se avisa antes.
@@ -197,8 +200,18 @@ export function triviaView(host, { go }) {
     }
   }
 
-  // La tarea 16 completa el final.
-  function verFin() {}
+  /** El final. Las metas se vuelven a pedir: la partida pudo haber completado un escalón. */
+  function verFin() {
+    pantalla = 'fin';
+    pregunta = null;
+    resultado = null;
+    if (fin?.ruedas) ruedas = fin.ruedas;
+    if (fin?.ahora) ahora = relojDelServidor(fin.ahora);
+    dibujar();
+    api.progressTracks()
+      .then((p) => { if (vivo && pantalla === 'fin') { pistas = p; dibujar(); } })
+      .catch(() => {});
+  }
 
   async function alTocar(ev) {
     const opcion = ev.target.closest('[data-opcion]');
