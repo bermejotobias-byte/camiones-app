@@ -1,27 +1,38 @@
 /**
  * Las metas de la trivia (spec §5): sus cuatro pistas, aparte de las del GPS. Salen de
  * /api/progress/tracks, el mismo lugar del que las van a leer las pantallas del
- * progreso cuando existan.
+ * progreso cuando existan. Sin conexión no hay metas que mostrar: lo dice la pantalla
+ * de la trivia, con REINTENTAR.
  */
 
 import { api } from '../api.js';
-import { toastError } from '../ui.js';
-import { pantallaMetas } from '../juegos/trivia/pantallas.js';
+import { pantallaMetas, pantallaSinConexion } from '../juegos/trivia/pantallas.js';
+
+const CARGANDO = '<div class="tv-cargando" aria-busy="true"></div>';
 
 export function triviaMetasView(host, { go }) {
   host.className = 'trivia';
   let vivo = true;
 
+  function cargar() {
+    return api.progressTracks()
+      .then((pistas) => { if (vivo) host.innerHTML = pantallaMetas({ pistas }); })
+      .catch(() => { if (vivo) host.innerHTML = pantallaSinConexion(); });
+  }
+
   const alTocar = (ev) => {
-    if (ev.target.closest('[data-accion="volver"]')) go('trivia');
+    const boton = ev.target.closest('[data-accion]');
+    if (!boton) return;
+    if (boton.dataset.accion === 'volver') go('trivia');
+    else if (boton.dataset.accion === 'recargar') {
+      host.innerHTML = CARGANDO;
+      cargar();
+    }
   };
 
-  host.innerHTML = pantallaMetas({ pistas: [] });
+  host.innerHTML = CARGANDO;
   host.addEventListener('click', alTocar);
-
-  api.progressTracks()
-    .then((pistas) => { if (vivo) host.innerHTML = pantallaMetas({ pistas }); })
-    .catch(() => { if (vivo) toastError('No se pudieron traer las metas. Revisá la conexión.'); });
+  cargar();
 
   return () => {
     vivo = false;
