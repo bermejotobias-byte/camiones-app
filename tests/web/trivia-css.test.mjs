@@ -81,3 +81,8 @@ definidas('fin sin estrellas', P.pantallaFin({
   fin: { ...FIN, correctas: 0, estrellas: 0, nuevoRecord: false, puestoAntes: null, puestoDespues: null, proximaRuedaAt: null },
   meta: null, quieto: true, ahoraMs: AHORA
 }));
+
+// --- Task 17: el ranking y las metas
+definidas('ranking', P.pantallaRanking({ tabla: { filas: FILAS, yo: { puesto: 41, alias: 'vos', correctas: 3, soyYo: true } }, vista: 'semana' }));
+definidas('ranking vacío', P.pantallaRanking({ tabla: { filas: [], yo: null }, vista: 'siempre' }));
+definidas('metas', P.pantallaMetas({ pistas: PISTAS }));

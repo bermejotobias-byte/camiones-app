@@ -16,7 +16,7 @@ import { PISTAS, insignia, tierColor } from '../../src/TruckNavigator.Api/wwwroo
 test('las pistas del cliente son las del catálogo del servidor', () => {
   assert.deepEqual(
     Object.keys(PISTAS).sort(),
-    ['kilometraje', 'lugares', 'nocturnos', 'repartos', 'viajes']
+    ['kilometraje', 'lugares', 'nocturnos', 'repartos', 'trivia-categorias', 'trivia-correctas', 'trivia-partidas', 'trivia-rachas', 'viajes']
   );
 });
 
