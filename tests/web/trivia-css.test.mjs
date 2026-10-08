@@ -64,3 +64,13 @@ definidas('inicio', P.pantallaInicio({ estado: ESTADO, tabla: { filas: FILAS, yo
 definidas('inicio con todo inflado', P.pantallaInicio({ estado: { ...ESTADO, ruedas: ruedas(5), infladas: 5, proximaRuedaAt: null }, tabla: null, meta: null, ahoraMs: AHORA }));
 definidas('sin ruedas', P.pantallaSinRuedas({ ruedas: ruedas(0), ahoraMs: AHORA }));
 definidas('sin conexión', P.pantallaSinConexion());
+
+// --- Task 15: la partida
+const bien = { correcta: true, correctaEn: 1, porTiempo: false, exp: 2, racha: 6, ruedas: ruedas(5), fin: null };
+const mal = { correcta: false, correctaEn: 1, porTiempo: false, exp: 0, racha: 0, ruedas: ruedas(3), fin: null };
+definidas('pregunta', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(4), racha: 5, segundos: 14, fraccion: 0.7, ahoraMs: AHORA }));
+definidas('enviando', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(4), racha: 5, elegida: 2, enviando: true, segundos: 9, ahoraMs: AHORA }));
+definidas('correcta', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(5), racha: 6, resultado: bien, elegida: 1, segundos: 9, ahoraMs: AHORA }));
+definidas('incorrecta', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(3), racha: 0, resultado: mal, elegida: 2, segundos: 6, ahoraMs: AHORA }));
+definidas('foto', P.pantallaPartida({ pregunta: FOTO, ruedas: ruedas(5), racha: 1, segundos: 17, ahoraMs: AHORA }));
+definidas('sin red', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(5), racha: 0, segundos: 12, aviso: 'No llegó.', ahoraMs: AHORA }));

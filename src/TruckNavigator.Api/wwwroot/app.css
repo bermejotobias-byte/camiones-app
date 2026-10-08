@@ -4941,3 +4941,367 @@ button { font-family: inherit; font-size: inherit; }
   .tv-sin > .tv-mono { --mascota-lado: 112px !important; }
   .tv-relojes li { padding: 7px 0; }
 }
+
+/* ===========================================================================
+   La partida: la pregunta, la correcta, la incorrecta y la de foto
+   (Pregunta, Correcto, Incorrecto y Foto del prototipo). Pantalla completa: el
+   zocalo se esconde por el evento pantalla-completa, asi que el alto es el de #view.
+=========================================================================== */
+.tv-partida {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0d1418;
+}
+
+/* --- la fila de arriba: la cruz, las ruedas y la racha ------------------- */
+.tv-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(14px + var(--safe-top, 0px)) 16px 10px;
+}
+
+.tv-cruz {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #a8bcc7;
+  cursor: pointer;
+}
+
+.tv-cabecera .tv-ruedas {
+  flex: 1;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv-racha {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: #241a3a;
+  color: #c9a8ff;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+/* Cortada: la racha se apaga junto con el error. */
+.tv-racha.es-cortada { background: #1e2b33; color: #6f8794; }
+
+/* La rueda que se pincha, con su "-1" rojo arriba a la derecha. */
+.tv-recien { position: relative; display: flex; }
+
+.tv-menos {
+  position: absolute;
+  top: -12px;
+  right: -14px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #f0736a;
+}
+
+/* --- la franja de la categoria y el tiempo ------------------------------- */
+.tv-franja {
+  height: 58px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  background: var(--cat);
+  border-bottom: 4px solid var(--cat-sombra);
+  color: #ffffff;
+}
+
+.tv-franja svg { flex: none; }
+
+.tv-franja > span {
+  flex: 1;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: .06em;
+}
+
+.tv-reloj {
+  min-width: 40px;
+  text-align: right;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.tv-tiempo { height: 6px; flex: none; background: #151f26; }
+.tv-tiempo i { display: block; height: 100%; }
+
+/* --- el juego: la tarjeta, las opciones y la fila de abajo ---------------- */
+.tv-juego {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 18px 18px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* La pila de tarjetas. El margen de arriba es el aire del sello, que cuelga 28 px
+   del borde: se reserva siempre, para que la tarjeta no salte al contestar. */
+.tv-pila {
+  position: relative;
+  display: flex;
+  min-height: 196px;
+  flex: none;
+  margin-top: 14px;
+}
+
+.tv-pila-foto { height: 268px; }
+.tv-juego:has(.tv-pila-foto) { padding-top: 18px; gap: 14px; }
+
+.tv-capa-1,
+.tv-capa-2 {
+  position: absolute;
+  border-radius: 18px;
+}
+
+.tv-capa-1 { left: 14px; right: 14px; top: 12px; bottom: -12px; background: #a8bcc7; }
+.tv-capa-2 { left: 7px; right: 7px; top: 6px; bottom: -6px; background: #d3dde3; }
+
+/* El relleno de arriba (36) es del sello: asi nunca tapa el texto. */
+.tv-tarjeta {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px 22px 18px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+}
+
+.tv-tarjeta p {
+  font-size: 22px;
+  font-weight: 900;
+  color: #13202a;
+  text-align: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tv-numero { font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+
+.tv-tarjeta.es-bien { box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 0 3px #43c98b; }
+.tv-tarjeta.es-mal { box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 0 3px #f0736a; }
+
+/* La de foto: la foto llena la tarjeta y el pie lleva la pregunta y el origen. */
+.tv-tarjeta-foto {
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 10px;
+}
+
+.tv-foto {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #c9d6de, #8fa3b0);
+}
+
+.tv-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.tv-foto-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tv-tarjeta-foto .tv-foto-pie p { flex: none; max-width: 62%; font-size: 20px; text-align: left; }
+.tv-foto-pie span { flex: 1; min-width: 0; font-size: 10px; font-weight: 700; color: #6f8794; text-align: right; overflow-wrap: anywhere; }
+
+/* El sello: pegado al borde de arriba de la tarjeta, nunca encima del texto. */
+.tv-sello-lugar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.tv-sello {
+  transform: rotate(-4deg);
+  padding: 6px 24px 8px;
+  border-radius: 14px;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.tv-sello.es-bien {
+  background: linear-gradient(180deg, #7be0ad, #43c98b 55%, #2fae73);
+  border-bottom: 5px solid #1c7d51;
+  box-shadow: 0 10px 24px -6px rgba(67, 201, 139, .85);
+  color: #06281a;
+}
+
+.tv-sello.es-mal {
+  background: linear-gradient(180deg, #f6a39b, #f0736a 55%, #dc5a50);
+  border-bottom: 5px solid #a8423b;
+  box-shadow: 0 10px 24px -6px rgba(240, 115, 106, .85);
+  color: #2e0805;
+}
+
+/* --- las opciones --------------------------------------------------------- */
+.tv-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.tv-opciones.tv-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tv-opcion {
+  position: relative;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 4px solid #a8bcc7;
+  border-radius: 14px;
+  background: #eef3f6;
+  color: #13202a;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: transform .12s ease;
+}
+
+.tv-opciones.tv-dos .tv-opcion { min-height: 64px; padding: 0 8px; font-size: 16px; }
+
+.tv-opcion:disabled { cursor: default; }
+.tv-opcion svg { flex: none; }
+
+.tv-opcion.es-correcta { background: #43c98b; border-bottom-color: #1c7d51; color: #06281a; font-weight: 900; }
+.tv-opcion.es-mala { background: #f0736a; border-bottom-color: #a8423b; color: #2e0805; font-weight: 900; }
+.tv-opcion.es-otra { opacity: .55; }
+
+/* La tocada mientras el pedido viaja: el reborde hundido, como un boton apretado. */
+.tv-opcion.es-tocada {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+  background: #dbe6ec;
+}
+
+.tv-exp-chip {
+  position: absolute;
+  right: -6px;
+  top: -14px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #a97bf0;
+  color: #1a0f33;
+  font-size: 14px;
+  font-weight: 900;
+  transform: rotate(6deg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+}
+
+/* --- la fila de abajo: lo que paso y SIGUIENTE ---------------------------- */
+.tv-pie,
+.tv-aviso {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tv-pie-texto {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #a8bcc7;
+}
+
+.tv-pie-texto b { color: #eaf1f5; }
+
+.tv-mono-chico { --mascota-lado: 64px !important; flex: none; margin: 0; }
+
+.tv-siguiente {
+  min-height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 0;
+  border-bottom: 4px solid #1f86ad;
+  border-radius: 14px;
+  background: #35b8e8;
+  color: #04222f;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .12s ease;
+}
+
+.tv-siguiente:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+/* Sin red: lo que no llego, dicho en el lugar de la fila de abajo. */
+.tv-aviso {
+  padding: 10px 12px;
+  border: 1px solid rgba(240, 115, 106, .45);
+  border-radius: 14px;
+  background: rgba(240, 115, 106, .10);
+}
+
+.tv-aviso > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #f4b9b4;
+}
+
+/* Bajo (360 x 740): menos aire, para que la fila de abajo no quede lejos. */
+@media (max-height: 780px) {
+  .tv-juego { gap: 12px; padding-top: 16px; }
+  .tv-opciones { margin-top: 4px; }
+}

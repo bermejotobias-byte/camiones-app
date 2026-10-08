@@ -13,7 +13,7 @@
 
 import { api } from '../api.js';
 import { vibrate, VIBRACION } from '../platform.js';
-import { toastError } from '../ui.js';
+import { toastError, askConfirm } from '../ui.js';
 import { relojDelServidor, segundosQueQuedan, fraccionQueQueda, faltaTexto } from '../juegos/trivia/reglas.js';
 import {
   pantallaInicio, pantallaSinRuedas, pantallaSinConexion, pantallaPartida, pantallaFin, metaMasCerca
@@ -119,10 +119,85 @@ export function triviaView(host, { go }) {
     pantalla = 'partida';
   }
 
-  // Las tareas 15 y 16 completan responder, siguiente, salir y el final.
-  async function responder() {}
-  async function siguiente() {}
-  async function salir() {}
+  async function responder(opcion) {
+    if (enviando || resultado || !pregunta) return;
+    enviando = true;
+    elegida = opcion >= 0 ? opcion : null;
+    aviso = null;
+    congelado = { segundos: segundosQueQuedan(pregunta.venceAt, ahora()), fraccion: fraccionQueQueda(pregunta.venceAt, ahora()) };
+    dibujar();
+
+    try {
+      const r = await api.triviaResponder(pregunta.id, opcion);
+      if (!vivo) return;
+      ahora = relojDelServidor(r.ahora);
+      resultado = r;
+      ruedas = r.ruedas;
+      racha = r.racha;
+      fin = r.fin;
+      vibrate(r.correcta ? VIBRACION.acierto : VIBRACION.pinchazo);
+    } catch {
+      // La pregunta no se cuenta mientras tanto: el reintento manda la misma opción, y
+      // el servidor decide si llegó a tiempo (spec §7).
+      elegida = null;
+      aviso = 'La respuesta no llegó. Revisá la conexión.';
+      reintentar = () => responder(opcion);
+    } finally {
+      enviando = false;
+      dibujar();
+    }
+  }
+
+  async function siguiente() {
+    if (enviando || !partidaId) return;
+    enviando = true;
+    try {
+      const r = await api.triviaSiguiente(partidaId);
+      if (!vivo) return;
+      if (r.fin) {
+        fin = r.fin;
+        verFin();
+      } else {
+        mostrar(r.pregunta);
+      }
+    } catch {
+      aviso = 'No llegó la pregunta que sigue. Revisá la conexión.';
+      reintentar = () => { aviso = null; siguiente(); };
+    } finally {
+      enviando = false;
+      dibujar();
+    }
+  }
+
+  async function salir() {
+    if (!partidaId) return go('juegos');
+
+    // Con una pregunta en pantalla, salir cuenta como tiempo agotado: se avisa antes.
+    if (pregunta && !resultado) {
+      const seguro = await askConfirm({
+        title: '¿Terminar la partida?',
+        message: 'La pregunta que está en pantalla cuenta como no respondida y pincha una rueda.',
+        confirmLabel: 'TERMINAR',
+        cancelLabel: 'SEGUIR JUGANDO'
+      });
+      if (!seguro || !vivo) return;
+    }
+
+    enviando = true;
+    try {
+      fin = await api.triviaTerminar(partidaId);
+      if (!vivo) return;
+      ruedas = fin.ruedas;
+      verFin();
+    } catch {
+      toastError('No se pudo terminar la partida. Revisá la conexión.');
+    } finally {
+      enviando = false;
+      dibujar();
+    }
+  }
+
+  // La tarea 16 completa el final.
   function verFin() {}
 
   async function alTocar(ev) {
@@ -181,6 +256,7 @@ export function triviaView(host, { go }) {
     vivo = false;
     clearInterval(reloj);
     host.removeEventListener('click', alTocar);
+    if (partidaId && pantalla === 'partida' && !fin) api.triviaTerminar(partidaId).catch(() => {});
     completa(false);
   };
 }
