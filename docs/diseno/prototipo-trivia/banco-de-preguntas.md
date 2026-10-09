@@ -47,29 +47,29 @@
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
-| R1 ★ | ¿Qué ruta nacional une Buenos Aires con Rosario y Córdoba? | RN 9 | RN 7 · RN 3 · RN 5 | 📚 |
-| R2 ★ | ¿Por qué ruta nacional se va de Buenos Aires a Mar del Plata? | RN 2 | RN 5 · RN 3 · RN 8 | 📚 |
-| R3 ★ | ¿Qué ruta nacional recorre el país de norte a sur, al pie de la cordillera? | RN 40 | RN 3 · RN 14 · RN 7 | 📚 |
-| R4 ★ | ¿Dónde termina la Ruta Nacional 3? | Ushuaia | Río Gallegos · Bahía Blanca · Comodoro Rivadavia | 📚 |
+| R1 ★ | ¿Qué ruta nacional une Buenos Aires con Rosario y Córdoba? | RN 9 | RN 7 · RN 3 · RN 5 | ✅ [13] |
+| R2 ★ | ¿Por qué ruta se va de Buenos Aires a Mar del Plata? | Ruta 2 | Ruta 5 · Ruta 3 · Ruta 8 | ✅ [14] · dato corregido: desde 1990 la Ruta 2 es provincial, ya no nacional; se sacó "nacional" |
+| R3 ★ | ¿Qué ruta nacional recorre el país a lo largo, paralela a la cordillera de los Andes? | RN 40 | RN 3 · RN 14 · RN 7 | ✅ [15] · reformulada: la fuente la describe de sur a norte, la pregunta ya no fija el sentido |
+| R4 ★ | ¿Por qué ciudad pasa la Ruta Nacional 3 antes de terminar en el Parque Nacional Tierra del Fuego? | Ushuaia | Río Gallegos · Bahía Blanca · Comodoro Rivadavia | ✅ [16] · dato corregido: la ruta termina en el puente sobre el río Lapataia, no en la ciudad |
 | R5 ★ | ¿Cuántos km hay, más o menos, de Buenos Aires a Córdoba? | 700 | 300 · 1.050 · 1.500 | ✅ [1] |
-| R6 | ¿Qué ruta nacional une Buenos Aires con Mendoza? | RN 7 | RN 9 · RN 5 · RN 8 | 📚 |
-| R7 | ¿Qué ruta nacional acompaña al río Uruguay por Entre Ríos y Corrientes? | RN 14 | RN 12 · RN 9 · RN 11 | 📚 |
-| R8 | ¿Por qué paso se cruza a Chile desde Mendoza por la RN 7? | Cristo Redentor | Paso de Jama · Pino Hachado · Paso Cardenal Samoré | 📚 |
+| R6 | ¿Qué ruta nacional une Buenos Aires con Mendoza? | RN 7 | RN 9 · RN 5 · RN 3 | ✅ [17] · incorrecta cambiada (RN 8 por RN 3): por precaución, para no dejar una opción que se pueda discutir |
+| R7 | ¿Qué ruta nacional acompaña al río Uruguay por Entre Ríos y Corrientes? | RN 14 | RN 12 · RN 9 · RN 11 | ✅ [18] |
+| R8 | ¿Por qué paso se cruza a Chile desde Mendoza por la RN 7? | Cristo Redentor | Paso de Jama · Pino Hachado · Paso Cardenal Samoré | ✅ [17] |
 | R9 | ¿Qué une las ciudades de Santa Fe y Paraná por debajo del río? | El Túnel Subfluvial | El puente Rosario–Victoria · El complejo Zárate–Brazo Largo · El puente Chaco–Corrientes | ✅ [8] |
-| R10 | El puente Rosario–Victoria cruza el río… | Paraná | Uruguay · Salado · Carcarañá | 📚 |
-| R11 | La Panamericana, ramal Campana, es parte de la… | RN 9 | RN 8 · RN 7 · RN 3 | 📚 |
-| R12 | ¿Qué avenida separa la Ciudad de Buenos Aires de la provincia? | General Paz | 9 de Julio · Rivadavia · Juan B. Justo | 📚 |
-| R13 | La autopista Riccheri lleva al aeropuerto de… | Ezeiza | Aeroparque · El Palomar · San Fernando | 📚 |
-| R14 | ¿Cuántos km hay, más o menos, de Buenos Aires a Rosario? | 300 | 150 · 500 · 700 | 📚 |
-| R15 | ¿Cuántos km hay, más o menos, de Buenos Aires a Mendoza? | 1.050 | 700 · 1.500 · 2.000 | 📚 |
+| R10 | El puente Rosario–Victoria cruza el río… | Paraná | Uruguay · Salado · Carcarañá | ✅ [21] |
+| R11 | La Panamericana, ramal Campana, es parte de la… | RN 9 | RN 5 · RN 7 · RN 3 | ✅ [28] · incorrecta cambiada: la RN 8 es la de los ramales a Tigre y Pilar |
+| R12 | ¿Qué avenida es, en gran parte, el límite entre la Ciudad de Buenos Aires y la provincia? | General Paz | 9 de Julio · Rivadavia · Juan B. Justo | ✅ [22] · reformulada: la fuente dice "en gran parte" |
+| R13 | La autopista Riccheri lleva al aeropuerto de… | Ezeiza | Aeroparque · El Palomar · San Fernando | ✅ [23] |
+| R14 | ¿Cuántos km hay, más o menos, de Buenos Aires a Rosario? | 300 | 150 · 500 · 700 | ✅ [26] |
+| R15 | ¿Cuántos km hay, más o menos, de Buenos Aires a Mendoza? | 1.050 | 700 · 1.500 · 2.000 | ✅ [27] |
 | R16 · D | ¿Qué une la Ruta Nacional 1? | Buenos Aires y La Plata | Buenos Aires y Rosario · Buenos Aires y Mar del Plata · Buenos Aires y Luján | ✅ [7] |
-| R17 · M | ¿Desde dónde se cuentan los kilómetros de las rutas nacionales? | Del Kilómetro 0, en la Plaza del Congreso | Del Obelisco · De Plaza de Mayo · Del puerto de Buenos Aires | 📚 |
-| R18 · M | ¿Qué ruta nacional es la "Autovía del Mercosur"? | RN 14 | RN 9 · RN 12 · RN 7 | 📚 |
-| R19 · D | ¿Por qué paso se cruza a Chile por la RN 52, en Jujuy? | Paso de Jama | Paso Sico · Cristo Redentor · Paso San Francisco | 📚 |
-| R20 · D | ¿Qué ruta nacional lleva al paso Pino Hachado, en Neuquén? | RN 242 | RN 22 · RN 40 · RN 237 | 📚 |
-| R21 · M | El puente General Belgrano une… | Resistencia y Corrientes | Rosario y Victoria · Santa Fe y Paraná · Posadas y Encarnación | 📚 |
+| R17 · M | ¿Desde dónde se cuentan los kilómetros de las rutas nacionales? | Del Kilómetro 0, en la Plaza del Congreso | Del Obelisco · De Plaza de Mayo · Del puerto de Buenos Aires | ✅ [25] |
+| R18 · M | ¿Qué ruta nacional se conoce como la "Ruta del Mercosur"? | RN 14 | RN 9 · RN 7 · RN 5 | ✅ [18] · dato corregido: "Autovía del Mercosur" es el nombre de una concesión que abarca varias rutas (RN 12, 14, 135…); la fuente llama "Ruta del Mercosur" a la RN 14 |
+| R19 · D | ¿Por qué paso se cruza a Chile por la RN 52, en Jujuy? | Paso de Jama | Paso Sico · Cristo Redentor · Paso San Francisco | ✅ [19] |
+| R20 · D | ¿Qué ruta nacional lleva al paso Pino Hachado, en Neuquén? | RN 242 | RN 22 · RN 40 · RN 237 | ✅ [20] |
+| R21 · M | El puente General Belgrano une… | Resistencia y Corrientes | Rosario y Victoria · Santa Fe y Paraná · Posadas y Encarnación | ✅ [24] |
 | R22 · D | ¿En qué año se inauguró el Túnel Subfluvial Santa Fe–Paraná? | 1969 | 1958 · 1977 · 1985 | ✅ [8] |
-| R23 · M | La autopista Rosario–Córdoba es parte de la… | RN 9 | RN 19 · RN 8 · RN 34 | 📚 |
+| R23 · M | La autopista Rosario–Córdoba es parte de la… | RN 9 | RN 19 · RN 8 · RN 34 | ✅ [29] |
 
 ## Señales
 
@@ -326,3 +326,20 @@ evoca la silueta y no la marca, a propósito.
 | [10] | Mercedes-Benz fabrica en Virrey del Pino desde 1951, su primera planta fuera de Alemania; hoy planta Juan Manuel Fangio | [El Economista](https://eleconomista.com.ar/autos/mercedes-benz-construira-una-nueva-planta-zarate-camiones-buses-n71949/amp) |
 | [11] | Iveco fabrica camiones en Córdoba, en Ferreyra, desde 1969 | [La Voz](https://grupoclarin-la-voz-prod.cdn.arcpublishing.com/negocios/iveco-de-paralisis-a-multiplicar-casi-por-cuatro-su-produccion-de-camiones) |
 | [12] | Torino de IKA (Santa Isabel, Córdoba) en las 84 Horas de Nürburgring de 1969, con Fangio como director del equipo | [La Nación](https://www.lanacion.com.ar/autos/al-volante/y-le-torino-hizo-historia-nid628746) |
+| [13] | Ruta Nacional 9: sale de Buenos Aires hacia la frontera con Bolivia y une las tres ciudades más pobladas del país | [Ruta Nacional 9, Wikipedia](https://es.wikipedia.org/wiki/Ruta_Nacional_9_(Argentina)) |
+| [14] | La Ruta 2 une Buenos Aires con Mar del Plata; desde 1990 está a cargo de la provincia | [Ruta 2, Wikipedia](https://es.wikipedia.org/wiki/Ruta_Nacional_2_(Argentina)) |
+| [15] | Ruta Nacional 40: paralela a la cordillera, de Cabo Vírgenes a La Quiaca | [Ruta Nacional 40, Wikipedia](https://es.wikipedia.org/wiki/Ruta_Nacional_40_(Argentina)) |
+| [16] | Ruta Nacional 3: llega al puente sobre el río Lapataia, en el Parque Nacional Tierra del Fuego, pasando por Ushuaia | [Ruta Nacional 3, Wikipedia](https://es.wikipedia.org/wiki/Ruta_Nacional_3_(Argentina)) |
+| [17] | Ruta Nacional 7: de Buenos Aires a Mendoza, hasta el portal argentino del túnel Cristo Redentor | [Ruta Nacional 7, Wikipedia](https://es.wikipedia.org/wiki/Ruta_Nacional_7_(Argentina)) |
+| [18] | Ruta Nacional 14: bordea el río Uruguay por Entre Ríos, Corrientes y Misiones; "Ruta del Mercosur" | [Ruta Nacional 14, Wikipedia](https://es.wikipedia.org/wiki/Ruta_Nacional_14_(Argentina)) |
+| [19] | Ruta Nacional 52: de Purmamarca (Jujuy) al Paso de Jama | [Ruta Nacional 52, Wikipedia](https://es.wikipedia.org/wiki/Ruta_Nacional_52_(Argentina)) |
+| [20] | Ruta Nacional 242: al Paso de Pino Hachado, en el oeste de Neuquén | [Ruta Nacional 242, Wikipedia](https://es.wikipedia.org/wiki/Ruta_Nacional_242_(Argentina)) |
+| [21] | El puente Rosario–Victoria cruza el río Paraná | [Puente Rosario–Victoria, Wikipedia](https://es.wikipedia.org/wiki/Puente_Rosario-Victoria) |
+| [22] | La avenida General Paz es, en gran parte, el límite entre la Ciudad y la provincia | [Avenida General Paz, Wikipedia](https://es.wikipedia.org/wiki/Avenida_General_Paz) |
+| [23] | La autopista Riccheri enlaza la General Paz con el aeropuerto de Ezeiza | [Autopista Riccheri, Wikipedia](https://es.wikipedia.org/wiki/Autopista_Teniente_General_Pablo_Riccheri) |
+| [24] | El puente General Belgrano une Resistencia y Corrientes | [Puente General Belgrano, Wikipedia](https://es.wikipedia.org/wiki/Puente_General_Manuel_Belgrano) |
+| [25] | Un monolito en la Plaza del Congreso marca el kilómetro cero de las rutas nacionales | [Turismo de la Ciudad](https://turismo.buenosaires.gob.ar/es/atractivo/plaza-del-congreso) |
+| [26] | Rosario está a 291 km de Buenos Aires | [Rosario, Wikipedia](https://es.wikipedia.org/wiki/Rosario_(Argentina)) |
+| [27] | Buenos Aires–Mendoza por rutas y caminos: 1.050 km | [argentina.gob.ar, cómo llegar a Mendoza](https://www.argentina.gob.ar/mendoza/llegar) |
+| [28] | Acceso Norte: la Panamericana es la RN 9 y el ramal a Campana llega al puerto; Tigre y Pilar son la RN 8 | [Vialidad Nacional, accesos](https://www.argentina.gob.ar/vialidad-nacional/accesos) |
+| [29] | Vialidad Nacional llama RN 9 a la Autopista Rosario–Córdoba | [argentina.gob.ar](https://www.argentina.gob.ar/node/368195) |
