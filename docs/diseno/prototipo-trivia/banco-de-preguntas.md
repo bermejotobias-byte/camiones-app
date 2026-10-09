@@ -158,27 +158,27 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
-| G1 ★ | ¿Cuál es la capital de Chubut? | Rawson | Trelew · Comodoro Rivadavia · Puerto Madryn | 📚 |
-| G2 ★ | ¿Cuántas provincias tiene la Argentina? | 23 | 24 · 22 · 25 | 📚 |
-| G3 ★ | ¿Qué provincia limita con Chile, Bolivia y Paraguay? | Salta | Jujuy · Formosa · Catamarca | 📚 |
-| G4 ★ | ¿Qué río separa la Ciudad de Buenos Aires de Avellaneda? | El Riachuelo | El Luján · El Reconquista · El Paraná | 📚 |
-| G5 | ¿Cuál es la capital de Entre Ríos? | Paraná | Concordia · Gualeguaychú · Concepción del Uruguay | 📚 |
-| G6 | ¿Cuál es la capital de Río Negro? | Viedma | Bariloche · General Roca · Cipolletti | 📚 |
-| G7 | ¿Cuál es la capital de La Pampa? | Santa Rosa | General Pico · Toay · General Acha | 📚 |
-| G8 | ¿Cuál es la capital de Santa Cruz? | Río Gallegos | Caleta Olivia · El Calafate · Puerto Deseado | 📚 |
-| G9 | ¿Cuál es la capital de Misiones? | Posadas | Oberá · Puerto Iguazú · Eldorado | 📚 |
-| G10 | ¿Cuál es la montaña más alta de América? | El Aconcagua | El Lanín · El Fitz Roy · El Tronador | 📚 |
-| G11 | ¿En qué provincia están las Cataratas del Iguazú? | Misiones | Corrientes · Entre Ríos · Formosa | 📚 |
-| G12 | ¿Cuál es la provincia más austral? | Tierra del Fuego | Santa Cruz · Chubut · Río Negro | 📚 |
-| G13 | ¿En qué provincia está la mayor parte de Vaca Muerta? | Neuquén | Mendoza · Río Negro · Chubut | 📚 |
-| G14 | ¿A qué ciudad le dicen "La Docta"? | Córdoba | Salta · Santa Fe · La Plata | 📚 |
-| G15 | ¿Cuál es la provincia más chica? | Tucumán | Misiones · Jujuy · Catamarca | 📚 |
-| G16 | ¿Cuál es la provincia más grande? | Buenos Aires | Santa Cruz · Chubut · Salta | 📚 |
+| G1 ★ | ¿Cuál es la capital de Chubut? | Rawson | Trelew · Esquel · Puerto Madryn | ✅ [88] · incorrecta cambiada (Esquel por Comodoro Rivadavia): el IGN lo lista como capital alterna de Chubut (Ley 27.589) |
+| G2 ★ | ¿Cuántas provincias tiene la Argentina, además de la Ciudad Autónoma de Buenos Aires? | 23 | 24 · 22 · 25 | ✅ [89] · reformulada: la fuente cuenta 24 jurisdicciones, 23 provincias y la Ciudad, que no es una provincia; así el "24" no se puede discutir |
+| G3 ★ | ¿Qué provincia limita con Chile, Bolivia y Paraguay? | Salta | Jujuy · Formosa · Catamarca | ✅ [90] · Jujuy limita con Chile y Bolivia, Formosa sólo con Paraguay (Wikipedia, sus artículos) |
+| G4 ★ | ¿Qué río separa la Ciudad de Buenos Aires de Avellaneda? | El Riachuelo | El Luján · El Reconquista · El Paraná | ✅ [91] |
+| G5 | ¿Cuál es la capital de Entre Ríos? | Paraná | Colón · Gualeguaychú · Concepción del Uruguay | ✅ [88] · incorrecta cambiada (Colón por Concordia): Concordia es capital alterna de Entre Ríos (Ley 27.589, IGN) |
+| G6 | ¿Cuál es la capital de Río Negro? | Viedma | Choele Choel · General Roca · Cipolletti | ✅ [88] · incorrecta cambiada (Choele Choel por Bariloche): Bariloche es capital alterna de Río Negro (IGN) |
+| G7 | ¿Cuál es la capital de La Pampa? | Santa Rosa | Eduardo Castex · Toay · General Acha | ✅ [88] · incorrecta cambiada (Eduardo Castex por General Pico): General Pico es capital alterna de La Pampa (IGN) |
+| G8 | ¿Cuál es la capital de Santa Cruz? | Río Gallegos | Perito Moreno · El Calafate · Puerto Deseado | ✅ [88] · incorrecta cambiada (Perito Moreno por Caleta Olivia): Caleta Olivia es capital alterna de Santa Cruz (IGN) |
+| G9 | ¿Cuál es la capital de Misiones? | Posadas | Apóstoles · Puerto Iguazú · Eldorado | ✅ [88] · incorrecta cambiada (Apóstoles por Oberá): Oberá es capital alterna de Misiones (IGN) |
+| G10 | ¿Cuál es la montaña más alta de América? | El Aconcagua | El Lanín · El Fitz Roy · El Tronador | ✅ [92] |
+| G11 | ¿En qué provincia están las Cataratas del Iguazú? | Misiones | Corrientes · Entre Ríos · Formosa | ✅ [93] |
+| G12 | ¿Cuál es la provincia más austral? | Tierra del Fuego | Santa Cruz · Chubut · Río Negro | ✅ [94] |
+| G13 | En 2026, ¿qué provincia produce cerca del 70% del petróleo del país, casi todo de Vaca Muerta? | Neuquén | Mendoza · Río Negro · Chubut | ✅ [95] · reformulada, nivel media: ninguna fuente consultada dice que "la mayor parte de Vaca Muerta" esté en Neuquén (la formación abarca también Río Negro, Mendoza y La Pampa); lo que sí está medido es la producción, con fecha |
+| G14 | ¿A qué ciudad le dicen "La Docta"? | Córdoba | Salta · Santa Fe · La Plata | ✅ [96] |
+| G15 | Según el Instituto Geográfico Nacional, ¿cuál es la provincia de menor superficie? | Tucumán | Misiones · Jujuy · Catamarca | ✅ [88] · reformulada: la tabla del IGN cuenta el sector antártico dentro de Tierra del Fuego; contando sólo su Isla Grande (20.698 km²) Tierra del Fuego sería más chica que Tucumán (22.592 km²), por eso se cita al IGN |
+| G16 | Sin contar el sector antártico, ¿cuál es la provincia de mayor superficie? | Buenos Aires | Santa Cruz · Chubut · Salta | ✅ [88] · dato corregido: en la tabla del IGN, Tierra del Fuego con su sector antártico (910.324 km²) supera a Buenos Aires (305.907 km²); sin ese sector la más grande es Buenos Aires |
 | G17 | 🗺️ ¿Qué provincia es esta? *(se ve la silueta)* | La de la silueta | Tres provincias más | Necesita los contornos de una fuente con licencia; hay que revisar la del Instituto Geográfico Nacional |
-| G18 · M | ¿Cuál es la capital de Catamarca? | San Fernando del Valle de Catamarca | Andalgalá · Belén · Tinogasta | 📚 |
-| G19 · M | ¿A qué provincia le dicen "el Jardín de la República"? | Tucumán | Mendoza · Corrientes · Misiones | 📚 |
-| G20 · M | ¿Qué ciudad está donde se juntan los ríos Limay y Neuquén? | Neuquén | Bariloche · Zapala · Cipolletti | 📚 |
-| G21 · M | Después de Buenos Aires, ¿cuál es la ciudad con más habitantes? | Córdoba | Rosario · Mendoza · La Plata | 📚 |
+| G18 · M | ¿Cuál es la capital de Catamarca? | San Fernando del Valle de Catamarca | Andalgalá · Belén · Santa María | ✅ [88] · incorrecta cambiada (Santa María por Tinogasta): Tinogasta es capital alterna de Catamarca (IGN) |
+| G19 · M | ¿A qué provincia le dicen "el Jardín de la República"? | Tucumán | Mendoza · Corrientes · Misiones | ✅ [97] |
+| G20 · M | ¿Qué ciudad está donde se juntan los ríos Limay y Neuquén? | Neuquén | Bariloche · Zapala · San Martín de los Andes | ✅ [98] · incorrecta cambiada (San Martín de los Andes por Cipolletti): el artículo de Wikipedia de Cipolletti también dice que está en la confluencia de los dos ríos |
+| G21 · M | Según el censo 2022, después de Buenos Aires, ¿cuál es la ciudad con más habitantes? | Córdoba | Rosario · Mendoza · La Plata | ✅ [99] · reformulada con el censo 2022; fuente floja (Wikipedia) |
 
 ## Fútbol
 
@@ -401,3 +401,15 @@ evoca la silueta y no la marca, a propósito.
 | [85] | argentina.gob.ar: el 10 de diciembre de 1983, con la asunción de Raúl Alfonsín, se recuperó el estado de derecho | [argentina.gob.ar](https://www.argentina.gob.ar/noticias/10-de-diciembre-dia-de-la-restauracion-de-la-democracia-2) |
 | [86] | Museo Casa Rosada: la Ley 8.871, la Ley Sáenz Peña, se sancionó el 10 de febrero de 1912 y estableció el voto secreto y obligatorio | [Museo Casa Rosada](https://www.argentina.gob.ar/secretariageneral/museo-casa-rosada/la-ley-saenz-pena-y-el-comienzo-de-la-apertura-politica) |
 | [87] | Gobierno de la Provincia de Buenos Aires (03/09/2021): Fangio fue cinco veces campeón del mundo de Fórmula 1, en la década de 1950 | [gba.gob.ar](https://gba.gob.ar/node/31896) |
+| [88] | IGN, División política, superficie y población: capital y superficie de cada provincia; Tucumán 22.592,1 km², Buenos Aires 305.907,4 km², Tierra del Fuego con su sector antártico 910.324,4 km²; la columna "Capital alterna" (Ley 27.589) | [IGN](https://www.ign.gob.ar/NuestrasActividades/Geografia/DatosArgentina/DivisionPolitica) |
+| [89] | El país se divide en 24 jurisdicciones: 23 provincias y la Ciudad Autónoma de Buenos Aires, que no es una provincia | [Provincias de Argentina, Wikipedia](https://es.wikipedia.org/wiki/Provincias_de_Argentina) |
+| [90] | Salta limita con Bolivia, Paraguay y Chile | [Provincia de Salta, Wikipedia](https://es.wikipedia.org/wiki/Provincia_de_Salta) |
+| [91] | El Riachuelo forma el límite entre la Ciudad de Buenos Aires y los partidos de Lomas de Zamora, Lanús y Avellaneda | [Río Matanza-Riachuelo, Wikipedia](https://es.wikipedia.org/wiki/R%C3%ADo_Matanza-Riachuelo) |
+| [92] | Aconcagua, en Mendoza: el pico más elevado de América | [Aconcagua, Wikipedia](https://es.wikipedia.org/wiki/Aconcagua) |
+| [93] | Cataratas del Iguazú: entre Puerto Iguazú, provincia de Misiones, y Foz do Iguaçu, en Brasil | [Cataratas del Iguazú, Wikipedia](https://es.wikipedia.org/wiki/Cataratas_del_Iguaz%C3%BA) |
+| [94] | El extremo sur de la parte continental americana es el Cabo San Pío, en la Isla Grande de Tierra del Fuego | [IGN, límites y puntos extremos](https://www.ign.gob.ar/NuestrasActividades/Geografia/DatosArgentina/LimitesSuperficiesyPuntosExtremos) |
+| [95] | El Economista (21/05/2026): en abril de 2026 Neuquén aportó el 70,5% del petróleo del país; el shale fue el 97,10% del total provincial | [El Economista](https://eleconomista.com.ar/energia/neuquen-otro-record-produccion-petroleo-ya-representa-70-total-nacional-n95098) |
+| [96] | Córdoba es La Docta por el protagonismo académico de su universidad, que empezó en 1613 | [Billiken](https://billiken.lat/mi-pais/por-que-cordoba-es-conocida-como-la-docta/) |
+| [97] | Tucumán es el Jardín de la República | [Billiken](https://billiken.lat/mi-pais/por-que-tucuman-es-conocido-como-el-jardin-de-la-republica/) |
+| [98] | La ciudad de Neuquén está en la confluencia de los ríos Limay y Neuquén, que dan origen al río Negro | [Neuquén (ciudad), Wikipedia](https://es.wikipedia.org/wiki/Neuqu%C3%A9n_(ciudad)) |
+| [99] | Rosario es la tercera ciudad del país en población, detrás de Buenos Aires y Córdoba; 1.030.069 habitantes en el censo 2022 | [Rosario, Wikipedia](https://es.wikipedia.org/wiki/Rosario_(Argentina)) |
