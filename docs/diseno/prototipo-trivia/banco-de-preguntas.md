@@ -247,25 +247,25 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
-| O1 ★ | ¿Qué documento acompaña la carga y detalla la mercadería? | El remito | La VTV · La cédula verde · El carnet | 📚 |
-| O2 ★ | ¿Qué es la RTO? | La Revisión Técnica Obligatoria | Un registro de transportistas · Una ruta troncal · Un seguro de carga | 📚 |
-| O3 ★ | La Red de Tránsito Pesado de la Ciudad es… | Las calles por donde pueden circular los camiones | Un sindicato · Una empresa de logística · Un peaje | 📚 (Ley 2148 de CABA, la fuente de la app) |
+| O1 ★ | ¿Qué documento respalda el traslado y la entrega de la mercadería? | El remito | La VTV · La cédula verde · El carnet | ✅ [32] · reformulada: la fuente dice que el remito respalda el traslado y la entrega de bienes |
+| O2 ★ | ¿Qué es la RTO? | La Revisión Técnica Obligatoria | Un registro de transportistas · Una ruta troncal · Un seguro de carga | ✅ [30] |
+| O3 ★ | La Red de Tránsito Pesado de la Ciudad es… | Las calles y avenidas por donde pueden circular los camiones de más de 12 toneladas | Un sindicato · Una empresa de logística · Un peaje | ✅ [42] · dato precisado: la Red es de los vehículos de más de 12 t; fuente el sitio del Gobierno de la Ciudad (que remite a la Ley 2148) |
 | O4 | ¿Cuál es la altura máxima de un camión con su carga? | 4,10 m | 3,50 m · 4,50 m · 5 m | ✅ [5] |
 | O5 | ¿Cuál es el ancho máximo de un camión? | 2,60 m | 2,20 m · 3 m · 3,20 m | ✅ [5] |
 | O6 | ¿Cuánto peso se permite en un eje simple con rueda doble? | 10,5 toneladas | 6 toneladas · 15 toneladas · 18 toneladas | ✅ [6] |
 | O7 | ¿Cuánto peso se permite en un eje simple con ruedas individuales? | 6 toneladas | 10,5 toneladas · 4 toneladas · 8 toneladas | ✅ [6] |
-| O8 | La "tara" de un camión es… | Su peso vacío | El peso de la carga · El peso total cargado · El peso por eje | 📚 |
-| O9 | El "peso bruto" es… | El camión más la carga | Sólo la carga · Sólo el camión · El peso de la cabina | 📚 |
-| O10 | ¿Qué documento acompaña un viaje de granos? | La carta de porte | El remito de devolución · La VTV · El manifiesto aéreo | 📚 |
-| O11 | Un semirremolque es un acoplado que… | No tiene eje delantero y se apoya en el tractor | Tiene dos ejes delanteros · Va adelante del camión · Lleva su propio motor | 📚 |
-| O12 | Un bitren es… | Un tractor con dos semirremolques | Un camión con dos cabinas · Un tren de carga · Un acoplado de dos pisos | 📚 |
-| O13 | El panel naranja con números en un camión indica que lleva… | Mercancías peligrosas | Carga refrigerada · Exceso de largo · Carga liviana | 📚 |
-| O14 | ¿Qué organismo nacional fiscaliza el transporte de cargas? | La CNRT | La AFIP · El ENARGAS · La ANMAT | 📚 |
+| O8 | La "tara" de un camión es… | Su peso vacío | El peso de la carga · El peso total cargado · El peso por eje | ✅ [40] |
+| O9 | El "peso bruto" es… | El camión más la carga | Sólo la carga · Sólo el camión · El peso de la cabina | ✅ [41] |
+| O10 | ¿Qué documento acompaña un viaje de granos? | La carta de porte | El remito de devolución · La VTV · El manifiesto aéreo | ✅ [33] |
+| O11 | Un semirremolque es un acoplado que… | No tiene eje delantero y se apoya en el tractor | Tiene dos ejes delanteros · Va adelante del camión · Lleva su propio motor | ✅ [34] |
+| O12 | Un bitren es… | Un tractor con dos semirremolques | Un camión con dos cabinas · Un tren de carga · Un acoplado de dos pisos | ✅ [35] |
+| O13 | El panel naranja con números en un camión indica que lleva… | Mercancías peligrosas | Carga refrigerada · Exceso de largo · Carga liviana | ✅ [36] |
+| O14 | ¿Qué organismo nacional controla el transporte de cargas en las rutas? | La CNRT | El ENARGAS · La ANMAT · El INDEC | ✅ [37] · incorrecta cambiada (AFIP por INDEC): la AFIP ya es ARCA y también controla documentos del traslado, era discutible |
 | O15 · D | ¿Cuánto peso se permite en un tándem doble con ruedas dobles? | 18 toneladas | 10,5 toneladas · 24 toneladas · 30 toneladas | ✅ [6] |
-| O16 · D | En el panel naranja, ¿qué es el número de abajo? | El número ONU de la sustancia | El número de riesgo · El peso de la carga · La patente del semi | 📚 |
-| O17 · M | Un carretón es… | Un semirremolque de cama baja para maquinaria | Un acoplado para hacienda · Una grúa de auxilio · Un tanque de combustible | 📚 |
+| O16 · D | En el panel naranja, ¿qué es el número de abajo? | El número ONU de la sustancia | El número de riesgo · El peso de la carga · La patente del semi | ✅ [38] |
+| O17 · M | Un carretón es… | Un vehículo especial que lleva más peso o más medidas que los convencionales | Un acoplado para hacienda · Una grúa de auxilio · Un tanque de combustible | ✅ [30] · dato corregido: el art. 5 de la Ley 24.449 lo define así, no como semirremolque de cama baja |
 | O18 · D | ¿Qué camiones pueden llegar a 4,30 m de alto, con circulación restringida? | Los portacontenedores y los portavehículos | Las cisternas · Los volcadores · Las jaulas de hacienda | ✅ [5] |
-| O19 · M | En una balanza de ruta, ¿qué se controla? | El peso por eje y el total | Sólo el peso de la carga · La velocidad · La altura | 📚 |
+| O19 · M | En un control de pesaje de camiones en la ruta, ¿qué se controla? | El peso por eje y el total | Sólo el peso de la carga · La velocidad · La altura | ✅ [39] · reformulada: la fuente describe controles de pesaje, no una balanza fija |
 
 ## ¿Cuál es? — la foto de un auto o un camión
 
@@ -343,5 +343,16 @@ evoca la silueta y no la marca, a propósito.
 | [27] | Buenos Aires–Mendoza por rutas y caminos: 1.050 km | [argentina.gob.ar, cómo llegar a Mendoza](https://www.argentina.gob.ar/mendoza/llegar) |
 | [28] | Acceso Norte: la Panamericana es la RN 9 y el ramal a Campana llega al puerto; Tigre y Pilar son la RN 8 | [Vialidad Nacional, accesos](https://www.argentina.gob.ar/vialidad-nacional/accesos) |
 | [29] | Vialidad Nacional llama RN 9 a la Autopista Rosario–Córdoba | [argentina.gob.ar](https://www.argentina.gob.ar/node/368195) |
-| [30] | Ley 24.449: prioridad del que viene por la derecha (art. 41), luces bajas o diurnas en rutas nacionales (art. 47), velocidad en calles 40 y avenidas 60 km/h (art. 51), balizas ante un vehículo detenido en calzada o banquina (art. 59) | [Ley 24.449, texto actualizado, InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/818/texact.htm) |
+| [30] | Ley 24.449: el carretón es un vehículo especial que supera en peso o dimensiones a los convencionales (art. 5), revisión técnica periódica (art. 34), prioridad del que viene por la derecha (art. 41), luces bajas o diurnas en rutas nacionales (art. 47), velocidad en calles 40 y avenidas 60 km/h (art. 51), balizas ante un vehículo detenido en calzada o banquina (art. 59) | [Ley 24.449, texto actualizado, InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/818/texact.htm) |
 | [31] | Decreto 779/95, Anexo L: forma y significado de PARE, CEDA EL PASO, preventivas, cruz de San Andrés, prohibido camiones, limitación de altura, doble línea continua y luz amarilla | [Anexo L, argentina.gob.ar](https://www.argentina.gob.ar/normativa/recurso/30389/dto779-1995-anexoL/htm) |
+| [32] | Los remitos respaldan el traslado y la entrega de bienes y pueden llevarse en digital (nota del 22/04/2025) | [argentina.gob.ar, digitalización de remitos](https://www.argentina.gob.ar/noticias/digitalizacion-de-remitos-y-simplificacion-de-tramites-para-el-sector-productivo) |
+| [33] | La carta de porte electrónica de granos es el documento obligatorio del transporte automotor y ferroviario de granos | [ARCA, carta de porte de granos](https://www.arca.gob.ar/actividadesAgropecuarias/sector-agro/carta-porte-electronica/carta-porte-granos/que-es.asp) |
+| [34] | Semirremolque: sin ejes delanteros, se apoya en el tractor por la quinta rueda | [Semirremolque, Wikipedia](https://es.wikipedia.org/wiki/Semirremolque) |
+| [35] | Bitren: camión tractor con dos semirremolques unidos con un plato de enganche (nota del 28/10/2025) | [La Capital](https://www.lacapital.com.ar/motores/que-son-los-camiones-bitrenes-una-revolucion-el-transporte-carga-n10226508.html) |
+| [36] | Resolución 195/97: panel rectangular naranja con el número de Naciones Unidas y el de riesgo | [Resolución 195/97, argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-44765/texto) |
+| [37] | La CNRT hizo 535.244 controles, 358.587 al transporte de cargas (29/05/2026) | [Diario Panorama](https://www.diariopanorama.com/noticia/554145/cnrt-supero-500-mil-controles-todo-pais-refuerza-fiscalizacion-transporte) |
+| [38] | En el panel naranja el número de riesgo va arriba y el número ONU, de cuatro cifras, abajo | [UTN, El transporte automotor de cargas en la Argentina, anexo II](https://www.edutecne.utn.edu.ar/transporte/anexo2.pdf) |
+| [39] | Controles de pesaje en Santa Fe (16/01/2026): peso por eje y peso bruto total | [Gobierno de Santa Fe](https://www.santafe.gob.ar/noticias/noticia/285013/) |
+| [40] | Tara: la masa vacía del vehículo con su equipo autorizado, sin conductor, pasajeros ni carga | [MAPFRE](https://www.motor.mapfre.es/consejos-practicos/seguridad-vial/tara-vehiculo/) |
+| [41] | Ordenanza 26.042 de la Ciudad: peso bruto de los camiones = "tara y carga" | [Digesto de la Ciudad](https://digesto.buenosaires.gob.ar/documento/download/Ordenanza-26042__5357ed0b5ae8e6d3388c0a3ba62501dbb7e11d94.pdf) |
+| [42] | La Red de Tránsito Pesado: avenidas y calles por las que pueden circular vehículos de más de 12 t de peso total bruto | [Gobierno de la Ciudad](https://buenosaires.gob.ar/movilidad/gerencia-operativa-de-logistica-urbana/normativa-general/red-de-transito-pesado) |
