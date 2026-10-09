@@ -209,19 +209,19 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
-| A1 ★ | ¿En qué año se declaró la independencia? | 1816 | 1810 · 1853 · 1806 | 📚 |
-| A2 ★ | ¿Quién creó la bandera? | Manuel Belgrano | José de San Martín · Domingo Sarmiento · Juan Manuel de Rosas | 📚 |
+| A1 ★ | ¿En qué año se declaró la independencia? | 1816 | 1810 · 1853 · 1806 | ✅ [115] |
+| A2 ★ | ¿Quién creó la bandera? | Manuel Belgrano | José de San Martín · Domingo Sarmiento · Juan Manuel de Rosas | ✅ [116] |
 | A3 ★ | El fileteado porteño, el de los camiones, fue declarado Patrimonio de la Humanidad en… | 2015 | 2005 · 2010 · 2020 | ✅ [3] |
-| A4 | ¿En qué ciudad se declaró la independencia? | San Miguel de Tucumán | Buenos Aires · Córdoba · Salta | 📚 |
-| A5 | ¿Qué se recuerda el 25 de mayo? | La Revolución de Mayo de 1810 | La independencia · La creación de la bandera · La Constitución | 📚 |
-| A6 | ¿Cuánto mide el Obelisco? | 67,5 metros | 45 metros · 90 metros · 120 metros | 📚 |
-| A7 | ¿En qué año se inauguró el Obelisco? | 1936 | 1910 · 1950 · 1916 | 📚 |
-| A8 | ¿Cuál es la flor nacional? | El ceibo | El jacarandá · El lapacho · El girasol | 📚 |
-| A9 | ¿Cuál es el ave nacional? | El hornero | El cóndor · El ñandú · El chajá | 📚 |
-| A10 | ¿Quién escribió el *Martín Fierro*? | José Hernández | Jorge Luis Borges · Ricardo Güiraldes · Domingo Sarmiento | 📚 |
-| A11 | ¿Quién escribió *El Aleph*? | Jorge Luis Borges | Julio Cortázar · Ernesto Sabato · Adolfo Bioy Casares | 📚 |
-| A12 | ¿Qué instrumento identifica al tango? | El bandoneón | La guitarra · El bombo · El acordeón | 📚 |
-| A13 | ¿Qué provincias producen la mayor parte de la yerba mate? | Misiones y Corrientes | Salta y Jujuy · Tucumán y Catamarca · Chaco y Formosa | 📚 |
+| A4 | ¿En qué ciudad se declaró la independencia? | San Miguel de Tucumán | Buenos Aires · Córdoba · Salta | ✅ [115] |
+| A5 | ¿Qué se recuerda el 25 de mayo? | La Revolución de Mayo de 1810 | La independencia · La creación de la bandera · La Constitución | ✅ [117] |
+| A6 | ¿Cuánto mide el Obelisco? | 67,5 metros | 45 metros · 90 metros · 120 metros | ✅ [118] |
+| A7 | ¿En qué año se inauguró el Obelisco? | 1936 | 1910 · 1950 · 1916 | ✅ [118] |
+| A8 | ¿Cuál es la flor nacional? | El ceibo | El jacarandá · El lapacho · El girasol | ✅ [119] |
+| A9 | ¿Cuál es el ave nacional? | El hornero | El cóndor · El ñandú · El chajá | ✅ [120] · la fuente dice que en 1928 lo declaró una organización de ornitología, no una ley; la pregunta no afirma otra cosa |
+| A10 | ¿Quién escribió el Martín Fierro? | José Hernández | Jorge Luis Borges · Ricardo Güiraldes · Domingo Sarmiento | ✅ [121] · sin cursivas en el JSON |
+| A11 | ¿Quién escribió El Aleph? | Jorge Luis Borges | Julio Cortázar · Ernesto Sabato · Adolfo Bioy Casares | ✅ [122] |
+| A12 | ¿Qué instrumento identifica al tango? | El bandoneón | El charango · El bombo · La quena | ✅ [123] · incorrectas cambiadas: la fuente dice que en la Argentina y Uruguay se usa "acordeón" para el modelo de bandoneón del tango, y la guitarra también suena en el tango |
+| A13 | ¿En qué provincias se produce la yerba mate argentina? | Misiones y Corrientes | Salta y Jujuy · Tucumán y Catamarca · Chaco y Formosa | ✅ [124] · reformulada: ninguna fuente consultada da la parte que le toca a cada provincia con un dato citable (el sitio de la marca oficial dice "noroeste" de Corrientes, Billiken "nordeste"); se pregunta dónde se produce |
 | A14 | ¿Cuándo es el Día del Camionero? | El 15 de diciembre | El 1 de mayo · El 20 de junio · El 12 de octubre | ✅ [4] |
 
 ## Historia — el país, las rutas y los fierros
@@ -428,3 +428,13 @@ evoca la silueta y no la marca, a propósito.
 | [112] | San Lorenzo: El Ciclón y Los Cuervos entre sus apodos | [San Lorenzo, Wikipedia](https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_San_Lorenzo_de_Almagro) |
 | [113] | El clásico de Avellaneda enfrenta a Independiente y Racing Club | [Clásico de Avellaneda, Wikipedia](https://es.wikipedia.org/wiki/Cl%C3%A1sico_de_Avellaneda) |
 | [114] | El clásico rosarino lo juegan Newell's Old Boys y Rosario Central | [Clásico rosarino, Wikipedia](https://es.wikipedia.org/wiki/Cl%C3%A1sico_rosarino) |
+| [115] | argentina.gob.ar (09/07/2022): el 9 de julio de 1816 los representantes reunidos en el Congreso en San Miguel de Tucumán declararon la Independencia | [argentina.gob.ar](https://www.argentina.gob.ar/node/355285) |
+| [116] | La Nación (20/06/2023): Manuel Belgrano fue el creador de la bandera | [La Nación](https://lanacion.com.ar/lifestyle/quien-creo-la-bandera-argentina-nid20062023) |
+| [117] | Educ.ar: el 25 de mayo de 1810 los vecinos de Buenos Aires se levantaron contra España y se formó la Primera Junta de Gobierno | [Educ.ar](https://www.educ.ar/recursos/159147/la-revolucion-de-mayo-en-numeros) |
+| [118] | Obelisco: 67,5 metros de altura, inaugurado el 23 de mayo de 1936 | [Turismo de la Ciudad](https://turismo.buenosaires.gob.ar/es/atractivo/obelisco) |
+| [119] | La flor de ceibo fue declarada Flor Nacional por el Decreto 13.847 del 22 de diciembre de 1942 | [argentina.gob.ar, el ceibo](https://www.argentina.gob.ar/pais/ceibo) |
+| [120] | En 1928 una organización dedicada a la ornitología declaró al hornero Ave Nacional | [argentina.gob.ar, Día Nacional del Ave](https://www.argentina.gob.ar/noticias/5-de-octubre-dia-nacional-del-ave) |
+| [121] | El gaucho Martín Fierro, poema de José Hernández, de 1872 | [Martín Fierro, Wikipedia](https://es.wikipedia.org/wiki/Mart%C3%ADn_Fierro_(poema)) |
+| [122] | Infobae (24/08/2025): El Aleph, cuento de Jorge Luis Borges, publicado en 1945 en la revista Sur | [Infobae](https://www.infobae.com/cultura/2025/08/24/la-biblioteca-nacional-celebra-los-80-anos-de-el-aleph-con-una-exposicion-inedita/) |
+| [123] | El bandoneón es símbolo del tango, inseparable de las orquestas de tango en la Argentina y Uruguay | [Bandoneón, Wikipedia](https://es.wikipedia.org/wiki/Bandone%C3%B3n) |
+| [124] | Billiken (24/04/2026): la yerba mate argentina se produce únicamente en Misiones y el nordeste de Corrientes | [Billiken](https://billiken.lat/mi-pais/yerba-mate-en-argentina-como-se-produce-y-por-que-es-una-parte-tan-importante-de-la-vida-cotidiana/) |
