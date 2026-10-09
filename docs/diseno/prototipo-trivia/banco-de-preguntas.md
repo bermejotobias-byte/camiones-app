@@ -76,21 +76,21 @@
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
 | S1 ★ | ¿Cuál es la velocidad máxima de un camión en ruta según la Ley Nacional de Tránsito? | 80 km/h | 90 km/h · 100 km/h · 110 km/h | ✅ [2] |
-| S2 ★ | Una señal octogonal roja significa… | PARE | Ceda el paso · Prohibido estacionar · Contramano | 📚 |
-| S3 ★ | ¿Qué indica un triángulo con la punta para abajo y borde rojo? | Ceda el paso | Peligro · Pare · Fin de prohibición | 📚 |
+| S2 ★ | Una señal octogonal roja significa… | PARE | Ceda el paso · Prohibido estacionar · Contramano | ✅ [31] |
+| S3 ★ | ¿Qué indica un triángulo con la punta para abajo y borde rojo? | Ceda el paso | Peligro · Pare · Fin de prohibición | ✅ [31] |
 | S4 | En autopista, ¿cuál es la velocidad máxima de un camión? | 80 km/h | 100 km/h · 110 km/h · 130 km/h | ✅ [2] |
-| S5 | Una señal amarilla en forma de rombo es de… | Advertencia de peligro | Prohibición · Información turística · Obligación | 📚 |
-| S6 | Una doble línea amarilla continua en el centro de la ruta indica que… | No se puede adelantar | Se puede adelantar con cuidado · Viene una curva · Es zona de banquina | 📚 |
-| S7 | Una cruz de San Andrés avisa de… | Un paso a nivel | Una rotonda · Un cruce de escuela · Un puente angosto | 📚 |
-| S8 | Una señal con un camión tachado en un círculo rojo indica… | Prohibido circular camiones | Zona de carga y descarga · Balanza adelante · Estacionamiento de camiones | 📚 |
-| S9 | Una señal con un número y flechas verticales, como "4,10 m", indica… | La altura máxima permitida | El ancho máximo · La distancia al próximo puente · La velocidad mínima | 📚 |
+| S5 | Una señal amarilla en forma de rombo es de… | Advertencia de peligro | Prohibición · Información turística · Obligación | ✅ [31] |
+| S6 | Una doble línea amarilla continua en el centro de la ruta indica que… | No se puede traspasar | Se puede traspasar con cuidado · Viene una curva · Es zona de banquina | ✅ [31] · dato corregido: el Anexo L dice que no debe traspasarse ni circularse sobre ella; no habla de adelantar |
+| S7 | Una cruz de San Andrés avisa de… | Un paso a nivel | Una rotonda · Un cruce de escuela · Un puente angosto | ✅ [31] |
+| S8 | Una señal con un camión tachado indica… | Prohibido circular camiones | Zona de carga y descarga · Balanza adelante · Estacionamiento de camiones | ✅ [31] · reformulada: la fuente no habla de círculo rojo |
+| S9 | Una señal con un número y flechas verticales, como "4,10 m", indica… | La altura máxima permitida | El ancho máximo · La distancia al próximo puente · La velocidad mínima | ✅ [31] |
 | S10 | ¿Cuánto alcohol en sangre se tolera para manejar un camión? | Cero | 0,2 g/l · 0,5 g/l · 1 g/l | ✅ [9] |
-| S11 | En ruta, de día, ¿hay que llevar las luces bajas prendidas? | Sí, siempre | Sólo si llueve · Sólo de noche · No hace falta | 📚 |
-| S12 | La luz amarilla del semáforo indica… | Precaución: va a cambiar a rojo | Acelerar para pasar · Paso libre · Semáforo roto | 📚 |
-| S13 | Las balizas portátiles se ponen cuando… | El vehículo queda detenido en la calzada o la banquina | Se estaciona en un playón · Se maneja de noche · Se carga combustible | 📚 |
-| S14 · M | Sin otra señal, ¿cuál es la velocidad máxima en una avenida de la ciudad? | 60 km/h | 40 km/h · 80 km/h · 50 km/h | 📚 (art. 51 de la Ley 24.449) |
-| S15 · M | Sin otra señal, ¿cuál es la velocidad máxima en una calle de la ciudad? | 40 km/h | 30 km/h · 60 km/h · 50 km/h | 📚 (art. 51 de la Ley 24.449) |
-| S16 · M | En una esquina sin semáforo ni señales, ¿quién pasa primero? | El que viene por la derecha | El que viene por la izquierda · El más grande · El que llega primero | 📚 |
+| S11 | En una ruta nacional, de día, ¿hay que llevar las luces bajas o diurnas prendidas? | Sí, siempre | Sólo si llueve · Sólo de noche · No hace falta | ✅ [30] · reformulada: la obligación es en rutas nacionales (art. 47) |
+| S12 | Con la luz amarilla fija del semáforo, hay que… | Detenerse, si no se llega a cruzar antes de la roja | Acelerar siempre para pasar · Seguir como si fuera verde · Tocar bocina y avanzar | ✅ [31] · dato corregido: el Anexo L manda detenerse o despejar el cruce, no dice "precaución"; incorrectas nuevas |
+| S13 | Las balizas portátiles se ponen cuando… | El vehículo queda detenido en la calzada o la banquina por una emergencia | Se estaciona en un playón · Se maneja de noche · Se carga combustible | ✅ [30] · reformulada: el art. 59 habla de caso fortuito o fuerza mayor |
+| S14 · M | Sin otra señal, ¿cuál es la velocidad máxima en una avenida de la ciudad? | 60 km/h | 40 km/h · 80 km/h · 50 km/h | ✅ [30] |
+| S15 · M | Sin otra señal, ¿cuál es la velocidad máxima en una calle de la ciudad? | 40 km/h | 30 km/h · 60 km/h · 50 km/h | ✅ [30] |
+| S16 · M | En una esquina sin semáforo ni señales, ¿quién pasa primero? | El que viene por la derecha | El que viene por la izquierda · El más grande · El que llega primero | ✅ [30] |
 | S17 · M | ¿Qué número tiene la Ley Nacional de Tránsito? | 24.449 | 26.363 · 11.658 · 20.744 | ✅ [2] |
 | S18 · D | ¿Qué ley llevó el alcohol cero a la Ley de Tránsito, en 2023? | Ley 27.714 | Ley 24.449 · Ley 26.363 · Ley 25.456 | ✅ [9] |
 
@@ -343,3 +343,5 @@ evoca la silueta y no la marca, a propósito.
 | [27] | Buenos Aires–Mendoza por rutas y caminos: 1.050 km | [argentina.gob.ar, cómo llegar a Mendoza](https://www.argentina.gob.ar/mendoza/llegar) |
 | [28] | Acceso Norte: la Panamericana es la RN 9 y el ramal a Campana llega al puerto; Tigre y Pilar son la RN 8 | [Vialidad Nacional, accesos](https://www.argentina.gob.ar/vialidad-nacional/accesos) |
 | [29] | Vialidad Nacional llama RN 9 a la Autopista Rosario–Córdoba | [argentina.gob.ar](https://www.argentina.gob.ar/node/368195) |
+| [30] | Ley 24.449: prioridad del que viene por la derecha (art. 41), luces bajas o diurnas en rutas nacionales (art. 47), velocidad en calles 40 y avenidas 60 km/h (art. 51), balizas ante un vehículo detenido en calzada o banquina (art. 59) | [Ley 24.449, texto actualizado, InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/818/texact.htm) |
+| [31] | Decreto 779/95, Anexo L: forma y significado de PARE, CEDA EL PASO, preventivas, cruz de San Andrés, prohibido camiones, limitación de altura, doble línea continua y luz amarilla | [Anexo L, argentina.gob.ar](https://www.argentina.gob.ar/normativa/recurso/30389/dto779-1995-anexoL/htm) |
