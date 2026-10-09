@@ -23,7 +23,7 @@
 |---|---|
 | El largo máximo de los camiones | Se actualizó en julio de 2026 |
 | La licencia profesional | La LiNTI se eliminó en 2025 y las categorías están cambiando |
-| La nueva planta de Mercedes-Benz en Zárate | Es de 2026, todavía no está asentada |
+| La nueva planta de Mercedes-Benz en Zárate | Se inauguró en mayo de 2026 (la nota de Autoweb es del 08/05) y ya produce el Atego y el Accelo; no hay pregunta sobre la planta, sólo se cita en B8 |
 | La planta de Scania en Tucumán y la fecha de Zárate–Brazo Largo | No se pudieron confirmar |
 | Lo rebuscado | La consigna es entretenido y accesible, aunque ahora con algo más de picante |
 
@@ -96,7 +96,7 @@
 
 ## Mecánica
 
-Las nuevas usan **la jerga del taller argentino**: el burro, el palier, la masa, el cardán,
+Las nuevas usan **la jerga del taller argentino**: el burro, el palier, la maza, el cardán,
 rectificar.
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
@@ -110,10 +110,10 @@ rectificar.
 | M7 | ¿Para qué se purgan (se drenan) los tanques de aire? | Para sacarles el agua y el aceite que se juntan | Para cargarles más aire · Para enfriarlos · Para limpiar el filtro de aire | ✅ [49] · dato corregido: la fuente habla de agua y aceite del compresor, no sólo de agua |
 | M8 | ¿Qué hace el turbo? | Usa los gases de escape para meter más aire al motor | Enfría el gasoil · Filtra el combustible · Carga la batería | ✅ [50] · incorrecta cambiada ("Ayuda a frenar" por "Filtra el combustible"): hay turbos con freno de escape |
 | M9 | ¿Cómo se llama la pieza del tractor donde se apoya el semirremolque? | La quinta rueda | La lanza · El diferencial · El cardán | ✅ [34] · se sacó "el plato": la fuente sólo dice quinta rueda |
-| M10 | El perno rey, ¿dónde está? | En el semirremolque | En el tractor · En la caja de cambios · En el eje delantero | ✅ [43] · el Decreto 689/2026 mide el perno rey sobre el semirremolque |
+| M10 | El perno rey que engancha el semirremolque al tractor, ¿dónde está? | En el semirremolque | En el tractor · En la caja de cambios · En el tanque de combustible | ✅ [43] · ronda 1: "perno rey" también se le dice al pivote de la mangueta del eje delantero, por eso se aclara que es el del enganche y se sacó "En el eje delantero"; el Decreto 689/2026 mide el perno rey sobre el semirremolque (1.3.1.2 y 1.3.1.3), y la entrada Fifth-wheel coupling de Wikipedia lo describe como el pasador vertical en la parte delantera de abajo del semirremolque |
 | M11 | ¿Qué hace el diferencial? | Deja que las ruedas de un eje giren distinto en las curvas | Cambia las marchas · Frena las ruedas traseras · Reparte el aire | ✅ [51] |
 | M12 | Con el motor recalentado, ¿qué NO hay que hacer? | Abrir la tapa del radiador en caliente | Parar en un lugar seguro · Dejar que se enfríe · Revisar si pierde agua, ya frío | ✅ [52] · las incorrectas son pasos que recomienda La Capital (nota del 07/03/2025: parar, esperar, revisar el nivel y las fugas); se agregó "ya frío" |
-| M13 | El nivel de aceite del motor se controla… | Con la varilla, con el motor apagado y frío | Con el motor acelerado · Mirando el color del humo · Mirando el tanque de gasoil | ✅ [53] · la fuente pide apagar y esperar al menos 15 minutos; "Por el tablero, nada más" se sacó, porque algunos motores miden el aceite con un sensor |
+| M13 | El nivel de aceite del motor se controla… | Con la varilla, con el motor apagado y esperando unos 15 minutos | Con el motor acelerado · Mirando el color del humo · Mirando el tanque de gasoil | ✅ [53] · la fuente pide apagar el motor, dejar que se enfríe al menos 15 minutos y mirar la varilla; "Por el tablero, nada más" se sacó, porque algunos motores miden el aceite con un sensor; ronda 1: la correcta ya no dice "frío", la nota no lo dice |
 | M14 | En la Argentina, ¿qué es «recapar» una cubierta? | Cubrirla con caucho nuevo cuando está gastada | Inflarla con nitrógeno · Cambiarle la llanta · Balancearla | ✅ [54] · jerga con fuente: el Diccionario de americanismos lo marca para la Argentina; la respuesta usa su definición |
 | M15 · M | En la Argentina, el «burro de arranque» es… | El motor de arranque | La bomba de agua · El compresor de aire · El alternador | ✅ [55] · jerga con fuente (Argentina y Uruguay); se sacó "el burro" suelto: la fuente sólo registra "burro de arranque", y "gato" y "caballete" se cambiaron porque en otros países el burro es un soporte |
 | M16 · M | El palier es… | El semieje que lleva la fuerza del diferencial a la rueda | El caño de escape · La barra de dirección · El soporte del motor | ✅ [56] · la fuente es general (cita el diccionario de la RAE), no dice "en la Argentina"; la pregunta no afirma que sea regional |
@@ -137,9 +137,9 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 | B3 ★ | El FH, ¿de qué marca es? | Volvo | Ford · Scania · Iveco | ✅ [64] |
 | B4 ★ | Iveco es una marca de origen… | Italiano | Japonés · Sueco · Estadounidense | ✅ [65] · incorrectas cambiadas: Iveco nació de la fusión de marcas italianas, francesas y alemanas, así que "Francés" y "Alemán" eran discutibles |
 | B5 | El Tector, ¿de qué marca es? | Iveco | Scania · Mercedes-Benz · Volvo | ✅ [66] · dato corregido: se sacó el Stralis, que Iveco ya no vende (lo reemplazó el S-Way) |
-| B6 | ¿Qué marca fabricaba el Cargo, el de las rutas argentinas? | Ford | Scania · Volkswagen · Mercedes-Benz | ✅ [67] · se sacó "Iveco" de las incorrectas: Iveco tiene el Eurocargo |
+| B6 | El Cargo, un camión que se vendía en la Argentina, era de la marca… | Ford | Scania · Volkswagen · Mercedes-Benz | ✅ [67] · ronda 1: la fuente anterior (2011) sólo decía que Ford presentó la serie; la nueva es un concesionario oficial Ford de camiones de la provincia de Buenos Aires con un Cargo 1722 (2015). Pasado, porque Ford anunció en febrero de 2019 que dejaba de comercializar la línea Cargo en Sudamérica (El Economista, 19/02/2019); se sacó "Iveco" de las incorrectas (Eurocargo) |
 | B7 | El Constellation y el Delivery son camiones… | Volkswagen | Ford · Mercedes-Benz · Iveco | ✅ [68] |
-| B8 | El Atego y el Accelo, camiones que se fabrican en la Argentina, son de… | Mercedes-Benz | Scania · Volvo · Iveco | ✅ [69] · dato corregido: se cambió el Axor por el Accelo, no se halló fuente del Axor en la Argentina |
+| B8 | El Atego y el Accelo, camiones que se fabrican en la Argentina, son de… | Mercedes-Benz | Scania · Volvo · Iveco | ✅ [69] · dato corregido: se cambió el Axor por el Accelo, no se halló fuente del Axor en la Argentina; ronda 1: la fuente pasó a ser de 2026 (Zárate, ya con la producción de Atego y Accelo trasladada desde Virrey del Pino) |
 | B9 | Las cabinas R, G y S son de… | Scania | Volvo · Mercedes-Benz · Iveco | ✅ [70] |
 | B10 | Volvo es una marca de… | Suecia | Noruega · Finlandia · Alemania | ✅ [71] |
 | B11 | Un camión "6x4" tiene… | 3 ejes, 2 con tracción | 6 ejes y 4 ruedas · 4 ejes, 6 con tracción · 6 marchas y 4 de reversa | ✅ [72] |
@@ -380,14 +380,14 @@ evoca la silueta y no la marca, a propósito.
 | [64] | Volvo Trucks lista el Volvo FH entre sus modelos | [Volvo Trucks](https://www.volvotrucks.com/en-en/trucks.html) |
 | [65] | Iveco: empresa italiana con sede en Turín, creada por Fiat en 1975 | [Iveco, Wikipedia](https://es.wikipedia.org/wiki/Iveco) |
 | [66] | IVECO Argentina: el Tector figura entre los modelos de la marca, junto con el Daily y el S-Way | [IVECO Argentina](https://www.iveco.com/argentina/) |
-| [67] | Infonegocios (06/06/2011): Ford presentó en la Argentina la nueva serie de camiones Cargo | [Infonegocios](https://infonegocios.info/infoautos/ford-y-su-cupula-presentaron-los-nuevos-camiones-en-armando-del-rio) |
+| [67] | 16 Valvulas (23/07/2015): FORCAM, concesionario oficial Ford de automóviles y camiones en Moreno, mostró un camión Ford Cargo 1722 en la Exposición Ganadera | [16 Valvulas](https://www.16valvulas.com.ar/forcam-presente-en-la-129o-exposicion-ganadera-con-un-camion-ford-cargo-1722/) |
 | [68] | Volkswagen Camiones y Buses Argentina: sus modelos son e-Delivery, Delivery, Constellation, Meteor y Volksbus | [Volkswagen Camiones y Buses](https://vwcamionesybuses.com.ar/modelos) |
-| [69] | Parabrisas (06/09/2021): la planta de Mercedes-Benz en la Argentina produce los camiones livianos Accelo y Atego | [Parabrisas](https://parabrisas.perfil.com/noticias/novedades/mercedes-benz-70-anos-argentina-virrey-del-pino-vans-camiones.phtml) |
+| [69] | Autoweb (08/05/2026): Mercedes-Benz Camiones y Buses inauguró su Centro Industrial de Zárate, adonde trasladó la producción de los camiones Atego y Accelo | [Autoweb](https://www.autoweb.com.ar/2026/05/08/mercedes-benz-camiones-y-buses-inauguro-el-centro-industrial-de-zarate/) |
 | [70] | Scania ofrece sus camiones en las cabinas P, G, R, S y L | [Scania, camiones](https://www.scania.com/group/en/home/products-and-services/trucks.html) |
 | [71] | El Grupo Volvo (camiones Volvo) tiene su sede en Gotemburgo, Suecia | [Grupo Volvo](https://www.volvogroup.com/en/about-us.html) |
 | [72] | Camión 6×4: tiene tres ejes y la tracción llega a las ruedas de los extremos de dos de ellos | [6×4, Wikipedia](https://en.wikipedia.org/wiki/6%C3%974) |
 | [73] | Parabrisas (30/09/2025): el Mercedes-Benz LO 1114 se fabricó desde 1970 en Virrey del Pino, a partir del camión L 1114, también producido en el país | [Parabrisas](https://parabrisas.perfil.com/noticias/novedades/a31-siete-datos-curiosos-sobre-el-mercedes-benz-1114-en-argentina-autos-colectivo.phtml) |
-| [74] | Cadena 3 (06/12/2024): los 619N y 619T, de Fiat Camiones en la planta de Ferreyra (Córdoba), son los modelos con que empezó IVECO en 1969 | [Cadena 3](https://www.cadena3.com/noticia/industria/iveco-55-anos-de-liderazgo-y-evolucion-en-el-transporte_402308) |
+| [74] | Cadena 3 (06/12/2024): IVECO empezó en 1969 con Fiat Camiones, en la planta de Ferreyra (Córdoba) bajo Fiat Concord, y cita los 619N y 619T como modelos icónicos | [Cadena 3](https://www.cadena3.com/noticia/industria/iveco-55-anos-de-liderazgo-y-evolucion-en-el-transporte_402308) |
 | [75] | 16 Valvulas (21/07/2017): el Scania L111, mito de las rutas argentinas, con el primero salido de fábrica el 1 de diciembre de 1976 | [16 Valvulas](https://www.16valvulas.com.ar/?p=141912) |
 | [76] | electrive (07/04/2026): Hino y Mitsubishi Fuso, dos de las marcas más respetadas de Japón, pasaron a la holding Archion | [electrive](https://www.electrive.com/2026/04/07/fuso-and-hino-complete-merger/) |
 | [77] | Agrale: empresa brasileña con sede en Caxias do Sul, Rio Grande do Sul | [Agrale, Wikipedia](https://en.wikipedia.org/wiki/Agrale) |
