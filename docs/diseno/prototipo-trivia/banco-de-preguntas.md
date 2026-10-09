@@ -184,26 +184,26 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
-| F1 ★ | ¿Cuántos Mundiales ganó la Selección? | 3 | 2 · 4 · 1 | 📚 |
-| F2 ★ | ¿Contra quién fue la final de Qatar 2022? | Francia | Croacia · Brasil · Países Bajos | 📚 |
-| F3 ★ | ¿A qué club le dicen "el Xeneize"? | Boca Juniors | River Plate · Racing · Independiente | 📚 |
-| F4 ★ | ¿Cómo se llama el estadio de River? | Monumental | La Bombonera · El Cilindro · El Gasómetro | 📚 |
-| F5 | ¿En qué año ganó la Argentina su primer Mundial? | 1978 | 1986 · 1930 · 1966 | 📚 |
-| F6 | ¿Quién era el técnico de la Selección en Qatar 2022? | Lionel Scaloni | Jorge Sampaoli · Alejandro Sabella · Gerardo Martino | 📚 |
-| F7 | ¿Contra qué selección fue "la mano de Dios"? | Inglaterra | Alemania · Bélgica · Italia | 📚 |
-| F8 | ¿A qué club le dicen "la Academia"? | Racing Club | Independiente · Estudiantes · Vélez | 📚 |
-| F9 | ¿A qué club le dicen "el Rojo"? | Independiente | Racing · Huracán · Argentinos Juniors | 📚 |
-| F10 | ¿A qué club le dicen "el Ciclón"? | San Lorenzo | Huracán · Lanús · Banfield | 📚 |
-| F11 | ¿Cómo se le dice al estadio de Boca? | La Bombonera | El Monumental · El Cilindro · El Fortín | 📚 |
-| F12 | El clásico de Avellaneda es… | Racing–Independiente | Lanús–Banfield · Boca–River · Arsenal–Quilmes | 📚 |
-| F13 | El clásico rosarino es… | Newell's–Rosario Central | Central–Colón · Newell's–Unión · Colón–Unión | 📚 |
-| F14 | ¿Quién fue elegido mejor jugador del Mundial de Qatar 2022? | Lionel Messi | Kylian Mbappé · Luka Modrić · Emiliano Martínez | 📚 |
-| F15 · M | ¿Quién hizo el gol del triunfo en la final de México 86? | Jorge Burruchaga | Diego Maradona · Jorge Valdano · José Luis Brown | 📚 |
-| F16 · M | ¿Quién fue el técnico campeón en 1978? | César Luis Menotti | Carlos Bilardo · Alfio Basile · Juan Carlos Lorenzo | 📚 |
-| F17 · M | ¿Y el técnico campeón en 1986? | Carlos Bilardo | César Luis Menotti · Alfio Basile · Marcelo Bielsa | 📚 |
-| F18 · M | ¿Quién fue el goleador del Mundial 78? | Mario Kempes | Leopoldo Luque · Daniel Bertoni · René Houseman | 📚 |
-| F19 · M | ¿Qué club argentino ganó más Copas Libertadores? | Independiente | Boca Juniors · River Plate · Estudiantes | 📚 |
-| F20 · F | ¿Quién fue el arquero campeón en Qatar 2022? | Emiliano "Dibu" Martínez | Franco Armani · Gerónimo Rulli · Sergio Romero | 📚 |
+| F1 ★ | Hasta el Mundial 2026, ¿cuántos Mundiales ganó la Selección? | 3 | 2 · 4 · 1 | ✅ [100] · reformulada con la fecha: el Mundial 2026 ya se jugó (España ganó la final del 19/07/2026 y la Selección fue subcampeona), así que siguen siendo 3; sin el "hasta" quedaría vencida en el próximo Mundial |
+| F2 ★ | ¿Contra quién fue la final de Qatar 2022? | Francia | Croacia · Brasil · Países Bajos | ✅ [101] |
+| F3 ★ | ¿A qué club le dicen "el Xeneize"? | Boca Juniors | River Plate · Racing · Independiente | ✅ [103] |
+| F4 ★ | ¿Cómo se llama el estadio de River? | Monumental | La Bombonera · El Cilindro · El Gasómetro | ✅ [104] |
+| F5 | ¿En qué año ganó la Argentina su primer Mundial? | 1978 | 1986 · 1930 · 1966 | ✅ [105] |
+| F6 | ¿Quién era el técnico de la Selección en Qatar 2022? | Lionel Scaloni | Jorge Sampaoli · Alejandro Sabella · Gerardo Martino | ✅ [101] |
+| F7 | ¿Contra qué selección fue "la mano de Dios"? | Inglaterra | Alemania · Bélgica · Italia | ✅ [107] |
+| F8 | ¿A qué club le dicen "la Academia"? | Racing Club | Independiente · Estudiantes · Vélez | ✅ [110] |
+| F9 | ¿A qué club le dicen "el Rojo"? | Independiente | Racing · Huracán · Argentinos Juniors | ✅ [111] |
+| F10 | ¿A qué club le dicen "el Ciclón"? | San Lorenzo | Huracán · Lanús · Banfield | ✅ [112] |
+| F11 | ¿Cómo se le dice al estadio de Boca? | La Bombonera | El Monumental · El Cilindro · El Fortín | ✅ [103] |
+| F12 | El clásico de Avellaneda es… | Racing–Independiente | Lanús–Banfield · Boca–River · Arsenal–Quilmes | ✅ [113] |
+| F13 | El clásico rosarino es… | Newell's–Rosario Central | Central–Colón · Newell's–Unión · Colón–Unión | ✅ [114] |
+| F14 | ¿Quién fue elegido mejor jugador del Mundial de Qatar 2022? | Lionel Messi | Kylian Mbappé · Luka Modrić · Emiliano Martínez | ✅ [102] |
+| F15 · M | ¿Quién hizo el gol del triunfo en la final de México 86? | Jorge Burruchaga | Diego Maradona · Jorge Valdano · José Luis Brown | ✅ [108] |
+| F16 · M | ¿Quién fue el técnico campeón del mundo en 1978? | César Luis Menotti | Carlos Bilardo · Alfio Basile · Juan Carlos Lorenzo | ✅ [106] · reformulada: la pregunta suelta no depende de otra |
+| F17 · M | ¿Quién fue el técnico campeón del mundo en 1986? | Carlos Bilardo | César Luis Menotti · Alfio Basile · Marcelo Bielsa | ✅ [109] · reformulada: el "¿Y…?" dependía de F16, y en el juego se mezclan |
+| F18 · M | ¿Quién fue el goleador del Mundial 78? | Mario Kempes | Leopoldo Luque · Daniel Bertoni · René Houseman | ✅ [105] |
+| F19 · M | ¿Qué club argentino ganó cuatro Copas Libertadores seguidas, de 1972 a 1975? | Independiente | Boca Juniors · River Plate · Estudiantes | ✅ [111] · reemplazada por el dato fijo: "el que ganó más" cambia si otro club iguala o supera a Independiente (siete títulos); la Libertadores 2026 todavía no terminó |
+| F20 · F | ¿Quién fue elegido mejor arquero del Mundial de Qatar 2022? | Emiliano "Dibu" Martínez | Franco Armani · Gerónimo Rulli · Hugo Lloris | ✅ [102] · dato corregido: "el arquero campeón" era ambigua (Armani y Rulli también fueron campeones del mundo en el plantel); el premio es el de mejor portero; se cambió Romero por Lloris (el arquero de la final rival) |
 
 ## Argentina
 
@@ -413,3 +413,18 @@ evoca la silueta y no la marca, a propósito.
 | [97] | Tucumán es el Jardín de la República | [Billiken](https://billiken.lat/mi-pais/por-que-tucuman-es-conocido-como-el-jardin-de-la-republica/) |
 | [98] | La ciudad de Neuquén está en la confluencia de los ríos Limay y Neuquén, que dan origen al río Negro | [Neuquén (ciudad), Wikipedia](https://es.wikipedia.org/wiki/Neuqu%C3%A9n_(ciudad)) |
 | [99] | Rosario es la tercera ciudad del país en población, detrás de Buenos Aires y Córdoba; 1.030.069 habitantes en el censo 2022 | [Rosario, Wikipedia](https://es.wikipedia.org/wiki/Rosario_(Argentina)) |
+| [100] | La Selección tiene tres títulos mundiales (1978, 1986 y 2022) y fue subcampeona en 2026; España ganó la final del 19/07/2026 | [Selección de fútbol de Argentina, Wikipedia](https://es.wikipedia.org/wiki/Selecci%C3%B3n_de_f%C3%BAtbol_de_Argentina) |
+| [101] | Qatar 2022: dirigida por Scaloni, ganó la final a Francia por penales tras igualar 3-3 | [Argentina en Qatar 2022, Wikipedia](https://es.wikipedia.org/wiki/Argentina_en_la_Copa_Mundial_de_F%C3%BAtbol_de_2022) |
+| [102] | Qatar 2022: mejor jugador Lionel Messi, mejor portero Emiliano Martínez | [Mundial 2022, Wikipedia](https://es.wikipedia.org/wiki/Copa_Mundial_de_F%C3%BAtbol_de_2022) |
+| [103] | Boca: Xeneize entre sus apodos; el estadio Alberto J. Armando es La Bombonera | [Boca Juniors, Wikipedia](https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_Boca_Juniors) |
+| [104] | El estadio de River es el Monumental (Estadio Mâs Monumental) | [River Plate, Wikipedia](https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_River_Plate) |
+| [105] | Mundial 1978: primer título de Argentina, 3-1 a Países Bajos; goleador Mario Kempes, 6 goles | [Mundial 1978, Wikipedia](https://es.wikipedia.org/wiki/Copa_Mundial_de_F%C3%BAtbol_de_1978) |
+| [106] | Argentina 1978: entrenador César Luis Menotti | [Argentina en 1978, Wikipedia](https://es.wikipedia.org/wiki/Argentina_en_la_Copa_Mundial_de_F%C3%BAtbol_de_1978) |
+| [107] | Mundial 1986, cuartos de final contra Inglaterra: el gol de Maradona con la mano, "la mano de Dios" | [Mundial 1986, Wikipedia](https://es.wikipedia.org/wiki/Copa_Mundial_de_F%C3%BAtbol_de_1986) |
+| [108] | Final de 1986: Argentina 3-2 Alemania Federal; Burruchaga marcó el gol del triunfo a los 84 minutos | [Final de 1986, Wikipedia](https://es.wikipedia.org/wiki/Final_de_la_Copa_Mundial_de_F%C3%BAtbol_de_1986) |
+| [109] | Argentina 1986: dirigida por Carlos Salvador Bilardo | [Argentina en 1986, Wikipedia](https://es.wikipedia.org/wiki/Argentina_en_la_Copa_Mundial_de_F%C3%BAtbol_de_1986) |
+| [110] | Racing: La Academia entre sus apodos; su rival principal es Independiente, en el clásico de Avellaneda | [Racing Club, Wikipedia](https://es.wikipedia.org/wiki/Racing_Club_de_Avellaneda) |
+| [111] | Independiente: El Rojo; siete Libertadores (1964, 1965, 1972, 1973, 1974, 1975 y 1984) | [Independiente, Wikipedia](https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_Independiente) |
+| [112] | San Lorenzo: El Ciclón y Los Cuervos entre sus apodos | [San Lorenzo, Wikipedia](https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_San_Lorenzo_de_Almagro) |
+| [113] | El clásico de Avellaneda enfrenta a Independiente y Racing Club | [Clásico de Avellaneda, Wikipedia](https://es.wikipedia.org/wiki/Cl%C3%A1sico_de_Avellaneda) |
+| [114] | El clásico rosarino lo juegan Newell's Old Boys y Rosario Central | [Clásico rosarino, Wikipedia](https://es.wikipedia.org/wiki/Cl%C3%A1sico_rosarino) |
