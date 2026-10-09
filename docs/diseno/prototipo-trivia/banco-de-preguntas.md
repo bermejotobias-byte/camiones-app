@@ -101,29 +101,29 @@ rectificar.
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
-| M1 ★ | ¿Para qué sirve el freno motor? | Para retener el camión sin gastar los frenos | Para arrancar en subida · Para enfriar el motor · Para frenar de golpe | 📚 |
-| M2 ★ | Si un diésel larga mucho humo negro, lo más probable es… | Exceso de combustible o falta de aire | Que quema aceite · Que pierde refrigerante · Que anda bien | 📚 |
-| M3 ★ | ¿Para qué es el AdBlue (ARLA 32)? | Para bajar las emisiones del escape | Para enfriar el motor · Para limpiar inyectores · Para lubricar la caja | 📚 |
-| M4 | Humo azul por el escape suele ser señal de que el motor… | Quema aceite | Tiene exceso de gasoil · Está frío · Pierde aire | 📚 |
-| M5 | Humo blanco que no se va, con el motor caliente, puede ser… | Refrigerante entrando a la combustión | Exceso de gasoil · Filtro de aire tapado · Escape roto | 📚 |
-| M6 | En un camión con frenos de aire, ¿qué marca el manómetro? | La presión de aire de los tanques | La presión del aceite · La temperatura · La carga de la batería | 📚 |
-| M7 | ¿Por qué se purgan los tanques de aire? | Para sacar el agua que se condensa | Para cargar más aire · Para enfriarlos · Para limpiar el filtro | 📚 |
-| M8 | ¿Qué hace el turbo? | Usa los gases de escape para meter más aire al motor | Enfría el gasoil · Ayuda a frenar · Carga la batería | 📚 |
-| M9 | ¿Cómo se llama la pieza del tractor donde se engancha el semirremolque? | El plato o quinta rueda | La lanza · El diferencial · El cardán | 📚 |
-| M10 | El perno rey, ¿dónde está? | En el semirremolque | En el tractor · En la caja de cambios · En el eje delantero | 📚 |
-| M11 | ¿Qué hace el diferencial? | Deja que las ruedas de un eje giren distinto en las curvas | Cambia las marchas · Frena las ruedas traseras · Reparte el aire | 📚 |
-| M12 | Con el motor recalentado, ¿qué NO hay que hacer? | Abrir la tapa del radiador en caliente | Parar en un lugar seguro · Dejar que se enfríe · Revisar si pierde agua | 📚 |
-| M13 | El nivel de aceite del motor se controla… | Con la varilla, con el motor detenido | Con el motor acelerado · Mirando el humo · Por el tablero, nada más | 📚 |
-| M14 | ¿Qué es recapar una cubierta? | Renovarle la banda de rodamiento | Inflarla con nitrógeno · Cambiarle la llanta · Balancearla | 📚 |
-| M15 · M | En el taller, "el burro" es… | El motor de arranque | El gato hidráulico · El compresor · El caballete | 📚 |
-| M16 · M | El palier es… | El semieje que lleva la fuerza a la rueda | El caño de escape · La barra de dirección · El soporte del motor | 📚 |
-| M17 · M | La masa de la rueda es… | El cubo donde se montan la llanta y el tambor | La cubierta · El contrapeso del balanceo · La tuerca de la rueda | 📚 |
-| M18 · M | ¿Qué es el cardán? | El eje que lleva la fuerza de la caja al diferencial | Un tipo de freno · El soporte de la cabina · La bomba de agua | 📚 |
-| M19 · D | Rectificar el motor es… | Maquinar cilindros y cigüeñal para volverlos a medida | Cambiarle el aceite · Regular las válvulas · Limpiar los inyectores | 📚 |
-| M20 · M | Si se quema la junta de tapa, puede pasar que… | Se mezclen el agua y el aceite | Se descargue la batería · Se trabe la dirección · Se pinche una cubierta | 📚 |
-| M21 · F | Las patas del semirremolque sirven para… | Apoyarlo cuando se desengancha | Frenarlo en bajada · Subir la carga · Engancharlo al tractor | 📚 |
-| M22 · D | Si un camión con frenos de aire pierde todo el aire… | Se aplican solos los frenos de resorte | Se queda sin frenos · Se apaga el motor · No pasa nada | 📚 |
-| M23 · D | El intercooler… | Enfría el aire que sale del turbo | Calienta el gasoil · Enfría el aceite de la caja · Filtra el aire de los frenos | 📚 |
+| M1 ★ | ¿Para qué sirve el freno motor? | Para reducir la velocidad sin usar el freno de servicio | Para arrancar en subida · Para enfriar el motor · Para frenar de golpe | ✅ [45] · reformulada con las palabras de la fuente |
+| M2 ★ | Si un diésel larga mucho humo negro, lo más probable es que… | No esté quemando todo el combustible | Esté quemando aceite · Esté perdiendo refrigerante · Ande perfecto | ✅ [46] · dato corregido: la fuente dice que el humo negro es carbono que no se quemó; "exceso de combustible o falta de aire" no figura literal |
+| M3 ★ | ¿Para qué sirve el AdBlue? | Para reducir los óxidos de nitrógeno del escape | Para enfriar el motor · Para limpiar los inyectores · Para lubricar la caja | ✅ [47] · dato corregido: se sacó "(ARLA 32)", ningún texto consultado liga ese nombre con la Argentina |
+| M4 | Humo azul por el escape suele ser señal de que el motor… | Quema aceite | Quema refrigerante · Tiene la batería baja · Tiene el escape roto | ✅ [48] · incorrectas cambiadas: "Está frío" no, porque un diésel en frío también larga humo azul y blanco |
+| M5 | Humo blanco constante por el escape, con el motor ya caliente, suele indicar que el motor… | Quema refrigerante | Quema aceite · Tiene la batería baja · Tiene el filtro de aire tapado | ✅ [48] · reformulada con la fuente ("quema de refrigerante"); "Exceso de gasoil" se sacó de las incorrectas |
+| M6 | En un camión con frenos de aire, el manómetro de los frenos muestra… | Cuánta presión de aire hay en los tanques | La presión del aceite del motor · La temperatura del motor · La carga de la batería | ✅ [49] · se aclaró "de los frenos": el tablero también tiene un manómetro de aceite |
+| M7 | ¿Para qué se purgan (se drenan) los tanques de aire? | Para sacarles el agua y el aceite que se juntan | Para cargarles más aire · Para enfriarlos · Para limpiar el filtro de aire | ✅ [49] · dato corregido: la fuente habla de agua y aceite del compresor, no sólo de agua |
+| M8 | ¿Qué hace el turbo? | Usa los gases de escape para meter más aire al motor | Enfría el gasoil · Filtra el combustible · Carga la batería | ✅ [50] · incorrecta cambiada ("Ayuda a frenar" por "Filtra el combustible"): hay turbos con freno de escape |
+| M9 | ¿Cómo se llama la pieza del tractor donde se apoya el semirremolque? | La quinta rueda | La lanza · El diferencial · El cardán | ✅ [34] · se sacó "el plato": la fuente sólo dice quinta rueda |
+| M10 | El perno rey, ¿dónde está? | En el semirremolque | En el tractor · En la caja de cambios · En el eje delantero | ✅ [43] · el Decreto 689/2026 mide el perno rey sobre el semirremolque |
+| M11 | ¿Qué hace el diferencial? | Deja que las ruedas de un eje giren distinto en las curvas | Cambia las marchas · Frena las ruedas traseras · Reparte el aire | ✅ [51] |
+| M12 | Con el motor recalentado, ¿qué NO hay que hacer? | Abrir la tapa del radiador en caliente | Parar en un lugar seguro · Dejar que se enfríe · Revisar si pierde agua, ya frío | ✅ [52] · las incorrectas son pasos que recomienda La Capital (nota del 07/03/2025: parar, esperar, revisar el nivel y las fugas); se agregó "ya frío" |
+| M13 | El nivel de aceite del motor se controla… | Con la varilla, con el motor apagado y frío | Con el motor acelerado · Mirando el color del humo · Mirando el tanque de gasoil | ✅ [53] · la fuente pide apagar y esperar al menos 15 minutos; "Por el tablero, nada más" se sacó, porque algunos motores miden el aceite con un sensor |
+| M14 | En la Argentina, ¿qué es «recapar» una cubierta? | Cubrirla con caucho nuevo cuando está gastada | Inflarla con nitrógeno · Cambiarle la llanta · Balancearla | ✅ [54] · jerga con fuente: el Diccionario de americanismos lo marca para la Argentina; la respuesta usa su definición |
+| M15 · M | En la Argentina, el «burro de arranque» es… | El motor de arranque | La bomba de agua · El compresor de aire · El alternador | ✅ [55] · jerga con fuente (Argentina y Uruguay); se sacó "el burro" suelto: la fuente sólo registra "burro de arranque", y "gato" y "caballete" se cambiaron porque en otros países el burro es un soporte |
+| M16 · M | El palier es… | El semieje que lleva la fuerza del diferencial a la rueda | El caño de escape · La barra de dirección · El soporte del motor | ✅ [56] · la fuente es general (cita el diccionario de la RAE), no dice "en la Argentina"; la pregunta no afirma que sea regional |
+| M17 · M | En la Argentina, la «maza» de una rueda es… | La pieza central de la rueda | La cubierta · El contrapeso del balanceo · La tuerca de la rueda | ✅ [57] · dato corregido: el Diccionario de americanismos registra "maza" (Argentina y Uruguay) como la pieza central de la rueda; "masa" no figura, y no dice "cubo" ni "llanta y tambor" |
+| M18 · M | ¿Qué es el cardán? | Una junta que une dos ejes no alineados y pasa el giro de uno al otro | Un tipo de freno · El soporte de la cabina · La bomba de agua | ✅ [58] · dato corregido: la fuente define el cardán como la junta, no como el eje de la caja al diferencial |
+| M19 · D | Rectificar el motor es… | Trabajar con máquinas los cilindros, el cigüeñal y otras piezas desgastadas | Cambiarle el aceite · Regular las válvulas · Limpiar los inyectores | ✅ [59] · dato corregido: la fuente (revista argentina) no dice "volverlos a medida", habla de sobremedida y bajomedida |
+| M20 · M | Si falla la junta de culata, puede pasar que… | Se mezclen el refrigerante y el aceite | Se descargue la batería · Se trabe la dirección · Se pinche una cubierta | ✅ [48] · dato corregido: se sacó "junta de tapa", ninguna fuente dice que así se llame en la Argentina; la fuente dice "junta de culata" |
+| M21 · F | Las patas del semirremolque sirven para… | Apoyarlo cuando se desengancha | Frenarlo en bajada · Subir la carga · Engancharlo al tractor | ✅ [60] · fuente en inglés ("legs", "landing gear"); no se encontró una en español |
+| M22 · D | Si un camión con frenos de aire pierde todo el aire… | Se aplican solos los frenos de resorte | Se queda sin frenos · Se apaga el motor · No pasa nada | ✅ [49] · fuente estadounidense, no argentina |
+| M23 · D | El intercooler… | Enfría el aire que sale del turbo | Calienta el gasoil · Enfría el aceite de la caja · Filtra el aire de los frenos | ✅ [61] |
 
 ## Marcas — los camiones que andan por la Argentina
 
@@ -132,27 +132,27 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
-| B1 ★ | ¿De qué país es Scania? | Suecia | Alemania · Países Bajos · Italia | 📚 |
-| B2 ★ | ¿Qué marca fabrica el Actros? | Mercedes-Benz | Volvo · Scania · Iveco | 📚 |
-| B3 ★ | El FH, ¿de qué marca es? | Volvo | Ford · Scania · Iveco | 📚 |
-| B4 ★ | Iveco es una marca de origen… | Italiano | Francés · Alemán · Sueco | 📚 |
-| B5 | ¿Qué marca fabrica el Stralis y el Tector? | Iveco | Scania · Mercedes-Benz · Volvo | 📚 |
-| B6 | ¿Qué marca fabricaba el Cargo, el de las rutas argentinas? | Ford | Iveco · Volkswagen · Mercedes-Benz | 📚 |
-| B7 | El Constellation y el Delivery son camiones… | Volkswagen | Ford · Mercedes-Benz · Iveco | 📚 |
-| B8 | El Atego y el Axor son de… | Mercedes-Benz | Scania · Volvo · Iveco | 📚 |
-| B9 | Las cabinas R, G y S son de… | Scania | Volvo · Mercedes-Benz · Iveco | 📚 |
-| B10 | Volvo es una marca de… | Suecia | Noruega · Finlandia · Alemania | 📚 |
-| B11 | Un camión "6x4" tiene… | 3 ejes, 2 con tracción | 6 ejes y 4 ruedas · 4 ejes, 6 con tracción · 6 marchas y 4 de reversa | 📚 |
-| B12 · F | El "1114", un clásico de las rutas argentinas, es un… | Mercedes-Benz | Scania · Fiat · Ford | 📚 |
-| B13 · M | El "619" de las rutas de los 70 era un camión… | Fiat | Ford · Dodge · Mercedes-Benz | 📚 |
-| B14 · M | El "111" de las rutas de los 70 y 80 era un… | Scania | Volvo · Mercedes-Benz · Fiat | 📚 |
+| B1 ★ | ¿De qué país es Scania? | Suecia | Dinamarca · Países Bajos · Italia | ✅ [62] · se sacó "Alemania" de las incorrectas: Scania hoy es del grupo Volkswagen |
+| B2 ★ | ¿Qué marca fabrica el Actros? | Mercedes-Benz | Volvo · Scania · Iveco | ✅ [63] |
+| B3 ★ | El FH, ¿de qué marca es? | Volvo | Ford · Scania · Iveco | ✅ [64] |
+| B4 ★ | Iveco es una marca de origen… | Italiano | Japonés · Sueco · Estadounidense | ✅ [65] · incorrectas cambiadas: Iveco nació de la fusión de marcas italianas, francesas y alemanas, así que "Francés" y "Alemán" eran discutibles |
+| B5 | El Tector, ¿de qué marca es? | Iveco | Scania · Mercedes-Benz · Volvo | ✅ [66] · dato corregido: se sacó el Stralis, que Iveco ya no vende (lo reemplazó el S-Way) |
+| B6 | ¿Qué marca fabricaba el Cargo, el de las rutas argentinas? | Ford | Scania · Volkswagen · Mercedes-Benz | ✅ [67] · se sacó "Iveco" de las incorrectas: Iveco tiene el Eurocargo |
+| B7 | El Constellation y el Delivery son camiones… | Volkswagen | Ford · Mercedes-Benz · Iveco | ✅ [68] |
+| B8 | El Atego y el Accelo, camiones que se fabrican en la Argentina, son de… | Mercedes-Benz | Scania · Volvo · Iveco | ✅ [69] · dato corregido: se cambió el Axor por el Accelo, no se halló fuente del Axor en la Argentina |
+| B9 | Las cabinas R, G y S son de… | Scania | Volvo · Mercedes-Benz · Iveco | ✅ [70] |
+| B10 | Volvo es una marca de… | Suecia | Noruega · Finlandia · Alemania | ✅ [71] |
+| B11 | Un camión "6x4" tiene… | 3 ejes, 2 con tracción | 6 ejes y 4 ruedas · 4 ejes, 6 con tracción · 6 marchas y 4 de reversa | ✅ [72] |
+| B12 · F | El «1114», camión y colectivo clásico de las rutas argentinas, ¿de qué marca es? | Mercedes-Benz | Scania · Fiat · Ford | ✅ [73] · reformulada: el 1114 es camión (L 1114) y colectivo (LO 1114) |
+| B13 · M | El «619», camión clásico de las rutas argentinas, era de la marca… | Fiat | Ford · Dodge · Mercedes-Benz | ✅ [74] · se sacó "de los 70": la fuente dice que Fiat Camiones empezó en 1969 con los 619N y 619T |
+| B14 · M | El «L111», camión mítico de las rutas argentinas, es de… | Scania | Volvo · Mercedes-Benz · Fiat | ✅ [75] · dato corregido: se sacó "de los 70 y 80", la fuente sólo da 1976; no se afirma nada de la planta de Tucumán |
 | B15 · M | ¿Dónde fabrica Iveco sus camiones en la Argentina? | En Córdoba | En Pacheco · En Tucumán · En Rosario | ✅ [11] |
 | B16 · D | ¿Qué marca tuvo en Virrey del Pino su primera planta fuera de Alemania? | Mercedes-Benz | Volkswagen · MAN · Scania | ✅ [10] |
 | B17 · D | ¿Cómo se llama la planta de Mercedes-Benz en Virrey del Pino? | Juan Manuel Fangio | Carlos Reutemann · Oreste Berta · Ernesto Lieto | ✅ [10] |
-| B18 · M | Hino es la marca de camiones del grupo… | Toyota | Nissan · Honda · Mitsubishi | 📚 |
-| B19 · M | Agrale es una marca… | Brasileña | Argentina · Uruguaya · Chilena | 📚 |
-| B20 · M | ¿Cuál de estas marcas de camiones es china? | Foton | Agrale · Hino · Iveco | 📚 |
-| B21 · F | En la jerga del transporte, el "tractor" es… | El camión que tira del semirremolque | Una máquina del campo · El acoplado · El auxilio pesado | 📚 |
+| B18 · M | Hino es una marca de camiones… | Japonesa | Coreana · China · Alemana | ✅ [76] · dato corregido: desde el 01/04/2026 Hino y Mitsubishi Fuso están bajo la holding Archion (Toyota y Daimler Truck con cerca del 25% cada una), así que "del grupo Toyota" quedó viejo; se pregunta el origen |
+| B19 · M | Agrale es una marca… | Brasileña | Mexicana · Uruguaya · Chilena | ✅ [77] · "Argentina" salió de las incorrectas: Agrale tiene una filial en la Argentina |
+| B20 · M | ¿Cuál de estas marcas de camiones es china? | Foton | Agrale · Hino · Iveco | ✅ [78] |
+| B21 · F | Un «camión tractor» es… | El camión que tira del semirremolque | Una máquina para arar el campo · El acoplado que lleva la carga · Un camión de auxilio | ✅ [79] · dato corregido: se pregunta por "camión tractor" (término del Decreto 779/95), no por "tractor", que también es la máquina del campo |
 
 ## Geografía
 
@@ -228,18 +228,18 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
-| H1 · F | ¿Quién cruzó los Andes con el Ejército de los Andes? | José de San Martín | Manuel Belgrano · Martín Miguel de Güemes · Juan Lavalle | 📚 |
-| H2 · M | ¿En qué año se sancionó la Constitución Nacional? | 1853 | 1816 · 1880 · 1810 | 📚 |
-| H3 · D | ¿Quién fue el primer presidente con la Constitución de 1853? | Justo José de Urquiza | Bernardino Rivadavia · Bartolomé Mitre · Domingo Sarmiento | 📚 |
-| H4 · D | ¿En qué año se creó YPF? | 1922 | 1907 · 1946 · 1958 | 📚 |
-| H5 · F | ¿En qué año fue la guerra de Malvinas? | 1982 | 1978 · 1983 · 1976 | 📚 |
-| H6 · F | ¿En qué año volvió la democracia? | 1983 | 1982 · 1976 · 1989 | 📚 |
-| H7 · M | ¿Qué ley de 1912 hizo el voto secreto y obligatorio? | La Ley Sáenz Peña | La Ley Avellaneda · La Ley Láinez · La Ley de Residencia | 📚 |
+| H1 · F | ¿Quién formó y comandó el Ejército de los Andes, que cruzó la cordillera en 1817? | José de San Martín | Manuel Belgrano · Martín Miguel de Güemes · Juan Manuel de Rosas | ✅ [80] · dato corregido: "¿quién cruzó?" era ambigua (Lavalle y O'Higgins también cruzaron); se cambió Lavalle por Rosas |
+| H2 · M | ¿En qué año se sancionó la Constitución Nacional? | 1853 | 1816 · 1880 · 1810 | ✅ [81] |
+| H3 · D | ¿Quién fue elegido en 1854 primer presidente de la Confederación Argentina? | Justo José de Urquiza | Bernardino Rivadavia · Bartolomé Mitre · Domingo Sarmiento | ✅ [82] · reformulada con las palabras de la fuente, para que Rivadavia (presidente de las Provincias Unidas en 1826) y Mitre (de 1862) no se puedan discutir |
+| H4 · D | ¿En qué año se creó YPF? | 1922 | 1907 · 1946 · 1958 | ✅ [83] |
+| H5 · F | ¿En qué año fue la guerra de Malvinas? | 1982 | 1978 · 1983 · 1976 | ✅ [84] |
+| H6 · F | ¿En qué año volvió la democracia? | 1983 | 1982 · 1976 · 1989 | ✅ [85] |
+| H7 · M | ¿Qué ley de 1912 estableció el voto secreto y obligatorio? | La Ley Sáenz Peña | La Ley Avellaneda · La Ley Láinez · La Ley de Residencia | ✅ [86] |
 | H8 · D | ¿En qué año se creó Vialidad Nacional? | 1932 | 1910 · 1946 · 1958 | ✅ [7] |
 | H9 · D | ¿En qué gobierno se creó Vialidad Nacional? | El de Agustín P. Justo | El de Hipólito Yrigoyen · El de Juan Domingo Perón · El de Arturo Frondizi | ✅ [7] |
 | H10 · M | ¿Qué auto argentino corrió las 84 Horas de Nürburgring en 1969? | El Torino | El Falcon · El Fiat 600 · El Peugeot 504 | ✅ [12] |
-| H11 · D | ¿Quién dirigió el equipo de los Torino en Nürburgring? | Juan Manuel Fangio | Oreste Berta · Juan Gálvez · Carlos Reutemann | ✅ [12] |
-| H12 · F | ¿Cuántos campeonatos de Fórmula 1 ganó Fangio? | 5 | 3 · 4 · 7 | 📚 |
+| H11 · D | ¿Quién fue el director del equipo de los Torino en Nürburgring? | Juan Manuel Fangio | Roberto Mouras · Juan Gálvez · Carlos Reutemann | ✅ [12] · se usa la palabra de la fuente ("director de equipo"); Oreste Berta salió de las incorrectas: la misma nota lo nombra encargado de la preparación de los autos |
+| H12 · F | ¿Cuántos campeonatos de Fórmula 1 ganó Fangio? | 5 | 3 · 4 · 7 | ✅ [87] |
 | H13 · M | ¿Qué fábrica hacía el Torino, en Córdoba? | IKA, Industrias Kaiser Argentina | Fiat Concord · Ford Argentina · General Motors | ✅ [12] |
 | H14 · D | ¿En qué año empezó Mercedes-Benz a fabricar en la Argentina? | 1951 | 1936 · 1968 · 1978 | ✅ [10] |
 
@@ -356,5 +356,48 @@ evoca la silueta y no la marca, a propósito.
 | [40] | (ya no se cita desde la ronda 1: O8 pasó al Decreto 779/95) Tara: la masa vacía del vehículo con su equipo autorizado, sin conductor, pasajeros ni carga | [MAPFRE](https://www.motor.mapfre.es/consejos-practicos/seguridad-vial/tara-vehiculo/) |
 | [41] | (ya no se cita desde la ronda 1: O9 pasó a la Ley 24.449, art. 5) Ordenanza 26.042 de la Ciudad: peso bruto de los camiones = "tara y carga" | [Digesto de la Ciudad](https://digesto.buenosaires.gob.ar/documento/download/Ordenanza-26042__5357ed0b5ae8e6d3388c0a3ba62501dbb7e11d94.pdf) |
 | [42] | La Red de Tránsito Pesado: avenidas y calles por las que pueden circular vehículos de más de 12 t de peso total bruto, según el Código de Tránsito y Transporte (arts. 9.10.1 y 9.10.5, Anexo I) y la ley 6.401 de 2020; la Ley 2148 aparece sólo como enlace de menú | [Gobierno de la Ciudad](https://buenosaires.gob.ar/movilidad/gerencia-operativa-de-logistica-urbana/normativa-general/red-de-transito-pesado) |
-| [43] | Decreto 689/2026 (B.O. 31/07/2026), nuevo Anexo R de pesos y dimensiones: ancho 2,60 m y alto 4,30 m (2.3); hasta 23 m de largo para las automovileras (1.2.3.1) | [Decreto 689/2026, argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-428427/texto) |
+| [43] | Decreto 689/2026 (B.O. 31/07/2026), nuevo Anexo R de pesos y dimensiones: ancho 2,60 m y alto 4,30 m (2.3); hasta 23 m de largo para las automovileras (1.2.3.1); el perno rey es del semirremolque (1.3.1.2 y 1.3.1.3) | [Decreto 689/2026, argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-428427/texto) |
 | [44] | Decreto 779/95, anexo 1, art. 56: la tara es el peso propio del vehículo, sin carga ni pasajeros, en condiciones de marcha | [Decreto 779/95, anexo 1](https://www.argentina.gob.ar/normativa/recurso/30389/dto779-1995-anexo1/htm) |
+| [45] | Freno de motor: el motor se vuelve un compresor de aire y reduce la velocidad de las ruedas motrices, lo que permite controlar mejor el vehículo sin usar el freno de servicio | [Freno de motor, Wikipedia](https://es.wikipedia.org/wiki/Freno_de_motor) |
+| [46] | Escape de los motores diésel: el humo negro está hecho de compuestos de carbono que no se quemaron | [Diesel exhaust, Wikipedia](https://en.wikipedia.org/wiki/Diesel_exhaust) |
+| [47] | AdBlue: urea AUS32, se usa para reducir las emisiones de óxidos de nitrógeno (NOx) de los motores diésel | [AdBlue, Wikipedia](https://es.wikipedia.org/wiki/AdBlue) |
+| [48] | Junta de culata: el humo azul indica que el motor quema aceite, el blanco que quema refrigerante; si la junta falla, el aceite se mezcla con el refrigerante | [Junta de culata, Wikipedia](https://es.wikipedia.org/wiki/Junta_de_culata) |
+| [49] | California Commercial Driver Handbook 2019-2021, sección 5 (frenos de aire): el manómetro muestra la presión de los tanques, los tanques se drenan por el agua y el aceite que juntan, y sin aire actúan los frenos de resorte | [California Commercial Driver Handbook](https://www.dmv.ca.gov/web/eng_pdf/comlhdbk.pdf) |
+| [50] | Turbocompresor: turbina accionada por los gases de escape que mueve un compresor que mete aire a mayor presión en los cilindros | [Turbocompresor, Wikipedia](https://es.wikipedia.org/wiki/Turbocompresor) |
+| [51] | Diferencial: permite que las ruedas de los extremos de un eje giren a distinta velocidad al tomar una curva | [Mecanismo diferencial, Wikipedia](https://es.wikipedia.org/wiki/Mecanismo_diferencial) |
+| [52] | Motor16 (06/12/2024): con el motor caliente el radiador trabaja a presión y sacar el tapón puede soltarla de golpe y causar quemaduras | [Motor16](https://www.motor16.com/noticias/no-quites-tapon-radiador-morir-intento/) |
+| [53] | La Nación: para medir el aceite hay que apagar el motor, dejar que se enfríe al menos 15 minutos y mirar la varilla | [La Nación](https://www.lanacion.com.ar/autos/que-le-pasa-al-auto-si-le-pones-mucho-aceite-al-motor-nid27052024/) |
+| [54] | Diccionario de americanismos (ASALE): recapar, en Argentina, es cubrir con caucho las cubiertas gastadas de un vehículo | [recapar, DAMER](https://www.asale.org/damer/recapar) |
+| [55] | Diccionario de americanismos (ASALE): burro de arranque, en Argentina y Uruguay, es el motor de arranque | [burro, DAMER](https://www.asale.org/damer/burro) |
+| [56] | Semieje o palier: elemento de la transmisión que lleva la potencia del diferencial a las ruedas motrices | [Semieje, Wikipedia](https://es.wikipedia.org/wiki/Semieje) |
+| [57] | Diccionario de americanismos (ASALE): maza, en Argentina y Uruguay, es la pieza central de una rueda | [maza, DAMER](https://www.asale.org/damer/maza) |
+| [58] | Cardán: sistema mecánico que une dos ejes que no están alineados y le pasa el giro de uno al otro | [Cardán, Wikipedia](https://es.wikipedia.org/wiki/Card%C3%A1n) |
+| [59] | Parabrisas (Perfil, 29/08/2019): rectificar es tratar con máquinas especiales los cilindros, la tapa, el cigüeñal y otras piezas del motor | [Parabrisas](https://parabrisas.perfil.com/noticias/taller/mantenimiento-que-quede-como-nuevo.phtml) |
+| [60] | Semirremolque (Wikipedia en inglés): lleva patas que se bajan para apoyarlo cuando se desengancha | [Semi-trailer, Wikipedia](https://en.wikipedia.org/wiki/Semi-trailer) |
+| [61] | Interenfriador o intercooler: radiador que enfría el aire comprimido por el turbo antes de que llegue al motor | [Interenfriador, Wikipedia](https://es.wikipedia.org/wiki/Interenfriador) |
+| [62] | Scania es una empresa con sede en Södertälje, Suecia | [Scania](https://www.scania.com/group/en/home/about-scania.html) |
+| [63] | Mercedes-Benz Trucks lista el Actros entre sus camiones | [Mercedes-Benz Trucks](https://www.mercedes-benz-trucks.com/en_GB/home.html) |
+| [64] | Volvo Trucks lista el Volvo FH entre sus modelos | [Volvo Trucks](https://www.volvotrucks.com/en-en/trucks.html) |
+| [65] | Iveco: empresa italiana con sede en Turín, creada por Fiat en 1975 | [Iveco, Wikipedia](https://es.wikipedia.org/wiki/Iveco) |
+| [66] | IVECO Argentina: el Tector figura entre los modelos de la marca, junto con el Daily y el S-Way | [IVECO Argentina](https://www.iveco.com/argentina/) |
+| [67] | Infonegocios (06/06/2011): Ford presentó en la Argentina la nueva serie de camiones Cargo | [Infonegocios](https://infonegocios.info/infoautos/ford-y-su-cupula-presentaron-los-nuevos-camiones-en-armando-del-rio) |
+| [68] | Volkswagen Camiones y Buses Argentina: sus modelos son e-Delivery, Delivery, Constellation, Meteor y Volksbus | [Volkswagen Camiones y Buses](https://vwcamionesybuses.com.ar/modelos) |
+| [69] | Parabrisas (06/09/2021): la planta de Mercedes-Benz en la Argentina produce los camiones livianos Accelo y Atego | [Parabrisas](https://parabrisas.perfil.com/noticias/novedades/mercedes-benz-70-anos-argentina-virrey-del-pino-vans-camiones.phtml) |
+| [70] | Scania ofrece sus camiones en las cabinas P, G, R, S y L | [Scania, camiones](https://www.scania.com/group/en/home/products-and-services/trucks.html) |
+| [71] | El Grupo Volvo (camiones Volvo) tiene su sede en Gotemburgo, Suecia | [Grupo Volvo](https://www.volvogroup.com/en/about-us.html) |
+| [72] | Camión 6×4: tiene tres ejes y la tracción llega a las ruedas de los extremos de dos de ellos | [6×4, Wikipedia](https://en.wikipedia.org/wiki/6%C3%974) |
+| [73] | Parabrisas (30/09/2025): el Mercedes-Benz LO 1114 se fabricó desde 1970 en Virrey del Pino, a partir del camión L 1114, también producido en el país | [Parabrisas](https://parabrisas.perfil.com/noticias/novedades/a31-siete-datos-curiosos-sobre-el-mercedes-benz-1114-en-argentina-autos-colectivo.phtml) |
+| [74] | Cadena 3 (06/12/2024): los 619N y 619T, de Fiat Camiones en la planta de Ferreyra (Córdoba), son los modelos con que empezó IVECO en 1969 | [Cadena 3](https://www.cadena3.com/noticia/industria/iveco-55-anos-de-liderazgo-y-evolucion-en-el-transporte_402308) |
+| [75] | 16 Valvulas (21/07/2017): el Scania L111, mito de las rutas argentinas, con el primero salido de fábrica el 1 de diciembre de 1976 | [16 Valvulas](https://www.16valvulas.com.ar/?p=141912) |
+| [76] | electrive (07/04/2026): Hino y Mitsubishi Fuso, dos de las marcas más respetadas de Japón, pasaron a la holding Archion | [electrive](https://www.electrive.com/2026/04/07/fuso-and-hino-complete-merger/) |
+| [77] | Agrale: empresa brasileña con sede en Caxias do Sul, Rio Grande do Sul | [Agrale, Wikipedia](https://en.wikipedia.org/wiki/Agrale) |
+| [78] | Foton: empresa china con sede en Pekín, filial del grupo BAIC, que fabrica camiones y buses | [Foton Motor, Wikipedia](https://en.wikipedia.org/wiki/Foton_Motor) |
+| [79] | Tractocamión o camión tractor: la unidad tractora que mueve tráileres o semirremolques | [Tractocamión, Wikipedia](https://es.wikipedia.org/wiki/Tractocami%C3%B3n) |
+| [80] | Museo Histórico Nacional: el Ejército de los Andes lo formó San Martín desde Cuyo y cruzó la cordillera desde enero de 1817 | [Museo Histórico Nacional](https://museohistoriconacional.cultura.gob.ar/noticia/el-cruce-de-la-cordillera-de-los-andes/) |
+| [81] | Casa Rosada (01/05/2024): la Constitución Nacional se sancionó el 1 de mayo de 1853 en Santa Fe | [Casa Rosada](https://www.casarosada.gob.ar/slider-principal/50462-a-171-anos-de-la-creacion-de-la-constitucion-nacional-argentina) |
+| [82] | Museo Casa Rosada: Urquiza fue elegido primer presidente de la Confederación Argentina en 1854, un año después de sancionada la Constitución | [Museo Casa Rosada](https://www.argentina.gob.ar/secretariageneral/museo-casa-rosada/urquiza-presidente-y-su-gestion-de-gobierno) |
+| [83] | argentina.gob.ar: el 3 de junio de 1922, con Yrigoyen, se firmó el decreto que creó la Dirección General de Yacimientos Petrolíferos Fiscales (YPF) | [argentina.gob.ar](https://www.argentina.gob.ar/noticias/3-de-junio-de-1922-creacion-de-la-direccion-general-de-ypf) |
+| [84] | Casa Rosada (02/04/2024): el 2 de abril de 1982 las Fuerzas Armadas desembarcaron en las Islas Malvinas | [Casa Rosada](https://www.casarosada.gob.ar/slider-principal/50419-heroes-de-malvinas-2-de-abril-dia-nacional-del-veterano-y-de-los-caidos-en-la-guerra-de-malvinas) |
+| [85] | argentina.gob.ar: el 10 de diciembre de 1983, con la asunción de Raúl Alfonsín, se recuperó el estado de derecho | [argentina.gob.ar](https://www.argentina.gob.ar/noticias/10-de-diciembre-dia-de-la-restauracion-de-la-democracia-2) |
+| [86] | Museo Casa Rosada: la Ley 8.871, la Ley Sáenz Peña, se sancionó el 10 de febrero de 1912 y estableció el voto secreto y obligatorio | [Museo Casa Rosada](https://www.argentina.gob.ar/secretariageneral/museo-casa-rosada/la-ley-saenz-pena-y-el-comienzo-de-la-apertura-politica) |
+| [87] | Gobierno de la Provincia de Buenos Aires (03/09/2021): Fangio fue cinco veces campeón del mundo de Fórmula 1, en la década de 1950 | [gba.gob.ar](https://gba.gob.ar/node/31896) |
