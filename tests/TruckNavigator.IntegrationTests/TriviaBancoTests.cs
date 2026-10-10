@@ -69,6 +69,20 @@ public class TriviaBancoTests
         });
     }
 
+    /// <remarks>
+    /// La categoria sale al azar con la misma chance (spec §3.2): una categoria con muy
+    /// pocas preguntas se repetiria enseguida. Con el banco verificado, cada una tiene que
+    /// tener por lo menos diez.
+    /// </remarks>
+    [Fact]
+    public void All_ten_categories_have_at_least_ten_questions()
+    {
+        var porCategoria = Banco.Preguntas.GroupBy(p => p.Categoria).ToDictionary(g => g.Key, g => g.Count());
+
+        Assert.All(Enum.GetValues<TriviaCategoria>(), c =>
+            Assert.True(porCategoria.GetValueOrDefault(c) >= 10, $"{c} tiene {porCategoria.GetValueOrDefault(c)} preguntas"));
+    }
+
     [Fact]
     public void A_question_without_source_is_rejected()
     {
