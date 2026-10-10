@@ -59,6 +59,15 @@ test('las animaciones de la rueda están, y "reducir movimiento" las apaga', () 
   assert.match(css, /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.rueda-anim \*/);
 });
 
+test('el sello +N EXP cuelga lo bastante para no tapar el texto de una respuesta larga', () => {
+  // Medido el 10/10/2026 en 360, 390 y 412: con top -14px tapaba el final de la primera
+  // linea de 23 respuestas correctas largas; con -20px no toca ninguna.
+  const regla = css.match(/\.tv-exp-chip\s*\{[^}]*\}/);
+  assert.ok(regla, 'falta la regla .tv-exp-chip');
+  const top = Number(regla[0].match(/top:\s*(-?\d+)px/)?.[1]);
+  assert.ok(top <= -20, `el sello cuelga ${-top}px: tiene que colgar al menos 20`);
+});
+
 // --- Task 14: el inicio y lo que lo rodea
 definidas('inicio', P.pantallaInicio({ estado: ESTADO, tabla: { filas: FILAS, yo: FILAS[1] }, meta: P.metaMasCerca(PISTAS), ahoraMs: AHORA }));
 definidas('inicio con todo inflado', P.pantallaInicio({ estado: { ...ESTADO, ruedas: ruedas(5), infladas: 5, proximaRuedaAt: null }, tabla: null, meta: null, ahoraMs: AHORA }));

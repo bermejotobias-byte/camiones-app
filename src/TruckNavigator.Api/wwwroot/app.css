@@ -5226,10 +5226,14 @@ button { font-family: inherit; font-size: inherit; }
   background: #dbe6ec;
 }
 
+/* El sello +N EXP cuelga del borde de la opcion correcta. Con top: -14px le tapaba el
+   final de la primera linea a las respuestas largas (23 de las 193, medido en 360, 390
+   y 412); a -20px su borde de abajo queda por encima del texto y sin pisar el de la
+   opcion de arriba. */
 .tv-exp-chip {
   position: absolute;
   right: -6px;
-  top: -14px;
+  top: -20px;
   padding: 4px 10px;
   border-radius: 99px;
   background: #a97bf0;
