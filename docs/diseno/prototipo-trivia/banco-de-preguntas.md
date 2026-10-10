@@ -170,7 +170,7 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 | G10 | ¿Cuál es la montaña más alta de América? | El Aconcagua | El Lanín · El Fitz Roy · El Tronador | ✅ [92] |
 | G11 | ¿En qué provincia están las Cataratas del Iguazú? | Misiones | Corrientes · Entre Ríos · Formosa | ✅ [93] |
 | G12 | ¿Cuál es la provincia más austral? | Tierra del Fuego | Santa Cruz · Chubut · Río Negro | ✅ [94] |
-| G13 | En 2026, ¿qué provincia produce cerca del 70% del petróleo del país, casi todo de Vaca Muerta? | Neuquén | Mendoza · Río Negro · Chubut | ✅ [95] · reformulada, nivel media: ninguna fuente consultada dice que "la mayor parte de Vaca Muerta" esté en Neuquén (la formación abarca también Río Negro, Mendoza y La Pampa); lo que sí está medido es la producción, con fecha |
+| G13 | En abril de 2026, ¿qué provincia aportó cerca del 70% del petróleo del país? | Neuquén | Mendoza · Río Negro · Chubut | ✅ [95] · reformulada, nivel media: ninguna fuente consultada dice que "la mayor parte de Vaca Muerta" esté en Neuquén (la formación abarca también Río Negro, Mendoza y La Pampa); lo que sí está medido es la producción, con fecha; ronda 2: se sacó "casi todo de Vaca Muerta" de la pregunta, porque la fuente [95] mide el *shale* (no convencional) del total provincial y no dice "Vaca Muerta" |
 | G14 | ¿A qué ciudad le dicen "La Docta"? | Córdoba | Salta · Santa Fe · La Plata | ✅ [96] |
 | G15 | Según el Instituto Geográfico Nacional, ¿cuál es la provincia de menor superficie? | Tucumán | Misiones · Jujuy · Catamarca | ✅ [88] · reformulada: la tabla del IGN cuenta el sector antártico dentro de Tierra del Fuego; contando sólo su Isla Grande (20.698 km²) Tierra del Fuego sería más chica que Tucumán (22.592 km²), por eso se cita al IGN |
 | G16 | Sin contar el sector antártico, ¿cuál es la provincia de mayor superficie? | Buenos Aires | Santa Cruz · Chubut · Salta | ✅ [88] · dato corregido: en la tabla del IGN, Tierra del Fuego con su sector antártico (910.324 km²) supera a Buenos Aires (305.907 km²); sin ese sector la más grande es Buenos Aires |
@@ -184,7 +184,7 @@ los clásicos de la ruta argentina, dónde se fabrican y las marcas nuevas que l
 
 | # | Pregunta | Correcta | Incorrectas | Dato |
 |---|---|---|---|---|
-| F1 ★ | Hasta el Mundial 2026, ¿cuántos Mundiales ganó la Selección? | 3 | 2 · 4 · 1 | ✅ [100] · reformulada con la fecha: el Mundial 2026 ya se jugó (España ganó la final del 19/07/2026 y la Selección fue subcampeona), así que siguen siendo 3; sin el "hasta" quedaría vencida en el próximo Mundial |
+| F1 ★ | Hasta el Mundial 2026, ¿cuántos Mundiales ganó la Selección? | 3 | 2 · 4 · 1 | ✅ [100] · reformulada con la fecha: el Mundial 2026 ya se jugó (la Selección fue subcampeona; la página citada no dice quién ganó la final), así que siguen siendo 3; sin el "hasta" quedaría vencida en el próximo Mundial |
 | F2 ★ | ¿Contra quién fue la final de Qatar 2022? | Francia | Croacia · Brasil · Países Bajos | ✅ [101] |
 | F3 ★ | ¿A qué club le dicen "el Xeneize"? | Boca Juniors | River Plate · Racing · Independiente | ✅ [103] |
 | F4 ★ | ¿Cómo se llama el estadio de River? | Monumental | La Bombonera · El Cilindro · El Gasómetro | ✅ [104] |
@@ -413,7 +413,7 @@ evoca la silueta y no la marca, a propósito.
 | [97] | Tucumán es el Jardín de la República | [Billiken](https://billiken.lat/mi-pais/por-que-tucuman-es-conocido-como-el-jardin-de-la-republica/) |
 | [98] | La ciudad de Neuquén está en la confluencia de los ríos Limay y Neuquén, que dan origen al río Negro | [Neuquén (ciudad), Wikipedia](https://es.wikipedia.org/wiki/Neuqu%C3%A9n_(ciudad)) |
 | [99] | Rosario es la tercera ciudad del país en población, detrás de Buenos Aires y Córdoba; 1.030.069 habitantes en el censo 2022 | [Rosario, Wikipedia](https://es.wikipedia.org/wiki/Rosario_(Argentina)) |
-| [100] | La Selección tiene tres títulos mundiales (1978, 1986 y 2022) y fue subcampeona en 2026; España ganó la final del 19/07/2026 | [Selección de fútbol de Argentina, Wikipedia](https://es.wikipedia.org/wiki/Selecci%C3%B3n_de_f%C3%BAtbol_de_Argentina) |
+| [100] | La Selección tiene tres títulos mundiales (1978, 1986 y 2022) y fue subcampeona en 2026 | [Selección de fútbol de Argentina, Wikipedia](https://es.wikipedia.org/wiki/Selecci%C3%B3n_de_f%C3%BAtbol_de_Argentina) |
 | [101] | Qatar 2022: dirigida por Scaloni, ganó la final a Francia por penales tras igualar 3-3 | [Argentina en Qatar 2022, Wikipedia](https://es.wikipedia.org/wiki/Argentina_en_la_Copa_Mundial_de_F%C3%BAtbol_de_2022) |
 | [102] | Qatar 2022: mejor jugador Lionel Messi, mejor portero Emiliano Martínez | [Mundial 2022, Wikipedia](https://es.wikipedia.org/wiki/Copa_Mundial_de_F%C3%BAtbol_de_2022) |
 | [103] | Boca: Xeneize entre sus apodos; el estadio Alberto J. Armando es La Bombonera | [Boca Juniors, Wikipedia](https://es.wikipedia.org/wiki/Club_Atl%C3%A9tico_Boca_Juniors) |
