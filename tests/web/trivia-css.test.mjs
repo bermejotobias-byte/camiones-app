@@ -66,6 +66,8 @@ test('el sello +N EXP cuelga lo bastante para no tapar el texto de una respuesta
   assert.ok(regla, 'falta la regla .tv-exp-chip');
   const top = Number(regla[0].match(/top:\s*(-?\d+)px/)?.[1]);
   assert.ok(top <= -20, `el sello cuelga ${-top}px: tiene que colgar al menos 20`);
+  // Y no más de 22: a -22 ya roza el texto de la opción de arriba (medido con las 193 preguntas).
+  assert.ok(top >= -22, `el sello cuelga ${-top}px: a más de 22 roza la opción de arriba`);
 });
 
 // --- Task 14: el inicio y lo que lo rodea

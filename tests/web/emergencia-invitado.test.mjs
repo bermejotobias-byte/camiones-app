@@ -34,11 +34,18 @@ test('un invitado no puede tener contactos, y el 911 sí lo puede todo el mundo'
 });
 
 test('los contactos sólo se piden al servidor si el estado puede tenerlos', () => {
-  const pregunta = emergencia.indexOf('api.emergencyContacts()');
-  const guarda = emergencia.indexOf('puede().contactos');
+  // Acotado a cargar(): puede().contactos también aparece en draw(), y buscarlo en toda la
+  // pantalla dejaba pasar el test aunque se borrara la guarda de cargar().
+  const d = emergencia.indexOf('async function cargar(');
+  assert.ok(d > 0, 'no está cargar() en emergencyView');
+  const h = emergencia.indexOf('async function', d + 10);
+  const cargar = emergencia.slice(d, h > d ? h : undefined);
 
-  assert.ok(pregunta > 0, 'la pantalla ya no pide los contactos');
-  assert.ok(guarda > 0 && guarda < pregunta, 'falta preguntar por puede().contactos antes de pedirlos');
+  const pregunta = cargar.indexOf('api.emergencyContacts()');
+  const guarda = cargar.indexOf('puede().contactos');
+
+  assert.ok(pregunta > 0, 'cargar() ya no pide los contactos');
+  assert.ok(guarda > 0 && guarda < pregunta, 'falta preguntar por puede().contactos ANTES de pedirlos, dentro de cargar()');
 });
 
 test('agregar un contacto, a mano o desde la agenda, le ofrece la cuenta a un invitado', () => {
