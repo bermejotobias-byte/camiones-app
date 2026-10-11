@@ -319,8 +319,81 @@ public sealed class TriviaPartidas(
             ahora);
     }
 
-    /// <summary>Decide la respuesta, paga o pincha, y si fue la ultima rueda cierra la partida. Guarda.</summary>
+    /// <summary>
+    /// Contesta la pregunta UNA vez, aunque lleguen dos pedidos a la vez (la opcion y la
+    /// cruz, o un doble toque). Guarda. Si otro pedido la contesto primero, lo que vale es
+    /// lo que guardo el: se descarta lo de este pedido y <paramref name="dada"/> y
+    /// <paramref name="partida"/> quedan recargadas con lo guardado.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// La garantia es <c>RespondidaAt</c> como token de concurrencia: el UPDATE lleva
+    /// <c>WHERE RespondidaAt IS NULL</c>, y el segundo no toca ninguna fila. Si los dos
+    /// acertaron, lo que choca primero puede ser el indice unico del libro de EXP: por eso
+    /// se mira en la base si la pregunta ya esta contestada, sea cual sea la excepcion.
+    /// </para>
+    /// <para>
+    /// <b>Una pregunta dada en una partida ya cerrada</b> (SIGUIENTE y la cruz a la vez: la
+    /// pregunta nueva se guardo despues de cerrar) no pincha, no paga y no cuenta en
+    /// <c>Respondidas</c>: se marca respondida por tiempo, sin efecto.
+    /// </para>
+    /// </remarks>
     private async Task ContestarAsync(TriviaPartida partida, TriviaRespuesta dada, int elegida, DateTimeOffset momento, CancellationToken ct)
+    {
+        try
+        {
+            if (partida.TerminadaAt is not null)
+            {
+                dada.Elegida = null;
+                dada.PorTiempo = true;
+                dada.Correcta = false;
+                dada.Exp = 0;
+                dada.RespondidaAt = momento;
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+
+            await DecidirAsync(partida, dada, elegida, momento, ct);
+        }
+        catch (DbUpdateException)
+        {
+            var yaContestada = await db.TriviaRespuestas
+                .AsNoTracking()
+                .AnyAsync(r => r.Id == dada.Id && r.RespondidaAt != null, ct);
+
+            if (!yaContestada)
+            {
+                throw;
+            }
+
+            await DescartarCambiosAsync(ct);
+            await db.Entry(dada).ReloadAsync(ct);
+            await db.Entry(partida).ReloadAsync(ct);
+        }
+    }
+
+    /// <summary>
+    /// Deja el seguimiento como si este pedido no hubiera tocado nada: lo agregado se
+    /// suelta y lo modificado se recarga de la base. Lo que no cambio queda como estaba,
+    /// para que quien llamo pueda seguir con las entidades que ya tenia en la mano.
+    /// </summary>
+    private async Task DescartarCambiosAsync(CancellationToken ct)
+    {
+        foreach (var entrada in db.ChangeTracker.Entries().ToList())
+        {
+            if (entrada.State == EntityState.Added)
+            {
+                entrada.State = EntityState.Detached;
+            }
+            else if (entrada.State is EntityState.Modified or EntityState.Deleted)
+            {
+                await entrada.ReloadAsync(ct);
+            }
+        }
+    }
+
+    /// <summary>Decide la respuesta, paga o pincha, y si fue la ultima rueda cierra la partida. Guarda.</summary>
+    private async Task DecidirAsync(TriviaPartida partida, TriviaRespuesta dada, int elegida, DateTimeOffset momento, CancellationToken ct)
     {
         var tocoAlgo = elegida is >= 0 and < Trivia.Opciones;
 

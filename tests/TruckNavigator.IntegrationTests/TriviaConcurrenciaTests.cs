@@ -1,0 +1,261 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using TruckNavigator.Domain.Juegos;
+using TruckNavigator.Domain.Progression;
+using TruckNavigator.Infrastructure.Identity;
+using TruckNavigator.Infrastructure.Juegos;
+using TruckNavigator.Infrastructure.Persistence;
+using TruckNavigator.Infrastructure.Progression;
+
+namespace TruckNavigator.IntegrationTests;
+
+/// <summary>
+/// Dos pedidos sobre la misma pregunta a la vez (revision final, 11/10/2026): tocar una
+/// opcion con red lenta y apretar atras manda la respuesta y la cruz en paralelo. Una
+/// pregunta se contesta UNA vez: se paga o se pincha, nunca las dos.
+/// </summary>
+/// <remarks>
+/// El choque se provoca en el orden exacto con dos <see cref="AppDbContext"/> sobre la
+/// misma conexion: el pedido B ya leyo la pregunta sin contestar y, justo antes de
+/// guardar, el pedido A la contesta entero. Asi es la carrera de verdad, sin hilos.
+/// </remarks>
+public sealed class TriviaConcurrenciaTests : IAsyncLifetime
+{
+    private static readonly DateTimeOffset T0 = TriviaPartidasTests.T0;
+
+    private SqliteConnection _connection = null!;
+    private AppDbContext _dbA = null!;
+    private AppDbContext _dbB = null!;
+    private TriviaPartidas _a = null!;
+    private TriviaPartidas _b = null!;
+    private readonly AntesDeGuardar _antesDeGuardarB = new();
+
+    public async Task InitializeAsync()
+    {
+        _connection = new SqliteConnection("Data Source=:memory:");
+        await _connection.OpenAsync();
+        _dbA = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        await _dbA.Database.MigrateAsync();
+        _dbB = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).AddInterceptors(_antesDeGuardarB).Options);
+        _a = Partidas(_dbA, 11);
+        _b = Partidas(_dbB, 12);
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _dbA.DisposeAsync();
+        await _dbB.DisposeAsync();
+        await _connection.DisposeAsync();
+    }
+
+    private static TriviaPartidas Partidas(AppDbContext db, int semilla) =>
+        new(db, TriviaPartidasTests.BancoDePrueba(), new ProgressionRecorder(db), new TriviaRankingReader(db), new Random(semilla));
+
+    /// <summary>Un contexto nuevo, para leer lo que quedo guardado sin nada en memoria.</summary>
+    private AppDbContext Fresco() => new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+
+    private async Task<Guid> CrearCamioneroAsync()
+    {
+        var id = Guid.NewGuid();
+        _dbA.Users.Add(new AppUser
+        {
+            Id = id,
+            Email = $"{id:N}@camiones.test",
+            NormalizedEmail = $"{id:N}@CAMIONES.TEST",
+            UserName = $"{id:N}@camiones.test",
+            NormalizedUserName = $"{id:N}@CAMIONES.TEST",
+            EmailConfirmed = true,
+            SecurityStamp = Guid.NewGuid().ToString()
+        });
+        await _dbA.SaveChangesAsync();
+        return id;
+    }
+
+    private async Task<int> CorrectaDeAsync(Guid respuestaId)
+    {
+        await using var db = Fresco();
+        return TriviaSeleccion.DondeQuedoLaCorrecta((await db.TriviaRespuestas.SingleAsync(r => r.Id == respuestaId)).Orden);
+    }
+
+    private async Task<int> MalaDeAsync(Guid respuestaId) => (await CorrectaDeAsync(respuestaId) + 1) % 4;
+
+    private async Task<(int Exp, int Pinchadas, TriviaPartida Partida)> GuardadoAsync(Guid yo, Guid partidaId)
+    {
+        await using var db = Fresco();
+        // Solo lo que pagaron las respuestas: cerrar la partida tambien avanza una pista con su escalon.
+        var exp = await db.LedgerEntries.Where(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount);
+        var pinchadas = await db.TriviaRuedas.CountAsync(r => r.DriverId == yo && r.PinchadaAt != null);
+        var partida = await db.TriviaPartidas.SingleAsync(p => p.Id == partidaId);
+        return (exp, pinchadas, partida);
+    }
+
+    [Fact]
+    public async Task An_answer_and_the_cross_at_the_same_time_pay_and_do_not_puncture()
+    {
+        var yo = await CrearCamioneroAsync();
+        var arranque = await _a.EmpezarAsync(yo, T0);
+        var pregunta = arranque.Pregunta!;
+        var bien = await CorrectaDeAsync(pregunta.Id);
+
+        // La cruz (B) ya vio la pregunta sin contestar; antes de que guarde, llega la respuesta (A).
+        _antesDeGuardarB.Una = () => _a.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
+        var fin = await _b.TerminarAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(4));
+
+        var (exp, pinchadas, partida) = await GuardadoAsync(yo, arranque.PartidaId.Value);
+        Assert.Equal(2, exp);
+        Assert.Equal(0, pinchadas);
+        Assert.Equal(1, partida.Respondidas);
+        Assert.Equal(1, partida.Correctas);
+        Assert.NotNull(partida.TerminadaAt);
+        Assert.Equal(1, fin!.Respondidas);
+        Assert.Equal(1, fin.Correctas);
+    }
+
+    [Fact]
+    public async Task Two_different_answers_at_the_same_time_count_the_one_that_was_saved_first()
+    {
+        var yo = await CrearCamioneroAsync();
+        var arranque = await _a.EmpezarAsync(yo, T0);
+        var pregunta = arranque.Pregunta!;
+        var bien = await CorrectaDeAsync(pregunta.Id);
+        var mal = await MalaDeAsync(pregunta.Id);
+
+        // B toca la mala; antes de que guarde, A toca la buena y gana.
+        _antesDeGuardarB.Una = () => _a.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
+        var resultado = await _b.ResponderAsync(yo, pregunta.Id, mal, T0.AddSeconds(4));
+
+        Assert.True(resultado!.Correcta);
+        Assert.Equal(2, resultado.Exp);
+        Assert.Equal(1, resultado.Racha);
+        Assert.Equal(5, resultado.Ruedas.Count(r => r.Inflada));
+
+        var (exp, pinchadas, partida) = await GuardadoAsync(yo, arranque.PartidaId!.Value);
+        Assert.Equal(2, exp);
+        Assert.Equal(0, pinchadas);
+        Assert.Equal(1, partida.Respondidas);
+    }
+
+    [Fact]
+    public async Task A_right_answer_that_arrives_second_does_not_pay_over_a_wrong_one()
+    {
+        var yo = await CrearCamioneroAsync();
+        var arranque = await _a.EmpezarAsync(yo, T0);
+        var pregunta = arranque.Pregunta!;
+        var bien = await CorrectaDeAsync(pregunta.Id);
+        var mal = await MalaDeAsync(pregunta.Id);
+
+        // B toca la buena; antes de que guarde, A toca la mala y gana.
+        _antesDeGuardarB.Una = () => _a.ResponderAsync(yo, pregunta.Id, mal, T0.AddSeconds(4));
+        var resultado = await _b.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
+
+        Assert.False(resultado!.Correcta);
+        Assert.Equal(0, resultado.Exp);
+        Assert.Equal(4, resultado.Ruedas.Count(r => r.Inflada));
+
+        var (exp, pinchadas, partida) = await GuardadoAsync(yo, arranque.PartidaId!.Value);
+        Assert.Equal(0, exp);
+        Assert.Equal(1, pinchadas);
+        Assert.Equal(1, partida.Respondidas);
+        Assert.Equal(0, partida.Correctas);
+    }
+
+    [Fact]
+    public async Task The_same_right_answer_twice_at_the_same_time_pays_once()
+    {
+        var yo = await CrearCamioneroAsync();
+        var arranque = await _a.EmpezarAsync(yo, T0);
+        var pregunta = arranque.Pregunta!;
+        var bien = await CorrectaDeAsync(pregunta.Id);
+
+        _antesDeGuardarB.Una = () => _a.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
+        var resultado = await _b.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
+
+        Assert.True(resultado!.Correcta);
+        Assert.Equal(2, resultado.Exp);
+
+        var (exp, pinchadas, partida) = await GuardadoAsync(yo, arranque.PartidaId!.Value);
+        Assert.Equal(2, exp);
+        Assert.Equal(0, pinchadas);
+        Assert.Equal(1, partida.Respondidas);
+        Assert.Equal(1, partida.Correctas);
+    }
+
+    /// <summary>
+    /// SIGUIENTE (B) eligio la pregunta nueva y, antes de que la guarde, la cruz (A) cierra
+    /// la partida: la pregunta queda dada en una partida cerrada. Al vencer no pincha.
+    /// </summary>
+    [Fact]
+    public async Task A_question_given_in_a_closed_game_does_not_puncture_when_it_expires()
+    {
+        var yo = await CrearCamioneroAsync();
+        var arranque = await _a.EmpezarAsync(yo, T0);
+        var partidaId = arranque.PartidaId!.Value;
+        var primera = arranque.Pregunta!;
+        await _a.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
+
+        _antesDeGuardarB.Una = () => _a.TerminarAsync(yo, partidaId, T0.AddSeconds(5));
+        var siguiente = await _b.SiguienteAsync(yo, partidaId, T0.AddSeconds(5));
+        var huerfana = siguiente!.Pregunta;
+
+        // La carrera dejo la pregunta en la base; un rato despues, el inicio la resuelve.
+        await Partidas(Fresco(), 13).EstadoAsync(yo, T0.AddMinutes(2));
+
+        var (exp, pinchadas, partida) = await GuardadoAsync(yo, partidaId);
+        Assert.Equal(0, pinchadas);
+        Assert.Equal(2, exp);
+        Assert.Equal(1, partida.Respondidas);
+        Assert.Equal(1, partida.Correctas);
+
+        await using var db = Fresco();
+        var dada = await db.TriviaRespuestas.SingleAsync(r => r.Id == huerfana!.Id);
+        Assert.NotNull(dada.RespondidaAt);
+        Assert.True(dada.PorTiempo);
+        Assert.False(dada.Correcta);
+        Assert.Equal(0, dada.Exp);
+    }
+
+    [Fact]
+    public async Task A_question_given_in_a_closed_game_neither_pays_nor_counts_when_answered()
+    {
+        var yo = await CrearCamioneroAsync();
+        var arranque = await _a.EmpezarAsync(yo, T0);
+        var partidaId = arranque.PartidaId!.Value;
+        var primera = arranque.Pregunta!;
+        await _a.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
+
+        _antesDeGuardarB.Una = () => _a.TerminarAsync(yo, partidaId, T0.AddSeconds(5));
+        var huerfana = (await _b.SiguienteAsync(yo, partidaId, T0.AddSeconds(5)))!.Pregunta!;
+
+        var resultado = await Partidas(Fresco(), 13).ResponderAsync(yo, huerfana.Id, await CorrectaDeAsync(huerfana.Id), T0.AddSeconds(8));
+
+        Assert.False(resultado!.Correcta);
+        Assert.True(resultado.PorTiempo);
+        Assert.Equal(0, resultado.Exp);
+        Assert.NotNull(resultado.Fin);
+        Assert.Equal(1, resultado.Fin!.Respondidas);
+
+        var (exp, pinchadas, partida) = await GuardadoAsync(yo, partidaId);
+        Assert.Equal(2, exp);
+        Assert.Equal(0, pinchadas);
+        Assert.Equal(1, partida.Respondidas);
+    }
+
+    /// <summary>Corre una accion una sola vez, justo antes del proximo guardado del contexto.</summary>
+    private sealed class AntesDeGuardar : SaveChangesInterceptor
+    {
+        public Func<Task>? Una { get; set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (Una is { } accion)
+            {
+                Una = null;
+                await accion();
+            }
+
+            return result;
+        }
+    }
+}

@@ -510,7 +510,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         triviaRespuesta.Property(r => r.Categoria).HasConversion<string>().HasMaxLength(16);
         triviaRespuesta.Property(r => r.Orden).HasMaxLength(4);
         triviaRespuesta.Property(r => r.DadaAt).HasConversion(UtcTicks);
-        triviaRespuesta.Property(r => r.RespondidaAt).HasConversion(NullableUtcTicks);
+
+        // Una pregunta se contesta UNA vez aunque lleguen dos pedidos a la vez (la opcion y
+        // la cruz): el UPDATE lleva WHERE RespondidaAt IS NULL y el segundo no toca nada.
+        triviaRespuesta.Property(r => r.RespondidaAt).HasConversion(NullableUtcTicks).IsConcurrencyToken();
 
         // Las ultimas 100 de un camionero (para no repetir) y las correctas de un
         // periodo (el ranking).
