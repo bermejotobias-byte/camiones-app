@@ -1,6 +1,6 @@
 # La Trivia del camionero — spec
 
-**Fecha:** 07/10/2026 · **Estado:** diseño aprobado por el usuario; plan en `docs/superpowers/plans/2026-10-07-trivia-del-camionero.md`.
+**Fecha:** 07/10/2026 · **Estado:** construida en la rama `trivia-del-camionero` (AD-57), verificada de punta a punta en el navegador; falta el teléfono. Plan en `docs/superpowers/plans/2026-10-07-trivia-del-camionero.md`.
 **Prototipo:** `docs/diseno/prototipo-trivia/` (lienzo aprobado y banco de preguntas). **Antecedentes:**
 la Viborita (AD-55) y Cruzá, Mono (AD-56), de los que toma el récord en el servidor; el motor de
 progresión (`docs/superpowers/specs/2026-09-08-motor-de-progresion-design.md`), del que toma la
@@ -165,9 +165,9 @@ los botones con reborde), salvo la franja de cada categoría.
   correcta, tres incorrectas y **su fuente** (texto, enlace y fecha de consulta). Las de *¿Cuál es?*
   llevan además **la foto**: el archivo, el modelo que muestra y el enlace de donde salió.
 - **Una pregunta sin fuente no se carga.** Lo mismo una de *¿Cuál es?* sin su foto.
-  Hay un test que recorre el banco y lo exige. De las 194 aprobadas, **25 ya tienen fuente**; las
-  demás se verifican antes de cargarse (es una tarea del plan) y las que no se puedan verificar
-  quedan afuera, con el motivo anotado.
+  Hay un test que recorre el banco y lo exige. De las 194 aprobadas, **entraron 193**, todas verificadas contra su fuente;
+  quedó afuera **G17** (las provincias por su silueta), que necesita contornos con licencia. Ver
+  AD-57 y docs/data-sources.md, sección 8.
 - **Las fotos no necesitan licencia libre** (decisión del usuario, 07/10/2026), pero **tienen que
   mostrar el modelo de la respuesta correcta**: no uno parecido, no otra generación, no otra marca.
   Cada foto se mira antes de cargarse y su ficha dice qué modelo muestra; un test exige que ese

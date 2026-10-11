@@ -36,6 +36,14 @@ mostrar los 386 archivos— y **no se borra**: es el único lugar con los 181
 commits uno por uno, cuyos mensajes cargan buena parte del porqué
 (`git log cuentas-de-usuario`).
 
+**Punta al 11/10/2026: la Trivia del camionero, construida en la rama `trivia-del-camionero`**
+(AD-57), **sin PR todavía** y con el teléfono por probar. Son 40 commits desde `main`: la spec,
+el banco y el prototipo (`228205f`), el plan de 24 tareas (`bec51a7`) y una tarea por vez de
+`8e6955a` a `607620d` (más estos documentos). Es el tercer juego de la Fase 6 y **el primero que
+paga EXP, gasta ruedas y tiene ranking**, así que el servidor decide todo. Tests al cierre:
+**494 unitarios, 333 de integración (15 contra GraphHopper, omitidos si no está) y 849 web**, 827
+en .NET. Ver §8.0.
+
 **Punta al 05/10/2026: los dos primeros juegos de la Fase 6, en `main`** (`0e952b5`).
 Los dos están probados en el teléfono y aprobados por el usuario.
 - **VIBORITA TBF** (AD-55), por el **PR #7**: el Snake del Nokia 1100 con un camión que suma
@@ -151,7 +159,7 @@ Prioridad declarada:
 | **3 · Seguridad** | 🔨 Están el 911, las zonas peligrosas y los **3 contactos de emergencia**. Queda **compartir viaje por WhatsApp** —necesita endpoint público, tokens que venzan y decisiones de privacidad— y el S.O.S. del reporte, que depende de la Fase 5 |
 | **4 · Info para camiones** | 🔨 Capas, mapa base, avenidas destacadas, radares y **modo reparto completo** (calcula **y** navega, desde AD-45). **La base de POIs para camiones se relevó el 15/09/2026** (gomerías, estaciones, lugares para comer y talleres de mecánica pesada; 180 puntos, 48 con evidencia). **La interfaz de POIs está desde el 17–18/09/2026** (capa de lugares, ficha con el voto, hoja de capas con «solo aptos» y aportar, dentro del GPS de Waze) y **los POIs valorados por usuarios son los votos de AD-46**: la fase queda ✅ salvo lo que L-11 congela fuera de CABA |
 | **5 · Reportes de comunidad** | 🔨 **Construida el 19/09/2026** (AD-49): diez tipos en un toque desde la posición GPS, *sigue ahí / ya no está*, confiabilidad y vencimiento, la cámara y el lugar aportado que se vuelven fijos con 5, los cierres y gálibos validados que esquivan la ruta, EXP separada de reputación, cooldowns. **Falta probarla en el teléfono** y quedan la lista de reportes propios y pintar el tramo en rojo |
-| **6 · Experiencia y gamificación** | 🔨 **El motor está hecho y andando** (10/09): nivel, metas, logros, recompensas, inventario, equipamiento, récords y seis endpoints. Lo que se apoya en él se partió en subproyectos (ver §0): falta **B** las pantallas del progreso, **C** el avatar (bloqueado por los dibujos) y **D** la batería y la trivia. **Dos huecos del motor que B necesita: la racha no existe en el dominio y los récords sólo los escriben los juegos** — la Viborita (AD-55) y Cruzá, Mono (AD-56), **en `main` desde el 05/10/2026** y probados en el teléfono, cada uno con su récord en el servidor; falta decidir cuánto vale una partida en EXP |
+| **6 · Experiencia y gamificación** | 🔨 **El motor está hecho y andando** (10/09): nivel, metas, logros, recompensas, inventario, equipamiento, récords y seis endpoints. Lo que se apoya en él se partió en subproyectos (ver §0): falta **B** las pantallas del progreso, **C** el avatar (bloqueado por los dibujos) y **D** la batería y la trivia. **Dos huecos del motor que B necesita: la racha no existe en el dominio y los récords sólo los escriben los juegos** — la Viborita (AD-55) y Cruzá, Mono (AD-56), **en `main` desde el 05/10/2026** y probados en el teléfono, cada uno con su récord en el servidor; falta decidir cuánto vale una partida en EXP. **La Trivia del camionero (AD-57) está construida en `trivia-del-camionero` (11/10/2026)** y es la que sí enganchó: 2 de EXP por correcta sin tope, cinco ruedas que vuelven a las 24 horas, cuatro pistas de metas, ranking semanal y de siempre; **falta el teléfono y el PR** |
 | **7 · Cáscara, entrada e idiomas** | 🔨 **La entrada está construida** (30/09, AD-51): Bienvenida → Idioma → Condiciones → Acceso, el **modo invitado de un día** que navega de verdad sin guardar el viaje, el menú MÁS completo y Reportes en vivo, sobre el zócalo del 12/09. Quedan **i18n de verdad** (hoy se guarda la elección y nada más) y **el chat** (subproyecto E, proyecto aparte). Falta el teléfono |
 | **Transversal** | ⬜ i18n (la pantalla existe, **sólo español** por decisión) · clave de firma de distribución. **El límite de tasa se hizo el 29/09/2026** (AD-50) |
 | **Despliegue** | 🔨 Escrito y commiteado, **nunca ejecutado**: falta cupo de A1 en Oracle, el release del mapa base, SMTP y DuckDNS |
@@ -260,6 +268,34 @@ modificado en cada `git status`; **no commitearlo**.
 
 **Distinción crítica.** Mucho está probado a fondo; una franja específica no se
 pudo probar y hay que decirlo cada vez.
+
+### La Trivia del camionero — 07 a 11/10/2026
+
+**Verificado**: 494 tests unitarios, 333 de integración (318 pasan y 15 se omiten sin GraphHopper)
+y 849 web, todos en verde al cierre; la tarea 22 la recorrió de punta a punta en el navegador
+con cuentas de prueba. **NO verificado: el teléfono** (la fluidez de las ruedas animadas, la
+vibración, los tamaños reales), ni nunca se jugó una partida entera con un ranking de varias
+cuentas reales (el ranking con gente se vio con marcado inyectado). El backend de esa sesión
+corría en `:5080` y bloqueaba la compilación de `dotnet test`: el número de integración se midió
+con `--no-build`, sobre un binario de pocas horas antes del último commit (que sólo tocó la web).
+
+**Lo que encontró la verificación de punta a punta** y los tests no veían: el sello *+2 EXP*
+tapaba el texto de 23 de las 193 respuestas, y la pantalla de Emergencia le daba 401 al invitado
+(arreglado: el invitado no pide contactos). **Lo que encontró la revisión de contenido**: el alto
+máximo de un camión de carga es 4,30 m (Ley 27.445), el Anexo R vigente es el del Decreto 689/2026,
+la RN 3 termina en el Lapataia, el Mundial 2026 lo ganó España, y varias incorrectas eran ciertas.
+Todo está en AD-57.
+
+**Pendientes menores anotados, no hechos** (los reportes de cada tarea están en
+`.superpowers/sdd/2026-10-07-trivia-del-camionero/`, fuera del repo):
+- sin guarda en la base contra dos `siguiente` simultáneos (un índice único `(PartidaId, Numero)`
+  con migración lo cierra);
+- la pantalla de carga no tiene volver y `api.js` no tiene timeout;
+- a 360 × 800 el inicio y *sin ruedas* hacen 25 a 35 px de scroll, y el sello *+N EXP* queda a 3 px
+  de la opción de arriba;
+- quedan en la base local las cuentas de prueba `t22a`..`t22d@camiones.test`, y la cuenta
+  `demo@camiones.test` quedó con las ruedas infladas de nuevo (se le devolvieron con un UPDATE de `PinchadaAt`);
+- 4 fotos (V10, V13, V19, V20) con parches o emblemas apenas visibles con zoom.
 
 ### La comunidad vota y aporta lugares — 15/09/2026, más tarde
 
@@ -1339,6 +1375,32 @@ lo correcto.
 
 ## 8. Lo que sigue
 
+### 0. LA TRIVIA DEL CAMIONERO (07–11/10/2026) — rama `trivia-del-camionero`, sin PR
+
+El tercer juego de la Fase 6 y el primero que paga EXP, con la decisión en AD-57. **Lo que está**:
+- el dominio (`Domain/Juegos/Trivia*.cs`): EXP (2 por correcta, sin tope), ruedas (5, cada una con
+  su reloj de 24 horas), qué pregunta sale (nivel por racha, sin repetir), estrellas y ranking;
+- el banco como dato (`Infrastructure/Data/trivia-preguntas.json`): **193 preguntas** en diez
+  categorías, todas con fuente, y 21 fotos de *¿Cuál es?* con las marcas tapadas;
+- la partida, las respuestas y las ruedas en SQLite (con migración), el ranking, y los endpoints
+  `/api/juegos/trivia` con su **canasta propia del límite de tasa, de 60 por minuto** (las canastas
+  son siete);
+- las cuatro pistas de metas en `TrackCatalog` y el récord `trivia-racha`;
+- en `wwwroot/js/juegos/trivia/` y `views/trivia*.js`: reglas, ruedas, pantallas (inicio, pregunta,
+  correcto/incorrecto, ¿Cuál es?, sin ruedas, fin, ranking, metas), portadas del prototipo, con
+  `trivia-css.test.mjs` como candado de que cada clase `tv-` esté definida.
+
+**Lo que falta**:
+1. **El teléfono**, y el PR (lo abre y lo fusiona el usuario).
+2. **El ranking global por ligas**, que va en su propia spec y mide la EXP de toda la app.
+3. **Sumar ruedas** mirando un video o comprándolas: borrar `PinchadaAt` de una rueda.
+4. **El archivo del que salió cada decisión**: `.superpowers/sdd/2026-10-07-trivia-del-camionero/`
+   (`progress.md` con los 18 *rulings*, un reporte por tarea). No está en el repo.
+
+**Qué enseñó construirla** (más en AD-57): una revisión de contenido contra la fuente cambia
+datos que el usuario ya había aprobado, así que **el banco "aprobado" no es el banco verificado**;
+y cuando un implementador cambia un test para que pase, hay que rehacer la ronda con otro.
+
 ### 0. CRUZÁ, MONO (04/10/2026) — en `main` desde el 05/10 (PR #8)
 
 El segundo juego de la Fase 6, con la decisión en AD-56. El diseño llevó cinco vueltas de
@@ -1387,7 +1449,7 @@ fijo de 60 px contra los 52 reales de la carcasa.
 **Lo que falta**:
 1. **La EXP de una partida.** Se decide cuando el juego enganche, y la otorga sólo
    `ProgressionRecorder`. Vale para los dos juegos.
-2. **Los juegos que quedan**: la trivia, el Grand Prix y el dinosaurio. Cruzá, Mono es el
+2. **Los juegos que quedan**: el Grand Prix y el dinosaurio (la trivia ya está construida, AD-57). Cruzá, Mono es el
    "esquivar autos" del brainstorm: lo confirmó el usuario el 06/10/2026. Ver
    `producto-camiones-app`.
 
@@ -1449,7 +1511,7 @@ en una sola spec:
 | **A** | La entrada y la cáscara | ✅ **hecho el 30/09/2026** (AD-51), salvo el teléfono |
 | **B** | Las pantallas del progreso: Resumen, Metas, Logros, *Subiste de nivel*, *Racha*, perfil y carnet con el vocabulario | el siguiente |
 | **C** | El avatar y la colección | **bloqueado por los dibujos**, que no existen |
-| **D** | La batería y la trivia | pendiente |
+| **D** | La batería y la trivia | ✅ **hecho el 11/10/2026 en la rama `trivia-del-camionero`** (AD-57): la batería son las ruedas de la trivia; falta el teléfono. Ver §8.0 |
 | **E** | El chat | proyecto aparte |
 
 **Dos cosas que las fuentes suponen y el motor tenía sin hacer**, para el
@@ -1663,8 +1725,8 @@ Y el log, que es lo que va a decir dónde atacar sin tener que reproducir:
    **Cómo seguir relevando** está en `data/relevamiento/README.md`: la
    herramienta de armado quedó en el scratchpad de la sesión, no en el repo;
    si hace falta otra tanda, rehacerla desde la plantilla del plan (Task 8).
-13. **Los cinco juegos** — proyecto aparte. La trivia es la más definida y sería la
-   primera.
+13. **Los cinco juegos** — proyecto aparte. La trivia fue la primera (AD-57, construida)
+   y quedan el Grand Prix y el dinosaurio.
 
 **Dos cosas menores que quedaron anotadas y sin hacer, a propósito:**
 

@@ -46,6 +46,24 @@
 La dependencia apunta siempre hacia adentro: `Api → Infrastructure → Domain`.
 El motor de restricciones no conoce ni HTTP ni base de datos ni GraphHopper.
 
+## Los juegos
+
+Los juegos de la Fase 6 viven al lado del resto, con la misma regla de capas. La Viborita
+(AD-55) y Cruzá, Mono (AD-56) guardan sólo un récord en el servidor; la **Trivia del camionero**
+(AD-57) es la primera que paga EXP, gasta una batería y tiene ranking, y por eso decide todo en
+el servidor.
+
+| Pieza de la trivia | Dónde |
+|---|---|
+| Reglas: EXP, ruedas con su reloj, qué pregunta sale, niveles por racha, estrellas, el tiempo, el ranking | `Domain/Juegos/Trivia*.cs`, sin dependencias y con tests |
+| El banco y su cargador con los candados | `Infrastructure/Juegos/TriviaBanco.cs` y `Infrastructure/Data/trivia-preguntas.json`; las fotos en `Api/wwwroot/img/trivia/` |
+| La partida, las respuestas y las ruedas | `Infrastructure/Juegos/TriviaPartidas.cs`; tablas nuevas en SQLite, con migración |
+| El ranking de la trivia | `Infrastructure/Juegos/TriviaRankingReader.cs` |
+| Los endpoints | Grupo `/api/juegos/trivia` en `Api/Program.cs`, con sesión; sus escrituras van a la canasta propia del límite de tasa (60 por minuto, AD-50) |
+| La EXP y las metas | `LedgerReason.TriviaCorrect`, `ExperienceScale.TriviaCorrect`, las cuatro pistas en `TrackCatalog`, el récord `trivia-racha` |
+| La interfaz | `Api/wwwroot/js/views/trivia*.js` (la partida, el ranking, las metas) y `Api/wwwroot/js/juegos/trivia/` (`reglas.js`, `ruedas.js`, `pantallas.js`, lo puro y con tests), la sección `.trivia` de `app.css` |
+| Engancharla | La fila de Juegos, la ruta en `app.js` y en `NECESITAN_CUENTA` (el invitado no juega), `api.js` |
+
 ## Decisión estructural clave
 
 El motor de restricciones **no está acoplado al frontend ni al motor de ruteo**.

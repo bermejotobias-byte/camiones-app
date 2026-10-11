@@ -769,6 +769,9 @@ grilla se lea como un degradado y no como colores sueltos.
 
 ## 15. La trivia
 
+> **Construida el 11/10/2026**: lo que se aprobó y se portó está en el §20. Este apartado es el
+> pedido original del 09/09/2026.
+
 **La mecánica se toma de Preguntados; el lenguaje visual, de Duolingo.** Es una
 mezcla deliberada, pedida por el usuario el 09/09/2026.
 
@@ -1120,3 +1123,62 @@ carteles sobre lo transitable, después de un **video de la demostración jugán
 Mostrar la jugabilidad temprano, aunque sea con un piloto automático, ahorra vueltas. Y
 **lo que se aprobó se porta, no se redibuja**: el juego copió el prototipo por rangos de
 líneas, y lo que se pasó al caché se comparó píxel por píxel contra el dibujo directo.
+
+---
+
+## 20. LA TRIVIA DEL CAMIONERO — Preguntados con el lenguaje de la app — 07/10/2026
+
+**La regla: acá NO vale la estética de la propuesta, vale la de la app.** Es lo contrario de la
+Viborita y de Cruzá (§18 y §19), que adentro son arcade. La trivia se queda en **Nunito, la paleta
+fría y los botones con reborde**, porque su ritmo no es de reflejos sino de leer y tocar, y porque
+es el juego que se queda dentro de la app (paga EXP, tiene metas). La excepción es una sola:
+**la franja de cada categoría**, que lleva su color. Spec en
+`docs/superpowers/specs/2026-10-07-trivia-del-camionero-design.md`, prototipo aprobado en
+`docs/diseno/prototipo-trivia/` y la decisión en AD-57. El §15 de arriba es el pedido original
+(mecánica de Preguntados, lenguaje de Duolingo); este es lo que de verdad se aprobó y se construyó.
+
+**Lo que se aprobó en cuatro vueltas** (README del prototipo), con las palabras del usuario:
+
+| Vuelta | Qué pidió |
+|---|---|
+| 2 | *"Un diseño más elegante para la pantalla de inicio y más gamificante para la de Fin de la partida"*. Que el sello de correcto e incorrecto no tape el texto de la pregunta |
+| 3 | *"No me gusta el degradado del podio ni la textura"*. La rueda, mejor representada: son las vidas |
+| 4 | La rueda animada y más realista, *"como los íconos del zócalo, esa estética"*. Después, *"llanta plateada y cubierta negra"*. Aprobado |
+
+**Los recursos:**
+
+- **Las vidas son ruedas, dibujadas como los íconos del zócalo.** Cubierta negra y llanta
+  plateada, en cuatro estados: inflada, la que se pincha, pinchada y la que está volviendo. Cada
+  una lleva su reloj, en la hora del servidor. Con *reducir movimiento* nada rota ni se infla:
+  los estados se leen igual, quietos.
+- **El podio es plano.** Oro, plata y bronce **sin degradado ni textura** (el pedido de la vuelta
+  3). El primero va en el oro por posición, y si hay empate cada columna lleva su puesto.
+- **Diez categorías, diez colores, y ninguno es rojo ni verde**: esos dos son de *correcto* e
+  *incorrecto* y de nada más (la regla de §15 sigue). Rutas `#1F86AD`, Señales `#D9631D`,
+  Mecánica `#5A6B7C`, Marcas `#2F62C4`, Geografía `#158B8B`, Fútbol `#5552D6`, Argentina
+  `#C7457F`, Historia `#94653F`, El oficio `#A443B8`, ¿Cuál es? `#7F55D1`.
+- **El inicio es un cielo violeta con la ruta**, *LA TRIVIA DEL CAMIONERO* en
+  cromo, el mono de las **cartas** y las cinco ruedas con lo que falta para la próxima. El
+  **final** es el festejo: rayos y confeti, tres estrellas, *¡QUÉ PARTIDA!*, la EXP con su barra,
+  la racha, el puesto y la meta más cerca. El mono cambia con el momento: las **cartas** en el inicio y las metas, el
+  **festejo** en el final, y la **rueda** en la respuesta incorrecta y en sin ruedas. Con *reducir movimiento*, ni confeti ni rayos.
+- **La pregunta es una tarjeta blanca con cuatro opciones apiladas**, la franja de la categoría
+  con el reloj arriba, y la respuesta al instante. *¿Cuál es?* pone la foto con su crédito
+  debajo y las opciones **en dos columnas**.
+- **El sello de la respuesta (`+N EXP`, `¡INCORRECTO!`) no puede tapar el texto**: fue lo que pidió
+  la vuelta 2, y la verificación de punta a punta encontró que igual lo tapaba en 23 de las 193
+  respuestas (las largas). Hoy el chip tiene su cota superior y hay un test que lo fija.
+  A 360 × 740 y 360 × 800 mirar la esquina del sello.
+- **El zócalo se ve en el inicio, sin ruedas, el ranking y las metas, y se esconde en la
+  partida, la respuesta y el final**: donde hay un reloj corriendo no hay otra cosa para tocar.
+- **Las pantallas de carga y de error existen**: el ranking y las metas muestran un estado
+  de carga, y si falla, REINTENTAR. Nunca *"Todavía nadie acertó"* mientras cargan: sería afirmar
+  algo falso.
+
+**Las fotos de *¿Cuál es?* se responden por la forma.** Se les tapan las marcas y los modelos
+legibles con parches del color de alrededor. Con el logo a la vista la pregunta pasaba de *"cuál
+es"* a *"reconocé el logo"*, y cuatro fotos escribían la marca de la única opción de esa marca.
+
+**La lección: el candado de CSS.** `trivia-css.test.mjs` recorre todas las clases `tv-` del
+marcado y exige que estén definidas en `app.css`: portar un prototipo clase por clase sin
+revisar a mano lo que falta. Las tablas de clases del plan eran una guía, y mandó el test.
