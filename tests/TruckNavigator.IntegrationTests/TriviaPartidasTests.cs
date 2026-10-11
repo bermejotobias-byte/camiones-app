@@ -334,6 +334,34 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_credit_of_a_photo_comes_with_the_result_and_not_with_the_question()
+    {
+        var yo = await CrearCamioneroAsync();
+        var foto = new TriviaFoto("v01.jpg", "IKA Torino 380 (1969)", "https://commons.wikimedia.org/wiki/File:IKA_Torino_380_(1969).jpg", "Torino 380");
+        var banco = new TriviaBanco([new TriviaPregunta(
+            "V1", TriviaCategoria.CualEs, TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino",
+            ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null, foto)]);
+        var partidas = new TriviaPartidas(_db, banco, new ProgressionRecorder(_db), new TriviaRankingReader(_db), new Random(3));
+
+        var pregunta = (await partidas.EmpezarAsync(yo, T0)).Pregunta!;
+        var resultado = await partidas.ResponderAsync(yo, pregunta.Id, 0, T0.AddSeconds(4));
+
+        Assert.Equal("/img/trivia/v01.jpg", pregunta.Foto!.Url);
+        Assert.Equal(new TriviaFotoCredito(foto.Origen, foto.Autor), resultado!.Credito);
+    }
+
+    [Fact]
+    public async Task A_question_without_photo_has_no_credit_in_the_result()
+    {
+        var yo = await CrearCamioneroAsync();
+        var pregunta = (await _partidas.EmpezarAsync(yo, T0)).Pregunta!;
+
+        var resultado = await _partidas.ResponderAsync(yo, pregunta.Id, 0, T0.AddSeconds(4));
+
+        Assert.Null(resultado!.Credito);
+    }
+
+    [Fact]
     public async Task The_correct_option_does_not_always_land_in_the_same_place()
     {
         var yo = await CrearCamioneroAsync();

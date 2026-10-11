@@ -129,12 +129,34 @@ test('se acabó el tiempo lo dice, y la última rueda lleva al final', () => {
   assert.doesNotMatch(html, /data-accion="siguiente"/);
 });
 
-test('la de ¿Cuál es? muestra la foto, su origen y las opciones en dos columnas', () => {
-  const conFoto = { ...PREGUNTA, categoria: 'CualEs', texto: '¿Qué camión es?', foto: { url: '/img/trivia/v09-mercedes-benz-1114.jpg', origen: 'https://commons.wikimedia.org/wiki/File:X.jpg', autor: 'Juan Pérez' } };
+test('la de ¿Cuál es? muestra la foto y las opciones en dos columnas, sin el crédito antes de responder', () => {
+  // El crédito nombra el modelo (la página de Commons, "Torino 380"): llega con el resultado.
+  const conFoto = { ...PREGUNTA, categoria: 'CualEs', texto: '¿Qué camión es?', foto: { url: '/img/trivia/v09.jpg' } };
   const html = P.pantallaPartida({ pregunta: conFoto, ruedas: infladas(5), racha: 1, segundos: 17, ahoraMs: AHORA });
-  assert.match(html, /<img src="\/img\/trivia\/v09-mercedes-benz-1114\.jpg"/);
-  assert.match(html, /Foto: Juan Pérez · commons\.wikimedia\.org/);
+  assert.match(html, /<img src="\/img\/trivia\/v09\.jpg"/);
+  assert.match(html, /¿Qué camión es\?/);
+  assert.doesNotMatch(html, /Foto:/);
   assert.match(html, /tv-opciones tv-dos/);
+});
+
+test('la de ¿Cuál es? muestra el crédito de la foto recién con el resultado', () => {
+  const conFoto = { ...PREGUNTA, categoria: 'CualEs', texto: '¿Qué camión es?', foto: { url: '/img/trivia/v09.jpg' } };
+  const resultado = {
+    correcta: true, correctaEn: 1, porTiempo: false, exp: 2, racha: 2, ruedas: infladas(5), fin: null,
+    credito: { origen: 'https://commons.wikimedia.org/wiki/File:X.jpg', autor: 'Juan Pérez' }
+  };
+  const html = P.pantallaPartida({ pregunta: conFoto, ruedas: infladas(5), racha: 2, resultado, elegida: 1, segundos: 9, ahoraMs: AHORA });
+  assert.match(html, /Foto: Juan Pérez · commons\.wikimedia\.org/);
+});
+
+test('el crédito sin autor muestra sólo el sitio', () => {
+  const conFoto = { ...PREGUNTA, categoria: 'CualEs', texto: '¿Qué camión es?', foto: { url: '/img/trivia/v09.jpg' } };
+  const resultado = {
+    correcta: false, correctaEn: 1, porTiempo: false, exp: 0, racha: 0, ruedas: infladas(4), fin: null,
+    credito: { origen: 'https://commons.wikimedia.org/wiki/File:X.jpg', autor: null }
+  };
+  const html = P.pantallaPartida({ pregunta: conFoto, ruedas: infladas(4), racha: 0, resultado, elegida: 2, segundos: 9, ahoraMs: AHORA });
+  assert.match(html, /Foto: commons\.wikimedia\.org</);
 });
 
 test('un texto con marcado se escapa', () => {

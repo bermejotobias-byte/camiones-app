@@ -1163,8 +1163,9 @@ es el juego que se queda dentro de la app (paga EXP, tiene metas). La excepción
   la racha, el puesto y la meta más cerca. El mono cambia con el momento: las **cartas** en el inicio y las metas, el
   **festejo** en el final, y la **rueda** en la respuesta incorrecta y en sin ruedas. Con *reducir movimiento*, ni confeti ni rayos.
 - **La pregunta es una tarjeta blanca con cuatro opciones apiladas**, la franja de la categoría
-  con el reloj arriba, y la respuesta al instante. *¿Cuál es?* pone la foto con su crédito
-  debajo y las opciones **en dos columnas**.
+  con el reloj arriba, y la respuesta al instante. *¿Cuál es?* pone la foto (su crédito debajo,
+  recién con la respuesta: el origen nombra el modelo)
+  y las opciones **en dos columnas**.
 - **El sello de la respuesta (`+N EXP`, `¡INCORRECTO!`) no puede tapar el texto**: fue lo que pidió
   la vuelta 2, y la verificación de punta a punta encontró que igual lo tapaba en 23 de las 193
   respuestas (las largas). Hoy el chip tiene su cota superior y hay un test que lo fija.

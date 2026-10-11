@@ -3644,7 +3644,8 @@ y hay un ranking: por eso nada de lo que vale puntos puede decidirse en el telé
 - **El servidor manda.** Con EXP sin tope y ranking, la correcta no puede estar en el teléfono:
   el servidor elige la pregunta, guarda el orden de las opciones (una permutación de "0123"),
   mide el tiempo con su reloj (20 s + 3 de gracia), decide, paga por `ProgressionRecorder` y
-  pincha. Un test fija los campos de una pregunta serializada: ninguno dice dónde está la correcta.
+  pincha. Un test fija los campos de una pregunta serializada: ninguno dice dónde está la correcta;
+  y otro recorre el banco real y exige que ninguna palabra de la correcta viaje fuera de las opciones.
 - **Una pregunta sin contestar vence** y se resuelve como tiempo agotado en el próximo pedido,
   con la rueda pinchada cuando venció. **Salir con una pregunta en pantalla también cuenta**: si
   no, cerrar la app sería la forma de no perder nunca una rueda.
@@ -3689,6 +3690,19 @@ Cada cambio salió de una revisión, no de una preferencia, y todos tienen su te
   opción de esa marca. Se cubrieron con parches del color de alrededor las letras y emblemas que
   se leen a tamaño de teléfono. La alternativa —incorrectas de la misma marca— cambiaría el banco
   aprobado y queda para que el usuario la elija.
+
+### La revisión final (11/10/2026)
+
+- **En *¿Cuál es?* la respuesta viajaba con la foto.** Tapar la insignia no alcanzaba: los 21
+  archivos se llamaban como la correcta (`v02-ford-falcon.jpg`), el origen era la página de
+  Commons con el nombre del modelo y en V1 el autor era *"Torino 380"*, pintado debajo de la
+  pregunta. Hoy los archivos son `v01.jpg` a `v21.jpg`, la pregunta lleva **sólo la url** de la
+  foto, y el crédito (`origen` y `autor`) viaja en `TriviaResultado.credito`, recién después de
+  contestar. **El test de los nombres de propiedades no lo veía**: ninguna se llamaba
+  "correcta". El candado nuevo recorre el banco real, arma cada pregunta como el servicio y
+  exige que el JSON no lleve, fuera de las opciones, ninguna palabra de la correcta (de más de
+  3 letras) que no esté en el texto o en las incorrectas; con los nombres viejos marcaba 32
+  fugas en 20 de las 21 fotos.
 
 ### Lo aparcado
 

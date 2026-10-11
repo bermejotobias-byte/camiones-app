@@ -29,6 +29,41 @@ public class TriviaContractsTests
             json.RootElement.EnumerateObject().Select(p => p.Name));
     }
 
+    /// <summary>
+    /// La foto de la pregunta viaja con su direccion y nada mas: el origen y el autor
+    /// nombran el modelo (la pagina de Commons, "Torino 380"), asi que van recien con el
+    /// resultado.
+    /// </summary>
+    [Fact]
+    public void A_photo_travels_with_its_url_and_nothing_else()
+    {
+        var pregunta = new TriviaPregunta(
+            "V1", TriviaCategoria.CualEs, TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino",
+            ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null,
+            new TriviaFoto("v01.jpg", "IKA Torino 380 (1969)", "https://commons.wikimedia.org/wiki/File:IKA_Torino_380_(1969).jpg", "Torino 380"));
+        var dada = new TriviaRespuesta { Id = Guid.Empty, Numero = 1, Codigo = "V1", Orden = "0123", DadaAt = Ahora };
+
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(TriviaPreguntaVista.De(pregunta, dada, Ahora), Web));
+
+        Assert.Equal(["url"], json.RootElement.GetProperty("foto").EnumerateObject().Select(p => p.Name));
+        Assert.Equal("/img/trivia/v01.jpg", json.RootElement.GetProperty("foto").GetProperty("url").GetString());
+    }
+
+    [Fact]
+    public void A_result_travels_with_the_credit_of_the_photo()
+    {
+        var resultado = new TriviaResultado(
+            true, 2, false, 2, 1, [], null, Ahora,
+            new TriviaFotoCredito("https://commons.wikimedia.org/wiki/File:X.jpg", "Just a Man"));
+
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(resultado, Web));
+
+        Assert.Equal(
+            ["correcta", "correctaEn", "porTiempo", "exp", "racha", "ruedas", "fin", "ahora", "credito"],
+            json.RootElement.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["origen", "autor"], json.RootElement.GetProperty("credito").EnumerateObject().Select(p => p.Name));
+    }
+
     [Fact]
     public void A_wheel_travels_as_inflated_and_when_it_comes_back()
     {

@@ -208,11 +208,17 @@ export function pantallaPartida({ pregunta, ruedas, racha, resultado = null, ele
     ? `<div class="tv-sello-lugar"><span class="tv-sello ${resultado.correcta ? 'es-bien' : 'es-mal'}">${resultado.correcta ? '¡CORRECTO!' : '¡INCORRECTO!'}</span></div>`
     : '';
 
+  // El crédito de la foto llega con el resultado, no con la pregunta: el origen y el
+  // autor nombran el modelo (la página de Commons, "Torino 380").
+  const credito = respondida && resultado.credito
+    ? `<span>Foto: ${e([resultado.credito.autor, host(resultado.credito.origen)].filter(Boolean).join(' · '))}</span>`
+    : '';
+
   const tarjeta = pregunta.foto
     ? `<div class="tv-pila tv-pila-foto"><span class="tv-capa-1"></span><span class="tv-capa-2"></span>
         <div class="tv-tarjeta tv-tarjeta-foto ${respondida ? (resultado.correcta ? 'es-bien' : 'es-mal') : ''}">
           <figure class="tv-foto"><img src="${e(pregunta.foto.url)}" alt="La foto de un vehículo"></figure>
-          <div class="tv-foto-pie"><p>${e(pregunta.texto)}</p><span>Foto: ${e([pregunta.foto.autor, host(pregunta.foto.origen)].filter(Boolean).join(' · '))}</span></div>
+          <div class="tv-foto-pie"><p>${e(pregunta.texto)}</p>${credito}</div>
         </div>${sello}</div>`
     : `<div class="tv-pila"><span class="tv-capa-1"></span><span class="tv-capa-2"></span>
         <div class="tv-tarjeta ${respondida ? (resultado.correcta ? 'es-bien' : 'es-mal') : ''}">

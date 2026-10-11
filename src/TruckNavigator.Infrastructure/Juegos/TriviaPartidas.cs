@@ -6,8 +6,15 @@ using TruckNavigator.Infrastructure.Progression;
 
 namespace TruckNavigator.Infrastructure.Juegos;
 
-/// <summary>La foto de una pregunta de Cual es, con su origen para el credito.</summary>
-public sealed record TriviaFotoVista(string Url, string Origen, string? Autor);
+/// <summary>
+/// La foto de una pregunta de Cual es: solo la direccion, con un nombre de archivo que no
+/// dice nada (<c>v01.jpg</c>). El origen y el autor nombran el modelo, asi que viajan
+/// recien en <see cref="TriviaFotoCredito"/>, despues de contestar.
+/// </summary>
+public sealed record TriviaFotoVista(string Url);
+
+/// <summary>De donde salio la foto: llega con el resultado, nunca con la pregunta.</summary>
+public sealed record TriviaFotoCredito(string Origen, string? Autor);
 
 /// <summary>
 /// Una pregunta como la ve el telefono. <b>No dice cual es la correcta</b>: eso llega en
@@ -23,7 +30,26 @@ public sealed record TriviaPreguntaVista(
     TriviaFotoVista? Foto,
     DateTimeOffset DadaAt,
     DateTimeOffset VenceAt,
-    DateTimeOffset Ahora);
+    DateTimeOffset Ahora)
+{
+    /// <summary>La pregunta dada, armada para el telefono: las opciones en el orden en que se mostraron.</summary>
+    public static TriviaPreguntaVista De(TriviaPregunta pregunta, TriviaRespuesta dada, DateTimeOffset ahora)
+    {
+        var foto = pregunta.Foto is { } f ? new TriviaFotoVista($"/img/trivia/{f.Archivo}") : null;
+
+        return new TriviaPreguntaVista(
+            dada.Id,
+            dada.Numero,
+            pregunta.Categoria.ToString(),
+            pregunta.Nivel.ToString(),
+            pregunta.Texto,
+            TriviaSeleccion.Opciones(pregunta, dada.Orden),
+            foto,
+            dada.DadaAt,
+            dada.DadaAt + Trivia.TiempoParaResponder,
+            ahora);
+    }
+}
 
 /// <summary>El final de una partida: lo que muestra la pantalla de fin.</summary>
 public sealed record TriviaFin(
@@ -54,7 +80,10 @@ public sealed record TriviaArranque(
 /// <summary>La pregunta que sigue, o el final si ya no hay con que seguir.</summary>
 public sealed record TriviaSiguiente(TriviaPreguntaVista? Pregunta, TriviaFin? Fin);
 
-/// <summary>Como salio una respuesta. Recien aca viaja donde estaba la correcta.</summary>
+/// <summary>
+/// Como salio una respuesta. Recien aca viaja donde estaba la correcta, y el credito de
+/// la foto (nulo si la pregunta no tenia).
+/// </summary>
 public sealed record TriviaResultado(
     bool Correcta,
     int CorrectaEn,
@@ -63,7 +92,8 @@ public sealed record TriviaResultado(
     int Racha,
     IReadOnlyList<RuedaVista> Ruedas,
     TriviaFin? Fin,
-    DateTimeOffset Ahora);
+    DateTimeOffset Ahora,
+    TriviaFotoCredito? Credito);
 
 /// <summary>Lo que muestra el inicio de la trivia.</summary>
 public sealed record TriviaEstadoVista(
@@ -227,6 +257,7 @@ public sealed class TriviaPartidas(
 
         var momentos = await MomentosAsync(driverId, ct);
         var fin = partida.TerminadaAt is null ? null : await FinAsync(partida, ahora, ct);
+        var credito = banco.Buscar(dada.Codigo)?.Foto is { } foto ? new TriviaFotoCredito(foto.Origen, foto.Autor) : null;
 
         return new TriviaResultado(
             dada.Correcta,
@@ -236,7 +267,8 @@ public sealed class TriviaPartidas(
             partida.Racha,
             TriviaRuedas.Vista(momentos, ahora),
             fin,
-            ahora);
+            ahora,
+            credito);
     }
 
     /// <summary>La cruz: termina la partida y devuelve el final. Pedirlo dos veces da lo mismo.</summary>
@@ -461,19 +493,7 @@ public sealed class TriviaPartidas(
         var pregunta = banco.Buscar(dada.Codigo)
             ?? throw new InvalidOperationException($"La pregunta {dada.Codigo} ya no esta en el banco.");
 
-        var foto = pregunta.Foto is { } f ? new TriviaFotoVista($"/img/trivia/{f.Archivo}", f.Origen, f.Autor) : null;
-
-        return new TriviaPreguntaVista(
-            dada.Id,
-            dada.Numero,
-            pregunta.Categoria.ToString(),
-            pregunta.Nivel.ToString(),
-            pregunta.Texto,
-            TriviaSeleccion.Opciones(pregunta, dada.Orden),
-            foto,
-            dada.DadaAt,
-            dada.DadaAt + Trivia.TiempoParaResponder,
-            ahora);
+        return TriviaPreguntaVista.De(pregunta, dada, ahora);
     }
 
     /// <summary>

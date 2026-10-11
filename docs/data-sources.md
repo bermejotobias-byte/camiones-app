@@ -625,7 +625,8 @@ incorrectas resultaron ciertas (ciudades que sí están sobre la RN 3), por lo q
 - **Mostrar el modelo de la respuesta correcta**, no uno parecido ni otra generación: el campo
   `foto.modelo` tiene que empezar con la correcta y un test lo exige.
 - **Guardar de dónde salió**: `foto.origen` (el enlace) y `foto.autor`. Las 21 salen de
-  Wikimedia Commons y todas tienen autor; el juego muestra el origen abajo de la foto, y si
+  Wikimedia Commons y todas tienen autor; el juego muestra el origen abajo de la foto **recién
+  después de contestar** (el enlace y a veces el autor nombran el modelo), y si
   alguien la reclama, se cambia.
 - **Taparle las marcas y los modelos legibles** (insignias, logos, carteles de concesionario)
   con parches del color de alrededor, para que la pregunta se responda por la forma y no por la

@@ -140,7 +140,7 @@ los botones con reborde), salvo la franja de cada categoría.
 | **Inicio** | Cielo violeta con la ruta, *LA TRIVIA DEL CAMIONERO* en cromo, el mono de las cartas, las 5 ruedas con lo que falta para la próxima, JUGAR, lo de hoy (correctas, EXP, mejor racha), el podio chico con tu puesto y la próxima meta | Se ve |
 | **Pregunta** | La cruz, las ruedas, la racha, la franja de la categoría con el reloj, la tarjeta y las cuatro opciones | Escondido |
 | **Correcto / Incorrecto** | Como la pregunta, con la respuesta marcada, la etiqueta y SIGUIENTE | Escondido |
-| **¿Cuál es?** | La foto del vehículo con su crédito, y las opciones en dos columnas | Escondido |
+| **¿Cuál es?** | La foto del vehículo y las opciones en dos columnas; el crédito de la foto aparece recién con la respuesta | Escondido |
 | **Sin ruedas** | El mono de la rueda, cada rueda con su reloj, "mirar un video" y "conseguir ruedas" apagados con *Pronto* | Se ve |
 | **Fin de la partida** | Rayos y confeti, tres estrellas, *¡QUÉ PARTIDA!*, la EXP con su barra, la racha (y si es récord), el puesto en el ranking, la meta más cerca y cuánto falta para la próxima rueda | Escondido |
 | **Ranking de la trivia** | Semana y de siempre, el podio, la lista | Se ve |
@@ -172,8 +172,12 @@ los botones con reborde), salvo la franja de cada categoría.
   mostrar el modelo de la respuesta correcta**: no uno parecido, no otra generación, no otra marca.
   Cada foto se mira antes de cargarse y su ficha dice qué modelo muestra; un test exige que ese
   modelo sea el de la correcta. Se guarda **de dónde salió** (el enlace y, si lo hay, el autor),
-  para poder cambiarla si alguien la reclama. Se guardan en la app, achicadas, y el juego muestra
-  el origen abajo de la foto.
+  para poder cambiarla si alguien la reclama. Se guardan en la app, achicadas y **con un nombre
+  que no dice nada** (`v01.jpg` a `v21.jpg`), y el juego muestra el origen abajo de la foto
+  **recién después de contestar**: el nombre del archivo, la página de Commons y a veces el autor
+  nombran el modelo, así que mandarlos con la pregunta era mandar la respuesta (revisión final,
+  11/10/2026). Un test recorre el banco real y exige que la pregunta serializada no lleve,
+  fuera de las opciones, ninguna palabra de la correcta.
 
 ## 9. Cómo encaja en la app
 
