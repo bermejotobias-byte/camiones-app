@@ -87,6 +87,11 @@ si está bien, paga la EXP y pincha la rueda. Una respuesta que llega más de **
 gracia** después de dada la pregunta cuenta como tiempo agotado. Es la misma regla que en la
 Viborita y Cruzá, Mono: lo que vale puntos lo calcula el servidor.
 
+**Una pregunta se contesta una sola vez**, aunque lleguen dos pedidos a la vez (la opción tocada y
+la cruz, con la red lenta): vale el primero que se guardó, y el otro devuelve eso. Una pregunta
+que quedó dada en una partida ya cerrada no pincha, no paga y no cuenta. *(Revisión final,
+11/10/2026.)*
+
 ## 4. Las ruedas
 
 - **Son 5 por camionero.** Cada una está **inflada** o **pinchada desde un momento**.

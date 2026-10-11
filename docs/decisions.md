@@ -3703,10 +3703,30 @@ Cada cambio salió de una revisión, no de una preferencia, y todos tienen su te
   exige que el JSON no lleve, fuera de las opciones, ninguna palabra de la correcta (de más de
   3 letras) que no esté en el texto o en las incorrectas; con los nombres viejos marcaba 32
   fugas en 20 de las 21 fotos.
+- **Una pregunta se contesta una vez, aunque lleguen dos pedidos.** Con la red lenta, tocar una
+  opción (o SIGUIENTE) y apretar atrás mandaba la cruz en paralelo desde el desmontaje de la
+  vista, y en el servidor la misma pregunta se pagaba (+2) y se pinchaba. Hoy
+  `TriviaRespuesta.RespondidaAt` es **token de concurrencia** (migración
+  `TriviaRespuestaConcurrencia`, sin cambios de esquema): el UPDATE lleva `WHERE RespondidaAt
+  IS NULL`, el que pierde descarta lo suyo, recarga y devuelve —o sigue con— lo que quedó
+  guardado. Si los dos acertaron lo que choca primero es el índice único del libro, así que la
+  señal no es el tipo de excepción sino que la pregunta ya esté contestada en la base. La web,
+  además, encadena la cruz del desmontaje al pedido que está viajando (`despuesDe`).
+- **Una pregunta dada en una partida ya cerrada no pincha.** SIGUIENTE y la cruz a la vez podían
+  guardar la pregunta nueva después de cerrar la partida, y al vencer pinchaba una rueda. Hoy se
+  marca respondida por tiempo, sin efecto: no paga, no pincha y no cuenta en `Respondidas`.
+- **`JUGAR` reanuda la partida intacta sólo si a su pregunta le queda tiempo.** Entre los 20 s
+  y el fin de la gracia la pregunta todavía no se resolvió sola, y reanudarla daba un reloj en
+  cero: ahora se cierra como las demás.
+- **Con el aviso de "no llegó" las opciones quedan apagadas**: sólo REINTENTAR. Antes se podía
+  tocar otra y pintarla como incorrecta mientras el reintento mandaba la primera.
+- **Los choques se prueban en el orden exacto, sin hilos**: dos `AppDbContext` sobre la misma
+  conexión SQLite y un interceptor que, justo antes de que B guarde, corre el pedido A entero.
 
 ### Lo aparcado
 
-- **No hay guarda en la base contra dos pedidos simultáneos.** Nada impide que dos `siguiente`
+- **No hay guarda en la base contra dos `siguiente` simultáneos** (dos respuestas sí la tienen
+  desde la revisión final). Nada impide que dos `siguiente`
   del mismo teléfono lleguen a la vez y den dos preguntas a la misma partida. El libro de EXP ya
   impide pagar dos veces (índice único) y la web serializa los pedidos, así que el costo real es
   una rueda de más en un reintento con red lenta. Un índice único `(PartidaId, Numero)` con
@@ -3753,8 +3773,8 @@ silueta): necesita contornos con licencia y no se consiguieron. Ver `docs/data-s
 
 ### Consecuencias
 
-- **Los tests pasan de 710 a 827** en .NET (494 unitarios y 333 de integración, 15 de ellos
-  contra GraphHopper y omitidos si no está) y de 487 a 849 en la web.
+- **Los tests pasan de 710 a 839** en .NET (494 unitarios y 345 de integración, 15 de ellos
+  contra GraphHopper y omitidos si no está) y de 487 a 855 en la web.
 - **Sigue pendiente el ranking global por ligas**, que mide la EXP de toda la app y va en su
   propia spec. Mientras tanto el inicio de la trivia muestra tu puesto en el ranking de la trivia.
 - **Falta el teléfono**: la fluidez de las ruedas animadas, la vibración de cada respuesta y los
