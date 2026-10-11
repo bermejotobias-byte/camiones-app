@@ -201,7 +201,8 @@ export function pantallaPartida({ pregunta, ruedas, racha, resultado = null, ele
       clase = 'es-tocada';
     }
     const exp = respondida && resultado.correcta && i === resultado.correctaEn ? `<span class="tv-exp-chip">+${resultado.exp} EXP</span>` : '';
-    return `<button type="button" data-opcion="${i}" class="tv-opcion ${clase}" ${respondida || enviando ? 'disabled' : ''}>${marca}${e(texto)}${exp}</button>`;
+    // Con el aviso de que no llegó, sólo REINTENTAR: tocar otra la pintaría como incorrecta.
+    return `<button type="button" data-opcion="${i}" class="tv-opcion ${clase}" ${respondida || enviando || aviso ? 'disabled' : ''}>${marca}${e(texto)}${exp}</button>`;
   }).join('');
 
   const sello = respondida

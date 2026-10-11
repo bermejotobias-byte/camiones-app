@@ -172,6 +172,15 @@ test('si la respuesta no llegó, lo dice y deja reintentar', () => {
   assert.match(html, /data-accion="reintentar"/);
 });
 
+test('con el aviso de que no llegó, las opciones quedan apagadas y sólo se puede reintentar', () => {
+  // Si no, se podía tocar otra opción y pintarla como incorrecta mientras el reintento manda la primera.
+  const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(5), racha: 0, segundos: 12, aviso: 'La respuesta no llegó.', ahoraMs: AHORA });
+  const opciones = html.match(/<button[^>]*data-opcion="\d"[^>]*>/g);
+  assert.equal(opciones.length, 4);
+  for (const boton of opciones) assert.match(boton, /disabled/);
+  assert.doesNotMatch(html.match(/<button[^>]*data-accion="reintentar"[^>]*>/)[0], /disabled/);
+});
+
 test('el final: estrellas, título, EXP de la semana, récord y puesto', () => {
   const fin = {
     correctas: 15, respondidas: 20, estrellas: 2, exp: 30, expSemanaAntes: 935, expSemanaDespues: 965,
