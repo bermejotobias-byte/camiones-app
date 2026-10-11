@@ -14,7 +14,7 @@
 import { api } from '../api.js';
 import { vibrate, VIBRACION } from '../platform.js';
 import { toastError, askConfirm } from '../ui.js';
-import { relojDelServidor, segundosQueQuedan, fraccionQueQueda, faltaTexto } from '../juegos/trivia/reglas.js';
+import { relojDelServidor, segundosQueQuedan, fraccionQueQueda, faltaTexto, despuesDe } from '../juegos/trivia/reglas.js';
 import {
   pantallaInicio, pantallaSinRuedas, pantallaSinConexion, pantallaPartida, pantallaFin, metaMasCerca
 } from '../juegos/trivia/pantallas.js';
@@ -38,9 +38,17 @@ export function triviaView(host, { go }) {
   let aviso = null;
   let reintentar = null;
   let enviando = false;
+  let enVuelo = null;             // el pedido de la partida que está viajando, para encadenarle la salida
   let congelado = { segundos: 0, fraccion: 0 };   // el reloj de cuando se respondió
   let ahora = () => Date.now();
   let vivo = true;
+
+  /** Anota el pedido mientras viaja: si la vista se desmonta, la salida espera a que vuelva. */
+  function enviar(pedido) {
+    enVuelo = pedido;
+    pedido.then(() => {}, () => {}).then(() => { if (enVuelo === pedido) enVuelo = null; });
+    return pedido;
+  }
 
   const completa = (activa) =>
     document.dispatchEvent(new CustomEvent('pantalla-completa', { detail: { activa } }));
@@ -89,7 +97,7 @@ export function triviaView(host, { go }) {
     if (enviando) return;
     enviando = true;
     try {
-      const r = await api.triviaEmpezar();
+      const r = await enviar(api.triviaEmpezar());
       if (!vivo) return;
       ahora = relojDelServidor(r.ahora);
       ruedas = r.ruedas;
@@ -128,7 +136,7 @@ export function triviaView(host, { go }) {
     dibujar();
 
     try {
-      const r = await api.triviaResponder(pregunta.id, opcion);
+      const r = await enviar(api.triviaResponder(pregunta.id, opcion));
       if (!vivo || pantalla !== 'partida') return;   // la partida ya terminó: la respuesta se descarta
       ahora = relojDelServidor(r.ahora);
       resultado = r;
@@ -152,7 +160,7 @@ export function triviaView(host, { go }) {
     if (enviando || !partidaId) return;
     enviando = true;
     try {
-      const r = await api.triviaSiguiente(partidaId);
+      const r = await enviar(api.triviaSiguiente(partidaId));
       if (!vivo || pantalla !== 'partida') return;   // ya se pasó al final o se salió: no se pisa
       if (r.fin) {
         fin = r.fin;
@@ -189,7 +197,7 @@ export function triviaView(host, { go }) {
 
     enviando = true;
     try {
-      fin = await api.triviaTerminar(partidaId);
+      fin = await enviar(api.triviaTerminar(partidaId));
       if (!vivo) return;
       ruedas = fin.ruedas;
       verFin();
@@ -284,7 +292,12 @@ export function triviaView(host, { go }) {
     vivo = false;
     clearInterval(reloj);
     host.removeEventListener('click', alTocar);
-    if (partidaId && pantalla === 'partida' && !fin) api.triviaTerminar(partidaId).catch(() => {});
+    // Con una respuesta o un SIGUIENTE viajando, la cruz espera a que vuelva (bien o mal):
+    // en paralelo, el servidor podía pagar y pinchar la misma pregunta.
+    if (partidaId && pantalla === 'partida' && !fin) {
+      const id = partidaId;
+      Promise.resolve(despuesDe(enVuelo, () => api.triviaTerminar(id))).catch(() => {});
+    }
     completa(false);
   };
 }

@@ -91,3 +91,33 @@ test('los dos patrones de la trivia son propios', async () => {
   assert.ok(!otros.includes(VIBRACION.acierto.join(',')));
   assert.ok(!otros.includes(VIBRACION.pinchazo.join(',')));
 });
+
+test('sin un pedido en vuelo, terminar sale en el acto', async () => {
+  let llamadas = 0;
+  const terminar = R.despuesDe(null, () => { llamadas++; return Promise.resolve('fin'); });
+  assert.equal(llamadas, 1);
+  assert.equal(await terminar, 'fin');
+});
+
+test('con un pedido en vuelo, terminar espera a que vuelva y no sale en paralelo', async () => {
+  let soltar;
+  const enVuelo = new Promise((ok) => { soltar = ok; });
+  const orden = [];
+  const terminar = R.despuesDe(enVuelo, () => { orden.push('terminar'); return Promise.resolve(); });
+  await Promise.resolve();
+  assert.deepEqual(orden, []);
+  orden.push('volvió la respuesta');
+  soltar({ correcta: true });
+  await terminar;
+  assert.deepEqual(orden, ['volvió la respuesta', 'terminar']);
+});
+
+test('si el pedido en vuelo falla, terminar sale igual', async () => {
+  let fallar;
+  const enVuelo = new Promise((_, mal) => { fallar = mal; });
+  let llamadas = 0;
+  const terminar = R.despuesDe(enVuelo, () => { llamadas++; return Promise.resolve(); });
+  fallar(new Error('sin red'));
+  await terminar;
+  assert.equal(llamadas, 1);
+});

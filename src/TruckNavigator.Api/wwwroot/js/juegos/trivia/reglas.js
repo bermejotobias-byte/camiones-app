@@ -71,3 +71,13 @@ export function faltaTexto(ms) {
 /** La rueda que vuelve, por su lugar: con cuatro infladas vuelve LA QUINTA. */
 export const ordinalDeRueda = (n) =>
   ['LA PRIMERA', 'LA SEGUNDA', 'LA TERCERA', 'LA CUARTA', 'LA QUINTA'][n - 1] ?? 'LA PRÓXIMA';
+
+/**
+ * Corre `accion` cuando termina el pedido que está viajando (bien o mal), o en el acto si
+ * no hay ninguno. Salir de la trivia con una respuesta en vuelo mandaba la cruz en
+ * paralelo, y en el servidor la misma pregunta se pagaba y se pinchaba.
+ */
+export function despuesDe(enVuelo, accion) {
+  if (!enVuelo) return accion();
+  return enVuelo.then(accion, accion);
+}
