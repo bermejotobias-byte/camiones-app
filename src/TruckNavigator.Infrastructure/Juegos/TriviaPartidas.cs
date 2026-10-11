@@ -147,13 +147,15 @@ public sealed class TriviaPartidas(
         // Un reintento o un doble toque de JUGAR: la partida abierta no jugo nada y su
         // primera pregunta sigue en pie (las vencidas ya se resolvieron arriba). Se
         // devuelve esa misma, con su reloj original: cerrarla pincharia una rueda por
-        // una pregunta que el telefono nunca llego a mostrar.
+        // una pregunta que el telefono nunca llego a mostrar. Solo si le queda tiempo.
         foreach (var intacta in abiertas.Where(p => p.Respondidas == 0))
         {
             var pendiente = await db.TriviaRespuestas
                 .SingleOrDefaultAsync(r => r.PartidaId == intacta.Id && r.RespondidaAt == null, ct);
 
-            if (pendiente is null)
+            // Sin tiempo (entre los 20 s y el fin de la gracia todavia no vencio, pero el
+            // reloj ya esta en cero) no se reanuda: se cierra como las demas.
+            if (pendiente is null || ahora >= pendiente.DadaAt + Trivia.TiempoParaResponder)
             {
                 continue;
             }

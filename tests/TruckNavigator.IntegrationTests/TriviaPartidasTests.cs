@@ -291,6 +291,29 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         Assert.Null((await _db.TriviaPartidas.SingleAsync()).TerminadaAt);
     }
 
+    /// <summary>
+    /// Entre los 20 segundos y el fin de la gracia la pregunta todavia no se resolvio sola,
+    /// pero ya no le queda tiempo: reanudarla daria una pregunta con el reloj en cero. Se
+    /// cierra como las demas, y JUGAR da una partida nueva.
+    /// </summary>
+    [Fact]
+    public async Task Starting_again_after_the_time_ran_out_does_not_resume_the_old_question()
+    {
+        var yo = await CrearCamioneroAsync();
+
+        var primero = await _partidas.EmpezarAsync(yo, T0);
+        var segundo = await _partidas.EmpezarAsync(yo, T0.AddSeconds(21));
+
+        Assert.NotEqual(primero.PartidaId, segundo.PartidaId);
+        Assert.NotEqual(primero.Pregunta!.Id, segundo.Pregunta!.Id);
+        Assert.Equal(T0.AddSeconds(21), segundo.Pregunta.DadaAt);
+        Assert.Equal(4, segundo.Ruedas.Count(r => r.Inflada));
+
+        var vieja = await _db.TriviaPartidas.AsNoTracking().SingleAsync(p => p.Id == primero.PartidaId);
+        Assert.NotNull(vieja.TerminadaAt);
+        Assert.True((await _db.TriviaRespuestas.AsNoTracking().SingleAsync(r => r.Id == primero.Pregunta.Id)).PorTiempo);
+    }
+
     [Fact]
     public async Task A_category_reaching_ten_correct_counts_once_for_the_categories_track()
     {
