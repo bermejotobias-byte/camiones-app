@@ -3157,6 +3157,9 @@ no sabe nada de un cliente sin cuenta ni del volumen crudo de pedidos.
   una instancia cada una cuenta la suya. Con una sola VM alcanza; el día que
   haya dos, la cuenta va a un Redis.
 
+> **Nota (AD-57):** desde la Trivia del camionero las canastas son **siete**: se suma la de la
+> trivia, de 60 por minuto. Lo de arriba se escribió con seis y no se reescribe.
+
 ## AD-51 · La entrada, el invitado, y el estado de la app en una función pura
 
 **Fecha:** 30/09/2026
@@ -3702,9 +3705,9 @@ Cada cambio salió de una revisión, no de una preferencia, y todos tienen su te
 
 ### El contenido
 
-193 preguntas en diez categorías, todas con su fuente: Rutas 23, Señales 18, Mecánica 23,
-Marcas 21, Geografía 20, Fútbol 20, Argentina 14, Historia 14, El oficio 19 y ¿Cuál es? 21, con
-120 fuentes. De las 194 aprobadas quedó afuera **una, G17** (*"¿qué provincia es esta?"*, la
+193 preguntas en diez categorías, todas con su fuente —las 172 de texto citan una de las 120 fuentes y las 21 de *¿Cuál es?* tienen su procedencia en oto.origen—: Rutas 23, Señales 18, Mecánica 23,
+Marcas 21, Geografía 20, Fútbol 20, Argentina 14, Historia 14, El oficio 19 y ¿Cuál es? 21; las
+120 fuentes son las de las preguntas de texto. De las 194 aprobadas quedó afuera **una, G17** (*"¿qué provincia es esta?"*, la
 silueta): necesita contornos con licencia y no se consiguieron. Ver `docs/data-sources.md`,
 "Banco de la trivia".
 

@@ -600,7 +600,7 @@ aprobado, con el estado de cada dato, `docs/diseno/prototipo-trivia/banco-de-pre
 |---|---|
 | Preguntas | **193**, en diez categorías |
 | Por categoría | Rutas 23 · Señales 18 · Mecánica 23 · Marcas 21 · Geografía 20 · Fútbol 20 · Argentina 14 · Historia 14 · El oficio 19 · ¿Cuál es? 21 |
-| Fuentes | **120**, cada una con su enlace y la fecha de consulta (07 y 09/10/2026) |
+| Fuentes | **120**, cada una con su enlace y la fecha de consulta (07 y 09/10/2026). Las **172 preguntas de texto** citan una de ellas; las **21 de *¿Cuál es?*** tienen su procedencia en oto.origen (ver abajo) |
 | Aprobadas que quedaron afuera | **1 de 194: G17** (*"¿qué provincia es esta?"*, la silueta) |
 
 **La regla de las fuentes.** Ninguna pregunta entra sin fuente, y lo exige un test que recorre el

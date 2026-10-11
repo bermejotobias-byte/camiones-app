@@ -296,6 +296,14 @@ Todo está en AD-57.
 - quedan en la base local las cuentas de prueba `t22a`..`t22d@camiones.test`, y la cuenta
   `demo@camiones.test` quedó con las ruedas infladas de nuevo (se le devolvieron con un UPDATE de `PinchadaAt`);
 - 4 fotos (V10, V13, V19, V20) con parches o emblemas apenas visibles con zoom.
+- dos menores de comportamiento de la partida (tarea 9): con dos partidas abiertas sin respuestas se
+  reanuda una y la otra se cierra pinchando; una pregunta pendiente de entre 20 y 23 s se devuelve con
+  VenceAt ya pasado.
+
+**Para el usuario, fuera de la trivia:** el alto máximo legal de un camión de carga es **4,30 m
+desde la Ley 27.445 (2018)** y el Anexo R vigente es el del Decreto 689/2026. Se buscó un 4,10 m
+regulatorio en la app y no hay: sólo aparecen ejemplos de gálibos y una plantilla de camión. Revisar
+si esa plantilla debería tener 4,30 m.
 
 ### La comunidad vota y aporta lugares — 15/09/2026, más tarde
 
