@@ -167,7 +167,7 @@ los botones con reborde), salvo la franja de cada categoría.
 - **Una pregunta sin fuente no se carga.** Lo mismo una de *¿Cuál es?* sin su foto.
   Hay un test que recorre el banco y lo exige. De las 194 aprobadas, **entraron 193**, todas verificadas contra su fuente;
   quedó afuera **G17** (las provincias por su silueta), que necesita contornos con licencia. Ver
-  AD-57 y docs/data-sources.md, sección 8.
+  AD-57 y `docs/data-sources.md`, sección 8.
 - **Las fotos no necesitan licencia libre** (decisión del usuario, 07/10/2026), pero **tienen que
   mostrar el modelo de la respuesta correcta**: no uno parecido, no otra generación, no otra marca.
   Cada foto se mira antes de cargarse y su ficha dice qué modelo muestra; un test exige que ese

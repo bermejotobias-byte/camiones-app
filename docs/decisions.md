@@ -3705,7 +3705,7 @@ Cada cambio salió de una revisión, no de una preferencia, y todos tienen su te
 
 ### El contenido
 
-193 preguntas en diez categorías, todas con su fuente —las 172 de texto citan una de las 120 fuentes y las 21 de *¿Cuál es?* tienen su procedencia en oto.origen—: Rutas 23, Señales 18, Mecánica 23,
+193 preguntas en diez categorías, todas con su fuente —las 172 de texto citan una de las 120 fuentes y las 21 de *¿Cuál es?* tienen su procedencia en `foto.origen`—: Rutas 23, Señales 18, Mecánica 23,
 Marcas 21, Geografía 20, Fútbol 20, Argentina 14, Historia 14, El oficio 19 y ¿Cuál es? 21; las
 120 fuentes son las de las preguntas de texto. De las 194 aprobadas quedó afuera **una, G17** (*"¿qué provincia es esta?"*, la
 silueta): necesita contornos con licencia y no se consiguieron. Ver `docs/data-sources.md`,
@@ -3715,8 +3715,9 @@ silueta): necesita contornos con licencia y no se consiguieron. Ver `docs/data-s
 
 - **Verificar cada pregunta contra su fuente encontró datos viejos o falsos**, en un banco que el
   usuario ya había aprobado:
-  - el alto máximo de un camión de carga es **4,30 m desde la Ley 27.445 (2018)**, no 4,10; y el
-    Anexo R vigente es el del **Decreto 689/2026** (B.O. 31/07/2026);
+  - el alto máximo de un camión de carga es **4,30 m desde la Ley 27.445 (2018)**, no 4,10 (el art. 53 de la Ley 24.449 fue
+    sustituido por el art. 22 de esa ley, B.O. 18/06/2018, según la nota de InfoLEG, fuente [30]); y
+    el Anexo R vigente es el del **Decreto 689/2026** (B.O. 31/07/2026, fuente [43]);
   - la **RN 3 termina en el río Lapataia**, no en una ciudad;
   - el **Mundial 2026 lo ganó España** (1-0 en la prórroga) y la Argentina fue subcampeona;
   - **Mercedes-Benz mudó los camiones a Zárate** en 05/2026.

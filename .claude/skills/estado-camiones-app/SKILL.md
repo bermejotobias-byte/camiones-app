@@ -282,7 +282,7 @@ con `--no-build`, sobre un binario de pocas horas antes del último commit (que 
 **Lo que encontró la verificación de punta a punta** y los tests no veían: el sello *+2 EXP*
 tapaba el texto de 23 de las 193 respuestas, y la pantalla de Emergencia le daba 401 al invitado
 (arreglado: el invitado no pide contactos). **Lo que encontró la revisión de contenido**: el alto
-máximo de un camión de carga es 4,30 m (Ley 27.445), el Anexo R vigente es el del Decreto 689/2026,
+máximo de un camión de carga es 4,30 m (Ley 27.445, que sustituyó el art. 53 de la 24.449), el Anexo R vigente es el del Decreto 689/2026,
 la RN 3 termina en el Lapataia, el Mundial 2026 lo ganó España, y varias incorrectas eran ciertas.
 Todo está en AD-57.
 
@@ -298,12 +298,11 @@ Todo está en AD-57.
 - 4 fotos (V10, V13, V19, V20) con parches o emblemas apenas visibles con zoom.
 - dos menores de comportamiento de la partida (tarea 9): con dos partidas abiertas sin respuestas se
   reanuda una y la otra se cierra pinchando; una pregunta pendiente de entre 20 y 23 s se devuelve con
-  VenceAt ya pasado.
+  `VenceAt` ya pasado.
 
 **Para el usuario, fuera de la trivia:** el alto máximo legal de un camión de carga es **4,30 m
-desde la Ley 27.445 (2018)** y el Anexo R vigente es el del Decreto 689/2026. Se buscó un 4,10 m
-regulatorio en la app y no hay: sólo aparecen ejemplos de gálibos y una plantilla de camión. Revisar
-si esa plantilla debería tener 4,30 m.
+desde la Ley 27.445 (2018)** —sustituyó el art. 53 de la Ley 24.449, B.O. 18/06/2018, según InfoLEG— y el Anexo R vigente es el del Decreto 689/2026. Se buscó un 4,10 m
+regulatorio en la app y no hay: sólo aparecen ejemplos de gálibos y una plantilla de camión (camión de ejemplo con su propia altura, no el límite legal).
 
 ### La comunidad vota y aporta lugares — 15/09/2026, más tarde
 

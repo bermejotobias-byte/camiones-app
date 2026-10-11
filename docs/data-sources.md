@@ -600,7 +600,7 @@ aprobado, con el estado de cada dato, `docs/diseno/prototipo-trivia/banco-de-pre
 |---|---|
 | Preguntas | **193**, en diez categorías |
 | Por categoría | Rutas 23 · Señales 18 · Mecánica 23 · Marcas 21 · Geografía 20 · Fútbol 20 · Argentina 14 · Historia 14 · El oficio 19 · ¿Cuál es? 21 |
-| Fuentes | **120**, cada una con su enlace y la fecha de consulta (07 y 09/10/2026). Las **172 preguntas de texto** citan una de ellas; las **21 de *¿Cuál es?*** tienen su procedencia en oto.origen (ver abajo) |
+| Fuentes | **120**, cada una con su enlace y la fecha de consulta (07 y 09/10/2026). Las **172 preguntas de texto** citan una de ellas; las **21 de *¿Cuál es?*** tienen su procedencia en `foto.origen` (ver abajo) |
 | Aprobadas que quedaron afuera | **1 de 194: G17** (*"¿qué provincia es esta?"*, la silueta) |
 
 **La regla de las fuentes.** Ninguna pregunta entra sin fuente, y lo exige un test que recorre el
@@ -614,7 +614,7 @@ la fuente**: si dice "en gran parte", la pregunta no dice "toda".
 
 **Qué se corrigió al verificar** (las 194 aprobadas eran un borrador; ver AD-57): el alto máximo
 de un camión de carga es 4,30 m desde la Ley 27.445 (2018) y el Anexo R vigente es el del Decreto
-689/2026 (B.O. 31/07/2026), así que hay preguntas del Oficio con la Ley 24.449 art. 53 como
+689/2026 (B.O. 31/07/2026) (el art. 53 de la Ley 24.449 fue sustituido por el art. 22 de la Ley 27.445, B.O. 18/06/2018, según la nota de InfoLEG, fuente [30]; el Anexo R, fuente [43]), así que hay preguntas del Oficio con la Ley 24.449 art. 53 como
 fuente; la RN 3 termina en el río Lapataia; el Mundial 2026 lo ganó España (1-0 en la prórroga) y
 la Argentina fue subcampeona; Mercedes-Benz mudó los camiones a Zárate en 05/2026. Y varias
 incorrectas resultaron ciertas (ciudades que sí están sobre la RN 3), por lo que se rehicieron.
