@@ -36,13 +36,15 @@ mostrar los 386 archivos— y **no se borra**: es el único lugar con los 181
 commits uno por uno, cuyos mensajes cargan buena parte del porqué
 (`git log cuentas-de-usuario`).
 
-**Punta al 11/10/2026: la Trivia del camionero, construida en la rama `trivia-del-camionero`**
-(AD-57), **sin PR todavía** y con el teléfono por probar. Son 40 commits desde `main`: la spec,
-el banco y el prototipo (`228205f`), el plan de 24 tareas (`bec51a7`) y una tarea por vez de
-`8e6955a` a `607620d` (más estos documentos). Es el tercer juego de la Fase 6 y **el primero que
-paga EXP, gasta ruedas y tiene ranking**, así que el servidor decide todo. Tests al cierre:
-**494 unitarios, 333 de integración (15 contra GraphHopper, omitidos si no está) y 849 web**, 827
-en .NET. Ver §8.0.
+**Punta al 14/10/2026: la Trivia del camionero, construida en la rama `trivia-del-camionero`**
+(AD-57), **sin push ni PR**: el usuario pidió explícitamente no pushear hasta probarla en el
+teléfono. La punta del código es `81155fa` (más el commit de esta skill). La spec, el banco y el
+prototipo (`228205f`), el plan de 24 tareas (`bec51a7`), una tarea por vez de `8e6955a` a
+`e932e54` y la tanda de la revisión final `e932e54..81155fa`. Es el tercer juego de la Fase 6 y
+**el primero que paga EXP, gasta ruedas y tiene ranking**, así que el servidor decide todo. Tests
+al cierre: **494 unitarios, 345 de integración (330 pasan, 15 contra GraphHopper omitidos si no
+está) y 855 web**, 839 en .NET. Las 23 tareas de código están hechas y revisadas; la 24 es el
+teléfono y el PR. Ver §8.0.
 
 **Punta al 05/10/2026: los dos primeros juegos de la Fase 6, en `main`** (`0e952b5`).
 Los dos están probados en el teléfono y aprobados por el usuario.
@@ -271,8 +273,8 @@ pudo probar y hay que decirlo cada vez.
 
 ### La Trivia del camionero — 07 a 11/10/2026
 
-**Verificado**: 494 tests unitarios, 333 de integración (318 pasan y 15 se omiten sin GraphHopper)
-y 849 web, todos en verde al cierre; la tarea 22 la recorrió de punta a punta en el navegador
+**Verificado**: 494 tests unitarios, 345 de integración (330 pasan y 15 se omiten sin GraphHopper)
+y 855 web, todos en verde después de la tanda de la revisión final; la tarea 22 la recorrió de punta a punta en el navegador
 con cuentas de prueba. **NO verificado: el teléfono** (la fluidez de las ruedas animadas, la
 vibración, los tamaños reales), ni nunca se jugó una partida entera con un ranking de varias
 cuentas reales (el ranking con gente se vio con marcado inyectado). El backend de esa sesión
@@ -286,8 +288,27 @@ máximo de un camión de carga es 4,30 m (Ley 27.445, que sustituyó el art. 53 
 la RN 3 termina en el Lapataia, el Mundial 2026 lo ganó España, y varias incorrectas eran ciertas.
 Todo está en AD-57.
 
+**Lo que encontró la revisión final** (sobre la rama entera, con el modelo más capaz) y que
+ninguna revisión por tarea vio, porque cada uno vive en la costura entre dos tareas:
+- **La foto decía la respuesta.** El nombre del archivo (`v02-ford-falcon.jpg`), el origen (la
+  página de Commons con el modelo) y el autor (el de V1 es *"Torino 380"*, pintado debajo de la
+  pregunta) viajaban con la pregunta. El test de "la correcta no viaja" sólo miraba los **nombres**
+  de los campos. Hoy: `v01.jpg`…`v21.jpg`, la pregunta lleva sólo la url, el crédito viaja en
+  `TriviaResultado`, y el candado serializa **el banco real** y busca cada palabra de la correcta
+  (32 fugas en rojo antes del arreglo).
+- **Atrás con la red lenta pagaba y pinchaba la misma respuesta**: la opción y la cruz del
+  desmontaje llegaban a la vez. Hoy `RespondidaAt` es token de concurrencia (migración
+  `TriviaRespuestaConcurrencia`, sin cambio de esquema), una pregunta dada en una partida cerrada no
+  hace nada, y la web encadena la cruz al pedido que está viajando.
+
+**Aparcados de la revisión final, en AD-57 "Lo aparcado"**: SIGUIENTE en vuelo + atrás pincha por
+una pregunta no vista (aceptado: una excepción basada en el teléfono reabre la trampa); el `catch`
+de `DbUpdateException` puede tragarse un error de disco y dar 200 con 0 EXP (una línea lo
+arregla); el candado de fuga ignora palabras de ≤ 3 letras como "600".
+
 **Pendientes menores anotados, no hechos** (los reportes de cada tarea están en
-`.superpowers/sdd/2026-10-07-trivia-del-camionero/`, fuera del repo):
+`.superpowers/sdd/2026-10-07-trivia-del-camionero/`, fuera del repo, con 22 *rulings*; se borra
+después del PR):
 - sin guarda en la base contra dos `siguiente` simultáneos (un índice único `(PartidaId, Numero)`
   con migración lo cierra);
 - la pantalla de carga no tiene volver y `api.js` no tiene timeout;
@@ -1374,6 +1395,19 @@ lo correcto.
   responde, el túnel está bien y el problema es sólo de nombres.
   `cloudflared` se instala con `winget install --id Cloudflare.cloudflared` y
   queda en `C:\Program Files (x86)\cloudflared\`, que es donde el script lo busca.
+- **En la red de `192.168.100.1` el túnel no abre nunca** (medido del 08 al 11/10/2026):
+  ese router no resuelve `trycloudflare.com` ni para el propio `cloudflared`, así que
+  reabrirlo no sirve. Y `demo-up.ps1` **miente**: informa `https://api.trycloudflare.com`
+  como URL pública, que es el endpoint de la API de Cloudflare y no un túnel. **No se
+  cambia el DNS del sistema** (es configuración del usuario). Lo que anda: compilar con
+  `-ApiUrl http://192.168.100.106:5080` (la IP de la máquina en esa red; verificarla con
+  `ipconfig`) con el teléfono en la misma WiFi, y después
+  `git checkout -- src/TruckNavigator.Mobile/Services/TruckNavigatorApi.cs`.
+- **`adb` del Redmi Note 14 (`4x8hqoxots9lprp7`) se cae seguido**: sale `offline` o
+  la lista vacía aunque el cable esté. `adb kill-server; adb start-server` a veces lo
+  trae; si no, desenchufar y volver a autorizar la depuración en el teléfono. El
+  paquete es `ar.com.trucknavigator.caba`. Si adb no aparece, el APK queda en la raíz
+  del repo para que el usuario lo instale a mano.
 - **`routing/config-truck.yml` apunta en el árbol de trabajo a
   `argentina-latest.osm.pbf`** y no a `amba-latest.osm.pbf` como en el commit: el
   recorte del AMBA no está en disco. Sin ese cambio local GraphHopper no arranca.
@@ -1398,11 +1432,19 @@ El tercer juego de la Fase 6 y el primero que paga EXP, con la decisión en AD-5
   `trivia-css.test.mjs` como candado de que cada clase `tv-` esté definida.
 
 **Lo que falta**:
-1. **El teléfono**, y el PR (lo abre y lo fusiona el usuario).
+1. **El teléfono**, y recién después el push y el PR contra `main` (los pide el usuario; lo
+   fusiona él). El APK de Release está compilado (`NavegadorCamiones.apk`, 33,9 MB) con
+   `-ApiUrl http://192.168.100.106:5080`, **sin instalar**: `adb devices` salía vacío. Qué mirar:
+   que el pinchazo vibre distinto del acierto, el sello *+N EXP* a 360 de ancho (queda a 3 px de la
+   opción de arriba), la fluidez de las ruedas y el ranking con varias cuentas reales.
+   Para volver a jugar con la cuenta demo sin esperar 24 h hay una herramienta **fuera del repo**
+   (`scratchpad/inflar`, un `dotnet run` que hace
+   `UPDATE TriviaRuedas SET PinchadaAt = NULL` para `demo@camiones.test`); si se perdió, es ese
+   UPDATE contra `src/TruckNavigator.Api/trucknavigator.db`.
 2. **El ranking global por ligas**, que va en su propia spec y mide la EXP de toda la app.
 3. **Sumar ruedas** mirando un video o comprándolas: borrar `PinchadaAt` de una rueda.
 4. **El archivo del que salió cada decisión**: `.superpowers/sdd/2026-10-07-trivia-del-camionero/`
-   (`progress.md` con los 18 *rulings*, un reporte por tarea). No está en el repo.
+   (`progress.md` con los 22 *rulings*, un reporte por tarea). No está en el repo.
 
 **Qué enseñó construirla** (más en AD-57): una revisión de contenido contra la fuente cambia
 datos que el usuario ya había aprobado, así que **el banco "aprobado" no es el banco verificado**;

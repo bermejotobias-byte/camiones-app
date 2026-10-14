@@ -3736,6 +3736,16 @@ Cada cambio salió de una revisión, no de una preferencia, y todos tienen su te
   y no de esta tarea; con un `fetch` colgado, la pantalla queda vacía hasta que el sistema corta.
 - **Una partida abandonada queda abierta** hasta el próximo `JUGAR`, que la cierra con ese ahora.
   La web no ofrece "continuar".
+- **SIGUIENTE en vuelo y atrás pincha una rueda por la pregunta que llegó y no se vio.** Se
+  acepta: cualquier excepción que dependa de lo que diga el teléfono ("no la vi") reabre la trampa
+  de salir para no perder la rueda, y la ventana es un viaje de red.
+- **El `catch` de `DbUpdateException` en `Responder` puede tragarse un error real** del segundo
+  guardado del mismo pedido (un `SQLITE_BUSY`, un disco lleno) y devolver 200 con 0 de EXP. Antes
+  daba 500 con la misma inconsistencia. Se cierra con una línea: relanzar si
+  `db.Entry(dada).Property(r => r.RespondidaAt).OriginalValue` no es nulo.
+- **El candado de fuga ignora las palabras de tres letras o menos**, así que un número de modelo
+  ("600", "504") no lo frena. Hoy no hay fuga porque la pregunta de *¿Cuál es?* lleva sólo la url
+  opaca de la foto.
 
 ### El contenido
 
