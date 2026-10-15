@@ -73,7 +73,7 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
             _db.TriviaRespuestas.Add(new TriviaRespuesta
             {
                 Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = driver, Numero = i + 1, Codigo = $"R{i + 1}",
-                Categoria = TriviaCategoria.Rutas, Orden = "0123", DadaAt = cuando, RespondidaAt = cuando.AddSeconds(5),
+                Categoria = "Rutas", Orden = "0123", DadaAt = cuando, RespondidaAt = cuando.AddSeconds(5),
                 Correcta = i < correctas
             });
         }

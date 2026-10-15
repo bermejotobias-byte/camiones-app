@@ -21,16 +21,20 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     private AppDbContext _db = null!;
     private TriviaPartidas _partidas = null!;
 
+    /// <summary>Las nueve categorias de texto del banco de prueba, como las trae el banco real.</summary>
+    internal static readonly string[] CategoriasDePrueba =
+        ["Rutas", "Senales", "Mecanica", "Marcas", "Geografia", "Futbol", "Argentina", "Historia", "Oficio"];
+
     /// <summary>Un banco de prueba: 6 por categoria, dos de cada nivel, todas con fuente.</summary>
     internal static TriviaBanco BancoDePrueba()
     {
         var fuente = new TriviaFuente("Prueba", "https://example.test", new DateOnly(2026, 10, 7));
-        var preguntas = Enum.GetValues<TriviaCategoria>()
-            .Where(c => c != TriviaCategoria.CualEs)
+        var categorias = CategoriasDePrueba.Select(c => new TriviaCategoria(c, c.ToUpperInvariant(), "#1f86ad", "#135a75", "#8fdcf7", "M1 1"));
+        var preguntas = CategoriasDePrueba
             .SelectMany(c => Enumerable.Range(1, 6).Select(n => new TriviaPregunta(
-                $"{Trivia.Prefijo(c)}{n}", c, (TriviaNivel)((n - 1) / 2), $"Pregunta {c} {n}",
+                $"{c[..2]}{n}", c, (TriviaNivel)((n - 1) / 2), $"Pregunta {c} {n}",
                 $"Bien {n}", [$"Mal A {n}", $"Mal B {n}", $"Mal C {n}"], fuente, null)));
-        return new TriviaBanco(preguntas);
+        return new TriviaBanco(categorias, preguntas);
     }
 
     public async Task InitializeAsync()
@@ -330,7 +334,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         _db.TriviaRespuestas.AddRange(Enumerable.Range(1, 9).Select(n => new TriviaRespuesta
         {
             Id = Guid.NewGuid(), PartidaId = vieja.Id, DriverId = yo, Numero = n, Codigo = $"VIEJA{n}",
-            Categoria = TriviaCategoria.Rutas, Orden = "0123", DadaAt = T0.AddDays(-1).AddSeconds(n),
+            Categoria = "Rutas", Orden = "0123", DadaAt = T0.AddDays(-1).AddSeconds(n),
             RespondidaAt = T0.AddDays(-1).AddSeconds(n + 1), Elegida = 0, Correcta = true
         }));
         await _db.SaveChangesAsync();
@@ -353,7 +357,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         }
 
         Assert.Equal(1, categoriasCompletadas);
-        Assert.Equal(15, await _db.TriviaRespuestas.CountAsync(r => r.DriverId == yo && r.Correcta && r.Categoria == TriviaCategoria.Rutas));
+        Assert.Equal(15, await _db.TriviaRespuestas.CountAsync(r => r.DriverId == yo && r.Correcta && r.Categoria == "Rutas"));
     }
 
     [Fact]
@@ -361,9 +365,11 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     {
         var yo = await CrearCamioneroAsync();
         var foto = new TriviaFoto("v01.jpg", "IKA Torino 380 (1969)", "https://commons.wikimedia.org/wiki/File:IKA_Torino_380_(1969).jpg", "Torino 380");
-        var banco = new TriviaBanco([new TriviaPregunta(
-            "V1", TriviaCategoria.CualEs, TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino",
-            ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null, foto)]);
+        var banco = new TriviaBanco(
+            [new TriviaCategoria("CualEs", "¿CUÁL ES?", "#7f55d1", "#553794", "#c9a8ff", "M1 1")],
+            [new TriviaPregunta(
+                "V1", "CualEs", TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino",
+                ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null, foto, TriviaTipo.CualEs)]);
         var partidas = new TriviaPartidas(_db, banco, new ProgressionRecorder(_db), new TriviaRankingReader(_db), new Random(3));
 
         var pregunta = (await partidas.EmpezarAsync(yo, T0)).Pregunta!;

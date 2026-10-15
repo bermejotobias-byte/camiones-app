@@ -14,6 +14,10 @@ public class TriviaBancoTests
 
     private static readonly TriviaFuente Fuente = new("Prueba", "https://example.test", new DateOnly(2026, 10, 7));
 
+    private static readonly TriviaCategoria Rutas = new("Rutas", "RUTAS", "#1f86ad", "#135a75", "#8fdcf7", "M8 3L4 21");
+
+    private static IReadOnlyList<string> Validar(params TriviaPregunta[] preguntas) => TriviaBanco.Validar([Rutas], preguntas);
+
     [Fact]
     public void The_shipped_bank_loads_and_is_not_empty()
     {
@@ -21,23 +25,36 @@ public class TriviaBancoTests
     }
 
     [Fact]
-    public void Every_question_that_is_not_a_photo_cites_its_source()
+    public void Every_text_question_cites_its_source()
     {
-        Assert.All(Banco.Preguntas.Where(p => p.Categoria != TriviaCategoria.CualEs), p =>
+        Assert.All(Banco.Preguntas.Where(p => p.Tipo == TriviaTipo.Texto), p =>
         {
             Assert.NotNull(p.Fuente);
             Assert.StartsWith("https://", p.Fuente!.Enlace);
             Assert.False(string.IsNullOrWhiteSpace(p.Fuente.Texto), p.Codigo);
             Assert.NotEqual(default, p.Fuente.ConsultadaEl);
-            Assert.Null(p.Foto);
         });
     }
 
     [Fact]
-    public void Codes_are_unique_and_carry_the_letter_of_their_category()
+    public void Codes_are_unique_and_short_and_every_category_exists()
     {
+        var ids = Banco.Categorias.Select(c => c.Id).ToHashSet();
+
         Assert.Equal(Banco.Preguntas.Count, Banco.Preguntas.Select(p => p.Codigo).Distinct().Count());
-        Assert.All(Banco.Preguntas, p => Assert.Matches($"^{Trivia.Prefijo(p.Categoria)}[0-9]+$", p.Codigo));
+        Assert.All(Banco.Preguntas, p => Assert.Matches("^[A-Za-z0-9]{1,8}$", p.Codigo));
+        Assert.All(Banco.Preguntas, p => Assert.Contains(p.Categoria, ids));
+    }
+
+    /// <remarks>Las diez de la v1 pasan al banco tal cual: mismos ids y mismos colores.</remarks>
+    [Fact]
+    public void The_shipped_bank_brings_the_ten_categories_of_the_first_version()
+    {
+        Assert.Equal(
+            ["Rutas", "Senales", "Mecanica", "Marcas", "Geografia", "Futbol", "Argentina", "Historia", "Oficio", "CualEs"],
+            Banco.Categorias.Select(c => c.Id));
+        Assert.Equal("#1f86ad", Banco.Categoria("Rutas")!.Color);
+        Assert.Equal("¿CUÁL ES?", Banco.Categoria("CualEs")!.Nombre);
     }
 
     [Fact]
@@ -60,7 +77,7 @@ public class TriviaBancoTests
     {
         var carpeta = Path.Combine(RaizDelRepo(), "src", "TruckNavigator.Api", "wwwroot", "img", "trivia");
 
-        Assert.All(Banco.Preguntas.Where(p => p.Categoria == TriviaCategoria.CualEs), p =>
+        Assert.All(Banco.Preguntas.Where(p => p.Tipo == TriviaTipo.CualEs), p =>
         {
             Assert.NotNull(p.Foto);
             Assert.True(File.Exists(Path.Combine(carpeta, p.Foto!.Archivo)), $"Falta la foto de {p.Codigo}: {p.Foto.Archivo}");
@@ -75,69 +92,109 @@ public class TriviaBancoTests
     /// tener por lo menos diez.
     /// </remarks>
     [Fact]
-    public void All_ten_categories_have_at_least_ten_questions()
+    public void Every_category_of_the_bank_has_at_least_ten_questions()
     {
         var porCategoria = Banco.Preguntas.GroupBy(p => p.Categoria).ToDictionary(g => g.Key, g => g.Count());
 
-        Assert.All(Enum.GetValues<TriviaCategoria>(), c =>
-            Assert.True(porCategoria.GetValueOrDefault(c) >= 10, $"{c} tiene {porCategoria.GetValueOrDefault(c)} preguntas"));
+        Assert.All(Banco.Categorias, c =>
+            Assert.True(porCategoria.GetValueOrDefault(c.Id) >= 10, $"{c.Id} tiene {porCategoria.GetValueOrDefault(c.Id)} preguntas"));
     }
 
     [Fact]
     public void A_question_without_source_is_rejected()
     {
-        var sinFuente = new TriviaPregunta("R1", TriviaCategoria.Rutas, TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], null, null);
+        var sinFuente = new TriviaPregunta("R1", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], null, null);
 
-        Assert.Contains(TriviaBanco.Validar([sinFuente]), p => p.Contains("R1") && p.Contains("fuente"));
+        Assert.Contains(Validar(sinFuente), p => p.Contains("R1") && p.Contains("fuente"));
     }
 
     [Fact]
     public void A_repeated_code_is_rejected()
     {
-        var una = new TriviaPregunta("R1", TriviaCategoria.Rutas, TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
+        var una = new TriviaPregunta("R1", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
 
-        Assert.Contains(TriviaBanco.Validar([una, una]), p => p.Contains("R1") && p.Contains("repetido"));
+        Assert.Contains(Validar(una, una), p => p.Contains("R1") && p.Contains("repetido"));
     }
 
     [Fact]
-    public void A_code_with_the_letter_of_another_category_is_rejected()
+    public void A_code_that_does_not_fit_is_rejected()
     {
-        var mal = new TriviaPregunta("S1", TriviaCategoria.Rutas, TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
+        var largo = new TriviaPregunta("R123456789", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
+        var raro = new TriviaPregunta("R-1", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
 
-        Assert.Contains(TriviaBanco.Validar([mal]), p => p.Contains("S1") && p.Contains("letra"));
+        Assert.Contains(Validar(largo), p => p.Contains("R123456789") && p.Contains("codigo"));
+        Assert.Contains(Validar(raro), p => p.Contains("R-1") && p.Contains("codigo"));
+    }
+
+    [Fact]
+    public void A_question_of_a_category_that_does_not_exist_is_rejected()
+    {
+        var mal = new TriviaPregunta("X1", "Pesca", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
+
+        Assert.Contains(Validar(mal), p => p.Contains("X1") && p.Contains("Pesca"));
+    }
+
+    [Fact]
+    public void A_category_without_questions_is_rejected()
+    {
+        var vacia = new TriviaCategoria("Pesca", "PESCA", "#1f86ad", "#135a75", "#8fdcf7", "M1 1");
+        var una = new TriviaPregunta("R1", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
+
+        Assert.Contains(TriviaBanco.Validar([Rutas, vacia], [una]), p => p.Contains("Pesca") && p.Contains("no tiene preguntas"));
+    }
+
+    [Fact]
+    public void A_category_with_a_color_that_is_not_hex_is_rejected()
+    {
+        var mal = Rutas with { Sombra = "azul" };
+        var una = new TriviaPregunta("R1", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
+
+        Assert.Contains(TriviaBanco.Validar([mal], [una]), p => p.Contains("Rutas") && p.Contains("sombra"));
+    }
+
+    /// <remarks>Spec §8.2: cualquier pregunta puede traer foto; la de texto sigue pidiendo su fuente.</remarks>
+    [Fact]
+    public void A_text_question_may_carry_a_photo_and_still_needs_its_source()
+    {
+        var foto = new TriviaFoto("v99.jpg", "Una ruta", "https://example.test/ruta", null);
+        var conFuente = new TriviaPregunta("R1", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, foto);
+        var sinFuente = conFuente with { Fuente = null };
+
+        Assert.Empty(Validar(conFuente));
+        Assert.Contains(Validar(sinFuente), p => p.Contains("R1") && p.Contains("fuente"));
     }
 
     [Fact]
     public void A_repeated_option_is_rejected()
     {
-        var mal = new TriviaPregunta("R1", TriviaCategoria.Rutas, TriviaNivel.Facil, "¿?", "Si", ["No", "si ", "Nunca"], Fuente, null);
+        var mal = new TriviaPregunta("R1", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "si ", "Nunca"], Fuente, null);
 
-        Assert.Contains(TriviaBanco.Validar([mal]), p => p.Contains("R1") && p.Contains("opciones"));
+        Assert.Contains(Validar(mal), p => p.Contains("R1") && p.Contains("opciones"));
     }
 
     [Fact]
     public void A_photo_of_another_model_is_rejected()
     {
         var foto = new TriviaFoto("v01-ford-falcon.jpg", "Ford Falcon (1962)", "https://example.test/falcon", null);
-        var mal = new TriviaPregunta("V1", TriviaCategoria.CualEs, TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino", ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null, foto);
+        var mal = new TriviaPregunta("V1", "Rutas", TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino", ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null, foto, TriviaTipo.CualEs);
 
-        Assert.Contains(TriviaBanco.Validar([mal]), p => p.Contains("V1") && p.Contains("modelo"));
+        Assert.Contains(Validar(mal), p => p.Contains("V1") && p.Contains("modelo"));
     }
 
     [Fact]
     public void A_which_one_is_it_without_photo_is_rejected()
     {
-        var mal = new TriviaPregunta("V1", TriviaCategoria.CualEs, TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino", ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null, null);
+        var mal = new TriviaPregunta("V1", "Rutas", TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino", ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null, null, TriviaTipo.CualEs);
 
-        Assert.Contains(TriviaBanco.Validar([mal]), p => p.Contains("V1") && p.Contains("foto"));
+        Assert.Contains(Validar(mal), p => p.Contains("V1") && p.Contains("foto"));
     }
 
     [Fact]
     public void A_good_bank_has_no_problems()
     {
-        var buena = new TriviaPregunta("R1", TriviaCategoria.Rutas, TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
+        var buena = new TriviaPregunta("R1", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
 
-        Assert.Empty(TriviaBanco.Validar([buena]));
+        Assert.Empty(Validar(buena));
     }
 
     private static string RaizDelRepo()

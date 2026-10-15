@@ -72,14 +72,6 @@ public class TriviaTests
     }
 
     [Fact]
-    public void Each_category_has_the_letter_of_its_codes()
-    {
-        Assert.Equal(
-            "RSMBGFAHOV",
-            new string([.. Enum.GetValues<TriviaCategoria>().Select(Trivia.Prefijo)]));
-    }
-
-    [Fact]
     public void The_day_and_the_week_are_argentine()
     {
         // El miercoles 7/10/2026 a la 1:30 UTC es el martes 6/10 a las 22:30 en Buenos
@@ -106,16 +98,5 @@ public class TriviaTests
     public void The_trivia_has_its_own_four_tracks(string code, long[] goals)
     {
         Assert.Equal(goals, TrackCatalog.Get(code).Tiers.Select(t => t.Goal));
-    }
-
-    /// <remarks>
-    /// No pueden pedir mas categorias de las que hay: el ultimo escalon es "las diez".
-    /// </remarks>
-    [Fact]
-    public void The_categories_track_ends_at_all_ten()
-    {
-        Assert.Equal(
-            Enum.GetValues<TriviaCategoria>().Length,
-            TrackCatalog.Get(TrackCatalog.TriviaCategories).Tiers[^1].Goal);
     }
 }

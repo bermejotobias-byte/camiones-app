@@ -50,8 +50,8 @@ public sealed class TriviaRespuesta
 
     public string Codigo { get; set; } = string.Empty;
 
-    /// <summary>Guardada aparte del codigo para contar las correctas por categoria sin leer el banco.</summary>
-    public TriviaCategoria Categoria { get; set; }
+    /// <summary>El id de la categoria, guardado aparte para contar las correctas por categoria sin leer el banco.</summary>
+    public string Categoria { get; set; } = string.Empty;
 
     public string Orden { get; set; } = string.Empty;
 

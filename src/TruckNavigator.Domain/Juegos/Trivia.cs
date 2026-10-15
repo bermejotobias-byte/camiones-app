@@ -1,25 +1,5 @@
 namespace TruckNavigator.Domain.Juegos;
 
-/// <summary>
-/// Las diez categorias de la trivia. Cada una tiene su letra en el codigo de sus
-/// preguntas (<see cref="Trivia.Prefijo"/>): R16 es de Rutas, V3 de Cual es.
-/// </summary>
-public enum TriviaCategoria
-{
-    Rutas = 0,
-    Senales = 1,
-    Mecanica = 2,
-    Marcas = 3,
-    Geografia = 4,
-    Futbol = 5,
-    Argentina = 6,
-    Historia = 7,
-    Oficio = 8,
-
-    /// <summary>La foto de un auto o un camion, y hay que decir cual es.</summary>
-    CualEs = 9
-}
-
 public enum TriviaNivel
 {
     Facil = 0,
@@ -110,21 +90,6 @@ public static class Trivia
             : por100 >= 40 * respondidas ? 1
             : 0;
     }
-
-    public static char Prefijo(TriviaCategoria categoria) => categoria switch
-    {
-        TriviaCategoria.Rutas => 'R',
-        TriviaCategoria.Senales => 'S',
-        TriviaCategoria.Mecanica => 'M',
-        TriviaCategoria.Marcas => 'B',
-        TriviaCategoria.Geografia => 'G',
-        TriviaCategoria.Futbol => 'F',
-        TriviaCategoria.Argentina => 'A',
-        TriviaCategoria.Historia => 'H',
-        TriviaCategoria.Oficio => 'O',
-        TriviaCategoria.CualEs => 'V',
-        _ => throw new ArgumentOutOfRangeException(nameof(categoria), categoria, null)
-    };
 
     /// <summary>La medianoche de Buenos Aires del dia de <paramref name="ahora"/>.</summary>
     public static DateTimeOffset InicioDelDia(DateTimeOffset ahora)

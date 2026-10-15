@@ -42,9 +42,10 @@ public class TriviaContractsTests
     public void A_photo_travels_with_its_url_and_nothing_else()
     {
         var pregunta = new TriviaPregunta(
-            "V1", TriviaCategoria.CualEs, TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino",
+            "V1", "CualEs", TriviaNivel.Facil, "¿Qué auto es?", "IKA Torino",
             ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null,
-            new TriviaFoto("v01.jpg", "IKA Torino 380 (1969)", "https://commons.wikimedia.org/wiki/File:IKA_Torino_380_(1969).jpg", "Torino 380"));
+            new TriviaFoto("v01.jpg", "IKA Torino 380 (1969)", "https://commons.wikimedia.org/wiki/File:IKA_Torino_380_(1969).jpg", "Torino 380"),
+            TriviaTipo.CualEs);
         var dada = new TriviaRespuesta { Id = Guid.Empty, Numero = 1, Codigo = "V1", Orden = "0123", DadaAt = Ahora };
 
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(TriviaPreguntaVista.De(pregunta, dada, Ahora), Web));

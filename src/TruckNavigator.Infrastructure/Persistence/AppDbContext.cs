@@ -507,7 +507,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         triviaRespuesta.HasKey(r => r.Id);
         triviaRespuesta.Property(r => r.Codigo).HasMaxLength(8);
-        triviaRespuesta.Property(r => r.Categoria).HasConversion<string>().HasMaxLength(16);
+        triviaRespuesta.Property(r => r.Categoria).HasMaxLength(16);
         triviaRespuesta.Property(r => r.Orden).HasMaxLength(4);
         triviaRespuesta.Property(r => r.DadaAt).HasConversion(UtcTicks);
 

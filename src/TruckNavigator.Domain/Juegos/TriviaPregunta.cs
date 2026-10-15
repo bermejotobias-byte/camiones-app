@@ -15,6 +15,27 @@ public sealed record TriviaFuente(string Texto, string Enlace, DateOnly Consulta
 public sealed record TriviaFoto(string Archivo, string Modelo, string Origen, string? Autor);
 
 /// <summary>
+/// Una categoria de la trivia. Es dato del banco y no codigo (spec §8.1): el nombre que se
+/// muestra, el color de su franja, la sombra de abajo, el color de la barra del reloj y el
+/// icono, un trazo SVG en la grilla de 24.
+/// </summary>
+/// <remarks>
+/// Ninguna lleva rojo ni verde: son de bien y mal. El id es estable, porque las respuestas
+/// guardadas lo nombran.
+/// </remarks>
+public sealed record TriviaCategoria(string Id, string Nombre, string Color, string Sombra, string Reloj, string Icono);
+
+/// <summary>
+/// Que clase de pregunta es. <see cref="CualEs"/> lleva la foto de un vehiculo y la foto tiene
+/// que mostrar el modelo de la correcta; <see cref="Texto"/> puede llevar foto, pero no esa regla.
+/// </summary>
+public enum TriviaTipo
+{
+    Texto = 0,
+    CualEs = 1
+}
+
+/// <summary>
 /// Una pregunta del banco. Es dato, no codigo: vive en el JSON de la trivia.
 /// </summary>
 /// <remarks>
@@ -24,13 +45,14 @@ public sealed record TriviaFoto(string Archivo, string Modelo, string Origen, st
 /// </remarks>
 public sealed record TriviaPregunta(
     string Codigo,
-    TriviaCategoria Categoria,
+    string Categoria,
     TriviaNivel Nivel,
     string Texto,
     string Correcta,
     IReadOnlyList<string> Incorrectas,
     TriviaFuente? Fuente,
-    TriviaFoto? Foto)
+    TriviaFoto? Foto,
+    TriviaTipo Tipo = TriviaTipo.Texto)
 {
     /// <summary>La opcion n: 0 es la correcta, 1 a 3 las incorrectas.</summary>
     public string Opcion(int n) => n == 0 ? Correcta : Incorrectas[n - 1];

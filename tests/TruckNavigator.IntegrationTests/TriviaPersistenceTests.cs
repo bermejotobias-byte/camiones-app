@@ -56,13 +56,13 @@ public sealed class TriviaPersistenceTests : IAsyncLifetime
         var dada = new TriviaRespuesta
         {
             Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = driver, Numero = 1, Codigo = "R16",
-            Categoria = TriviaCategoria.Rutas, Orden = "2031", DadaAt = Ahora, RespondidaAt = Ahora.AddSeconds(7),
+            Categoria = "Rutas", Orden = "2031", DadaAt = Ahora, RespondidaAt = Ahora.AddSeconds(7),
             Elegida = 1, Correcta = true, Exp = 2
         };
         var pendiente = new TriviaRespuesta
         {
             Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = driver, Numero = 2, Codigo = "V3",
-            Categoria = TriviaCategoria.CualEs, Orden = "0123", DadaAt = Ahora.AddSeconds(10)
+            Categoria = "CualEs", Orden = "0123", DadaAt = Ahora.AddSeconds(10)
         };
         _db.AddRange(partida, dada, pendiente, new TriviaRueda { DriverId = driver, Posicion = 0, PinchadaAt = Ahora });
         await _db.SaveChangesAsync();
@@ -76,7 +76,7 @@ public sealed class TriviaPersistenceTests : IAsyncLifetime
         Assert.Equal(["V3", "R16"], respuestas.Select(r => r.Codigo));
         Assert.Null(respuestas[0].RespondidaAt);
         Assert.Null(respuestas[0].Elegida);
-        Assert.Equal(TriviaCategoria.CualEs, respuestas[0].Categoria);
+        Assert.Equal("CualEs", respuestas[0].Categoria);
         Assert.Equal(Ahora.AddSeconds(7), respuestas[1].RespondidaAt);
 
         var rueda = await _db.TriviaRuedas.SingleAsync();

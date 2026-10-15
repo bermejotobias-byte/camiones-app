@@ -11,7 +11,7 @@ public class TriviaSeleccionTests
 {
     private static readonly TriviaFuente Fuente = new("Prueba", "https://example.test", new DateOnly(2026, 10, 7));
 
-    private static TriviaPregunta P(string codigo, TriviaCategoria categoria, TriviaNivel nivel = TriviaNivel.Facil) =>
+    private static TriviaPregunta P(string codigo, string categoria, TriviaNivel nivel = TriviaNivel.Facil) =>
         new(codigo, categoria, nivel, $"Pregunta {codigo}", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
 
     private static readonly IReadOnlySet<string> Nada = new HashSet<string>();
@@ -19,7 +19,7 @@ public class TriviaSeleccionTests
     [Fact]
     public void The_option_zero_is_the_correct_one()
     {
-        var p = P("R1", TriviaCategoria.Rutas);
+        var p = P("R1", "Rutas");
 
         Assert.Equal(["Si", "No", "Tal vez", "Nunca"], Enumerable.Range(0, 4).Select(p.Opcion));
     }
@@ -27,7 +27,7 @@ public class TriviaSeleccionTests
     [Fact]
     public void It_never_repeats_inside_the_game()
     {
-        var banco = Enumerable.Range(1, 30).Select(i => P($"R{i}", TriviaCategoria.Rutas)).ToList();
+        var banco = Enumerable.Range(1, 30).Select(i => P($"R{i}", "Rutas")).ToList();
         var vistas = new HashSet<string>();
         var azar = new Random(7);
 
@@ -44,7 +44,7 @@ public class TriviaSeleccionTests
     [Fact]
     public void It_avoids_the_recent_ones_while_there_are_others()
     {
-        var banco = new[] { P("R1", TriviaCategoria.Rutas), P("R2", TriviaCategoria.Rutas) };
+        var banco = new[] { P("R1", "Rutas"), P("R2", "Rutas") };
         var recientes = new HashSet<string> { "R1" };
 
         for (var semilla = 0; semilla < 50; semilla++)
@@ -56,7 +56,7 @@ public class TriviaSeleccionTests
     [Fact]
     public void When_only_recent_ones_are_left_it_relaxes_that_rule_first()
     {
-        var banco = new[] { P("R1", TriviaCategoria.Rutas), P("R2", TriviaCategoria.Rutas) };
+        var banco = new[] { P("R1", "Rutas"), P("R2", "Rutas") };
         var recientes = new HashSet<string> { "R1", "R2" };
         var enLaPartida = new HashSet<string> { "R2" };
 
@@ -68,9 +68,9 @@ public class TriviaSeleccionTests
     {
         var banco = new[]
         {
-            P("R1", TriviaCategoria.Rutas, TriviaNivel.Facil),
-            P("R2", TriviaCategoria.Rutas, TriviaNivel.Media),
-            P("R3", TriviaCategoria.Rutas, TriviaNivel.Dificil)
+            P("R1", "Rutas", TriviaNivel.Facil),
+            P("R2", "Rutas", TriviaNivel.Media),
+            P("R3", "Rutas", TriviaNivel.Dificil)
         };
 
         Assert.Equal("R1", TriviaSeleccion.Elegir(banco, Nada, Nada, racha: 0, new Random(3))!.Codigo);
@@ -86,8 +86,8 @@ public class TriviaSeleccionTests
     [Fact]
     public void Without_the_level_it_takes_the_closest_and_the_easier_on_a_tie()
     {
-        var sinDificiles = new[] { P("R1", TriviaCategoria.Rutas), P("R2", TriviaCategoria.Rutas, TriviaNivel.Media) };
-        var sinMedias = new[] { P("R1", TriviaCategoria.Rutas), P("R3", TriviaCategoria.Rutas, TriviaNivel.Dificil) };
+        var sinDificiles = new[] { P("R1", "Rutas"), P("R2", "Rutas", TriviaNivel.Media) };
+        var sinMedias = new[] { P("R1", "Rutas"), P("R3", "Rutas", TriviaNivel.Dificil) };
 
         Assert.Equal("R2", TriviaSeleccion.Elegir(sinDificiles, Nada, Nada, racha: 12, new Random(5))!.Codigo);
         Assert.Equal("R1", TriviaSeleccion.Elegir(sinMedias, Nada, Nada, racha: 7, new Random(5))!.Codigo);
@@ -100,8 +100,9 @@ public class TriviaSeleccionTests
     [Fact]
     public void Every_category_has_the_same_chance()
     {
-        var banco = Enum.GetValues<TriviaCategoria>()
-            .SelectMany((c, i) => Enumerable.Range(1, 3 + i * 4).Select(n => P($"{Trivia.Prefijo(c)}{n}", c)))
+        var categorias = new[] { "Rutas", "Senales", "Mecanica", "Marcas", "Geografia", "Futbol", "Argentina", "Historia", "Oficio", "CualEs" };
+        var banco = categorias
+            .SelectMany((c, i) => Enumerable.Range(1, 3 + i * 4).Select(n => P($"{c[..2]}{n}", c)))
             .ToList();
         var azar = new Random(42);
 
@@ -117,7 +118,7 @@ public class TriviaSeleccionTests
     [Fact]
     public void A_category_without_questions_left_gives_way_to_the_others()
     {
-        var banco = new[] { P("R1", TriviaCategoria.Rutas), P("S1", TriviaCategoria.Senales) };
+        var banco = new[] { P("R1", "Rutas"), P("S1", "Senales") };
         var enLaPartida = new HashSet<string> { "R1" };
 
         for (var semilla = 0; semilla < 50; semilla++)
@@ -129,7 +130,7 @@ public class TriviaSeleccionTests
     [Fact]
     public void The_options_are_shuffled_and_the_server_knows_where_the_correct_one_went()
     {
-        var p = P("R1", TriviaCategoria.Rutas);
+        var p = P("R1", "Rutas");
         var ordenes = new HashSet<string>();
 
         for (var semilla = 0; semilla < 200; semilla++)
