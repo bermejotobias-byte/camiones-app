@@ -418,10 +418,19 @@ public sealed class TriviaPartidas(
     private static TriviaRechazo Cerrada() =>
         new("Esa pregunta ya se cerro", "Se contesto, se acabo el tiempo o termino la partida.");
 
-    /// <summary>El modo de la pregunta manda: con el casillero se escribe, con opciones se toca. -1 vale en los dos.</summary>
+    /// <summary>
+    /// El modo de la pregunta manda: con el casillero se escribe, con opciones se toca. -1 vale en
+    /// los dos. Un texto que, sin los espacios de los bordes, no entra en el casillero
+    /// (<see cref="Trivia.LargoMaximoEscrito"/>) tambien se rechaza: no se corrige ni se guarda.
+    /// </summary>
     private static void ComprobarModo(TriviaRespuesta dada, TriviaEnvio envio)
     {
         var conCasillero = dada.Escribible && dada.OpcionesAt is null;
+
+        if (envio.Texto is not null && envio.Texto.Trim().Length > Trivia.LargoMaximoEscrito)
+        {
+            throw new TriviaRechazo("Es demasiado largo", $"La respuesta escrita entra en {Trivia.LargoMaximoEscrito} letras.");
+        }
 
         if (envio.Texto is not null && !conCasillero)
         {
@@ -519,11 +528,35 @@ public sealed class TriviaPartidas(
     /// <c>Respondidas</c>: se marca respondida por tiempo, sin efecto.
     /// </para>
     /// <para>
-    /// Lo mismo si se pidieron las opciones mientras se guardaba una escrita: <c>OpcionesAt</c>
-    /// tambien es token de concurrencia.
+    /// <c>OpcionesAt</c> tambien es token de concurrencia: si se pidieron las opciones mientras
+    /// se guardaba, cambio el modo. Una escrita ya no vale y es un <see cref="TriviaRechazo"/>.
+    /// Sin texto (la cruz, el -1 del telefono) se decide otra vez con el mismo envio: salir
+    /// cuenta igual (AD-57) y la cruz no puede fallar.
     /// </para>
     /// </remarks>
     private async Task ContestarAsync(TriviaPartida partida, TriviaRespuesta dada, TriviaEnvio envio, DateTimeOffset momento, CancellationToken ct)
+    {
+        if (!await IntentarContestarAsync(partida, dada, envio, momento, ct))
+        {
+            return;
+        }
+
+        if (envio.Texto is not null)
+        {
+            throw new TriviaRechazo("Esa pregunta va con opciones", "Las opciones se pidieron mientras llegaba lo escrito.");
+        }
+
+        // Las opciones se piden una sola vez: el segundo intento ya no puede chocar por eso.
+        await IntentarContestarAsync(partida, dada, envio, momento, ct);
+    }
+
+    /// <summary>
+    /// Un intento de <see cref="ContestarAsync"/>. Devuelve <c>true</c> si no contesto porque en
+    /// el medio se pidieron las opciones (cambio el modo); <paramref name="dada"/> y
+    /// <paramref name="partida"/> quedan recargadas. Si otro pedido la contesto, devuelve
+    /// <c>false</c>: ya esta contestada.
+    /// </summary>
+    private async Task<bool> IntentarContestarAsync(TriviaPartida partida, TriviaRespuesta dada, TriviaEnvio envio, DateTimeOffset momento, CancellationToken ct)
     {
         var opcionesAntes = dada.OpcionesAt;
 
@@ -534,10 +567,11 @@ public sealed class TriviaPartidas(
             if (partida.TerminadaAt is not null || banco.Buscar(dada.Codigo) is null)
             {
                 await AnularAsync(dada, momento, ct);
-                return;
+                return false;
             }
 
             await DecidirAsync(partida, dada, envio, momento, ct);
+            return false;
         }
         catch (DbUpdateException)
         {
@@ -559,11 +593,7 @@ public sealed class TriviaPartidas(
             await db.Entry(dada).ReloadAsync(ct);
             await db.Entry(partida).ReloadAsync(ct);
 
-            // Se escribia y en el medio se pidieron las opciones: la escrita no vale.
-            if (!otroLaContesto)
-            {
-                throw new TriviaRechazo("Esa pregunta va con opciones", "Las opciones se pidieron mientras llegaba lo escrito.");
-            }
+            return !otroLaContesto;
         }
     }
 
@@ -607,10 +637,11 @@ public sealed class TriviaPartidas(
         var tocoAlgo = !escrita && envio.Elegida is >= 0 and < Trivia.Opciones;
 
         dada.Elegida = tocoAlgo ? envio.Elegida : null;
+        // Se corrige lo mismo que se guarda: el texto recortado, nunca el crudo.
         dada.Escrito = escrita ? Recortar(envio.Texto!) : null;
         dada.PorTiempo = !escrita && !tocoAlgo;
         dada.Correcta = escrita
-            ? TriviaCorrector.Acepta(envio.Texto, pregunta.FormasAceptadas)
+            ? TriviaCorrector.Acepta(dada.Escrito, pregunta.FormasAceptadas)
             : tocoAlgo && TriviaSeleccion.EsCorrecta(dada.Orden, envio.Elegida!.Value);
         dada.RespondidaAt = momento;
         partida.Respondidas++;
@@ -847,7 +878,13 @@ public sealed class TriviaPartidas(
         foreach (var dada in vencidas)
         {
             var partida = await db.TriviaPartidas.SingleAsync(p => p.Id == dada.PartidaId, ct);
-            await ContestarAsync(partida, dada, TriviaEnvio.SinTiempo, dada.VenceAt + Trivia.Gracia, ct);
+            // Si en el medio se pidieron las opciones, el vencimiento se corrio 15 segundos:
+            // se vuelve a mirar, y si ya no esta vencida se sigue de largo.
+            if (await IntentarContestarAsync(partida, dada, TriviaEnvio.SinTiempo, dada.VenceAt + Trivia.Gracia, ct)
+                && dada.VenceAt < limite)
+            {
+                await IntentarContestarAsync(partida, dada, TriviaEnvio.SinTiempo, dada.VenceAt + Trivia.Gracia, ct);
+            }
         }
     }
 

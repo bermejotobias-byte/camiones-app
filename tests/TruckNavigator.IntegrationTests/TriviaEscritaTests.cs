@@ -149,6 +149,19 @@ public sealed class TriviaEscritaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_written_answer_longer_than_the_box_is_rejected_without_paying_or_puncturing()
+    {
+        var yo = await CrearCamioneroAsync();
+        var pregunta = await EmpezarAsync(yo);
+
+        await Assert.ThrowsAsync<TriviaRechazo>(() => _partidas.ResponderAsync(yo, pregunta.Id, TriviaEnvio.Escrito(new string('a', 65)), T0.AddSeconds(5)));
+
+        Assert.Null((await _db.TriviaRespuestas.AsNoTracking().SingleAsync()).RespondidaAt);
+        Assert.Equal(0, await _db.TriviaRuedas.CountAsync(r => r.DriverId == yo && r.PinchadaAt != null));
+        Assert.Equal(0, await _db.LedgerEntries.CountAsync(e => e.DriverId == yo));
+    }
+
+    [Fact]
     public async Task Running_out_of_time_works_with_the_box_too()
     {
         var yo = await CrearCamioneroAsync();

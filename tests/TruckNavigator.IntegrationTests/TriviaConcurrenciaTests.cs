@@ -316,6 +316,61 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         Assert.Equal(6, await db.LedgerEntries.Where(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount));
     }
 
+    /// <remarks>
+    /// La cruz (B) ya vio la pregunta con el casillero; antes de que guarde, se piden las opciones
+    /// (A). Salir cuenta igual (AD-57): la cruz no falla, la partida se cierra y la rueda se pincha.
+    /// </remarks>
+    [Fact]
+    public async Task The_cross_while_the_options_are_asked_still_closes_and_punctures()
+    {
+        var a = ConRawson(_dbA, 11);
+        var b = ConRawson(_dbB, 12);
+        var yo = await CrearCamioneroAsync();
+        var arranque = await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0);
+        var pregunta = arranque.Pregunta!;
+
+        _antesDeGuardarB.Una = () => a.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(6));
+        var fin = await b.TerminarAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(6));
+
+        Assert.NotNull(fin);
+        var (exp, pinchadas, partida) = await GuardadoAsync(yo, arranque.PartidaId.Value);
+        Assert.NotNull(partida.TerminadaAt);
+        Assert.Equal(1, pinchadas);
+        Assert.Equal(0, exp);
+        Assert.Equal(1, partida.Respondidas);
+
+        await using var db = Fresco();
+        var guardada = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
+        Assert.NotNull(guardada.RespondidaAt);
+        Assert.True(guardada.PorTiempo);
+        Assert.NotNull(guardada.OpcionesAt);
+    }
+
+    /// <remarks>
+    /// El inicio (B) ve la pregunta vencida; antes de que la resuelva, otro pedido que llego antes
+    /// del vencimiento pide las opciones (A) y le suma 15 segundos. Ya no esta vencida: no se pincha.
+    /// </remarks>
+    [Fact]
+    public async Task An_expired_question_whose_options_were_asked_in_between_is_not_resolved_as_expired()
+    {
+        var a = ConRawson(_dbA, 11);
+        var b = ConRawson(_dbB, 12);
+        var yo = await CrearCamioneroAsync();
+        var pregunta = (await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+
+        _antesDeGuardarB.Una = () => a.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(29));
+        var estado = await b.EstadoAsync(yo, T0.AddSeconds(34));
+
+        Assert.Equal(5, estado.Infladas);
+
+        await using var db = Fresco();
+        var guardada = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
+        Assert.Null(guardada.RespondidaAt);
+        Assert.NotNull(guardada.OpcionesAt);
+        Assert.Equal(T0.AddSeconds(45), guardada.VenceAt);
+        Assert.Equal(0, await db.TriviaRuedas.CountAsync(r => r.DriverId == yo && r.PinchadaAt != null));
+    }
+
     /// <summary>Corre una accion una sola vez, justo antes del proximo guardado del contexto.</summary>
     private sealed class AntesDeGuardar : SaveChangesInterceptor
     {
