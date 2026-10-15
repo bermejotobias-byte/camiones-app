@@ -91,7 +91,8 @@ test('la chapita +15” de la franja es la del prototipo, no se estira, y con re
   assert.match(regla[0], /font-weight:\s*900;/);
   assert.match(regla[0], /animation:\s*tv-mas15 \.6s ease-out;/);
   assert.match(css, /@keyframes tv-mas15 \{ 0% \{ transform: scale\(\.6\); opacity: 0; \} 40% \{ transform: scale\(1\.15\); opacity: 1; \} 100% \{ transform: scale\(1\); \} \}/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.trivia \.tv-mas15[^}]*animation:\s*none/);
+  // Con el mismo selector que la regla de arriba: uno más corto pierde por especificidad y la chapita salta igual.
+  assert.match(css, /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.trivia \.tv-franja > \.tv-mas15[^}]*animation:\s*none/);
 });
 
 // --- la partida sin inicio: lo que la rodea

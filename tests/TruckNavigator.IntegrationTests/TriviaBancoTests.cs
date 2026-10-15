@@ -160,6 +160,21 @@ public class TriviaBancoTests
         Assert.Contains(TriviaBanco.Validar([mal], [una]), p => p.Contains("Rutas") && p.Contains("sombra"));
     }
 
+    /// <remarks>
+    /// El verde y el rojo son los del veredicto (correcta e incorrecta): una categoria pintada asi
+    /// diria "bien" o "mal" antes de contestar. Sin distinguir mayusculas.
+    /// </remarks>
+    [Theory]
+    [InlineData("#43c98b")]
+    [InlineData("#F0736A")]
+    public void A_category_painted_with_the_green_or_red_of_the_verdict_is_rejected(string color)
+    {
+        var mal = Rutas with { Color = color };
+        var una = new TriviaPregunta("R1", "Rutas", TriviaNivel.Facil, "¿?", "Si", ["No", "Tal vez", "Nunca"], Fuente, null);
+
+        Assert.Contains(TriviaBanco.Validar([mal], [una]), p => p.Contains("Rutas") && p.Contains("veredicto"));
+    }
+
     /// <remarks>Spec §8.2: cualquier pregunta puede traer foto; la de texto sigue pidiendo su fuente.</remarks>
     [Fact]
     public void A_text_question_may_carry_a_photo_and_still_needs_its_source()

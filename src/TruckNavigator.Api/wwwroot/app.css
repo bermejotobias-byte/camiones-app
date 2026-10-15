@@ -5902,5 +5902,5 @@ button { font-family: inherit; font-size: inherit; }
 .trivia .tv-tipeo b { color: #eaf1f5; }
 
 @media (prefers-reduced-motion: reduce) {
-  .trivia .tv-pista, .trivia .tv-pista-mono, .trivia .tv-mas15 { animation: none; }
+  .trivia .tv-pista, .trivia .tv-pista-mono, .trivia .tv-franja > .tv-mas15 { animation: none; }
 }

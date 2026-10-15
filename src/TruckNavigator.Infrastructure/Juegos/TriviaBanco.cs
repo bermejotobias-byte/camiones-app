@@ -171,6 +171,12 @@ public sealed partial class TriviaBanco
                 }
             }
 
+            // El verde y el rojo son los del veredicto: una categoria asi diria "bien" o "mal" antes de contestar.
+            if (ColoresDelVeredicto.Contains(c.Color ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+            {
+                problemas.Add($"La categoria {c.Id}: el color no puede ser el verde ni el rojo del veredicto.");
+            }
+
             if (!preguntas.Any(p => p.Categoria == c.Id))
             {
                 problemas.Add($"La categoria {c.Id} no tiene preguntas.");
@@ -291,6 +297,9 @@ public sealed partial class TriviaBanco
 
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
     private static partial Regex ColorHex();
+
+    /// <summary>El verde de la correcta y el rojo de la incorrecta: ninguna categoria se pinta asi.</summary>
+    private static readonly string[] ColoresDelVeredicto = ["#43c98b", "#f0736a"];
 
     private sealed record ArchivoDelBanco(
         IReadOnlyList<CategoriaEnArchivo>? Categorias,

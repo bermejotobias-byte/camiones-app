@@ -99,7 +99,10 @@ export function triviaView(host, { go }) {
     if (lugar) lugar.innerHTML = pista ? (pista.texto ? globoDePista(pista) : globoSinPista(pista)) : '';
     for (const boton of host.querySelectorAll('[data-accion="pista"]')) {
       const molde = document.createElement('template');
-      molde.innerHTML = botonDePista(pregunta, { chico: boton.classList.contains('es-chico') });
+      molde.innerHTML = botonDePista(pregunta, {
+        chico: boton.classList.contains('es-chico'),
+        vencida: ahora() >= Date.parse(pregunta.venceAt)
+      });
       boton.replaceWith(molde.content.firstElementChild);
     }
   }
@@ -403,10 +406,12 @@ export function triviaView(host, { go }) {
       nodo.textContent = faltaTexto(Date.parse(nodo.dataset.falta) - t);
     }
 
-    // Una rueda que volvió mientras se mira "sin ruedas": se vuelve a probar.
+    // Una rueda que volvió mientras se mira "sin ruedas": la partida NO arranca sola (el
+    // reloj correría sin nadie mirando y pincharía la rueda que acaba de volver). Se vuelve
+    // a Juegos con la tarjeta de la trivia abierta: ahí se ve lista y se elige jugar.
     if (pantalla === 'sin-ruedas' && proxima && t >= proxima && !enviando) {
       proxima = null;
-      cargar();
+      volverAJuegos();
     }
   }
 
