@@ -371,6 +371,24 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         Assert.Equal(0, await db.TriviaRuedas.CountAsync(r => r.DriverId == yo && r.PinchadaAt != null));
     }
 
+    /// <remarks>Un doble toque: dos pedidos de la misma pista a la vez gastan una sola.</remarks>
+    [Fact]
+    public async Task Two_requests_for_the_same_hint_at_once_spend_one()
+    {
+        var a = ConRawson(_dbA, 11);
+        var b = ConRawson(_dbB, 12);
+        var yo = await CrearCamioneroAsync();
+        var pregunta = (await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+
+        _antesDeGuardarB.Una = () => a.PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(3));
+        var pista = await b.PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(3));
+
+        Assert.Equal("No es la mas grande.", pista!.Texto);
+        Assert.Equal(2, pista.QuedanHoy);
+        await using var db = Fresco();
+        Assert.Equal(1, await db.TriviaPistas.CountAsync());
+    }
+
     /// <summary>Corre una accion una sola vez, justo antes del proximo guardado del contexto.</summary>
     private sealed class AntesDeGuardar : SaveChangesInterceptor
     {

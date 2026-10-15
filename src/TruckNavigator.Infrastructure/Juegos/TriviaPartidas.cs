@@ -124,6 +124,25 @@ public sealed class TriviaRechazo(string titulo, string detalle) : Exception(det
 /// <summary>Las opciones de una pregunta que se escribe, y su vencimiento nuevo (15 segundos mas).</summary>
 public sealed record TriviaOpciones(IReadOnlyList<string> Opciones, DateTimeOffset VenceAt, DateTimeOffset Ahora);
 
+/// <summary>Por que no salio una pista. El mono lo dice; no es un error.</summary>
+public static class TriviaMotivo
+{
+    /// <summary>La pregunta no trae esa pista (o ninguna).</summary>
+    public const string NoTiene = "no-tiene";
+
+    /// <summary>Se pidio la 2 sin la 1, o la 3 sin la 2.</summary>
+    public const string FaltaLaAnterior = "falta-anterior";
+
+    /// <summary>Se gastaron las tres del dia; vuelven a la medianoche de Buenos Aires.</summary>
+    public const string SinCupo = "sin-cupo";
+
+    /// <summary>La pregunta ya se contesto, vencio o es de una partida cerrada.</summary>
+    public const string Cerrada = "cerrada";
+}
+
+/// <summary>Una pista pedida: su texto, o el motivo por el que no salio; y las que quedan hoy.</summary>
+public sealed record TriviaPistaRespuesta(int Numero, string? Texto, string? Motivo, int QuedanHoy, DateTimeOffset? VuelvenAt, DateTimeOffset Ahora);
+
 /// <summary>
 /// Como salio una respuesta. Recien aca viaja la correcta: donde estaba entre las opciones y
 /// como se escribe, mas el credito de la foto (nulo si la pregunta no tenia).
@@ -413,6 +432,91 @@ public sealed class TriviaPartidas(
         }
 
         return new TriviaOpciones(TriviaSeleccion.Opciones(pregunta, dada.Orden), dada.VenceAt, ahora);
+    }
+
+    /// <summary>
+    /// Una pista de la pregunta en juego (spec §6). Se pide por numero, en orden; la que ya se
+    /// dio vuelve sin gastar otra (un reintento con la red lenta). El cupo de tres por dia lo
+    /// garantiza la base: si otro pedido gano el lugar, se vuelve a mirar.
+    /// </summary>
+    public async Task<TriviaPistaRespuesta?> PedirPistaAsync(Guid driverId, Guid respuestaId, int numero, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        await ResolverVencidasAsync(driverId, ahora, ct);
+
+        var dada = await db.TriviaRespuestas.SingleOrDefaultAsync(r => r.Id == respuestaId && r.DriverId == driverId, ct);
+
+        if (dada is null)
+        {
+            return null;
+        }
+
+        var pistas = banco.Buscar(dada.Codigo)?.PistasDeLaPregunta ?? [];
+        var dia = Trivia.InicioDelDia(ahora);
+        var vuelven = dia.AddDays(1);
+
+        for (var intento = 0; intento < Trivia.PistasPorDia; intento++)
+        {
+            var pedidas = await db.TriviaPistas.Where(p => p.RespuestaId == dada.Id).Select(p => p.Numero).ToListAsync(ct);
+            var usadasHoy = await db.TriviaPistas.CountAsync(p => p.DriverId == driverId && p.Dia == dia, ct);
+            var quedan = Math.Max(0, Trivia.PistasPorDia - usadasHoy);
+
+            TriviaPistaRespuesta No(string motivo, DateTimeOffset? cuando = null) => new(numero, null, motivo, quedan, cuando, ahora);
+
+            if (numero < 1 || numero > pistas.Count)
+            {
+                return No(TriviaMotivo.NoTiene);
+            }
+
+            if (pedidas.Contains(numero))
+            {
+                return new TriviaPistaRespuesta(numero, pistas[numero - 1], null, quedan, null, ahora);
+            }
+
+            var cerrada = await db.TriviaPartidas.AnyAsync(p => p.Id == dada.PartidaId && p.TerminadaAt != null, ct);
+
+            if (dada.RespondidaAt is not null || cerrada || ahora >= dada.VenceAt)
+            {
+                return No(TriviaMotivo.Cerrada);
+            }
+
+            if (numero > 1 && !pedidas.Contains(numero - 1))
+            {
+                return No(TriviaMotivo.FaltaLaAnterior);
+            }
+
+            if (quedan == 0)
+            {
+                return No(TriviaMotivo.SinCupo, vuelven);
+            }
+
+            db.TriviaPistas.Add(new TriviaPista
+            {
+                Id = Guid.NewGuid(),
+                DriverId = driverId,
+                RespuestaId = dada.Id,
+                Numero = numero,
+                Dia = dia,
+                OrdenDelDia = usadasHoy + 1,
+                PedidaAt = ahora
+            });
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return new TriviaPistaRespuesta(numero, pistas[numero - 1], null, quedan - 1, null, ahora);
+            }
+            catch (DbUpdateException)
+            {
+                // Otro pedido gano el lugar (la misma pista, o el mismo orden del dia): se suelta
+                // lo agregado y se vuelve a mirar.
+                foreach (var agregada in db.ChangeTracker.Entries<TriviaPista>().Where(e => e.State == EntityState.Added).ToList())
+                {
+                    agregada.State = EntityState.Detached;
+                }
+            }
+        }
+
+        return new TriviaPistaRespuesta(numero, null, TriviaMotivo.SinCupo, 0, vuelven, ahora);
     }
 
     private static TriviaRechazo Cerrada() =>

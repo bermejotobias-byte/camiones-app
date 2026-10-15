@@ -76,6 +76,16 @@ public class TriviaContractsTests
         Assert.Equal(["opciones", "venceAt", "ahora"], json.RootElement.EnumerateObject().Select(p => p.Name));
     }
 
+    [Fact]
+    public void A_hint_travels_with_its_text_or_why_not()
+    {
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(
+            new TriviaPistaRespuesta(2, null, TriviaMotivo.SinCupo, 0, Ahora.AddHours(9), Ahora), Web));
+
+        Assert.Equal(["numero", "texto", "motivo", "quedanHoy", "vuelvenAt", "ahora"], json.RootElement.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("sin-cupo", json.RootElement.GetProperty("motivo").GetString());
+    }
+
     /// <summary>
     /// El candado de verdad: no alcanza con que ninguna propiedad se llame "correcta". Para
     /// cada pregunta del banco real, la pregunta serializada como la arma el servicio no
