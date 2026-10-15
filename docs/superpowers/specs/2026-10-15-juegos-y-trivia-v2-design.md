@@ -1,7 +1,8 @@
 # Juegos y la Trivia, segunda versión — spec
 
-**Fecha:** 15/10/2026 · **Estado:** spec escrita y corregida con la primera revisión del usuario
-(15/10/2026); falta que la apruebe. Después va el
+**Fecha:** 15/10/2026 · **Estado:** aprobada por el usuario el 15/10/2026, con el prototipo aprobado en
+`docs/diseno/prototipo-juegos-v2/`. Plan en `docs/superpowers/plans/2026-10-15-juegos-y-trivia-v2.md`;
+sin construir. Después va el
 prototipo y el plan.
 **Rama:** `juegos-y-trivia-v2`, desde `main`. **Depende de la trivia v1** (rama
 `trivia-del-camionero`, AD-57): antes de escribir código, esa rama se prueba en el teléfono, se
