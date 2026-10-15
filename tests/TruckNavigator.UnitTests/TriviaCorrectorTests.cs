@@ -115,4 +115,23 @@ public class TriviaCorrectorTests
     {
         Assert.False(TriviaCorrector.Acepta("Rawson", []));
     }
+
+    /// <remarks>El texto lo escribe el cliente: una sustitucion suelta no puede tirar excepcion (seria un 500).</remarks>
+    [Theory]
+    [InlineData("\ud800")]
+    [InlineData("\udc00\ud800")]
+    public void A_lone_surrogate_does_not_throw_and_is_not_an_answer(string escrito)
+    {
+        Assert.Equal(string.Empty, TriviaCorrector.Normalizar(escrito));
+        Assert.False(TriviaCorrector.Acepta(escrito, ["Rawson"]));
+    }
+
+    [Fact]
+    public void A_lone_surrogate_between_letters_is_dropped_and_a_valid_emoji_stays_a_separator()
+    {
+        Assert.Equal("rawson", TriviaCorrector.Normalizar("Raw\ud800son"));
+        Assert.Equal("rawson", TriviaCorrector.Normalizar("🚛 Rawson"));
+        Assert.True(TriviaCorrector.Acepta("Raw\ud800son", ["Rawson"]));
+        Assert.Equal("ab", TriviaCorrector.Normalizar("ab\udc00"));
+    }
 }

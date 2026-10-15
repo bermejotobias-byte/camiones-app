@@ -38,7 +38,7 @@ public static class TriviaCorrector
 
         var limpio = new StringBuilder(texto.Length);
 
-        foreach (var c in texto.Normalize(NormalizationForm.FormD))
+        foreach (var c in SinSustitucionesSueltas(texto).Normalize(NormalizationForm.FormD))
         {
             if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
             {
@@ -130,6 +130,32 @@ public static class TriviaCorrector
         }
 
         return d[a.Length, b.Length];
+    }
+
+    /// <summary>
+    /// El texto lo escribe el cliente y puede traer una mitad de par suelta, que haria tirar a
+    /// <c>Normalize</c>: se saca, y los pares completos (un emoji) quedan como estan.
+    /// </summary>
+    private static string SinSustitucionesSueltas(string texto)
+    {
+        var salida = new StringBuilder(texto.Length);
+
+        for (var i = 0; i < texto.Length; i++)
+        {
+            var c = texto[i];
+
+            if (char.IsHighSurrogate(c) && i + 1 < texto.Length && char.IsLowSurrogate(texto[i + 1]))
+            {
+                salida.Append(c).Append(texto[i + 1]);
+                i++;
+            }
+            else if (!char.IsSurrogate(c))
+            {
+                salida.Append(c);
+            }
+        }
+
+        return salida.ToString();
     }
 
     private static string Digitos(string texto) => new([.. texto.Where(char.IsDigit)]);
