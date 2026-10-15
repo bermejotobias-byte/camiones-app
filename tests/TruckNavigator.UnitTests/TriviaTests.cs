@@ -99,4 +99,40 @@ public class TriviaTests
     {
         Assert.Equal(goals, TrackCatalog.Get(code).Tiers.Select(t => t.Goal));
     }
+
+    [Theory]
+    [InlineData(10, new long[] { 2, 4, 6, 8, 10 })]
+    [InlineData(7, new long[] { 2, 4, 6, 7 })]
+    [InlineData(6, new long[] { 2, 4, 6 })]
+    [InlineData(3, new long[] { 2, 3 })]
+    [InlineData(2, new long[] { 2 })]
+    [InlineData(1, new long[] { 1 })]
+    public void The_categories_steps_go_two_by_two_up_to_all_of_them(int categorias, long[] escalones)
+    {
+        Assert.Equal(escalones, Trivia.EscalonesDeCategorias(categorias));
+    }
+
+    [Fact]
+    public void A_bank_without_categories_has_no_steps()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Trivia.EscalonesDeCategorias(0));
+    }
+
+    /// <remarks>
+    /// El catalogo de fabrica es el de diez categorias, el del banco de hoy. Con otro banco
+    /// cambian solo los escalones de categorias; las otras pistas quedan iguales.
+    /// </remarks>
+    [Fact]
+    public void The_catalog_takes_the_categories_steps_from_the_count()
+    {
+        Assert.Equal([2L, 4, 6, 8, 10], TrackCatalog.Get(TrackCatalog.TriviaCategories).Tiers.Select(t => t.Goal));
+
+        var conSiete = TrackCatalog.Con(7).ToDictionary(t => t.Code);
+
+        Assert.Equal([2L, 4, 6, 7], conSiete[TrackCatalog.TriviaCategories].Tiers.Select(t => t.Goal));
+        Assert.Equal(
+            TrackCatalog.Get(TrackCatalog.TriviaCorrect).Tiers.Select(t => t.Goal),
+            conSiete[TrackCatalog.TriviaCorrect].Tiers.Select(t => t.Goal));
+        Assert.Equal(TrackCatalog.All.Count, conSiete.Count);
+    }
 }

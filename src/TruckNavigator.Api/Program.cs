@@ -116,7 +116,10 @@ builder.Services.AddScoped<CruzaPartidas>();
 
 // La trivia: el banco se lee y se valida una vez al arrancar. Si tiene una pregunta
 // sin fuente, la app no arranca: es preferible a servirla.
-builder.Services.AddSingleton(TriviaBanco.Cargar());
+// El banco de la trivia es dato: sus categorias fijan los escalones de la meta de categorias.
+var bancoDeLaTrivia = TriviaBanco.Cargar();
+TrackCatalog.UsarCategoriasDeLaTrivia(bancoDeLaTrivia.Categorias.Count);
+builder.Services.AddSingleton(bancoDeLaTrivia);
 builder.Services.AddScoped<TriviaRankingReader>();
 builder.Services.AddScoped<TriviaPartidas>();
 

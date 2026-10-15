@@ -57,6 +57,25 @@ public static class Trivia
     /// <summary>Con esta cantidad de correctas una categoria cuenta como completa.</summary>
     public const int CorrectasPorCategoria = 10;
 
+    /// <summary>
+    /// Los escalones de la meta de categorias (spec §7): de a dos hasta el total, y el ultimo
+    /// es el total. Con 10, los de la v1 (2, 4, 6, 8, 10); con 7, 2, 4, 6 y 7.
+    /// </summary>
+    public static IReadOnlyList<long> EscalonesDeCategorias(int categorias)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(categorias, 1);
+
+        var escalones = new List<long>();
+
+        for (var k = 2; k < categorias; k += 2)
+        {
+            escalones.Add(k);
+        }
+
+        escalones.Add(categorias);
+        return escalones;
+    }
+
     /// <summary>Una pregunta vista no vuelve a salir hasta que pasen estas otras.</summary>
     public const int RecientesSinRepetir = 100;
 

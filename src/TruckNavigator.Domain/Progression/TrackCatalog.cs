@@ -1,3 +1,5 @@
+using TruckNavigator.Domain.Juegos;
+
 namespace TruckNavigator.Domain.Progression;
 
 /// <summary>
@@ -39,15 +41,34 @@ public static class TrackCatalog
     /// <summary>Codigo de la pista de las categorias con 10 correctas o mas.</summary>
     public const string TriviaCategories = "trivia-categorias";
 
-    private static readonly Dictionary<string, Track> ByCode = Build();
+    /// <summary>Las del banco de la v1. Al arrancar se cambian por las del banco que se cargo.</summary>
+    private const int CategoriasDeFabrica = 10;
 
-    public static IReadOnlyList<Track> All { get; } = [.. ByCode.Values];
+    private static Dictionary<string, Track> _byCode = Build(CategoriasDeFabrica);
 
-    public static Track Get(string code) => ByCode.TryGetValue(code, out var track)
+    private static IReadOnlyList<Track> _all = [.. _byCode.Values];
+
+    public static IReadOnlyList<Track> All => _all;
+
+    public static Track Get(string code) => _byCode.TryGetValue(code, out var track)
         ? track
         : throw new KeyNotFoundException($"No existe la pista '{code}'.");
 
-    private static Dictionary<string, Track> Build()
+    /// <summary>El catalogo para un banco de trivia con tantas categorias. Puro: no cambia nada.</summary>
+    public static IReadOnlyList<Track> Con(int categoriasDeLaTrivia) => [.. Build(categoriasDeLaTrivia).Values];
+
+    /// <summary>
+    /// Fija los escalones de la meta de categorias con las del banco cargado. Se llama una vez,
+    /// al arrancar, antes de atender pedidos (Program.cs).
+    /// </summary>
+    public static void UsarCategoriasDeLaTrivia(int categorias)
+    {
+        var byCode = Build(categorias);
+        _all = [.. byCode.Values];
+        _byCode = byCode;
+    }
+
+    private static Dictionary<string, Track> Build(int categoriasDeLaTrivia)
     {
         // El codigo de recompensa es sistematico —pista y escalon— y no describe el
         // objeto: los objetos todavia no estan disenados, y el usuario pidio no
@@ -90,12 +111,12 @@ public static class TrackCatalog
 
             // Las cuatro de la trivia, aparte de las del GPS (decision del usuario del
             // 07/10/2026). Las correctas arrancan en 10 porque una partida da diez o mas;
-            // partidas y rachas usan la escalera de viajes; categorias termina en las diez.
+            // partidas y rachas usan la escalera de viajes; categorias termina en todas las del banco.
             // Por estar en el catalogo, /api/progress/tracks las lista solas.
             Make(TriviaCorrect,    [10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000]),
             Make(TriviaGames,      [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
             Make(TriviaStreaks,    [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
-            Make(TriviaCategories, [2, 4, 6, 8, 10])
+            Make(TriviaCategories, Trivia.EscalonesDeCategorias(categoriasDeLaTrivia))
         };
 
         return tracks.ToDictionary(track => track.Code);

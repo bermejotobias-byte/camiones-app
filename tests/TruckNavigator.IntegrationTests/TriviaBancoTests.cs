@@ -1,4 +1,5 @@
 using TruckNavigator.Domain.Juegos;
+using TruckNavigator.Domain.Progression;
 using TruckNavigator.Infrastructure.Juegos;
 
 namespace TruckNavigator.IntegrationTests;
@@ -22,6 +23,13 @@ public class TriviaBancoTests
     public void The_shipped_bank_loads_and_is_not_empty()
     {
         Assert.NotEmpty(Banco.Preguntas);
+    }
+
+    /// <remarks>El ultimo escalon de la meta de categorias son todas las del banco que se carga.</remarks>
+    [Fact]
+    public void The_categories_track_ends_at_all_the_categories_of_the_bank()
+    {
+        Assert.Equal(Banco.Categorias.Count, TrackCatalog.Con(Banco.Categorias.Count).Single(t => t.Code == TrackCatalog.TriviaCategories).Tiers[^1].Goal);
     }
 
     [Fact]
