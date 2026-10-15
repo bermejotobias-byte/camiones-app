@@ -1768,7 +1768,7 @@ trivia.MapGet("/", async (ClaimsPrincipal principal, TriviaPartidas partidas, Ca
 
 trivia.MapPost("/partidas", async (ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
     CurrentUserId(principal) is { } userId
-        ? Results.Ok(await partidas.EmpezarAsync(userId, DateTimeOffset.UtcNow, ct))
+        ? Results.Ok(await partidas.EmpezarAsync(userId, TruckNavigator.Domain.Juegos.TriviaEleccion.DeFabrica, DateTimeOffset.UtcNow, ct))
         : Results.Unauthorized())
 .WithSummary("Empieza una partida con su primera pregunta. Sin ruedas, partidaId viene nulo.");
 

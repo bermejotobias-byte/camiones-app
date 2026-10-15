@@ -16,6 +16,7 @@ namespace TruckNavigator.IntegrationTests;
 public sealed class TriviaPartidasFinTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset T0 = TriviaPartidasTests.T0;
+    private static readonly TriviaEleccion Facil = TriviaPartidasTests.Facil;
 
     private SqliteConnection _connection = null!;
     private AppDbContext _db = null!;
@@ -62,7 +63,7 @@ public sealed class TriviaPartidasFinTests : IAsyncLifetime
     /// <summary>Juega <paramref name="bien"/> correctas seguidas desde <paramref name="t"/> y devuelve la partida y el ultimo momento.</summary>
     private async Task<(Guid Partida, DateTimeOffset T)> JugarAsync(Guid driver, int bien, DateTimeOffset t)
     {
-        var arranque = await _partidas.EmpezarAsync(driver, t);
+        var arranque = await _partidas.EmpezarAsync(driver, Facil, t);
         var pregunta = arranque.Pregunta!;
 
         for (var i = 0; i < bien; i++)
@@ -115,7 +116,7 @@ public sealed class TriviaPartidasFinTests : IAsyncLifetime
     public async Task An_abandoned_question_resolves_as_time_out_when_it_expired()
     {
         var yo = await CrearCamioneroAsync("vos");
-        await _partidas.EmpezarAsync(yo, T0);
+        await _partidas.EmpezarAsync(yo, Facil, T0);
 
         var estado = await _partidas.EstadoAsync(yo, T0.AddHours(2));
 
@@ -132,7 +133,7 @@ public sealed class TriviaPartidasFinTests : IAsyncLifetime
         var yo = await CrearCamioneroAsync("vos");
         var (vieja, t) = await JugarAsync(yo, bien: 2, T0);
 
-        var nueva = await _partidas.EmpezarAsync(yo, t.AddSeconds(3));
+        var nueva = await _partidas.EmpezarAsync(yo, Facil, t.AddSeconds(3));
 
         Assert.NotEqual(vieja, nueva.PartidaId);
         Assert.NotNull((await _db.TriviaPartidas.SingleAsync(p => p.Id == vieja)).TerminadaAt);

@@ -238,19 +238,28 @@ public sealed class ProgressionRecorder(AppDbContext db)
     }
 
     /// <summary>
-    /// Acredita una respuesta correcta de la trivia: 2 de EXP, una vez por respuesta, y
-    /// lo que avance en sus pistas. Devuelve <c>null</c> si esa respuesta ya pago.
+    /// Acredita una respuesta correcta de la trivia: la EXP que decidio la partida (el nivel de
+    /// la pregunta y si se escribio), una vez por respuesta, y lo que avance en sus pistas.
+    /// Devuelve <c>null</c> si esa respuesta ya pago.
     /// </summary>
     /// <remarks>
-    /// <b>Sin tope diario</b>, por decision del usuario del 07/10/2026. Lo que decide si
-    /// la respuesta esta bien, si llego a 10 seguidas y si completo una categoria es
-    /// <c>TriviaPartida</c>; aca solo se asienta.
+    /// <para>
+    /// <b>Sin tope diario</b>, por decision del usuario del 07/10/2026. Lo que decide si la
+    /// respuesta esta bien, cuanto paga y si llego a 10 seguidas es <c>TriviaPartidas</c>;
+    /// aca solo se asienta.
+    /// </para>
+    /// <para>
+    /// <paramref name="categoriasCompletas"/> es cuantas categorias del banco de hoy tienen 10
+    /// correctas. La pista avanza hasta ese numero y nunca baja: un escalon ganado no se pierde
+    /// si el banco cambia, y el indice unico del libro no se pisa.
+    /// </para>
     /// </remarks>
     public async Task<ContributionEarnings?> RecordTriviaCorrectAsync(
         Guid driverId,
         Guid respuestaId,
+        int exp,
         bool rachaDeDiez,
-        bool categoriaCompleta,
+        int categoriasCompletas,
         DateTimeOffset when,
         CancellationToken ct = default)
     {
@@ -273,19 +282,21 @@ public sealed class ProgressionRecorder(AppDbContext db)
             increments[TrackCatalog.TriviaStreaks] = 1;
         }
 
-        if (categoriaCompleta)
+        var categoriasAntes = countsBefore.GetValueOrDefault(TrackCatalog.TriviaCategories);
+
+        if (categoriasCompletas > categoriasAntes)
         {
-            increments[TrackCatalog.TriviaCategories] = 1;
+            increments[TrackCatalog.TriviaCategories] = categoriasCompletas - categoriasAntes;
         }
 
-        db.LedgerEntries.Add(Entry(driverId, when, LedgerReason.TriviaCorrect, ExperienceScale.TriviaCorrect, sourceKey));
+        db.LedgerEntries.Add(Entry(driverId, when, LedgerReason.TriviaCorrect, exp, sourceKey));
 
         var outcome = Apply(driverId, when, countsBefore, increments, rows);
 
         await db.SaveChangesAsync(ct);
 
         return new ContributionEarnings(
-            ExperienceScale.TriviaCorrect,
+            exp,
             outcome.CompletedTiers.Count * ExperienceScale.PerTier,
             outcome.CompletedTiers);
     }

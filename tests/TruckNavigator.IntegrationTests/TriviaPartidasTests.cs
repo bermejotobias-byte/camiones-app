@@ -16,6 +16,7 @@ namespace TruckNavigator.IntegrationTests;
 public sealed class TriviaPartidasTests : IAsyncLifetime
 {
     internal static readonly DateTimeOffset T0 = new(2026, 10, 7, 15, 0, 0, TimeSpan.Zero);
+    internal static readonly TriviaEleccion Facil = new(TriviaDificultad.Facil, []);
 
     private SqliteConnection _connection = null!;
     private AppDbContext _db = null!;
@@ -80,12 +81,12 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     {
         var yo = await CrearCamioneroAsync();
 
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
 
         Assert.NotNull(arranque.PartidaId);
         var pregunta = arranque.Pregunta!;
         Assert.Equal(1, pregunta.Numero);
-        Assert.Equal(4, pregunta.Opciones.Count);
+        Assert.Equal(4, pregunta.Opciones!.Count);
         Assert.Equal(T0, pregunta.DadaAt);
         Assert.Equal(T0.AddSeconds(30), pregunta.VenceAt);
         Assert.Equal(5, arranque.Ruedas.Count(r => r.Inflada));
@@ -99,7 +100,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     public async Task A_correct_answer_pays_two_once_and_the_streak_goes_up()
     {
         var yo = await CrearCamioneroAsync();
-        var pregunta = (await _partidas.EmpezarAsync(yo, T0)).Pregunta!;
+        var pregunta = (await _partidas.EmpezarAsync(yo, Facil, T0)).Pregunta!;
         var bien = await CorrectaDeAsync(pregunta.Id);
 
         var resultado = await _partidas.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
@@ -118,7 +119,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     public async Task A_wrong_answer_punctures_a_wheel_and_cuts_the_streak()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
         var primera = arranque.Pregunta!;
         await _partidas.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
         var segunda = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(6)))!.Pregunta!;
@@ -138,7 +139,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     public async Task The_grace_is_three_seconds_and_after_that_it_is_time_out()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
         var primera = arranque.Pregunta!;
 
         var justo = await _partidas.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(33));
@@ -156,7 +157,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     public async Task The_client_saying_time_ran_out_counts_as_wrong()
     {
         var yo = await CrearCamioneroAsync();
-        var pregunta = (await _partidas.EmpezarAsync(yo, T0)).Pregunta!;
+        var pregunta = (await _partidas.EmpezarAsync(yo, Facil, T0)).Pregunta!;
 
         var resultado = await _partidas.ResponderAsync(yo, pregunta.Id, elegida: -1, T0.AddSeconds(20));
 
@@ -169,7 +170,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     public async Task Asking_for_the_next_again_returns_the_same_pending_question()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
 
         var otraVez = await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(5));
 
@@ -182,7 +183,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     public async Task A_game_never_repeats_a_question()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
         var pregunta = arranque.Pregunta!;
         var vistos = new HashSet<string> { pregunta.Texto };
         var t = T0;
@@ -200,7 +201,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     public async Task The_last_wheel_ends_the_game()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
         var pregunta = arranque.Pregunta!;
         TriviaResultado? resultado = null;
         var t = T0;
@@ -230,7 +231,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         _db.TriviaRuedas.AddRange(Enumerable.Range(0, 5).Select(i => new TriviaRueda { DriverId = yo, Posicion = i, PinchadaAt = T0.AddHours(-i - 1) }));
         await _db.SaveChangesAsync();
 
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
 
         Assert.Null(arranque.PartidaId);
         Assert.Null(arranque.Pregunta);
@@ -245,15 +246,15 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         _db.TriviaRuedas.AddRange(Enumerable.Range(0, 5).Select(i => new TriviaRueda { DriverId = yo, Posicion = i, PinchadaAt = T0 }));
         await _db.SaveChangesAsync();
 
-        Assert.Null((await _partidas.EmpezarAsync(yo, T0.AddHours(23))).PartidaId);
-        Assert.NotNull((await _partidas.EmpezarAsync(yo, T0.AddHours(24))).PartidaId);
+        Assert.Null((await _partidas.EmpezarAsync(yo, Facil, T0.AddHours(23))).PartidaId);
+        Assert.NotNull((await _partidas.EmpezarAsync(yo, Facil, T0.AddHours(24))).PartidaId);
     }
 
     [Fact]
     public async Task Ten_in_a_row_counts_once_for_the_streaks()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
         var pregunta = arranque.Pregunta!;
         var t = T0;
 
@@ -272,7 +273,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     {
         var yo = await CrearCamioneroAsync();
         var otro = await CrearCamioneroAsync();
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
 
         Assert.Null(await _partidas.ResponderAsync(otro, arranque.Pregunta!.Id, 0, T0.AddSeconds(2)));
         Assert.Null(await _partidas.SiguienteAsync(otro, arranque.PartidaId!.Value, T0.AddSeconds(2)));
@@ -283,8 +284,8 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     {
         var yo = await CrearCamioneroAsync();
 
-        var primero = await _partidas.EmpezarAsync(yo, T0);
-        var segundo = await _partidas.EmpezarAsync(yo, T0.AddSeconds(2));
+        var primero = await _partidas.EmpezarAsync(yo, Facil, T0);
+        var segundo = await _partidas.EmpezarAsync(yo, Facil, T0.AddSeconds(2));
 
         Assert.Equal(primero.PartidaId, segundo.PartidaId);
         Assert.Equal(primero.Pregunta!.Id, segundo.Pregunta!.Id);
@@ -305,8 +306,8 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     {
         var yo = await CrearCamioneroAsync();
 
-        var primero = await _partidas.EmpezarAsync(yo, T0);
-        var segundo = await _partidas.EmpezarAsync(yo, T0.AddSeconds(31));
+        var primero = await _partidas.EmpezarAsync(yo, Facil, T0);
+        var segundo = await _partidas.EmpezarAsync(yo, Facil, T0.AddSeconds(31));
 
         Assert.NotEqual(primero.PartidaId, segundo.PartidaId);
         Assert.NotEqual(primero.Pregunta!.Id, segundo.Pregunta!.Id);
@@ -340,7 +341,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         await _db.SaveChangesAsync();
 
         // Se juega toda la partida bien: las 54 del banco, 6 de Rutas entre ellas.
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
         var pregunta = arranque.Pregunta;
         var t = T0;
         var categoriasCompletadas = 0L;
@@ -372,7 +373,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
                 ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null, foto, TriviaTipo.CualEs)]);
         var partidas = new TriviaPartidas(_db, banco, new ProgressionRecorder(_db), new TriviaRankingReader(_db), new Random(3));
 
-        var pregunta = (await partidas.EmpezarAsync(yo, T0)).Pregunta!;
+        var pregunta = (await partidas.EmpezarAsync(yo, Facil, T0)).Pregunta!;
         var resultado = await partidas.ResponderAsync(yo, pregunta.Id, 0, T0.AddSeconds(4));
 
         Assert.Equal("/img/trivia/v01.jpg", pregunta.Foto!.Url);
@@ -383,7 +384,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     public async Task A_question_without_photo_has_no_credit_in_the_result()
     {
         var yo = await CrearCamioneroAsync();
-        var pregunta = (await _partidas.EmpezarAsync(yo, T0)).Pregunta!;
+        var pregunta = (await _partidas.EmpezarAsync(yo, Facil, T0)).Pregunta!;
 
         var resultado = await _partidas.ResponderAsync(yo, pregunta.Id, 0, T0.AddSeconds(4));
 
@@ -394,7 +395,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     public async Task The_correct_option_does_not_always_land_in_the_same_place()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _partidas.EmpezarAsync(yo, T0);
+        var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
         var pregunta = arranque.Pregunta!;
         var lugares = new HashSet<int>();
         var t = T0;

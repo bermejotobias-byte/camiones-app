@@ -23,6 +23,7 @@ namespace TruckNavigator.IntegrationTests;
 public sealed class TriviaConcurrenciaTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset T0 = TriviaPartidasTests.T0;
+    private static readonly TriviaEleccion Facil = TriviaPartidasTests.Facil;
 
     private SqliteConnection _connection = null!;
     private AppDbContext _dbA = null!;
@@ -94,7 +95,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
     public async Task An_answer_and_the_cross_at_the_same_time_pay_and_do_not_puncture()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _a.EmpezarAsync(yo, T0);
+        var arranque = await _a.EmpezarAsync(yo, Facil, T0);
         var pregunta = arranque.Pregunta!;
         var bien = await CorrectaDeAsync(pregunta.Id);
 
@@ -116,7 +117,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
     public async Task Two_different_answers_at_the_same_time_count_the_one_that_was_saved_first()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _a.EmpezarAsync(yo, T0);
+        var arranque = await _a.EmpezarAsync(yo, Facil, T0);
         var pregunta = arranque.Pregunta!;
         var bien = await CorrectaDeAsync(pregunta.Id);
         var mal = await MalaDeAsync(pregunta.Id);
@@ -140,7 +141,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
     public async Task A_right_answer_that_arrives_second_does_not_pay_over_a_wrong_one()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _a.EmpezarAsync(yo, T0);
+        var arranque = await _a.EmpezarAsync(yo, Facil, T0);
         var pregunta = arranque.Pregunta!;
         var bien = await CorrectaDeAsync(pregunta.Id);
         var mal = await MalaDeAsync(pregunta.Id);
@@ -164,7 +165,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
     public async Task The_same_right_answer_twice_at_the_same_time_pays_once()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _a.EmpezarAsync(yo, T0);
+        var arranque = await _a.EmpezarAsync(yo, Facil, T0);
         var pregunta = arranque.Pregunta!;
         var bien = await CorrectaDeAsync(pregunta.Id);
 
@@ -189,7 +190,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
     public async Task A_question_given_in_a_closed_game_does_not_puncture_when_it_expires()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _a.EmpezarAsync(yo, T0);
+        var arranque = await _a.EmpezarAsync(yo, Facil, T0);
         var partidaId = arranque.PartidaId!.Value;
         var primera = arranque.Pregunta!;
         await _a.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
@@ -219,7 +220,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
     public async Task A_question_given_in_a_closed_game_neither_pays_nor_counts_when_answered()
     {
         var yo = await CrearCamioneroAsync();
-        var arranque = await _a.EmpezarAsync(yo, T0);
+        var arranque = await _a.EmpezarAsync(yo, Facil, T0);
         var partidaId = arranque.PartidaId!.Value;
         var primera = arranque.Pregunta!;
         await _a.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));

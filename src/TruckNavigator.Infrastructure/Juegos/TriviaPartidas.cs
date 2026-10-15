@@ -20,33 +20,52 @@ public sealed record TriviaFotoCredito(string Origen, string? Autor);
 /// Una pregunta como la ve el telefono. <b>No dice cual es la correcta</b>: eso llega en
 /// <see cref="TriviaResultado"/>, despues de contestar.
 /// </summary>
+/// <remarks>
+/// Una pregunta que se escribe (<see cref="Escribible"/>) viaja <b>sin opciones</b> hasta que se
+/// piden: con ellas a la vista se podria leer la correcta en el trafico y escribirla para cobrar
+/// el doble. Las aceptadas no viajan nunca, y de las pistas solo las que ya se pidieron.
+/// </remarks>
 public sealed record TriviaPreguntaVista(
     Guid Id,
     int Numero,
     string Categoria,
     string Nivel,
     string Texto,
-    IReadOnlyList<string> Opciones,
+    bool Escribible,
+    IReadOnlyList<string>? Opciones,
     TriviaFotoVista? Foto,
+    int Pistas,
+    IReadOnlyList<string> PistasDadas,
+    int PistasHoy,
     DateTimeOffset DadaAt,
     DateTimeOffset VenceAt,
     DateTimeOffset Ahora)
 {
-    /// <summary>La pregunta dada, armada para el telefono: las opciones en el orden en que se mostraron.</summary>
-    public static TriviaPreguntaVista De(TriviaPregunta pregunta, TriviaRespuesta dada, DateTimeOffset ahora)
+    /// <summary>La pregunta dada, armada para el telefono: las opciones en el orden en que se muestran, si ya se ven.</summary>
+    public static TriviaPreguntaVista De(
+        TriviaPregunta pregunta,
+        TriviaRespuesta dada,
+        DateTimeOffset ahora,
+        IReadOnlyList<string> pistasDadas,
+        int pistasHoy)
     {
         var foto = pregunta.Foto is { } f ? new TriviaFotoVista($"/img/trivia/{f.Archivo}") : null;
+        var conOpciones = !dada.Escribible || dada.OpcionesAt is not null;
 
         return new TriviaPreguntaVista(
             dada.Id,
             dada.Numero,
-            pregunta.Categoria.ToString(),
-            pregunta.Nivel.ToString(),
+            pregunta.Categoria,
+            dada.Nivel.ToString(),
             pregunta.Texto,
-            TriviaSeleccion.Opciones(pregunta, dada.Orden),
+            dada.Escribible,
+            conOpciones ? TriviaSeleccion.Opciones(pregunta, dada.Orden) : null,
             foto,
+            pregunta.PistasDeLaPregunta.Count,
+            pistasDadas,
+            pistasHoy,
             dada.DadaAt,
-            dada.DadaAt + Trivia.TiempoParaResponder,
+            dada.VenceAt,
             ahora);
     }
 }
@@ -95,7 +114,14 @@ public sealed record TriviaResultado(
     DateTimeOffset Ahora,
     TriviaFotoCredito? Credito);
 
-/// <summary>Lo que muestra el inicio de la trivia.</summary>
+/// <summary>La ultima eleccion del camionero: la dificultad y las categorias (vacia es AZAR).</summary>
+public sealed record TriviaEleccionVista(string Dificultad, IReadOnlyList<string> Categorias);
+
+/// <summary>
+/// Lo que la tarjeta de la trivia muestra en Juegos: las ruedas, lo de hoy, el record, las
+/// categorias del banco, la ultima eleccion (nula si nunca jugo: la primera vez se elige) y las
+/// pistas que quedan hoy.
+/// </summary>
 public sealed record TriviaEstadoVista(
     IReadOnlyList<RuedaVista> Ruedas,
     int Infladas,
@@ -104,6 +130,9 @@ public sealed record TriviaEstadoVista(
     long? MejorRacha,
     Guid? PartidaAbierta,
     int Preguntas,
+    IReadOnlyList<TriviaCategoria> Categorias,
+    TriviaEleccionVista? Eleccion,
+    int PistasHoy,
     DateTimeOffset Ahora);
 
 /// <summary>
@@ -116,7 +145,9 @@ public sealed record TriviaEstadoVista(
 /// de sus opciones; el telefono recibe las cuatro en ese orden y devuelve cual toco.
 /// </para>
 /// <para>
-/// <b>Una pregunta sin contestar vence</b> a los 20 segundos mas 3 de gracia, y se
+/// <b>Una pregunta sin contestar vence</b> a su vencimiento guardado
+/// (<see cref="Trivia.TiempoParaResponder"/>, mas <see cref="Trivia.TiempoExtraConOpciones"/>
+/// si se pidieron las opciones) mas la gracia (<see cref="Trivia.Gracia"/>), y se
 /// resuelve como tiempo agotado en el proximo pedido de ese camionero, con la rueda
 /// pinchada en el momento en que vencio. Sin eso, cerrar la app con una pregunta
 /// dificil en pantalla seria la forma de no perder nunca una rueda.
@@ -135,7 +166,7 @@ public sealed class TriviaPartidas(
 {
     private readonly Random _azar = azar ?? Random.Shared;
 
-    public async Task<TriviaArranque> EmpezarAsync(Guid driverId, DateTimeOffset ahora, CancellationToken ct = default)
+    public async Task<TriviaArranque> EmpezarAsync(Guid driverId, TriviaEleccion eleccion, DateTimeOffset ahora, CancellationToken ct = default)
     {
         await ResolverVencidasAsync(driverId, ahora, ct);
 
@@ -145,17 +176,15 @@ public sealed class TriviaPartidas(
             .ToListAsync(ct);
 
         // Un reintento o un doble toque de JUGAR: la partida abierta no jugo nada y su
-        // primera pregunta sigue en pie (las vencidas ya se resolvieron arriba). Se
-        // devuelve esa misma, con su reloj original: cerrarla pincharia una rueda por
-        // una pregunta que el telefono nunca llego a mostrar. Solo si le queda tiempo.
+        // primera pregunta sigue en pie. Se devuelve esa misma, con su reloj y con SU
+        // eleccion: cerrarla pincharia una rueda por una pregunta que el telefono nunca
+        // llego a mostrar. Solo si le queda tiempo y si la pregunta sigue en el banco.
         foreach (var intacta in abiertas.Where(p => p.Respondidas == 0))
         {
             var pendiente = await db.TriviaRespuestas
                 .SingleOrDefaultAsync(r => r.PartidaId == intacta.Id && r.RespondidaAt == null, ct);
 
-            // Sin tiempo (entre los 20 s y el fin de la gracia todavia no vencio, pero el
-            // reloj ya esta en cero) no se reanuda: se cierra como las demas.
-            if (pendiente is null || ahora >= pendiente.DadaAt + Trivia.TiempoParaResponder)
+            if (pendiente is null || ahora >= pendiente.VenceAt || banco.Buscar(pendiente.Codigo) is null)
             {
                 continue;
             }
@@ -167,7 +196,7 @@ public sealed class TriviaPartidas(
 
             var vigentes = await MomentosAsync(driverId, ct);
 
-            return new TriviaArranque(intacta.Id, Vista(pendiente, ahora), TriviaRuedas.Vista(vigentes, ahora), TriviaRuedas.ProximaVuelta(vigentes, ahora), ahora);
+            return new TriviaArranque(intacta.Id, await VistaAsync(pendiente, ahora, ct), TriviaRuedas.Vista(vigentes, ahora), TriviaRuedas.ProximaVuelta(vigentes, ahora), ahora);
         }
 
         foreach (var vieja in abiertas)
@@ -183,11 +212,24 @@ public sealed class TriviaPartidas(
             return new TriviaArranque(null, null, TriviaRuedas.Vista(momentos, ahora), TriviaRuedas.ProximaVuelta(momentos, ahora), ahora);
         }
 
-        var partida = new TriviaPartida { Id = Guid.NewGuid(), DriverId = driverId, EmpezadaAt = ahora };
+        // Una categoria elegida que el banco ya no trae se descarta; sin ninguna, es AZAR.
+        var categorias = eleccion.Categorias
+            .Where(id => banco.Categoria(id) is not null)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var partida = new TriviaPartida
+        {
+            Id = Guid.NewGuid(),
+            DriverId = driverId,
+            EmpezadaAt = ahora,
+            Dificultad = eleccion.Dificultad,
+            Categorias = categorias.Count == 0 ? null : string.Join(',', categorias)
+        };
         db.TriviaPartidas.Add(partida);
 
         var pregunta = await DarAsync(partida, ahora, ct)
-            ?? throw new InvalidOperationException("El banco de la trivia esta vacio.");
+            ?? throw new InvalidOperationException("El banco de la trivia no tiene preguntas para esa eleccion.");
 
         await db.SaveChangesAsync(ct);
 
@@ -214,9 +256,16 @@ public sealed class TriviaPartidas(
             var pendiente = await db.TriviaRespuestas
                 .SingleOrDefaultAsync(r => r.PartidaId == partida.Id && r.RespondidaAt == null, ct);
 
+            if (pendiente is not null && banco.Buscar(pendiente.Codigo) is not null)
+            {
+                return new TriviaSiguiente(await VistaAsync(pendiente, ahora, ct), null);
+            }
+
+            // Una pregunta que ya no esta en el banco (se cambio con la partida abierta) se
+            // anula sin pinchar, y se sigue con otra.
             if (pendiente is not null)
             {
-                return new TriviaSiguiente(Vista(pendiente, ahora), null);
+                await AnularAsync(pendiente, ahora, ct);
             }
 
             var momentos = await MomentosAsync(driverId, ct);
@@ -253,8 +302,8 @@ public sealed class TriviaPartidas(
 
         if (dada.RespondidaAt is null)
         {
-            var aTiempo = Trivia.LlegoATiempo(dada.DadaAt + Trivia.TiempoParaResponder, ahora);
-            await ContestarAsync(partida, dada, aTiempo ? elegida : -1, aTiempo ? ahora : dada.DadaAt + Trivia.Limite, ct);
+            var aTiempo = Trivia.LlegoATiempo(dada.VenceAt, ahora);
+            await ContestarAsync(partida, dada, aTiempo ? elegida : -1, aTiempo ? ahora : dada.VenceAt + Trivia.Gracia, ct);
         }
 
         var momentos = await MomentosAsync(driverId, ct);
@@ -310,6 +359,21 @@ public sealed class TriviaPartidas(
             .Select(r => (long?)r.Value)
             .FirstOrDefaultAsync(ct);
 
+        var ultima = await db.TriviaPartidas
+            .Where(p => p.DriverId == driverId)
+            .OrderByDescending(p => p.EmpezadaAt)
+            .Select(p => new { p.Dificultad, p.Categorias })
+            .FirstOrDefaultAsync(ct);
+
+        // Las categorias guardadas que el banco ya no trae se descartan.
+        var eleccion = ultima is null
+            ? null
+            : new TriviaEleccionVista(
+                ultima.Dificultad.ToString(),
+                [.. (ultima.Categorias ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Where(id => banco.Categoria(id) is not null)]);
+
         return new TriviaEstadoVista(
             TriviaRuedas.Vista(momentos, ahora),
             TriviaRuedas.Infladas(momentos, ahora),
@@ -318,6 +382,9 @@ public sealed class TriviaPartidas(
             record,
             abierta,
             banco.Preguntas.Count,
+            banco.Categorias,
+            eleccion,
+            await PistasQueQuedanAsync(driverId, ahora, ct),
             ahora);
     }
 
@@ -344,14 +411,11 @@ public sealed class TriviaPartidas(
     {
         try
         {
-            if (partida.TerminadaAt is not null)
+            // Una pregunta dada en una partida ya cerrada, o que ya no esta en el banco, se
+            // cierra sin efecto: no pincha, no paga y no cuenta.
+            if (partida.TerminadaAt is not null || banco.Buscar(dada.Codigo) is null)
             {
-                dada.Elegida = null;
-                dada.PorTiempo = true;
-                dada.Correcta = false;
-                dada.Exp = 0;
-                dada.RespondidaAt = momento;
-                await db.SaveChangesAsync(ct);
+                await AnularAsync(dada, momento, ct);
                 return;
             }
 
@@ -394,6 +458,17 @@ public sealed class TriviaPartidas(
         }
     }
 
+    /// <summary>Cierra una pregunta sin efecto: respondida por tiempo, sin pagar ni pinchar. Guarda.</summary>
+    private async Task AnularAsync(TriviaRespuesta dada, DateTimeOffset momento, CancellationToken ct)
+    {
+        dada.Elegida = null;
+        dada.PorTiempo = true;
+        dada.Correcta = false;
+        dada.Exp = 0;
+        dada.RespondidaAt = momento;
+        await db.SaveChangesAsync(ct);
+    }
+
     /// <summary>Decide la respuesta, paga o pincha, y si fue la ultima rueda cierra la partida. Guarda.</summary>
     private async Task DecidirAsync(TriviaPartida partida, TriviaRespuesta dada, int elegida, DateTimeOffset momento, CancellationToken ct)
     {
@@ -411,21 +486,24 @@ public sealed class TriviaPartidas(
             partida.Racha++;
             partida.MejorRacha = Math.Max(partida.MejorRacha, partida.Racha);
 
-            // Las correctas que ya tenia en esta categoria, sin contar esta (todavia no
-            // esta guardada como correcta).
-            var antesEnLaCategoria = await db.TriviaRespuestas.CountAsync(
-                r => r.DriverId == dada.DriverId && r.Correcta && r.Categoria == dada.Categoria && r.Id != dada.Id, ct);
+            var exp = Trivia.ExpPorCorrecta(dada.Nivel, escrita: false);
 
             var ganado = await recorder.RecordTriviaCorrectAsync(
                 dada.DriverId,
                 dada.Id,
+                exp,
                 rachaDeDiez: partida.Racha == Trivia.RachaDeMeta,
-                categoriaCompleta: antesEnLaCategoria + 1 == Trivia.CorrectasPorCategoria,
+                categoriasCompletas: await CategoriasCompletasAsync(dada, ct),
                 momento,
                 ct);
 
             dada.Exp = ganado?.TotalExperience ?? 0;
             partida.Exp += dada.Exp;
+
+            if (ganado is not null)
+            {
+                partida.ExpRespuestas += exp;
+            }
         }
         else
         {
@@ -446,6 +524,20 @@ public sealed class TriviaPartidas(
         }
 
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Cuantas categorias del banco de hoy tienen 10 correctas o mas, contando esta.</summary>
+    private async Task<int> CategoriasCompletasAsync(TriviaRespuesta dada, CancellationToken ct)
+    {
+        var porCategoria = await db.TriviaRespuestas
+            .Where(r => r.DriverId == dada.DriverId && r.Correcta && r.Id != dada.Id)
+            .GroupBy(r => r.Categoria)
+            .Select(g => new { Categoria = g.Key, Correctas = g.Count() })
+            .ToDictionaryAsync(g => g.Categoria, g => g.Correctas, ct);
+
+        porCategoria[dada.Categoria] = porCategoria.GetValueOrDefault(dada.Categoria) + 1;
+
+        return banco.Categorias.Count(c => porCategoria.GetValueOrDefault(c.Id) >= Trivia.CorrectasPorCategoria);
     }
 
     /// <summary>
@@ -541,7 +633,11 @@ public sealed class TriviaPartidas(
             .Select(r => r.Codigo)
             .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
 
-        if (TriviaSeleccion.Elegir(banco.Preguntas, enLaPartida, recientes, TriviaDificultad.Azar, null, _azar) is not { } pregunta)
+        var elegidas = partida.Categorias?
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (TriviaSeleccion.Elegir(banco.Preguntas, enLaPartida, recientes, partida.Dificultad, elegidas, _azar) is not { } pregunta)
         {
             return null;
         }
@@ -554,21 +650,44 @@ public sealed class TriviaPartidas(
             Numero = enLaPartida.Count + 1,
             Codigo = pregunta.Codigo,
             Categoria = pregunta.Categoria,
+            Nivel = pregunta.Nivel,
+            Escribible = pregunta.SeEscribe,
             Orden = TriviaSeleccion.Mezclar(_azar),
-            DadaAt = ahora
+            DadaAt = ahora,
+            VenceAt = ahora + Trivia.TiempoParaResponder
         };
 
         db.TriviaRespuestas.Add(dada);
 
-        return Vista(dada, ahora);
+        return await VistaAsync(dada, ahora, ct);
     }
 
-    private TriviaPreguntaVista Vista(TriviaRespuesta dada, DateTimeOffset ahora)
+    private async Task<TriviaPreguntaVista> VistaAsync(TriviaRespuesta dada, DateTimeOffset ahora, CancellationToken ct)
     {
         var pregunta = banco.Buscar(dada.Codigo)
             ?? throw new InvalidOperationException($"La pregunta {dada.Codigo} ya no esta en el banco.");
 
-        return TriviaPreguntaVista.De(pregunta, dada, ahora);
+        // Las pistas que ya se pidieron vuelven con la pregunta (un reintento, JUGAR que reanuda).
+        var numeros = await db.TriviaPistas
+            .Where(p => p.RespuestaId == dada.Id)
+            .Select(p => p.Numero)
+            .ToListAsync(ct);
+
+        var dadas = numeros
+            .Order()
+            .Where(n => n >= 1 && n <= pregunta.PistasDeLaPregunta.Count)
+            .Select(n => pregunta.PistasDeLaPregunta[n - 1])
+            .ToList();
+
+        return TriviaPreguntaVista.De(pregunta, dada, ahora, dadas, await PistasQueQuedanAsync(dada.DriverId, ahora, ct));
+    }
+
+    /// <summary>Las pistas que le quedan hoy (dia de Buenos Aires) a este camionero.</summary>
+    private async Task<int> PistasQueQuedanAsync(Guid driverId, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var dia = Trivia.InicioDelDia(ahora);
+        var usadas = await db.TriviaPistas.CountAsync(p => p.DriverId == driverId && p.Dia == dia, ct);
+        return Math.Max(0, Trivia.PistasPorDia - usadas);
     }
 
     /// <summary>
@@ -577,17 +696,17 @@ public sealed class TriviaPartidas(
     /// </summary>
     private async Task ResolverVencidasAsync(Guid driverId, DateTimeOffset ahora, CancellationToken ct)
     {
-        var limite = ahora - Trivia.Limite;
+        var limite = ahora - Trivia.Gracia;
 
         var vencidas = await db.TriviaRespuestas
-            .Where(r => r.DriverId == driverId && r.RespondidaAt == null && r.DadaAt < limite)
+            .Where(r => r.DriverId == driverId && r.RespondidaAt == null && r.VenceAt < limite)
             .OrderBy(r => r.DadaAt)
             .ToListAsync(ct);
 
         foreach (var dada in vencidas)
         {
             var partida = await db.TriviaPartidas.SingleAsync(p => p.Id == dada.PartidaId, ct);
-            await ContestarAsync(partida, dada, -1, dada.DadaAt + Trivia.Limite, ct);
+            await ContestarAsync(partida, dada, -1, dada.VenceAt + Trivia.Gracia, ct);
         }
     }
 

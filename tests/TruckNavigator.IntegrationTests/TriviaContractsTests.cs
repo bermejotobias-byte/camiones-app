@@ -22,14 +22,13 @@ public class TriviaContractsTests
     public void A_question_travels_with_these_fields_and_no_others()
     {
         var pregunta = new TriviaPreguntaVista(
-            Guid.NewGuid(), 3, "Rutas", "Media", "¿Qué une la Ruta Nacional 1?",
-            ["Buenos Aires y Rosario", "Buenos Aires y La Plata", "Buenos Aires y Luján", "Buenos Aires y Mar del Plata"],
-            null, Ahora, Ahora.AddSeconds(20), Ahora);
+            Guid.NewGuid(), 3, "Geografia", "Media", "¿Cuál es la capital de Chubut?", true, null, null,
+            3, [], 3, Ahora, Ahora.AddSeconds(30), Ahora);
 
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(pregunta, Web));
 
         Assert.Equal(
-            ["id", "numero", "categoria", "nivel", "texto", "opciones", "foto", "dadaAt", "venceAt", "ahora"],
+            ["id", "numero", "categoria", "nivel", "texto", "escribible", "opciones", "foto", "pistas", "pistasDadas", "pistasHoy", "dadaAt", "venceAt", "ahora"],
             json.RootElement.EnumerateObject().Select(p => p.Name));
     }
 
@@ -46,9 +45,9 @@ public class TriviaContractsTests
             ["Ford Falcon", "Chevrolet Chevy", "Dodge Polara"], null,
             new TriviaFoto("v01.jpg", "IKA Torino 380 (1969)", "https://commons.wikimedia.org/wiki/File:IKA_Torino_380_(1969).jpg", "Torino 380"),
             TriviaTipo.CualEs);
-        var dada = new TriviaRespuesta { Id = Guid.Empty, Numero = 1, Codigo = "V1", Orden = "0123", DadaAt = Ahora };
+        var dada = new TriviaRespuesta { Id = Guid.Empty, Numero = 1, Codigo = "V1", Orden = "0123", DadaAt = Ahora, VenceAt = Ahora.AddSeconds(30) };
 
-        using var json = JsonDocument.Parse(JsonSerializer.Serialize(TriviaPreguntaVista.De(pregunta, dada, Ahora), Web));
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(TriviaPreguntaVista.De(pregunta, dada, Ahora, [], 3), Web));
 
         Assert.Equal(["url"], json.RootElement.GetProperty("foto").EnumerateObject().Select(p => p.Name));
         Assert.Equal("/img/trivia/v01.jpg", json.RootElement.GetProperty("foto").GetProperty("url").GetString());
@@ -90,10 +89,12 @@ public class TriviaContractsTests
                 Codigo = pregunta.Codigo,
                 Categoria = pregunta.Categoria,
                 Orden = "0123",
-                DadaAt = Ahora
+                DadaAt = Ahora,
+                Escribible = pregunta.SeEscribe,
+                VenceAt = Ahora.AddSeconds(30)
             };
 
-            var vista = TriviaPreguntaVista.De(pregunta, dada, Ahora);
+            var vista = TriviaPreguntaVista.De(pregunta, dada, Ahora, [], Trivia.PistasPorDia);
             var nodo = JsonNode.Parse(JsonSerializer.Serialize(vista, Web))!.AsObject();
 
             // Las opciones son las cuatro, la correcta incluida: eso es la pregunta, no una fuga.

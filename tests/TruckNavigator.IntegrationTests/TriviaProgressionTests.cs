@@ -59,7 +59,7 @@ public sealed class TriviaProgressionTests : IAsyncLifetime
     {
         var driver = await CrearCamioneroAsync();
 
-        var ganado = await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), rachaDeDiez: false, categoriaCompleta: false, Ahora);
+        var ganado = await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), exp: 2, rachaDeDiez: false, categoriasCompletas: 0, Ahora);
 
         Assert.Equal(2, ganado!.TotalExperience);
         Assert.Empty(ganado.CompletedTiers);
@@ -75,8 +75,8 @@ public sealed class TriviaProgressionTests : IAsyncLifetime
         var driver = await CrearCamioneroAsync();
         var respuesta = Guid.NewGuid();
 
-        Assert.NotNull(await _recorder.RecordTriviaCorrectAsync(driver, respuesta, false, false, Ahora));
-        Assert.Null(await _recorder.RecordTriviaCorrectAsync(driver, respuesta, false, false, Ahora.AddSeconds(1)));
+        Assert.NotNull(await _recorder.RecordTriviaCorrectAsync(driver, respuesta, 2, false, 0, Ahora));
+        Assert.Null(await _recorder.RecordTriviaCorrectAsync(driver, respuesta, 2, false, 0, Ahora.AddSeconds(1)));
 
         Assert.Equal(2, await _db.LedgerEntries.Where(e => e.DriverId == driver).SumAsync(e => e.Amount));
         Assert.Equal(1, await CountAsync(driver, TrackCatalog.TriviaCorrect));
@@ -90,7 +90,7 @@ public sealed class TriviaProgressionTests : IAsyncLifetime
 
         for (var i = 0; i < 300; i++)
         {
-            await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), false, false, Ahora.AddSeconds(i));
+            await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), 2, false, 0, Ahora.AddSeconds(i));
         }
 
         var porCorrectas = await _db.LedgerEntries.Where(e => e.DriverId == driver && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount);
@@ -105,7 +105,7 @@ public sealed class TriviaProgressionTests : IAsyncLifetime
 
         for (var i = 0; i < 10; i++)
         {
-            ultimo = await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), false, false, Ahora.AddSeconds(i));
+            ultimo = await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), 2, false, 0, Ahora.AddSeconds(i));
         }
 
         Assert.Equal(2 + ExperienceScale.PerTier, ultimo!.TotalExperience);
@@ -117,7 +117,7 @@ public sealed class TriviaProgressionTests : IAsyncLifetime
     {
         var driver = await CrearCamioneroAsync();
 
-        var ganado = await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), rachaDeDiez: true, categoriaCompleta: true, Ahora);
+        var ganado = await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), exp: 2, rachaDeDiez: true, categoriasCompletas: 1, Ahora);
 
         Assert.Equal(1, await CountAsync(driver, TrackCatalog.TriviaStreaks));
         Assert.Equal(1, await CountAsync(driver, TrackCatalog.TriviaCategories));
@@ -137,5 +137,32 @@ public sealed class TriviaProgressionTests : IAsyncLifetime
         Assert.Equal(ExperienceScale.PerTier, ganado.TotalExperience);
         Assert.Equal(1, await CountAsync(driver, TrackCatalog.TriviaGames));
         Assert.True(await _db.Rewards.AnyAsync(r => r.DriverId == driver && r.RewardCode == "trivia-partidas-01"));
+    }
+
+    [Fact]
+    public async Task A_correct_answer_pays_what_the_game_says()
+    {
+        var driver = await CrearCamioneroAsync();
+
+        var ganado = await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), exp: 8, rachaDeDiez: false, categoriasCompletas: 0, Ahora);
+
+        Assert.Equal(8, ganado!.TotalExperience);
+        Assert.Equal(8, await _db.LedgerEntries.Where(e => e.DriverId == driver).SumAsync(e => e.Amount));
+    }
+
+    /// <remarks>
+    /// La meta de categorias avanza hasta lo que se cuenta, y nunca baja: un escalon ganado no
+    /// se pierde aunque el banco cambie.
+    /// </remarks>
+    [Fact]
+    public async Task The_categories_track_moves_up_to_the_count_and_never_down()
+    {
+        var driver = await CrearCamioneroAsync();
+
+        await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), 2, false, categoriasCompletas: 3, Ahora);
+        await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), 2, false, categoriasCompletas: 1, Ahora.AddSeconds(1));
+        await _recorder.RecordTriviaCorrectAsync(driver, Guid.NewGuid(), 2, false, categoriasCompletas: 4, Ahora.AddSeconds(2));
+
+        Assert.Equal(4, await CountAsync(driver, TrackCatalog.TriviaCategories));
     }
 }
