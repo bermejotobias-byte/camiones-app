@@ -84,11 +84,11 @@ export function podio(filas, { yoPuesto = null, chico = true } = {}) {
       ${orden === 1 ? '<svg class="tv-corona" width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><path d="M2 20h26L26 6l-6 6-5-10-5 10-6-6z" fill="#e8b23a"></path></svg>' : ''}
       <span class="tv-avatar tv-podio-avatar-${metal}" style="background:${AVATARES[puesto % AVATARES.length]}">${e(inicial(f.alias))}</span>
       <span class="tv-podio-alias ${f.soyYo ? 'es-yo' : ''}">${e(nombreDeRanking(f.alias))}</span>`;
-    const correctas = chico || !f ? '' : `<span>${f.correctas} correctas</span>`;
+    const exp = chico || !f ? '' : `<span>${f.exp} EXP</span>`;
     return `
       <div class="tv-podio-columna">
         ${quien}${marca}
-        <div class="tv-podio-${metal}" style="height:${alto}px"><span class="tv-podio-tapa"></span><span class="tv-podio-frente"><b>${puesto}</b>${correctas}</span></div>
+        <div class="tv-podio-${metal}" style="height:${alto}px"><span class="tv-podio-tapa"></span><span class="tv-podio-frente"><b>${puesto}</b>${exp}</span></div>
       </div>`;
   }).join('')}</div>`;
 }
@@ -334,7 +334,7 @@ export function pantallaRanking({ tabla, vista }) {
       <span class="tv-fila-puesto">${f.puesto}</span>
       <span class="tv-avatar" style="background:${AVATARES[f.puesto % AVATARES.length]}">${e(inicial(f.alias))}</span>
       <span class="tv-fila-alias">${e(nombreDeRanking(f.alias))}</span>
-      <span class="tv-fila-correctas">${f.correctas} correctas</span>
+      <span class="tv-fila-correctas">${f.exp} EXP</span>
     </div>`;
 
   return `
@@ -355,7 +355,7 @@ export function pantallaRanking({ tabla, vista }) {
         ? `<div class="tv-vacio">${mascota('trivia', { escala: 2, clase: 'tv-mono' })}<p>Todavía nadie acertó ${vista === 'semana' ? 'esta semana' : 'ninguna'}. El primer puesto está libre.</p></div>`
         : `${podio(filas, { chico: false })}
            <div class="tv-lista">${lista.map(fila).join('')}${yoAfuera ? `<div class="tv-lista-corte">…</div>${fila(yoAfuera)}` : ''}</div>`}
-      <p class="tv-nota">${vista === 'semana' ? 'Cuenta las respuestas correctas · se reinicia el lunes' : 'Cuenta las respuestas correctas de siempre'}</p>
+      <p class="tv-nota">${vista === 'semana' ? 'Suma la EXP de la trivia · se reinicia el lunes' : 'Suma la EXP de la trivia de siempre'}</p>
     </div>`;
 }
 

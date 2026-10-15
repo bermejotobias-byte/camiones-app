@@ -22,7 +22,7 @@ public class TriviaRankingTests
         var tabla = TriviaRanking.Armar(puntajes, Yo);
 
         Assert.Equal(30, tabla.Filas.Count);
-        Assert.Equal(40, tabla.Filas[0].Correctas);
+        Assert.Equal(40, tabla.Filas[0].Exp);
         Assert.Equal(1, tabla.Filas[0].Puesto);
         Assert.Equal(30, tabla.Filas[^1].Puesto);
         Assert.Null(tabla.Yo);

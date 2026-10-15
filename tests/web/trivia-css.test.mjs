@@ -26,7 +26,7 @@ const PISTAS = [
   { code: 'trivia-rachas', count: 1, tiersReached: 1, totalTiers: 10, currentGoal: 3 },
   { code: 'trivia-categorias', count: 6, tiersReached: 3, totalTiers: 5, currentGoal: 8 }
 ];
-const FILAS = [1, 2, 3, 4, 5].map((n) => ({ puesto: n, alias: n === 3 ? null : `c${n}`, correctas: 100 - n, soyYo: n === 2 }));
+const FILAS = [1, 2, 3, 4, 5].map((n) => ({ puesto: n, alias: n === 3 ? null : `c${n}`, exp: 100 - n, soyYo: n === 2 }));
 const ESTADO = {
   ruedas: ruedas(4), infladas: 4, proximaRuedaAt: iso(AHORA + 7_200_000), hoy: { correctas: 14, exp: 28 },
   mejorRacha: 9, partidaAbierta: null, preguntas: 194, ahora: iso(AHORA)
@@ -94,6 +94,6 @@ definidas('fin sin estrellas', P.pantallaFin({
 }));
 
 // --- Task 17: el ranking y las metas
-definidas('ranking', P.pantallaRanking({ tabla: { filas: FILAS, yo: { puesto: 41, alias: 'vos', correctas: 3, soyYo: true } }, vista: 'semana' }));
+definidas('ranking', P.pantallaRanking({ tabla: { filas: FILAS, yo: { puesto: 41, alias: 'vos', exp: 3, soyYo: true } }, vista: 'semana' }));
 definidas('ranking vacío', P.pantallaRanking({ tabla: { filas: [], yo: null }, vista: 'siempre' }));
 definidas('metas', P.pantallaMetas({ pistas: PISTAS }));

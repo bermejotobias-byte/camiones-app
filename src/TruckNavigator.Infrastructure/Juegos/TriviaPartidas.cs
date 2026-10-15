@@ -887,7 +887,7 @@ public sealed class TriviaPartidas(
             partida.MejorRacha,
             partida.NuevoRecord,
             record,
-            await ranking.PuestoSemanalAsync(partida.DriverId, partida.Correctas, ahora, ct),
+            await ranking.PuestoSemanalAsync(partida.DriverId, partida.ExpRespuestas, ahora, ct),
             await ranking.PuestoSemanalAsync(partida.DriverId, 0, ahora, ct),
             TriviaRuedas.Vista(momentos, ahora),
             TriviaRuedas.ProximaVuelta(momentos, ahora),

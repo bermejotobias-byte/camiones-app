@@ -63,19 +63,25 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
         return id;
     }
 
-    private async Task ResponderAsync(Guid driver, DateTimeOffset cuando, int correctas, int incorrectas = 0)
+    private async Task ResponderAsync(Guid driver, DateTimeOffset cuando, int correctas, int incorrectas = 0, int expPorCorrecta = 2)
     {
         var partida = new TriviaPartida { Id = Guid.NewGuid(), DriverId = driver, EmpezadaAt = cuando, TerminadaAt = cuando };
         _db.TriviaPartidas.Add(partida);
 
         for (var i = 0; i < correctas + incorrectas; i++)
         {
-            _db.TriviaRespuestas.Add(new TriviaRespuesta
+            var respuesta = new TriviaRespuesta
             {
                 Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = driver, Numero = i + 1, Codigo = $"R{i + 1}",
-                Categoria = "Rutas", Orden = "0123", DadaAt = cuando, RespondidaAt = cuando.AddSeconds(5),
-                Correcta = i < correctas
-            });
+                Categoria = "Rutas", Orden = "0123", DadaAt = cuando, VenceAt = cuando.AddSeconds(30),
+                RespondidaAt = cuando.AddSeconds(5), Correcta = i < correctas
+            };
+            _db.TriviaRespuestas.Add(respuesta);
+
+            if (respuesta.Correcta)
+            {
+                _db.LedgerEntries.Add(Asiento(driver, cuando.AddSeconds(5), LedgerReason.TriviaCorrect, expPorCorrecta, $"trivia:{respuesta.Id}"));
+            }
         }
 
         await _db.SaveChangesAsync();
@@ -93,10 +99,24 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
         var semana = await _ranking.LeerAsync(yo, soloEstaSemana: true, Ahora);
         var siempre = await _ranking.LeerAsync(yo, soloEstaSemana: false, Ahora);
 
-        Assert.Equal([("vos", 7L), ("ruta40", 3L)], semana.Filas.Select(f => (f.Alias!, f.Correctas)));
+        Assert.Equal([("vos", 14L), ("ruta40", 6L)], semana.Filas.Select(f => (f.Alias!, f.Exp)));
         Assert.Equal(1, semana.Yo!.Puesto);
-        Assert.Equal([("ruta40", 53L), ("vos", 7L)], siempre.Filas.Select(f => (f.Alias!, f.Correctas)));
+        Assert.Equal([("ruta40", 106L), ("vos", 14L)], siempre.Filas.Select(f => (f.Alias!, f.Exp)));
         Assert.Equal(2, siempre.Yo!.Puesto);
+    }
+
+    /// <remarks>Spec §7: las dificiles pesan mas. Tres faciles (6) no le ganan a una dificil escrita (8).</remarks>
+    [Fact]
+    public async Task A_hard_written_answer_weighs_more_than_three_easy_ones()
+    {
+        var facil = await CrearCamioneroAsync("facil");
+        var dificil = await CrearCamioneroAsync("dificil");
+        await ResponderAsync(facil, Ahora, correctas: 3, expPorCorrecta: 2);
+        await ResponderAsync(dificil, Ahora, correctas: 1, expPorCorrecta: 8);
+
+        var tabla = await _ranking.LeerAsync(facil, soloEstaSemana: true, Ahora);
+
+        Assert.Equal([("dificil", 8L), ("facil", 6L)], tabla.Filas.Select(f => (f.Alias!, f.Exp)));
     }
 
     [Fact]
@@ -111,7 +131,7 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_place_before_the_game_is_the_one_without_its_correct_answers()
+    public async Task The_place_before_the_game_is_the_one_without_its_exp()
     {
         var otro = await CrearCamioneroAsync("otro");
         var yo = await CrearCamioneroAsync("vos");
@@ -120,8 +140,8 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
         await ResponderAsync(yo, Ahora.AddMinutes(10), correctas: 3);
 
         Assert.Equal(1, await _ranking.PuestoSemanalAsync(yo, restar: 0, Ahora.AddMinutes(20)));
-        Assert.Equal(2, await _ranking.PuestoSemanalAsync(yo, restar: 3, Ahora.AddMinutes(20)));
-        Assert.Null(await _ranking.PuestoSemanalAsync(yo, restar: 7, Ahora.AddMinutes(20)));
+        Assert.Equal(2, await _ranking.PuestoSemanalAsync(yo, restar: 6, Ahora.AddMinutes(20)));
+        Assert.Null(await _ranking.PuestoSemanalAsync(yo, restar: 14, Ahora.AddMinutes(20)));
     }
 
     [Fact]
@@ -131,9 +151,6 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
         await ResponderAsync(yo, Ahora.AddDays(-1), correctas: 9);
         await ResponderAsync(yo, Ahora, correctas: 4, incorrectas: 2);
         _db.LedgerEntries.AddRange(
-            Asiento(yo, Ahora.AddDays(-1), LedgerReason.TriviaCorrect, 2, "trivia:ayer"),
-            Asiento(yo, Ahora, LedgerReason.TriviaCorrect, 2, "trivia:a"),
-            Asiento(yo, Ahora, LedgerReason.TriviaCorrect, 2, "trivia:b"),
             Asiento(yo, Ahora, LedgerReason.TierCompleted, 100, "trivia-partidas:1"),
             Asiento(yo, Ahora, LedgerReason.TierCompleted, 100, "viajes:1"),
             Asiento(yo, Ahora, LedgerReason.TripCompleted, 14, Guid.NewGuid().ToString()));
@@ -142,8 +159,8 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
         var hoy = await _ranking.HoyAsync(yo, Ahora);
 
         Assert.Equal(4, hoy.Correctas);
-        Assert.Equal(104, hoy.Exp);
-        Assert.Equal(106, await _ranking.ExpDeLaSemanaAsync(yo, Ahora));
+        Assert.Equal(108, hoy.Exp);
+        Assert.Equal(126, await _ranking.ExpDeLaSemanaAsync(yo, Ahora));
     }
 
     private static LedgerEntry Asiento(Guid driver, DateTimeOffset cuando, LedgerReason motivo, int cuanto, string clave) => new()

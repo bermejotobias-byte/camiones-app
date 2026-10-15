@@ -13,11 +13,11 @@ public sealed record TriviaHoy(int Correctas, int Exp);
 /// </summary>
 /// <remarks>
 /// <para>
-/// Cuenta respuestas correctas, no EXP: la EXP incluye escalones, y un escalon no es
-/// saber mas. La semana va de lunes a domingo en hora argentina.
+/// Suma la EXP de las respuestas correctas, sin los escalones: un escalon
+/// no es saber mas. La semana va de lunes a domingo en hora argentina.
 /// </para>
 /// <para>
-/// Agrupa en la base y trae solo (camionero, cantidad); el orden, los empates y el
+/// Agrupa en la base y trae solo (camionero, EXP); el orden, los empates y el
 /// recorte a 30 los decide <see cref="TriviaRanking"/>, que es puro y tiene sus tests.
 /// </para>
 /// </remarks>
@@ -38,15 +38,15 @@ public sealed class TriviaRankingReader(AppDbContext db)
             .ToDictionaryAsync(p => p.Id, p => p.Alias, ct);
 
         var puntajes = conteos
-            .Select(c => new TriviaPuntaje(c.DriverId, alias.GetValueOrDefault(c.DriverId), c.Correctas))
+            .Select(c => new TriviaPuntaje(c.DriverId, alias.GetValueOrDefault(c.DriverId), c.Exp))
             .ToList();
 
         return TriviaRanking.Armar(puntajes, driverId);
     }
 
     /// <summary>
-    /// El puesto de esta semana si tuviera <paramref name="restar"/> correctas menos. Con
-    /// cero es el puesto de ahora; con las de la partida, el de antes de jugarla.
+    /// El puesto de esta semana si tuviera <paramref name="restar"/> de EXP menos.
+    /// Con cero es el de ahora; con la de la partida, el de antes de jugarla.
     /// </summary>
     public async Task<int?> PuestoSemanalAsync(
         Guid driverId,
@@ -55,14 +55,14 @@ public sealed class TriviaRankingReader(AppDbContext db)
         CancellationToken ct = default)
     {
         var conteos = await ConteosAsync(Trivia.InicioDeLaSemana(ahora), ct);
-        var propias = (conteos.FirstOrDefault(c => c.DriverId == driverId)?.Correctas ?? 0) - restar;
+        var propias = (conteos.FirstOrDefault(c => c.DriverId == driverId)?.Exp ?? 0) - restar;
 
         if (propias <= 0)
         {
             return null;
         }
 
-        return TriviaRanking.PuestoCon(propias, conteos.Where(c => c.DriverId != driverId).Select(c => c.Correctas));
+        return TriviaRanking.PuestoCon(propias, conteos.Where(c => c.DriverId != driverId).Select(c => c.Exp));
     }
 
     public Task<int> ExpDeLaSemanaAsync(Guid driverId, DateTimeOffset ahora, CancellationToken ct = default) =>
@@ -91,18 +91,18 @@ public sealed class TriviaRankingReader(AppDbContext db)
 
     private Task<List<Conteo>> ConteosAsync(DateTimeOffset? desde, CancellationToken ct)
     {
-        var correctas = db.TriviaRespuestas.Where(r => r.Correcta);
+        var asientos = db.LedgerEntries.Where(e => e.Reason == LedgerReason.TriviaCorrect);
 
         if (desde is { } d)
         {
-            correctas = correctas.Where(r => r.RespondidaAt >= d);
+            asientos = asientos.Where(e => e.OccurredAt >= d);
         }
 
-        return correctas
-            .GroupBy(r => r.DriverId)
-            .Select(g => new Conteo(g.Key, g.LongCount()))
+        return asientos
+            .GroupBy(e => e.DriverId)
+            .Select(g => new Conteo(g.Key, g.Sum(e => (long)e.Amount)))
             .ToListAsync(ct);
     }
 
-    private sealed record Conteo(Guid DriverId, long Correctas);
+    private sealed record Conteo(Guid DriverId, long Exp);
 }

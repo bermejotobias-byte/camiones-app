@@ -212,12 +212,12 @@ test('con reducir movimiento el final no tira confeti', () => {
 
 test('el ranking: el podio de los tres, la lista, tu fila y el anónimo', () => {
   const filas = [
-    { puesto: 1, alias: 'ruta40', correctas: 167, soyYo: false },
-    { puesto: 2, alias: 'la_cisterna', correctas: 142, soyYo: false },
-    { puesto: 3, alias: null, correctas: 129, soyYo: false },
-    { puesto: 4, alias: 'frenomotor', correctas: 118, soyYo: false }
+    { puesto: 1, alias: 'ruta40', exp: 167, soyYo: false },
+    { puesto: 2, alias: 'la_cisterna', exp: 142, soyYo: false },
+    { puesto: 3, alias: null, exp: 129, soyYo: false },
+    { puesto: 4, alias: 'frenomotor', exp: 118, soyYo: false }
   ];
-  const html = P.pantallaRanking({ tabla: { filas, yo: { puesto: 41, alias: 'vos', correctas: 3, soyYo: true } }, vista: 'semana' });
+  const html = P.pantallaRanking({ tabla: { filas, yo: { puesto: 41, alias: 'vos', exp: 3, soyYo: true } }, vista: 'semana' });
   const columnas = html.split('tv-podio-columna').slice(1);
   assert.match(columnas.find((c) => c.includes('tv-podio-oro')), /@ruta40/);
   assert.match(columnas.find((c) => c.includes('tv-podio-plata')), /@la_cisterna/);
@@ -225,17 +225,19 @@ test('el ranking: el podio de los tres, la lista, tu fila y el anónimo', () => 
   assert.match(html, /@frenomotor/);
   assert.match(html, /tv-fila es-yo[\s\S]*41[\s\S]*@vos/);
   assert.match(html, /se reinicia el lunes/);
+  assert.match(html, /167 EXP/);
+  assert.match(html, /Suma la EXP de la trivia/);
   assert.match(html, /data-accion="vista" data-vista="siempre"/);
 });
 
 test('el podio maneja empates: las 3 primeras filas por posicion, oro/plata/bronce', () => {
   const filas = [
-    { puesto: 1, alias: 'a', correctas: 167, soyYo: false },
-    { puesto: 2, alias: 'b', correctas: 142, soyYo: false },
-    { puesto: 2, alias: 'c', correctas: 135, soyYo: true },
-    { puesto: 4, alias: 'd', correctas: 118, soyYo: false }
+    { puesto: 1, alias: 'a', exp: 167, soyYo: false },
+    { puesto: 2, alias: 'b', exp: 142, soyYo: false },
+    { puesto: 2, alias: 'c', exp: 135, soyYo: true },
+    { puesto: 4, alias: 'd', exp: 118, soyYo: false }
   ];
-  const html = P.pantallaRanking({ tabla: { filas, yo: { puesto: 2, alias: 'c', correctas: 135, soyYo: true } }, vista: 'semana' });
+  const html = P.pantallaRanking({ tabla: { filas, yo: { puesto: 2, alias: 'c', exp: 135, soyYo: true } }, vista: 'semana' });
   // el podio solo (el mismo que arma la pantalla), para que la ultima columna no arrastre la lista
   const columnas = P.podio(filas, { chico: false }).split('tv-podio-columna').slice(1);
   assert.equal(columnas.length, 3);
@@ -275,7 +277,7 @@ test('el ranking vacío no se rompe', () => {
 
 test('los alias en el ranking se escapan', () => {
   const filas = [
-    { puesto: 1, alias: '<b>hack</b>', correctas: 167, soyYo: false }
+    { puesto: 1, alias: '<b>hack</b>', exp: 167, soyYo: false }
   ];
   const html = P.pantallaRanking({ tabla: { filas, yo: null }, vista: 'semana' });
   assert.match(html, /&lt;b&gt;hack&lt;\/b&gt;/);

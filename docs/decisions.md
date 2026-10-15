@@ -3662,7 +3662,10 @@ y hay un ranking: por eso nada de lo que vale puntos puede decidirse en el telé
 - **Las cuatro pistas de la trivia viven en el catálogo**, así `/api/progress/tracks` ya las
   lista y las pantallas del progreso las van a mostrar solas. Correctas arranca en 10 y categorías
   en 2: no cuentan acciones sueltas.
-- **El ranking cuenta correctas, no EXP**, y los empates comparten puesto.
+- **El ranking cuenta correctas, no EXP**, y los empates comparten puesto. *(Cambiado el 15/10/2026,
+  trivia v2: el ranking suma la EXP de los asientos `TriviaCorrect` del libro, sin los escalones,
+  para que las dificiles y las escritas pesen mas; las respuestas de la v1 cuentan con los 2 que
+  pagaron. Los empates siguen compartiendo puesto.)*
 - **El reloj de las ruedas es el del servidor**, también en el dibujo.
 
 ### Lo que cambió respecto del plan
