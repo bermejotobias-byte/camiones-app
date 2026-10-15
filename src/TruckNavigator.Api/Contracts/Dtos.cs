@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Pois;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Reports;
@@ -9,6 +10,7 @@ using TruckNavigator.Domain.Trips;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure.Identity;
+using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Pois;
 using TruckNavigator.Infrastructure.Reports;
 
@@ -981,12 +983,79 @@ public sealed record RecordDeCruzaDto(long Valor, DateTimeOffset Fecha);
 /// <summary>Lo que devuelve una partida. Los puntos los calcula el servidor.</summary>
 public sealed record PartidaDeCruzaDto(long Puntos, RecordDeCruzaDto? Record, bool NuevoRecord);
 
-/// <summary>La opcion tocada, 0 a 3 en el orden mostrado; -1 si se acabo el tiempo.</summary>
-public sealed record ResponderTriviaRequest(int Elegida)
+/// <summary>
+/// La respuesta del telefono: la opcion tocada (0 a 3, o -1 si se acabo el tiempo) o el texto
+/// escrito. Uno de los dos. Se valida antes del servicio: un numero que no es opcion no puede
+/// guardarse como tiempo agotado, y un texto vacio o largo no llega al corrector.
+/// </summary>
+public sealed record ResponderTriviaRequest(int? Elegida, string? Texto)
 {
-    /// <summary>
-    /// -1 (se acabo el tiempo en el telefono) o 0 a 3. Cualquier otro numero se rechaza
-    /// antes de llegar al servicio, para que no quede guardado como tiempo agotado.
-    /// </summary>
-    public static bool ElegidaValida(int elegida) => elegida is >= -1 and <= 3;
+    public bool TryEnvio(out TriviaEnvio envio, out string? problema)
+    {
+        envio = TriviaEnvio.SinTiempo;
+        problema = null;
+
+        if (Elegida is not null && Texto is not null)
+        {
+            problema = "Va la opcion elegida o el texto escrito, no los dos.";
+            return false;
+        }
+
+        if (Elegida is { } elegida)
+        {
+            if (elegida is < -1 or > 3)
+            {
+                problema = "La opcion elegida va de 0 a 3, o -1 si se acabo el tiempo.";
+                return false;
+            }
+
+            envio = TriviaEnvio.Opcion(elegida);
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(Texto))
+        {
+            problema = "Falta la respuesta: la opcion elegida o el texto escrito.";
+            return false;
+        }
+
+        if (Texto.Trim().Length > Trivia.LargoMaximoEscrito)
+        {
+            problema = $"La respuesta escrita va hasta {Trivia.LargoMaximoEscrito} letras.";
+            return false;
+        }
+
+        envio = TriviaEnvio.Escrito(Texto);
+        return true;
+    }
+}
+
+/// <summary>
+/// JUGAR con la eleccion (spec §4.4): la dificultad (Facil, Intermedio, Dificil o Azar, sin
+/// distinguir mayusculas; sin ella, Azar) y los ids de las categorias (sin ellos, AZAR: todas).
+/// Que las categorias existan lo mira el endpoint contra el banco.
+/// </summary>
+public sealed record EmpezarTriviaRequest(string? Dificultad, IReadOnlyList<string>? Categorias)
+{
+    public bool TryLeer(out TriviaEleccion eleccion, out string? problema)
+    {
+        eleccion = TriviaEleccion.DeFabrica;
+        problema = null;
+        var dificultad = TriviaDificultad.Azar;
+
+        if (Dificultad is not null && !Enum.TryParse(Dificultad, ignoreCase: true, out dificultad))
+        {
+            problema = "La dificultad va Facil, Intermedio, Dificil o Azar.";
+            return false;
+        }
+
+        if (!Enum.IsDefined(dificultad))
+        {
+            problema = "La dificultad va Facil, Intermedio, Dificil o Azar.";
+            return false;
+        }
+
+        eleccion = new TriviaEleccion(dificultad, [.. (Categorias ?? []).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct()]);
+        return true;
+    }
 }

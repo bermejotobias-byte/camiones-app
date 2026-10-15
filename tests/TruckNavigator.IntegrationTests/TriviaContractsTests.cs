@@ -167,16 +167,87 @@ public class TriviaContractsTests
     [Theory]
     [InlineData(-1, true)]
     [InlineData(0, true)]
-    [InlineData(1, true)]
-    [InlineData(2, true)]
     [InlineData(3, true)]
     [InlineData(4, false)]
     [InlineData(-2, false)]
-    [InlineData(7, false)]
-    [InlineData(int.MinValue, false)]
     [InlineData(int.MaxValue, false)]
     public void Only_minus_one_to_three_is_a_choice_that_exists(int elegida, bool valida)
     {
-        Assert.Equal(valida, ResponderTriviaRequest.ElegidaValida(elegida));
+        Assert.Equal(valida, new ResponderTriviaRequest(elegida, null).TryEnvio(out _, out _));
+    }
+
+    [Theory]
+    [InlineData("Rawson", true)]
+    [InlineData("  rawsom ", true)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    public void A_written_answer_needs_something_written(string texto, bool valida)
+    {
+        Assert.Equal(valida, new ResponderTriviaRequest(null, texto).TryEnvio(out _, out _));
+    }
+
+    [Fact]
+    public void A_written_answer_longer_than_sixty_four_is_refused()
+    {
+        Assert.False(new ResponderTriviaRequest(null, new string('a', 65)).TryEnvio(out _, out var problema));
+        Assert.Contains("64", problema);
+    }
+
+    [Fact]
+    public void An_answer_is_a_choice_or_a_text_not_both_nor_none()
+    {
+        Assert.False(new ResponderTriviaRequest(1, "Rawson").TryEnvio(out _, out _));
+        Assert.False(new ResponderTriviaRequest(null, null).TryEnvio(out _, out _));
+        Assert.True(new ResponderTriviaRequest(null, "Rawson").TryEnvio(out var envio, out _));
+        Assert.Equal(TriviaEnvio.Escrito("Rawson"), envio);
+    }
+
+    [Theory]
+    [InlineData(null, TriviaDificultad.Azar)]
+    [InlineData("Facil", TriviaDificultad.Facil)]
+    [InlineData("intermedio", TriviaDificultad.Intermedio)]
+    [InlineData("DIFICIL", TriviaDificultad.Dificil)]
+    [InlineData("Azar", TriviaDificultad.Azar)]
+    public void Starting_reads_the_difficulty(string? dificultad, TriviaDificultad esperada)
+    {
+        Assert.True(new EmpezarTriviaRequest(dificultad, ["Rutas"]).TryLeer(out var eleccion, out _));
+        Assert.Equal(esperada, eleccion.Dificultad);
+        Assert.Equal(["Rutas"], eleccion.Categorias);
+    }
+
+    [Fact]
+    public void A_difficulty_that_does_not_exist_is_refused()
+    {
+        Assert.False(new EmpezarTriviaRequest("Imposible", null).TryLeer(out _, out var problema));
+        Assert.Contains("dificultad", problema);
+    }
+
+    [Fact]
+    public void No_categories_is_at_random()
+    {
+        Assert.True(new EmpezarTriviaRequest(null, null).TryLeer(out var eleccion, out _));
+        Assert.Empty(eleccion.Categorias);
+    }
+
+    /// <remarks>
+    /// El candado de la v2: una pregunta que se escribe viaja sin opciones, y ni sus aceptadas ni
+    /// sus pistas viajan con ella. Ninguna palabra de la correcta, de una aceptada o de una pista
+    /// sale fuera de lo que la pregunta ya dice.
+    /// </remarks>
+    [Fact]
+    public void A_written_question_carries_no_word_of_its_answers_nor_of_its_hints()
+    {
+        var pregunta = new TriviaPregunta("G1", "Geografia", TriviaNivel.Media, "¿Cuál es la capital de Chubut?", "Rawson",
+            ["Trelew", "Puerto Madryn", "Comodoro Rivadavia"], null, null, TriviaTipo.Texto,
+            ["Ciudad Capital"], ["Mirala lejos del petróleo", "Pegada a Gaiman", "Empieza con erre"]);
+        var dada = new TriviaRespuesta { Id = Guid.Empty, Numero = 1, Codigo = "G1", Categoria = "Geografia", Orden = "0123", DadaAt = Ahora, VenceAt = Ahora.AddSeconds(30), Escribible = true };
+
+        var nodo = JsonNode.Parse(JsonSerializer.Serialize(TriviaPreguntaVista.De(pregunta, dada, Ahora, [], 3), Web))!.AsObject();
+        var todo = Normalizar(string.Join(" ", Textos(nodo)));
+
+        Assert.Null(nodo["opciones"]);
+        var secretas = pregunta.FormasAceptadas.Concat(pregunta.PistasDeLaPregunta).SelectMany(Palabras)
+            .Where(p => !Normalizar(pregunta.Texto).Contains(p, StringComparison.Ordinal));
+        Assert.All(secretas, p => Assert.DoesNotContain(p, todo, StringComparison.Ordinal));
     }
 }

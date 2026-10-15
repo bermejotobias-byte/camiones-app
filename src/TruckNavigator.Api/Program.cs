@@ -1758,6 +1758,7 @@ juegos.MapPost("/cruza/partidas", async (
 // La Trivia del camionero (spec 2026-10-07-trivia-del-camionero). El servidor manda:
 // elige la pregunta, mide el tiempo, decide y paga. La correcta solo viaja en la
 // respuesta a una respuesta. Las escrituras tienen su propia canasta del limite.
+// Una pregunta que se escribe viaja sin opciones hasta que se piden, y las pistas salen de a una.
 var trivia = juegos.MapGroup("/trivia");
 
 trivia.MapGet("/", async (ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
@@ -1766,11 +1767,26 @@ trivia.MapGet("/", async (ClaimsPrincipal principal, TriviaPartidas partidas, Ca
         : Results.Unauthorized())
 .WithSummary("Las ruedas, lo de hoy, el record de racha y si hay una partida abierta.");
 
-trivia.MapPost("/partidas", async (ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
-    CurrentUserId(principal) is { } userId
-        ? Results.Ok(await partidas.EmpezarAsync(userId, TruckNavigator.Domain.Juegos.TriviaEleccion.DeFabrica, DateTimeOffset.UtcNow, ct))
-        : Results.Unauthorized())
-.WithSummary("Empieza una partida con su primera pregunta. Sin ruedas, partidaId viene nulo.");
+trivia.MapPost("/partidas", async (EmpezarTriviaRequest? request, ClaimsPrincipal principal, TriviaPartidas partidas, TriviaBanco banco, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    if (!(request ?? new EmpezarTriviaRequest(null, null)).TryLeer(out var eleccion, out var problema))
+    {
+        return Results.Problem(title: "Esa eleccion no se puede jugar", detail: problema, statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    if (eleccion.Categorias.FirstOrDefault(c => banco.Categoria(c) is null) is { } desconocida)
+    {
+        return Results.Problem(title: "Esa categoria no existe", detail: $"La categoria '{desconocida}' no esta en el banco.", statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    return Results.Ok(await partidas.EmpezarAsync(userId, eleccion, DateTimeOffset.UtcNow, ct));
+})
+.WithSummary("Empieza una partida con la dificultad y las categorias elegidas. Sin ruedas, partidaId viene nulo.");
 
 trivia.MapPost("/partidas/{id:guid}/siguiente", async (Guid id, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
 {
@@ -1792,18 +1808,53 @@ trivia.MapPost("/respuestas/{id:guid}", async (Guid id, ResponderTriviaRequest r
     }
 
     // Antes del servicio: un numero que no es una opcion no puede guardarse como tiempo agotado.
-    if (!ResponderTriviaRequest.ElegidaValida(request.Elegida))
+    if (!request.TryEnvio(out var envio, out var problema))
     {
-        return Results.Problem(
-            title: "Esa opcion no existe",
-            detail: "La opcion elegida va de 0 a 3, o -1 si se acabo el tiempo.",
-            statusCode: StatusCodes.Status400BadRequest);
+        return Results.Problem(title: "Esa respuesta no se puede mandar", detail: problema, statusCode: StatusCodes.Status400BadRequest);
     }
 
-    var resultado = await partidas.ResponderAsync(userId, id, request.Elegida, DateTimeOffset.UtcNow, ct);
-    return resultado is null ? Results.NotFound() : Results.Ok(resultado);
+    try
+    {
+        var resultado = await partidas.ResponderAsync(userId, id, envio, DateTimeOffset.UtcNow, ct);
+        return resultado is null ? Results.NotFound() : Results.Ok(resultado);
+    }
+    catch (TriviaRechazo rechazo)
+    {
+        return Results.Problem(title: rechazo.Titulo, detail: rechazo.Message, statusCode: StatusCodes.Status400BadRequest);
+    }
 })
-.WithSummary("Responde una pregunta. Recien aca viaja donde estaba la correcta.");
+.WithSummary("Responde una pregunta, escribiendo o con una opcion. Recien aca viaja la correcta.");
+
+trivia.MapPost("/respuestas/{id:guid}/opciones", async (Guid id, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    try
+    {
+        var opciones = await partidas.PedirOpcionesAsync(userId, id, DateTimeOffset.UtcNow, ct);
+        return opciones is null ? Results.NotFound() : Results.Ok(opciones);
+    }
+    catch (TriviaRechazo rechazo)
+    {
+        return Results.Problem(title: rechazo.Titulo, detail: rechazo.Message, statusCode: StatusCodes.Status400BadRequest);
+    }
+})
+.WithSummary("Las opciones de una pregunta que se escribe: 15 segundos mas, una sola vez.");
+
+trivia.MapPost("/respuestas/{id:guid}/pistas/{numero:int}", async (Guid id, int numero, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    var pista = await partidas.PedirPistaAsync(userId, id, numero, DateTimeOffset.UtcNow, ct);
+    return pista is null ? Results.NotFound() : Results.Ok(pista);
+})
+.WithSummary("La pista n del mono, o por que no sale (no-tiene, falta-anterior, sin-cupo, cerrada).");
 
 trivia.MapPost("/partidas/{id:guid}/fin", async (Guid id, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
 {

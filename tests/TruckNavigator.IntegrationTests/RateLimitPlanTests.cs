@@ -97,6 +97,8 @@ public class RateLimitPlanTests
     [InlineData("POST", "/api/juegos/trivia/partidas")]
     [InlineData("POST", "/api/juegos/trivia/partidas/0d9b2e64-0000-0000-0000-000000000001/siguiente")]
     [InlineData("POST", "/api/juegos/trivia/respuestas/0d9b2e64-0000-0000-0000-000000000001")]
+    [InlineData("POST", "/api/juegos/trivia/respuestas/0d9b2e64-0000-0000-0000-000000000001/opciones")]
+    [InlineData("POST", "/api/juegos/trivia/respuestas/0d9b2e64-0000-0000-0000-000000000001/pistas/2")]
     [InlineData("POST", "/api/juegos/trivia/partidas/0d9b2e64-0000-0000-0000-000000000001/fin")]
     public void The_trivia_writes_go_to_their_own_bucket(string method, string path)
     {
