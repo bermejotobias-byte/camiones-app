@@ -163,13 +163,16 @@ public sealed record TriviaEstadoVista(
     DateTimeOffset Ahora);
 
 /// <summary>
-/// La partida de trivia (spec §3 y §4). El servidor manda: elige la pregunta, guarda
-/// cuando la dio, recibe la opcion tocada, decide, paga y pincha.
+/// La partida de trivia (spec §3, §4 y §5). El servidor manda: elige la pregunta, guarda
+/// cuando la dio, recibe la opcion tocada o lo escrito, decide, paga y pincha.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>La correcta nunca viaja antes de contestar.</b> La pregunta dada guarda el orden
-/// de sus opciones; el telefono recibe las cuatro en ese orden y devuelve cual toco.
+/// de sus opciones. Una pregunta con opciones viaja con las cuatro en ese orden y el
+/// telefono devuelve cual toco; una que se escribe viaja sin opciones y el telefono manda
+/// el texto, salvo que pida las opciones (<see cref="PedirOpcionesAsync"/>): desde ahi
+/// recibe las cuatro en ese orden y se contesta tocando.
 /// </para>
 /// <para>
 /// <b>Una pregunta sin contestar vence</b> a su vencimiento guardado
@@ -289,10 +292,11 @@ public sealed class TriviaPartidas(
             }
 
             // Una pregunta que ya no esta en el banco (se cambio con la partida abierta) se
-            // anula sin pinchar, y se sigue con otra.
+            // anula sin pinchar, y se sigue con otra. Va por ContestarAsync, que la anula y
+            // resuelve la carrera si la misma pregunta llega a la vez por ResponderAsync.
             if (pendiente is not null)
             {
-                await AnularAsync(pendiente, ahora, ct);
+                await ContestarAsync(partida, pendiente, TriviaEnvio.SinTiempo, ahora, ct);
             }
 
             var momentos = await MomentosAsync(driverId, ct);

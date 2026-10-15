@@ -242,6 +242,36 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         Assert.Equal(1, partida.Respondidas);
     }
 
+    /// <summary>
+    /// Una pregunta que ya no esta en el banco: SIGUIENTE (B) la anula y, antes de que guarde,
+    /// llega la respuesta (A), que tambien la anula. SIGUIENTE no revienta: sigue con otra.
+    /// </summary>
+    [Fact]
+    public async Task Next_and_an_answer_on_a_question_that_left_the_bank_at_the_same_time_do_not_fail()
+    {
+        var yo = await CrearCamioneroAsync();
+        var partida = new TriviaPartida { Id = Guid.NewGuid(), DriverId = yo, EmpezadaAt = T0, Dificultad = TriviaDificultad.Facil };
+        var vieja = new TriviaRespuesta
+        {
+            Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = yo, Numero = 1, Codigo = "VIEJA1",
+            Categoria = "Pesca", Orden = "0123", DadaAt = T0, VenceAt = T0.AddSeconds(30)
+        };
+        _dbA.AddRange(partida, vieja);
+        await _dbA.SaveChangesAsync();
+
+        _antesDeGuardarB.Una = () => _a.ResponderAsync(yo, vieja.Id, 0, T0.AddSeconds(5));
+        var siguiente = await _b.SiguienteAsync(yo, partida.Id, T0.AddSeconds(5));
+
+        Assert.NotNull(siguiente!.Pregunta);
+
+        await using var db = Fresco();
+        var anulada = await db.TriviaRespuestas.SingleAsync(r => r.Id == vieja.Id);
+        Assert.NotNull(anulada.RespondidaAt);
+        Assert.False(anulada.Correcta);
+        Assert.Equal(0, await db.TriviaRuedas.CountAsync(r => r.DriverId == yo && r.PinchadaAt != null));
+        Assert.Equal(0, await db.LedgerEntries.CountAsync(e => e.DriverId == yo));
+    }
+
     private static TriviaPartidas ConRawson(AppDbContext db, int semilla) =>
         new(db, TriviaEscritaTests.SoloRawson(), new ProgressionRecorder(db), new TriviaRankingReader(db), new Random(semilla));
 

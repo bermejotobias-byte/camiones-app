@@ -187,6 +187,30 @@ public sealed class TriviaEleccionTests : IAsyncLifetime
         Assert.Equal(4, await _db.LedgerEntries.Where(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount));
     }
 
+    /// <remarks>
+    /// Paga el nivel guardado cuando se dio la pregunta, no el del banco de hoy: "Ru5" es DIFICIL
+    /// en el banco de prueba, pero se dio como FACIL (el banco cambio con la partida abierta).
+    /// </remarks>
+    [Fact]
+    public async Task A_correct_answer_pays_the_level_saved_when_it_was_given()
+    {
+        var yo = await CrearCamioneroAsync();
+        var partida = new TriviaPartida { Id = Guid.NewGuid(), DriverId = yo, EmpezadaAt = T0, Dificultad = TriviaDificultad.Facil };
+        var dada = new TriviaRespuesta
+        {
+            Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = yo, Numero = 1, Codigo = "Ru5",
+            Categoria = "Rutas", Nivel = TriviaNivel.Facil, Orden = "0123", DadaAt = T0, VenceAt = T0.AddSeconds(30)
+        };
+        _db.AddRange(partida, dada);
+        await _db.SaveChangesAsync();
+
+        var resultado = await Partidas().ResponderAsync(yo, dada.Id, await CorrectaDeAsync(dada.Id), T0.AddSeconds(4));
+
+        Assert.True(resultado!.Correcta);
+        Assert.Equal(2, resultado.Exp);
+        Assert.Equal(2, await _db.LedgerEntries.Where(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount));
+    }
+
     /// <remarks>Cambiar el banco con una partida abierta: la pregunta que ya no esta se anula, sin pinchar.</remarks>
     [Fact]
     public async Task A_question_that_left_the_bank_is_voided_without_puncturing()
