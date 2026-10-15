@@ -100,12 +100,39 @@ public sealed record TriviaArranque(
 public sealed record TriviaSiguiente(TriviaPreguntaVista? Pregunta, TriviaFin? Fin);
 
 /// <summary>
-/// Como salio una respuesta. Recien aca viaja donde estaba la correcta, y el credito de
-/// la foto (nulo si la pregunta no tenia).
+/// Lo que manda el telefono para contestar: la opcion tocada (0 a 3, en el orden mostrado; -1 si
+/// se acabo el tiempo) o el texto escrito. Uno de los dos.
+/// </summary>
+public sealed record TriviaEnvio(int? Elegida, string? Texto)
+{
+    public static TriviaEnvio Opcion(int elegida) => new(elegida, null);
+
+    public static TriviaEnvio Escrito(string texto) => new(null, texto);
+
+    public static TriviaEnvio SinTiempo { get; } = new(-1, null);
+}
+
+/// <summary>
+/// Un pedido que la partida no acepta: el modo equivocado (texto con opciones, opcion sin
+/// pedirlas) o una pregunta que ya se cerro. El endpoint lo devuelve como 400.
+/// </summary>
+public sealed class TriviaRechazo(string titulo, string detalle) : Exception(detalle)
+{
+    public string Titulo { get; } = titulo;
+}
+
+/// <summary>Las opciones de una pregunta que se escribe, y su vencimiento nuevo (15 segundos mas).</summary>
+public sealed record TriviaOpciones(IReadOnlyList<string> Opciones, DateTimeOffset VenceAt, DateTimeOffset Ahora);
+
+/// <summary>
+/// Como salio una respuesta. Recien aca viaja la correcta: donde estaba entre las opciones y
+/// como se escribe, mas el credito de la foto (nulo si la pregunta no tenia).
 /// </summary>
 public sealed record TriviaResultado(
     bool Correcta,
     int CorrectaEn,
+    string Respuesta,
+    bool Escrita,
     bool PorTiempo,
     int Exp,
     int Racha,
@@ -284,12 +311,17 @@ public sealed class TriviaPartidas(
         return new TriviaSiguiente(null, await FinAsync(partida, ahora, ct));
     }
 
+    /// <summary>Contestar tocando una opcion (0 a 3) o avisando que se acabo el tiempo (-1).</summary>
+    public Task<TriviaResultado?> ResponderAsync(Guid driverId, Guid respuestaId, int elegida, DateTimeOffset ahora, CancellationToken ct = default) =>
+        ResponderAsync(driverId, respuestaId, TriviaEnvio.Opcion(elegida), ahora, ct);
+
     /// <summary>
-    /// Recibe la opcion tocada (0 a 3, en el orden mostrado; -1 si al telefono se le
-    /// acabo el tiempo). Reintentar una respuesta que ya llego no paga ni pincha dos
-    /// veces; la racha y las ruedas que devuelve son las de ahora.
+    /// Recibe la respuesta: el texto si la pregunta sigue con el casillero, la opcion si ya
+    /// tiene opciones, o -1 si se acabo el tiempo (en los dos modos). Reintentar una respuesta
+    /// que ya llego no paga ni pincha dos veces. Un pedido del modo equivocado es un
+    /// <see cref="TriviaRechazo"/>.
     /// </summary>
-    public async Task<TriviaResultado?> ResponderAsync(Guid driverId, Guid respuestaId, int elegida, DateTimeOffset ahora, CancellationToken ct = default)
+    public async Task<TriviaResultado?> ResponderAsync(Guid driverId, Guid respuestaId, TriviaEnvio envio, DateTimeOffset ahora, CancellationToken ct = default)
     {
         var dada = await db.TriviaRespuestas.SingleOrDefaultAsync(r => r.Id == respuestaId && r.DriverId == driverId, ct);
 
@@ -303,16 +335,25 @@ public sealed class TriviaPartidas(
         if (dada.RespondidaAt is null)
         {
             var aTiempo = Trivia.LlegoATiempo(dada.VenceAt, ahora);
-            await ContestarAsync(partida, dada, aTiempo ? elegida : -1, aTiempo ? ahora : dada.VenceAt + Trivia.Gracia, ct);
+
+            if (aTiempo)
+            {
+                ComprobarModo(dada, envio);
+            }
+
+            await ContestarAsync(partida, dada, aTiempo ? envio : TriviaEnvio.SinTiempo, aTiempo ? ahora : dada.VenceAt + Trivia.Gracia, ct);
         }
 
         var momentos = await MomentosAsync(driverId, ct);
         var fin = partida.TerminadaAt is null ? null : await FinAsync(partida, ahora, ct);
-        var credito = banco.Buscar(dada.Codigo)?.Foto is { } foto ? new TriviaFotoCredito(foto.Origen, foto.Autor) : null;
+        var pregunta = banco.Buscar(dada.Codigo);
+        var credito = pregunta?.Foto is { } foto ? new TriviaFotoCredito(foto.Origen, foto.Autor) : null;
 
         return new TriviaResultado(
             dada.Correcta,
             TriviaSeleccion.DondeQuedoLaCorrecta(dada.Orden),
+            pregunta?.Correcta ?? string.Empty,
+            dada.Escrito is not null,
             dada.PorTiempo,
             dada.Exp,
             partida.Racha,
@@ -320,6 +361,73 @@ public sealed class TriviaPartidas(
             fin,
             ahora,
             credito);
+    }
+
+    /// <summary>
+    /// Las opciones de una pregunta que se escribe: se dan una vez y corren el vencimiento 15
+    /// segundos. Pedirlas otra vez devuelve lo mismo. Una pregunta que ya se contesto, vencio o
+    /// es de una partida cerrada es un <see cref="TriviaRechazo"/>.
+    /// </summary>
+    public async Task<TriviaOpciones?> PedirOpcionesAsync(Guid driverId, Guid respuestaId, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        await ResolverVencidasAsync(driverId, ahora, ct);
+
+        var dada = await db.TriviaRespuestas.SingleOrDefaultAsync(r => r.Id == respuestaId && r.DriverId == driverId, ct);
+
+        if (dada is null)
+        {
+            return null;
+        }
+
+        var partida = await db.TriviaPartidas.AsNoTracking().SingleAsync(p => p.Id == dada.PartidaId, ct);
+        var pregunta = banco.Buscar(dada.Codigo);
+
+        if (pregunta is null || dada.RespondidaAt is not null || partida.TerminadaAt is not null || ahora >= dada.VenceAt)
+        {
+            throw Cerrada();
+        }
+
+        if (dada.Escribible && dada.OpcionesAt is null)
+        {
+            dada.OpcionesAt = ahora;
+            dada.VenceAt += Trivia.TiempoExtraConOpciones;
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Otro pedido gano: si la contesto, se cerro; si pidio las opciones, valen las suyas.
+                await db.Entry(dada).ReloadAsync(ct);
+
+                if (dada.RespondidaAt is not null)
+                {
+                    throw Cerrada();
+                }
+            }
+        }
+
+        return new TriviaOpciones(TriviaSeleccion.Opciones(pregunta, dada.Orden), dada.VenceAt, ahora);
+    }
+
+    private static TriviaRechazo Cerrada() =>
+        new("Esa pregunta ya se cerro", "Se contesto, se acabo el tiempo o termino la partida.");
+
+    /// <summary>El modo de la pregunta manda: con el casillero se escribe, con opciones se toca. -1 vale en los dos.</summary>
+    private static void ComprobarModo(TriviaRespuesta dada, TriviaEnvio envio)
+    {
+        var conCasillero = dada.Escribible && dada.OpcionesAt is null;
+
+        if (envio.Texto is not null && !conCasillero)
+        {
+            throw new TriviaRechazo("Esa pregunta va con opciones", "Las opciones ya estan a la vista: se contesta tocando una.");
+        }
+
+        if (envio.Elegida is >= 0 && conCasillero)
+        {
+            throw new TriviaRechazo("Primero pedi las opciones", "Esa pregunta se contesta escribiendo, o pidiendo las opciones.");
+        }
     }
 
     /// <summary>La cruz: termina la partida y devuelve el final. Pedirlo dos veces da lo mismo.</summary>
@@ -406,9 +514,15 @@ public sealed class TriviaPartidas(
     /// pregunta nueva se guardo despues de cerrar) no pincha, no paga y no cuenta en
     /// <c>Respondidas</c>: se marca respondida por tiempo, sin efecto.
     /// </para>
+    /// <para>
+    /// Lo mismo si se pidieron las opciones mientras se guardaba una escrita: <c>OpcionesAt</c>
+    /// tambien es token de concurrencia.
+    /// </para>
     /// </remarks>
-    private async Task ContestarAsync(TriviaPartida partida, TriviaRespuesta dada, int elegida, DateTimeOffset momento, CancellationToken ct)
+    private async Task ContestarAsync(TriviaPartida partida, TriviaRespuesta dada, TriviaEnvio envio, DateTimeOffset momento, CancellationToken ct)
     {
+        var opcionesAntes = dada.OpcionesAt;
+
         try
         {
             // Una pregunta dada en una partida ya cerrada, o que ya no esta en el banco, se
@@ -419,15 +533,20 @@ public sealed class TriviaPartidas(
                 return;
             }
 
-            await DecidirAsync(partida, dada, elegida, momento, ct);
+            await DecidirAsync(partida, dada, envio, momento, ct);
         }
         catch (DbUpdateException)
         {
-            var yaContestada = await db.TriviaRespuestas
+            var guardada = await db.TriviaRespuestas
                 .AsNoTracking()
-                .AnyAsync(r => r.Id == dada.Id && r.RespondidaAt != null, ct);
+                .Where(r => r.Id == dada.Id)
+                .Select(r => new { r.RespondidaAt, r.OpcionesAt })
+                .SingleAsync(ct);
 
-            if (!yaContestada)
+            var otroLaContesto = guardada.RespondidaAt is not null;
+            var pidieronOpciones = opcionesAntes is null && guardada.OpcionesAt is not null;
+
+            if (!otroLaContesto && !pidieronOpciones)
             {
                 throw;
             }
@@ -435,6 +554,12 @@ public sealed class TriviaPartidas(
             await DescartarCambiosAsync(ct);
             await db.Entry(dada).ReloadAsync(ct);
             await db.Entry(partida).ReloadAsync(ct);
+
+            // Se escribia y en el medio se pidieron las opciones: la escrita no vale.
+            if (!otroLaContesto)
+            {
+                throw new TriviaRechazo("Esa pregunta va con opciones", "Las opciones se pidieron mientras llegaba lo escrito.");
+            }
         }
     }
 
@@ -470,13 +595,19 @@ public sealed class TriviaPartidas(
     }
 
     /// <summary>Decide la respuesta, paga o pincha, y si fue la ultima rueda cierra la partida. Guarda.</summary>
-    private async Task DecidirAsync(TriviaPartida partida, TriviaRespuesta dada, int elegida, DateTimeOffset momento, CancellationToken ct)
+    private async Task DecidirAsync(TriviaPartida partida, TriviaRespuesta dada, TriviaEnvio envio, DateTimeOffset momento, CancellationToken ct)
     {
-        var tocoAlgo = elegida is >= 0 and < Trivia.Opciones;
+        // ContestarAsync ya anulo las que no estan en el banco.
+        var pregunta = banco.Buscar(dada.Codigo)!;
+        var escrita = envio.Texto is not null;
+        var tocoAlgo = !escrita && envio.Elegida is >= 0 and < Trivia.Opciones;
 
-        dada.Elegida = tocoAlgo ? elegida : null;
-        dada.PorTiempo = !tocoAlgo;
-        dada.Correcta = tocoAlgo && TriviaSeleccion.EsCorrecta(dada.Orden, elegida);
+        dada.Elegida = tocoAlgo ? envio.Elegida : null;
+        dada.Escrito = escrita ? Recortar(envio.Texto!) : null;
+        dada.PorTiempo = !escrita && !tocoAlgo;
+        dada.Correcta = escrita
+            ? TriviaCorrector.Acepta(envio.Texto, pregunta.FormasAceptadas)
+            : tocoAlgo && TriviaSeleccion.EsCorrecta(dada.Orden, envio.Elegida!.Value);
         dada.RespondidaAt = momento;
         partida.Respondidas++;
 
@@ -486,7 +617,7 @@ public sealed class TriviaPartidas(
             partida.Racha++;
             partida.MejorRacha = Math.Max(partida.MejorRacha, partida.Racha);
 
-            var exp = Trivia.ExpPorCorrecta(dada.Nivel, escrita: false);
+            var exp = Trivia.ExpPorCorrecta(dada.Nivel, escrita);
 
             var ganado = await recorder.RecordTriviaCorrectAsync(
                 dada.DriverId,
@@ -524,6 +655,12 @@ public sealed class TriviaPartidas(
         }
 
         await db.SaveChangesAsync(ct);
+    }
+
+    private static string Recortar(string texto)
+    {
+        var limpio = texto.Trim();
+        return limpio.Length <= Trivia.LargoMaximoEscrito ? limpio : limpio[..Trivia.LargoMaximoEscrito];
     }
 
     /// <summary>Cuantas categorias del banco de hoy tienen 10 correctas o mas, contando esta.</summary>
@@ -706,7 +843,7 @@ public sealed class TriviaPartidas(
         foreach (var dada in vencidas)
         {
             var partida = await db.TriviaPartidas.SingleAsync(p => p.Id == dada.PartidaId, ct);
-            await ContestarAsync(partida, dada, -1, dada.VenceAt + Trivia.Gracia, ct);
+            await ContestarAsync(partida, dada, TriviaEnvio.SinTiempo, dada.VenceAt + Trivia.Gracia, ct);
         }
     }
 
@@ -726,7 +863,7 @@ public sealed class TriviaPartidas(
 
         if (pendiente is not null)
         {
-            await ContestarAsync(partida, pendiente, -1, ahora, ct);
+            await ContestarAsync(partida, pendiente, TriviaEnvio.SinTiempo, ahora, ct);
         }
 
         await CerrarAsync(partida, ahora, ct);

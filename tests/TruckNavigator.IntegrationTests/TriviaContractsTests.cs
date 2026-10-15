@@ -54,18 +54,26 @@ public class TriviaContractsTests
     }
 
     [Fact]
-    public void A_result_travels_with_the_credit_of_the_photo()
+    public void A_result_travels_with_the_correct_answer_and_the_credit_of_the_photo()
     {
         var resultado = new TriviaResultado(
-            true, 2, false, 2, 1, [], null, Ahora,
+            true, 2, "Rawson", true, false, 6, 1, [], null, Ahora,
             new TriviaFotoCredito("https://commons.wikimedia.org/wiki/File:X.jpg", "Just a Man"));
 
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(resultado, Web));
 
         Assert.Equal(
-            ["correcta", "correctaEn", "porTiempo", "exp", "racha", "ruedas", "fin", "ahora", "credito"],
+            ["correcta", "correctaEn", "respuesta", "escrita", "porTiempo", "exp", "racha", "ruedas", "fin", "ahora", "credito"],
             json.RootElement.EnumerateObject().Select(p => p.Name));
         Assert.Equal(["origen", "autor"], json.RootElement.GetProperty("credito").EnumerateObject().Select(p => p.Name));
+    }
+
+    [Fact]
+    public void The_options_travel_with_their_new_deadline()
+    {
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(new TriviaOpciones(["a", "b", "c", "d"], Ahora.AddSeconds(45), Ahora), Web));
+
+        Assert.Equal(["opciones", "venceAt", "ahora"], json.RootElement.EnumerateObject().Select(p => p.Name));
     }
 
     /// <summary>

@@ -242,6 +242,50 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         Assert.Equal(1, partida.Respondidas);
     }
 
+    private static TriviaPartidas ConRawson(AppDbContext db, int semilla) =>
+        new(db, TriviaEscritaTests.SoloRawson(), new ProgressionRecorder(db), new TriviaRankingReader(db), new Random(semilla));
+
+    /// <remarks>
+    /// La escrita (B) ya vio la pregunta con el casillero; antes de que guarde, se piden las
+    /// opciones (A). La escrita no cobra: se rechaza, y la pregunta sigue abierta con opciones.
+    /// </remarks>
+    [Fact]
+    public async Task Options_asked_while_a_written_answer_is_saving_reject_the_written_one()
+    {
+        var a = ConRawson(_dbA, 11);
+        var b = ConRawson(_dbB, 12);
+        var yo = await CrearCamioneroAsync();
+        var pregunta = (await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+
+        _antesDeGuardarB.Una = () => a.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(6));
+        await Assert.ThrowsAsync<TriviaRechazo>(() => b.ResponderAsync(yo, pregunta.Id, TriviaEnvio.Escrito("Rawson"), T0.AddSeconds(6)));
+
+        await using var db = Fresco();
+        var guardada = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
+        Assert.Null(guardada.RespondidaAt);
+        Assert.NotNull(guardada.OpcionesAt);
+        Assert.Equal(0, await db.LedgerEntries.CountAsync(e => e.DriverId == yo));
+    }
+
+    /// <remarks>Al reves: la escrita (A) gana; las opciones (B) se rechazan y la escrita paga el doble.</remarks>
+    [Fact]
+    public async Task A_written_answer_saved_first_wins_over_asking_for_the_options()
+    {
+        var a = ConRawson(_dbA, 11);
+        var b = ConRawson(_dbB, 12);
+        var yo = await CrearCamioneroAsync();
+        var pregunta = (await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+
+        _antesDeGuardarB.Una = () => a.ResponderAsync(yo, pregunta.Id, TriviaEnvio.Escrito("Rawson"), T0.AddSeconds(6));
+        await Assert.ThrowsAsync<TriviaRechazo>(() => b.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(6)));
+
+        await using var db = Fresco();
+        var guardada = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
+        Assert.True(guardada.Correcta);
+        Assert.Null(guardada.OpcionesAt);
+        Assert.Equal(6, await db.LedgerEntries.Where(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount));
+    }
+
     /// <summary>Corre una accion una sola vez, justo antes del proximo guardado del contexto.</summary>
     private sealed class AntesDeGuardar : SaveChangesInterceptor
     {
