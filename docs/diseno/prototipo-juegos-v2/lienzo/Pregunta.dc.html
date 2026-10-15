@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pregunta: escribir la respuesta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8fdcf7}a:hover{color:#bdeeff}
+@keyframes rueda-girar{to{transform:rotate(360deg)}}
+@keyframes rueda-soplo{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(3px,-3px)}}
+@keyframes pi-entra{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes pi-mono{0%{transform:translateY(10px) rotate(-6deg);opacity:0}60%{transform:translateY(-4px) rotate(3deg);opacity:1}100%{transform:none}}
+@keyframes mas15{0%{transform:scale(.6);opacity:0}40%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes sello{from{transform:translate(-50%,0) scale(1.5) rotate(-5deg);opacity:0}to{transform:translate(-50%,0) scale(1) rotate(-5deg);opacity:1}}
+.campo::placeholder{color:#8a9aa4}
+.campo:focus{outline:none}
+@media (prefers-reduced-motion: reduce){.anima,.anima *{animation:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0d1418; color: #eaf1f5; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative">
+
+  <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px 8px">
+    <a href="Main.dc.html" aria-label="Terminar la partida" style="width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #a8bcc7; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+    <div style="flex: 1; display: flex; gap: 4px; justify-content: center" aria-label="{{ruedasTexto}}">
+      <sc-for list="{{ruedas}}" as="r" hint-placeholder-count="5">
+        <sc-if value="{{r.inflada}}" hint-placeholder-val="{{ true }}">
+          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="13" fill="#050607"></circle><circle cx="16" cy="16" r="13" fill="#1c1f23"></circle><g class="anima" style="transform-origin: 16px 16px; animation: rueda-girar 9s linear infinite"><circle cx="16" cy="16" r="11.3" fill="none" stroke="#33383e" stroke-width="2.4" stroke-dasharray="3.2 3.9"></circle><circle cx="16" cy="17.4" r="7.6" fill="#6f7a84"></circle><circle cx="16" cy="16" r="7.6" fill="#c3ccd4"></circle><path d="M16 8.4a7.6 7.6 0 0 1 7.6 7.6H16z" fill="#f4f7fa" opacity=".7"></path><circle cx="16" cy="16" r="2.3" fill="#8a949d"></circle><circle cx="16" cy="16" r="1.1" fill="#f4f7fa"></circle></g></svg>
+        </sc-if>
+        <sc-if value="{{r.pinchada}}" hint-placeholder-val="{{ false }}">
+          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#050607" transform="translate(0 2)"></path><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#1c1f23"></path><circle cx="16" cy="19.6" r="6.6" fill="#4b545c"></circle><circle cx="16" cy="18.4" r="6.6" fill="#8d979f"></circle><circle cx="16" cy="18.4" r="2" fill="#5a636b"></circle><g class="anima"><path d="M25 6c2-1 3 1 5 0" stroke="#f0736a" stroke-width="1.8" fill="none" stroke-linecap="round" style="animation: rueda-soplo 1.2s ease-out infinite"></path></g><path d="M24.6 4.2l-3 4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"></path></svg>
+        </sc-if>
+      </sc-for>
+    </div>
+    <div style="display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 99px; background: #241a3a; color: #c9a8ff; font-weight: 900; font-size: 15px" aria-label="Racha de {{racha}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg>{{racha}}
+    </div>
+  </div>
+
+  <div style="background: #158b8b; border-bottom: 4px solid #0c5c5c; height: 54px; display: flex; align-items: center; padding: 0 16px; gap: 10px">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11zM12 10v.5"></path></svg>
+    <span style="flex: 1; text-align: center; font-size: 22px; font-weight: 900; letter-spacing: .06em; color: #ffffff">GEOGRAFÍA</span>
+    <sc-if value="{{conMas15}}" hint-placeholder-val="{{ false }}">
+      <span class="anima" style="padding: 2px 8px; border-radius: 99px; background: #ffffff; color: #0c5c5c; font-size: 13px; font-weight: 900; animation: mas15 .6s ease-out">+15”</span>
+    </sc-if>
+    <span style="font-size: 24px; font-weight: 900; color: #ffffff; min-width: 40px; text-align: right">{{reloj}}”</span>
+  </div>
+  <div style="height: 6px; background: #151f26"><div style="width: {{relojAncho}}; height: 100%; background: #a1d1d1"></div></div>
+
+  <div style="flex: 1; min-height: 0; padding: 18px 16px 12px; display: flex; flex-direction: column; gap: 12px">
+
+    <div style="position: relative; flex: none">
+      <div style="position: absolute; left: 12px; right: 12px; top: 10px; bottom: -10px; background: #a8bcc7; border-radius: 18px"></div>
+      <div style="position: absolute; left: 6px; right: 6px; top: 5px; bottom: -5px; background: #d3dde3; border-radius: 18px"></div>
+      <div style="position: relative; background: #ffffff; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 22px 20px; gap: 8px; box-shadow: 0 10px 24px rgba(0,0,0,.35); min-height: 112px; box-sizing: border-box">
+        <span style="font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #158b8b">PREGUNTA 4 · INTERMEDIO</span>
+        <p style="margin: 0; font-size: 23px; font-weight: 900; color: #13202a; text-align: center; line-height: 1.2">¿Cuál es la capital de Chubut?</p>
+      </div>
+      <sc-if value="{{esBien}}" hint-placeholder-val="{{ false }}">
+        <span class="anima" style="position: absolute; left: 50%; top: -16px; transform: translate(-50%, 0) rotate(-5deg); padding: 4px 14px; border-radius: 10px; background: #43c98b; border-bottom: 4px solid #2a9a68; color: #06301d; font-size: 22px; font-weight: 900; letter-spacing: .04em; animation: sello .3s ease-out">¡CORRECTO!</span>
+      </sc-if>
+      <sc-if value="{{esMal}}" hint-placeholder-val="{{ false }}">
+        <span class="anima" style="position: absolute; left: 50%; top: -16px; transform: translate(-50%, 0) rotate(-5deg); padding: 4px 14px; border-radius: 10px; background: #f0736a; border-bottom: 4px solid #b8463f; color: #3a0d0a; font-size: 22px; font-weight: 900; letter-spacing: .04em; animation: sello .3s ease-out">¡INCORRECTO!</span>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{hayPista}}" hint-placeholder-val="{{ false }}">
+      <div class="anima" style="display: flex; align-items: flex-end; gap: 6px; margin-top: 6px; animation: pi-entra .3s ease-out">
+        <img class="anima" src="{{pista.mono}}" alt="{{pista.alt}}" style="width: 78px; height: 78px; object-fit: contain; flex: none; animation: pi-mono .5s ease-out">
+        <div style="position: relative; flex: 1; padding: 10px 12px; border-radius: 16px 16px 16px 4px; background: #f5843a; border-bottom: 4px solid #b85a1c; color: #2b1406">
+          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 3px">
+            <span style="font-size: 11px; font-weight: 900; letter-spacing: .14em">PISTA {{pista.numero}} DE 3 · {{pista.tipo}}</span>
+            <span style="margin-left: auto; display: flex; gap: 3px" aria-hidden="true"><sc-for list="{{puntos}}" as="pt" hint-placeholder-count="3"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{pt}}"></span></sc-for></span>
+          </div>
+          <span style="font-size: 16px; font-weight: 800; line-height: 1.3">{{pista.texto}}</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{escribiendo}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px">
+        <div style="display: flex; gap: 8px">
+          <label style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)" for="campo">Tu respuesta</label>
+          <input id="campo" class="campo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribí la respuesta" value="{{texto}}" onChange="{{escribir}}" style="flex: 1; min-width: 0; height: 58px; box-sizing: border-box; border-radius: 16px; border: 2px solid #35b8e8; box-shadow: 0 0 0 4px rgba(53,184,232,.18); background: #ffffff; color: #13202a; font-family: inherit; font-size: 20px; font-weight: 800; padding: 0 16px">
+          <button type="button" onClick="{{enviar}}" disabled="{{sinTexto}}" style="width: 104px; height: 58px; border-radius: 16px; border: 0; border-bottom: 5px solid {{enviarReborde}}; background: {{enviarFondo}}; color: {{enviarTinta}}; font-family: inherit; font-size: 16px; font-weight: 900; letter-spacing: .1em; cursor: pointer">ENVIAR</button>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button type="button" onClick="{{verOpciones}}" style="flex: 1; min-height: 50px; border-radius: 14px; border: 2px solid #3a3360; border-bottom-width: 4px; background: #1a1730; color: #eaf1f5; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a8ff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            <span style="font-size: 14px; font-weight: 900; letter-spacing: .08em">OPCIONES</span>
+            <span style="padding: 1px 6px; border-radius: 99px; background: #2a2550; color: #c9a8ff; font-size: 12px; font-weight: 900">+15”</span>
+          </button>
+          <button type="button" onClick="{{pedirPista}}" disabled="{{sinPistas}}" style="flex: 1; min-height: 50px; border-radius: 14px; border: 2px solid {{pistaBorde}}; border-bottom-width: 4px; background: #241608; color: {{pistaTinta}}; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+            <img src="/_blob/ec50fa4dba2b1198c5d84a8dd5e98cb4" alt="" style="width: 28px; height: 28px; object-fit: contain; opacity: {{pistaOpacidad}}">
+            <span style="font-size: 14px; font-weight: 900; letter-spacing: .08em">PISTA</span>
+            <span style="padding: 1px 6px; border-radius: 99px; background: #3a2410; color: #ffb078; font-size: 12px; font-weight: 900">{{cupoTexto}}</span>
+          </button>
+        </div>
+        <div style="display: flex; justify-content: center; gap: 8px; font-size: 13px; font-weight: 800; color: #8fa3b0">
+          <span>Escribiendo <b style="color: #c9a8ff">+6 EXP</b></span><span>·</span><span>Con opciones +3</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{conOpciones}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 9px; margin-top: 4px">
+        <sc-for list="{{opciones}}" as="o" hint-placeholder-count="4">
+          <button type="button" onClick="{{o.elegir}}" style="min-height: 54px; border-radius: 14px; border: 0; background: {{o.fondo}}; border-bottom: 4px solid {{o.reborde}}; color: {{o.tinta}}; font-family: inherit; font-size: 17px; font-weight: 800; cursor: pointer">{{o.texto}}</button>
+        </sc-for>
+        <sc-if value="{{opcionesSinResultado}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="flex: 1; font-size: 13px; font-weight: 800; color: #8fa3b0">{{notaOpciones}}</span>
+            <button type="button" onClick="{{pedirPista}}" disabled="{{sinPistas}}" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid {{pistaBorde}}; border-bottom-width: 4px; background: #241608; color: {{pistaTinta}}; font-family: inherit; display: flex; align-items: center; gap: 6px; cursor: pointer">
+              <img src="/_blob/ec50fa4dba2b1198c5d84a8dd5e98cb4" alt="" style="width: 24px; height: 24px; object-fit: contain; opacity: {{pistaOpacidad}}">
+              <span style="font-size: 13px; font-weight: 900; letter-spacing: .08em">PISTA</span>
+              <span style="padding: 1px 6px; border-radius: 99px; background: #3a2410; color: #ffb078; font-size: 12px; font-weight: 900">{{cupoTexto}}</span>
+            </button>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{escritaConResultado}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px">
+        <div style="height: 58px; border-radius: 16px; border: 2px solid {{escritaBorde}}; background: {{escritaFondo}}; display: flex; align-items: center; gap: 10px; padding: 0 16px">
+          <span style="flex: 1; font-size: 20px; font-weight: 900; color: {{escritaTinta}}; text-decoration: {{escritaTachado}}">{{texto}}</span>
+          <sc-if value="{{esBien}}" hint-placeholder-val="{{ false }}"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#43c98b"></circle><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+          <sc-if value="{{esMal}}" hint-placeholder-val="{{ false }}"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f0736a"></circle><path d="M8 8l8 8M16 8l-8 8" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"></path></svg></sc-if>
+        </div>
+        <sc-if value="{{esMal}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; background: #e3f8ee; border: 2px solid #43c98b">
+            <span style="font-size: 12px; font-weight: 900; letter-spacing: .12em; color: #1f7a52">ERA</span>
+            <span style="font-size: 20px; font-weight: 900; color: #06301d">Rawson</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{casiBien}}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 13px; font-weight: 800; color: #8fa3b0; text-align: center">Se escribe <b style="color: #eaf1f5">Rawson</b>: un error de tipeo se perdona.</span>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{hayResultado}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto">
+        <sc-if value="{{esBien}}" hint-placeholder-val="{{ false }}">
+          <div style="align-self: center; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px; background: #241a3a; border: 2px solid #a97bf0; box-shadow: 0 0 16px rgba(169,123,240,.35)">
+            <span style="font-size: 20px; font-weight: 900; color: #c9a8ff">+{{exp}} EXP</span>
+            <sc-if value="{{dobleExp}}" hint-placeholder-val="{{ true }}"><span style="padding: 2px 8px; border-radius: 99px; background: #a97bf0; color: #1a0f33; font-size: 12px; font-weight: 900; letter-spacing: .06em">×2 ESCRIBIENDO</span></sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{esMal}}" hint-placeholder-val="{{ false }}">
+          <span style="align-self: center; font-size: 15px; font-weight: 800; color: #f0a39d">Se pinchó una rueda. La racha vuelve a cero.</span>
+        </sc-if>
+        <button type="button" onClick="{{siguiente}}" style="min-height: 58px; border-radius: 18px; border: 0; border-bottom: 5px solid #176e91; background: linear-gradient(180deg, #7fd6f7 0%, #35b8e8 48%, #2aa3d3 100%); color: #04222f; font-family: inherit; font-size: 18px; font-weight: 900; letter-spacing: .14em; cursor: pointer">SIGUIENTE</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{conTeclado}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="flex: none; height: 262px; background: #1f2327; border-top: 1px solid #2c3136; display: flex; flex-direction: column; gap: 8px; padding: 6px 4px 10px; box-sizing: border-box">
+      <div style="height: 34px; display: flex; align-items: center; justify-content: space-around; color: #c4ccd2; font-size: 15px; font-weight: 700; border-bottom: 1px solid #2c3136"><span>Raw</span><span>Rawson</span><span>Rau</span></div>
+      <sc-for list="{{teclas}}" as="fila" hint-placeholder-count="4">
+        <div style="display: flex; justify-content: center; gap: 5px">
+          <sc-for list="{{fila}}" as="t" hint-placeholder-count="10">
+            <span style="min-width: {{t.ancho}}; height: 42px; border-radius: 7px; background: {{t.fondo}}; color: #e8ecef; font-family: system-ui, sans-serif; font-size: 17px; display: flex; align-items: center; justify-content: center">{{t.l}}</span>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["escribir","opciones"],"default":"escribir"},"pistas":{"editor":"int","default":0,"min":0,"max":3},"cupo":{"editor":"int","default":3,"min":0,"max":3},"texto":{"editor":"text","default":""},"resultado":{"editor":"enum","options":["ninguno","bien","mal"],"default":"ninguno"},"elegida":{"editor":"int","default":-1},"teclado":{"editor":"boolean","default":true},"sinEscritura":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const p = this.props;
+    const de = (k, def) => (s[k] !== undefined ? s[k] : (p[k] !== undefined && p[k] !== null && p[k] !== '' ? p[k] : def));
+    const sinEscritura = String(de('sinEscritura', false)) === 'true';
+    const modo = sinEscritura ? 'opciones' : de('modo', 'escribir');
+    const pistas = Math.max(0, Math.min(3, Number(de('pistas', 0))));
+    const cupo = Math.max(0, Number(de('cupo', 3)));
+    const texto = String(de('texto', ''));
+    const resultado = de('resultado', 'ninguno');
+    const elegida = Number(de('elegida', -1));
+    const teclado = String(de('teclado', true)) !== 'false';
+    const set = (o) => this.setState(o);
+
+    const normalizar = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(el|la|los|las|un|una) /, '');
+    const distancia = (a, b) => {
+      const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+      for (let j = 1; j <= b.length; j++) d[0][j] = j;
+      for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+      return d[a.length][b.length];
+    };
+    const ACEPTADAS = ['rawson'];
+    const corrige = (t) => {
+      const n = normalizar(t);
+      return ACEPTADAS.some((a) => n === a || ((n.match(/\d/g) || []).join('') === (a.match(/\d/g) || []).join('') && distancia(n, a) <= 1));
+    };
+
+    const PISTAS = [
+      { numero: 1, tipo: 'SUTIL', mono: '/_blob/ec50fa4dba2b1198c5d84a8dd5e98cb4', alt: 'El mono mira a lo lejos con los binoculares', texto: 'No es la ciudad más grande de la provincia: esa es otra, la del petróleo.' },
+      { numero: 2, tipo: 'ORIENTATIVA', mono: '/_blob/37b46b57a96bf80227fcf28dfc491734', alt: 'El mono señala en el mapa', texto: 'Queda cerca de la costa, pegada a Trelew, en el valle del río Chubut.' },
+      { numero: 3, tipo: 'EVIDENTE', mono: '/_blob/4198c08c6c927ce3d9edf9761fa9905e', alt: 'El mono avisa con el radar', texto: 'Empieza con R y tiene 6 letras: R _ _ _ _ _' }
+    ];
+    const pista = PISTAS[pistas - 1] || PISTAS[0];
+    const puntos = [1, 2, 3].map((i) => (i <= pistas ? '#2b1406' : 'rgba(43,20,6,.25)'));
+
+    const OPC = ['Comodoro Rivadavia', 'Rawson', 'Trelew', 'Puerto Madryn'];
+    const CORRECTA = 1;
+    const hayResultado = resultado !== 'ninguno';
+    const opciones = OPC.map((t, i) => {
+      let fondo = '#eef3f6', reborde = '#a8bcc7', tinta = '#13202a';
+      if (hayResultado && i === CORRECTA) { fondo = '#43c98b'; reborde = '#2a9a68'; tinta = '#06301d'; }
+      else if (hayResultado && i === elegida) { fondo = '#f0736a'; reborde = '#b8463f'; tinta = '#3a0d0a'; }
+      else if (hayResultado) { fondo = '#1d272e'; reborde = '#141c21'; tinta = '#7d8f99'; }
+      return { texto: t, fondo, reborde, tinta, elegir: () => { if (!hayResultado) set({ resultado: i === CORRECTA ? 'bien' : 'mal', elegida: i }); } };
+    });
+
+    const escribiendo = modo === 'escribir' && !hayResultado;
+    const conOpciones = modo === 'opciones';
+    const escritaConResultado = modo === 'escribir' && hayResultado;
+    const esBien = resultado === 'bien', esMal = resultado === 'mal';
+    const exp = modo === 'escribir' ? 6 : 3;
+    const relojBase = modo === 'opciones' && !sinEscritura ? 39 : 24;
+    const reloj = hayResultado ? relojBase - 3 : relojBase;
+    const total = modo === 'opciones' && !sinEscritura ? 45 : 30;
+    const sinTexto = !texto.trim();
+
+    const FILAS = [['q','w','e','r','t','y','u','i','o','p'], ['a','s','d','f','g','h','j','k','l','ñ'], ['⇧','z','x','c','v','b','n','m','⌫'], ['?123',',','espacio','.','↵']];
+    const teclas = FILAS.map((f) => f.map((l) => ({ l, ancho: l === 'espacio' ? '170px' : (l.length > 1 || l === '⇧' || l === '⌫' || l === '↵') ? '48px' : '32px', fondo: (l.length > 1 && l !== 'espacio') || l === '⇧' || l === '⌫' || l === '↵' ? '#2e3438' : '#3a4046' })));
+
+    return {
+      ruedas: [1, 2, 3, 4, 5].map((i) => ({ inflada: !(esMal && i === 5), pinchada: esMal && i === 5 })),
+      ruedasTexto: esMal ? '4 ruedas de 5' : '5 ruedas de 5',
+      racha: esBien ? 5 : esMal ? 0 : 4,
+      reloj, relojAncho: Math.round((reloj / total) * 100) + '%', conMas15: modo === 'opciones' && !sinEscritura && !hayResultado,
+      hayPista: pistas > 0 && !hayResultado, pista, puntos,
+      escribiendo, conOpciones, escritaConResultado, hayResultado,
+      opcionesSinResultado: conOpciones && !hayResultado,
+      notaOpciones: sinEscritura ? 'Esta va con opciones: +3 EXP' : 'Con opciones: +3 EXP',
+      esBien, esMal, exp, dobleExp: modo === 'escribir',
+      casiBien: esBien && modo === 'escribir' && normalizar(texto) !== 'rawson',
+      texto, sinTexto,
+      enviarFondo: sinTexto ? '#26323a' : '#35b8e8', enviarReborde: sinTexto ? '#1a2329' : '#176e91', enviarTinta: sinTexto ? '#6f8794' : '#04222f',
+      escritaBorde: esBien ? '#43c98b' : '#f0736a', escritaFondo: esBien ? '#e3f8ee' : '#fde8e6', escritaTinta: esBien ? '#06301d' : '#9a2c24', escritaTachado: esMal ? 'line-through' : 'none',
+      sinPistas: cupo <= 0 || pistas >= 3,
+      pistaBorde: cupo <= 0 || pistas >= 3 ? '#3a3026' : '#f5843a', pistaTinta: cupo <= 0 || pistas >= 3 ? '#7d6f63' : '#ffd2b0', pistaOpacidad: cupo <= 0 || pistas >= 3 ? '.4' : '1',
+      cupoTexto: cupo + ' hoy',
+      conTeclado: teclado && escribiendo,
+      teclas,
+      escribir: (e) => set({ texto: e.target.value }),
+      enviar: () => { if (!sinTexto) set({ resultado: corrige(texto) ? 'bien' : 'mal' }); },
+      verOpciones: () => set({ modo: 'opciones' }),
+      pedirPista: () => { if (cupo > 0 && pistas < 3) set({ pistas: pistas + 1, cupo: cupo - 1 }); },
+      siguiente: () => set({ modo: 'escribir', pistas: 0, texto: '', resultado: 'ninguno', elegida: -1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

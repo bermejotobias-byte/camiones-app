@@ -1,0 +1,37 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-10-15T19:00:00Z" },
+  "title": "Juegos y Trivia v2",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "Juegos: las cuatro tarjetas (se juega)", "is_interactive": true },
+    "JuegosCamioncito.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "CAMIONCITO desplegada" },
+    "JuegosCruza.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "CRUZÁ, MONO desplegada" },
+    "JuegosTrivia.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 1300, "title": "TRIVIA DEL CAMIONERO desplegada (la pantalla scrollea)" },
+    "JuegosDonde.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 844, "title": "¿DÓNDE ESTOY? desplegada, con PRONTO" },
+    "DificultadPrimera.dc.html": { "x": 0, "y": 1720, "w": 390, "h": 844, "title": "La primera vez: elegir la dificultad" },
+    "Dificultad.dc.html": { "x": 470, "y": 1720, "w": 390, "h": 844, "title": "El globo «Dificultad»" },
+    "Categorias.dc.html": { "x": 940, "y": 1720, "w": 390, "h": 844, "title": "Las categorías, con AZAR" },
+    "Pregunta.dc.html": { "x": 0, "y": 2984, "w": 390, "h": 844, "title": "Escribir la respuesta (se juega)", "is_interactive": true },
+    "PreguntaPista.dc.html": { "x": 470, "y": 2984, "w": 390, "h": 844, "title": "El mono da la pista 2" },
+    "PreguntaOpciones.dc.html": { "x": 940, "y": 2984, "w": 390, "h": 844, "title": "Pedí las opciones: +15 segundos" },
+    "BienEscrito.dc.html": { "x": 1410, "y": 2984, "w": 390, "h": 844, "title": "Bien escrita: el doble de EXP" },
+    "MalEscrito.dc.html": { "x": 1880, "y": 2984, "w": 390, "h": 844, "title": "Mal escrita: se pincha una rueda" },
+    "SoloOpciones.dc.html": { "x": 2350, "y": 2984, "w": 390, "h": 844, "title": "Pregunta sin respuesta escrita: arranca con opciones" },
+    "Pistas.dc.html": { "x": 0, "y": 4248, "w": 390, "h": 1180, "title": "Las tres pistas del mono, y cuando no hay" }
+  },
+  "order": [
+    "Main.dc.html", "JuegosCamioncito.dc.html", "JuegosCruza.dc.html", "JuegosTrivia.dc.html", "JuegosDonde.dc.html",
+    "DificultadPrimera.dc.html", "Dificultad.dc.html", "Categorias.dc.html",
+    "Pregunta.dc.html", "PreguntaPista.dc.html", "PreguntaOpciones.dc.html", "BienEscrito.dc.html", "MalEscrito.dc.html", "SoloOpciones.dc.html",
+    "Pistas.dc.html"
+  ],
+  "notes": {
+    "fila-juegos": { "x": 0, "y": -300, "text": "La pantalla Juegos: tocar despliega, tocar otra vez entra", "kind": "title1", "maxW": 2270 },
+    "fila-antes": { "x": 0, "y": 1460, "text": "La trivia antes de jugar: dificultad y categorías", "kind": "title1", "maxW": 1330 },
+    "fila-pregunta": { "x": 0, "y": 2724, "text": "La pregunta: escribir, pedir opciones, pistas", "kind": "title1", "maxW": 2740 },
+    "fila-pistas": { "x": 0, "y": 3988, "text": "Las pistas del mono", "kind": "title1", "maxW": 1330 }
+  },
+  "designSystems": []
+}
