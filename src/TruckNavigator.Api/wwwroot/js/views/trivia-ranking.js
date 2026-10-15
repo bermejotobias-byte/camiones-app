@@ -10,6 +10,7 @@
 
 import { api } from '../api.js';
 import { pantallaRanking, pantallaSinConexion } from '../juegos/trivia/pantallas.js';
+import { abrirAlVolver } from '../juegos/trivia/eleccion.js';
 
 const CARGANDO = '<div class="tv-cargando" aria-busy="true"></div>';
 
@@ -39,7 +40,7 @@ export function triviaRankingView(host, { go }) {
     const boton = ev.target.closest('[data-accion]');
     if (!boton) return;
     const accion = boton.dataset.accion;
-    if (accion === 'volver') go('trivia');
+    if (accion === 'volver') { abrirAlVolver('trivia'); go('juegos'); }
     else if (accion === 'recargar') {
       host.innerHTML = CARGANDO;
       cargar();

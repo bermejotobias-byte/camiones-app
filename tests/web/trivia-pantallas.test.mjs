@@ -38,11 +38,6 @@ const ESCRITA = {
 };
 const GEOGRAFIA = { id: 'Geografia', nombre: 'GEOGRAFÍA', color: '#158b8b', sombra: '#0c5c5c', reloj: '#a1d1d1', icono: 'M1 1' };
 
-const ESTADO = {
-  ruedas: infladas(4), infladas: 4, proximaRuedaAt: iso(AHORA + 2 * H),
-  hoy: { correctas: 14, exp: 28 }, mejorRacha: 9, partidaAbierta: null, preguntas: 194, ahora: iso(AHORA)
-};
-
 const PISTAS = [
   { code: 'viajes', count: 3, tiersReached: 2, totalTiers: 10, currentGoal: 7 },
   { code: 'trivia-correctas', count: 74, tiersReached: 3, totalTiers: 10, currentGoal: 100 },
@@ -69,20 +64,6 @@ test('la meta más cerca es la de mayor fracción hecha', () => {
 test('la barra de la semana: lo de antes lleno y lo ganado resaltado', () => {
   assert.deepEqual(P.barraDeSemana(935, 965), { lleno: 96.5, desde: 93.5 });
   assert.deepEqual(P.barraDeSemana(0, 30), { lleno: 30, desde: 0 });
-});
-
-test('el inicio: las ruedas, lo que falta, lo de hoy y el tamaño del banco', () => {
-  const html = P.pantallaInicio({ estado: ESTADO, tabla: { filas: [], yo: { puesto: 3 } }, meta: P.metaMasCerca(PISTAS), ahoraMs: AHORA });
-  assert.match(html, /LA QUINTA VUELVE/);
-  assert.match(html, /data-falta="2026-10-07T17:00:00.000Z"/);
-  assert.match(html, /en 2 h 00 min/);
-  assert.match(html, /data-accion="jugar"/);
-  assert.match(html, />14</);
-  assert.match(html, /\+28/);
-  assert.match(html, />9</);
-  assert.match(html, /Vas 3\.º/);
-  assert.match(html, /194 preguntas/);
-  assert.equal((html.match(/class="rueda-anim"/g) || []).length, 5);
 });
 
 test('sin ruedas: cada una con su reloj y lo que vendrá apagado', () => {
@@ -220,6 +201,13 @@ test('con reducir movimiento el final no tira confeti', () => {
   assert.doesNotMatch(html, /tv-confeti/);
   assert.match(html, /Entraste al 7\.º/);
   assert.match(html, /Récord: 4/);
+});
+
+test('el final vuelve a Juegos, no a un inicio que ya no existe', () => {
+  const fin = { correctas: 1, respondidas: 1, estrellas: 3, exp: 2, expSemanaAntes: 0, expSemanaDespues: 2, mejorRacha: 1, nuevoRecord: false, record: 1, puestoAntes: null, puestoDespues: 1, ruedas: infladas(5), proximaRuedaAt: null, ahora: iso(AHORA) };
+  const html = P.pantallaFin({ fin, meta: null, quieto: true, ahoraMs: AHORA });
+  assert.match(html, /VOLVER A JUEGOS/);
+  assert.equal('pantallaInicio' in P, false);
 });
 
 test('el ranking: el podio de los tres, la lista, tu fila y el anónimo', () => {
@@ -369,6 +357,16 @@ test('con las opciones pedidas: las cuatro, PISTA, y sin casillero', () => {
   assert.doesNotMatch(html, /tv-texto/);
   assert.match(html, /Con opciones: \+3 EXP/);
   assert.match(html, /data-accion="pista"/);
+});
+
+test('con las opciones pedidas la franja lleva la chapita +15”; sin pedirlas, o en una que no se escribe, no', () => {
+  const conOpciones = { ...ESCRITA, opciones: ['Comodoro Rivadavia', 'Rawson', 'Trelew', 'Puerto Madryn'], venceAt: iso(AHORA + 45_000) };
+  const html = P.pantallaPartida({ categoria: GEOGRAFIA, pregunta: conOpciones, ruedas: infladas(5), racha: 4, segundos: 39, ahoraMs: AHORA });
+  const franja = html.slice(html.indexOf('tv-franja'), html.indexOf('tv-reloj'));
+  assert.match(franja, /<span class="tv-mas15">\+15”<\/span>/);
+
+  assert.doesNotMatch(escrita(), /tv-mas15/);
+  assert.doesNotMatch(P.pantallaPartida({ categoria: MECANICA, pregunta: { ...PREGUNTA, escribible: false }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA }), /tv-mas15/);
 });
 
 test('una que no se escribe arranca con opciones y lo dice', () => {

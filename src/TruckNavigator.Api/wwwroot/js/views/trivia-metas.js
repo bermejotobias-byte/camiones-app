@@ -7,6 +7,7 @@
 
 import { api } from '../api.js';
 import { pantallaMetas, pantallaSinConexion } from '../juegos/trivia/pantallas.js';
+import { abrirAlVolver } from '../juegos/trivia/eleccion.js';
 
 const CARGANDO = '<div class="tv-cargando" aria-busy="true"></div>';
 
@@ -23,7 +24,7 @@ export function triviaMetasView(host, { go }) {
   const alTocar = (ev) => {
     const boton = ev.target.closest('[data-accion]');
     if (!boton) return;
-    if (boton.dataset.accion === 'volver') go('trivia');
+    if (boton.dataset.accion === 'volver') { abrirAlVolver('trivia'); go('juegos'); }
     else if (boton.dataset.accion === 'recargar') {
       host.innerHTML = CARGANDO;
       cargar();

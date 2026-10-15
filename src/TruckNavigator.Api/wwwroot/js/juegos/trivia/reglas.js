@@ -14,24 +14,6 @@ export const SEGUNDOS = 30;
 export const SEGUNDOS_EXTRA = 15;
 export const VUELTA_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Las diez categorías, por el nombre con que las manda el servidor. El color y su
- * sombra son los de la spec; `tiempo` es el de la barra del reloj, más claro. Los
- * íconos son los del prototipo (Categorias.dc.html), en la grilla de 24.
- */
-export const CATEGORIAS = {
-  Rutas:     { nombre: 'RUTAS',     color: '#1f86ad', sombra: '#135a75', tiempo: '#8fdcf7', icono: 'M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v2' },
-  Senales:   { nombre: 'SEÑALES',   color: '#d9631d', sombra: '#8f3f10', tiempo: '#f0c1a5', icono: 'M12 3l9 16H3zM12 10v4M12 17v.5' },
-  Mecanica:  { nombre: 'MECÁNICA',  color: '#5a6b7c', sombra: '#3c4955', tiempo: '#c6d0d8', icono: 'M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z' },
-  Marcas:    { nombre: 'MARCAS',    color: '#2f62c4', sombra: '#1d4188', tiempo: '#acc0e7', icono: 'M2 7h11v9H2zM13 10h4l3 3v3h-7zM5 19h2M16 19h2' },
-  Geografia: { nombre: 'GEOGRAFÍA', color: '#158b8b', sombra: '#0c5c5c', tiempo: '#a1d1d1', icono: 'M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11zM12 10v.5' },
-  Futbol:    { nombre: 'FÚTBOL',    color: '#5552d6', sombra: '#36349a', tiempo: '#bbbaef', icono: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l3 2-1 4h-4l-1-4z' },
-  Argentina: { nombre: 'ARGENTINA', color: '#c7457f', sombra: '#8a2a55', tiempo: '#e9b5cc', icono: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2' },
-  Historia:  { nombre: 'HISTORIA',  color: '#94653f', sombra: '#63432a', tiempo: '#e2c3a8', icono: 'M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9' },
-  Oficio:    { nombre: 'EL OFICIO', color: '#a443b8', sombra: '#6f2a7e', tiempo: '#dbb4e3', icono: 'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6' },
-  CualEs:    { nombre: '¿CUÁL ES?', color: '#7f55d1', sombra: '#553794', tiempo: '#c9a8ff', icono: 'M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z' }
-};
-
 export const NIVELES = { Facil: 'FÁCIL', Media: 'INTERMEDIO', Dificil: 'DIFÍCIL' };
 
 /** Las estrellas del final, en enteros como el servidor: 90, 70 y 40 por ciento. */

@@ -21,19 +21,8 @@ test('cinco ruedas, treinta segundos más quince con opciones, y veinticuatro ho
   assert.equal(R.VUELTA_MS, 24 * 60 * 60 * 1000);
 });
 
-test('las diez categorías con los colores de la spec, ninguno rojo ni verde', () => {
-  assert.deepEqual(
-    Object.entries(R.CATEGORIAS).map(([k, c]) => [k, c.color]),
-    [
-      ['Rutas', '#1f86ad'], ['Senales', '#d9631d'], ['Mecanica', '#5a6b7c'], ['Marcas', '#2f62c4'],
-      ['Geografia', '#158b8b'], ['Futbol', '#5552d6'], ['Argentina', '#c7457f'], ['Historia', '#94653f'],
-      ['Oficio', '#a443b8'], ['CualEs', '#7f55d1']
-    ]);
-  for (const c of Object.values(R.CATEGORIAS)) {
-    assert.notEqual(c.color, '#43c98b');
-    assert.notEqual(c.color, '#f0736a');
-    assert.ok(c.nombre && c.sombra && c.tiempo && c.icono);
-  }
+test('las categorías ya no están en el código: son del banco', () => {
+  assert.equal('CATEGORIAS' in R, false);
 });
 
 test('las estrellas son las del servidor: 90, 70 y 40 por ciento', () => {

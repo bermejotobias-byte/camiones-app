@@ -27,10 +27,6 @@ const PISTAS = [
   { code: 'trivia-categorias', count: 6, tiersReached: 3, totalTiers: 5, currentGoal: 8 }
 ];
 const FILAS = [1, 2, 3, 4, 5].map((n) => ({ puesto: n, alias: n === 3 ? null : `c${n}`, exp: 100 - n, soyYo: n === 2 }));
-const ESTADO = {
-  ruedas: ruedas(4), infladas: 4, proximaRuedaAt: iso(AHORA + 7_200_000), hoy: { correctas: 14, exp: 28 },
-  mejorRacha: 9, partidaAbierta: null, preguntas: 194, ahora: iso(AHORA)
-};
 const PREGUNTA = {
   id: 'p', numero: 3, categoria: 'Historia', nivel: 'Dificil', texto: '¿En qué año se creó Vialidad Nacional?',
   opciones: ['1910', '1932', '1946', '1958'], foto: null, dadaAt: iso(AHORA), venceAt: iso(AHORA + 20_000), ahora: iso(AHORA)
@@ -74,9 +70,31 @@ test('el sello +N EXP cuelga lo bastante para no tapar el texto de una respuesta
   assert.ok(top >= -22, `el sello cuelga ${-top}px: a más de 22 roza la opción de arriba`);
 });
 
-// --- Task 14: el inicio y lo que lo rodea
-definidas('inicio', P.pantallaInicio({ estado: ESTADO, tabla: { filas: FILAS, yo: FILAS[1] }, meta: P.metaMasCerca(PISTAS), ahoraMs: AHORA }));
-definidas('inicio con todo inflado', P.pantallaInicio({ estado: { ...ESTADO, ruedas: ruedas(5), infladas: 5, proximaRuedaAt: null }, tabla: null, meta: null, ahoraMs: AHORA }));
+test('el mono del botón PISTA y el del globo no se centran: la .mascota trae margin 0 auto y en un flex lo separa de la palabra', () => {
+  for (const clase of ['tv-boton-pista-mono', 'tv-pista-mono']) {
+    const regla = css.match(new RegExp(`\\.trivia \\.${clase}\\s*\\{[^}]*\\}`));
+    assert.ok(regla, `falta la regla .trivia .${clase}`);
+    assert.match(regla[0], /margin:\s*0;/, `.${clase} sin margin: 0`);
+    assert.match(regla[0], /flex:\s*none;/, `.${clase} sin flex: none`);
+  }
+});
+
+test('la chapita +15” de la franja es la del prototipo, no se estira, y con reducir movimiento no salta', () => {
+  const regla = css.match(/\.trivia \.tv-franja > \.tv-mas15\s*\{[^}]*\}/);
+  assert.ok(regla, 'falta la regla .trivia .tv-franja > .tv-mas15');
+  assert.match(regla[0], /flex:\s*none;/);
+  assert.match(regla[0], /padding:\s*2px 8px;/);
+  assert.match(regla[0], /border-radius:\s*99px;/);
+  assert.match(regla[0], /background:\s*#ffffff;/);
+  assert.match(regla[0], /color:\s*var\(--cat-sombra\);/);
+  assert.match(regla[0], /font-size:\s*13px;/);
+  assert.match(regla[0], /font-weight:\s*900;/);
+  assert.match(regla[0], /animation:\s*tv-mas15 \.6s ease-out;/);
+  assert.match(css, /@keyframes tv-mas15 \{ 0% \{ transform: scale\(\.6\); opacity: 0; \} 40% \{ transform: scale\(1\.15\); opacity: 1; \} 100% \{ transform: scale\(1\); \} \}/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.trivia \.tv-mas15[^}]*animation:\s*none/);
+});
+
+// --- la partida sin inicio: lo que la rodea
 definidas('sin ruedas', P.pantallaSinRuedas({ ruedas: ruedas(0), ahoraMs: AHORA }));
 definidas('sin conexión', P.pantallaSinConexion());
 

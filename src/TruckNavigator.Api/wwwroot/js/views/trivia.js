@@ -1,49 +1,59 @@
 /**
- * La Trivia del camionero (spec 2026-10-07-trivia-del-camionero): el inicio, la
- * partida, el final y "sin ruedas", en una vista con cuatro pantallas.
+ * La Trivia del camionero (spec 2026-10-07 y su v2, 2026-10-15): la partida, el final y
+ * "sin ruedas". No hay inicio: la tarjeta de Juegos elige la dificultad y las categorías y
+ * entra, y esta vista arranca la partida con esa elección (o con la última del servidor).
  *
- * El servidor manda: esta vista pide la pregunta, muestra el reloj, manda la opción
- * tocada y dibuja lo que vuelve. La correcta recién llega con el resultado. El reloj
- * de la pantalla no decide nada: si llega a cero manda -1, y el servidor mide solo.
+ * El servidor manda: esta vista pide la pregunta, muestra el reloj, manda lo escrito o la
+ * opción tocada y dibuja lo que vuelve. Una pregunta que se escribe llega sin opciones; se
+ * piden aparte. La correcta recién llega con el resultado.
  *
- * El zócalo se ve en el inicio y en "sin ruedas" y se esconde en la partida y el
- * final, por el evento pantalla-completa, como en los otros juegos. Un solo click en
- * el contenedor atiende todo: el marcado se reemplaza entero y los botones con él.
+ * El casillero no se redibuja mientras se escribe: la pista cambia sólo su lugar y su botón,
+ * y una redibujada entera devuelve el foco al casillero. Si no, el teclado de Android se
+ * cierra y se pierde lo escrito.
  */
 
 import { api } from '../api.js';
 import { vibrate, VIBRACION } from '../platform.js';
 import { toastError, askConfirm } from '../ui.js';
-import { relojDelServidor, segundosQueQuedan, fraccionQueQueda, faltaTexto, despuesDe } from '../juegos/trivia/reglas.js';
 import {
-  pantallaInicio, pantallaSinRuedas, pantallaSinConexion, pantallaPartida, pantallaFin, metaMasCerca
+  relojDelServidor, segundosQueQuedan, fraccionQueQueda, totalDe, faltaTexto, despuesDe, categoriaDe
+} from '../juegos/trivia/reglas.js';
+import {
+  pantallaSinRuedas, pantallaSinConexion, pantallaPartida, pantallaFin, metaMasCerca,
+  globoDePista, globoSinPista, botonDePista
 } from '../juegos/trivia/pantallas.js';
+import { tomarEleccion, abrirAlVolver } from '../juegos/trivia/eleccion.js';
+
+const CARGANDO = '<div class="tv-cargando" aria-busy="true"></div>';
+const DE_FABRICA = { dificultad: 'Azar', categorias: [] };
 
 export function triviaView(host, { go }) {
   host.className = 'trivia';
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let pantalla = 'cargando';      // cargando | sin-conexion | inicio | sin-ruedas | partida | fin
-  let estado = null;              // TriviaEstadoVista
-  let tabla = null;               // TriviaTabla de la semana, para el podio chico
-  let pistas = [];                // /api/progress/tracks
+  let pantalla = 'cargando';      // cargando | sin-conexion | sin-ruedas | partida | fin
+  let categorias = [];            // las del banco, para la franja de cada pregunta
+  let pistas = [];                // /api/progress/tracks, para la meta del final
   let ruedas = [];
   let proxima = null;             // ms de la próxima rueda, para recargar cuando vuelve
+  let eleccion = tomarEleccion(); // la que mandó la tarjeta de Juegos, si la hay
   let partidaId = null;
   let pregunta = null;
   let racha = 0;
   let resultado = null;
   let elegida = null;
+  let texto = '';                 // lo escrito en el casillero
+  let pista = null;               // lo que dice el mono: { numero, texto } o { motivo }
   let fin = null;
   let aviso = null;
   let reintentar = null;
   let enviando = false;
+  let pidiendoPista = false;
   let enVuelo = null;             // el pedido de la partida que está viajando, para encadenarle la salida
-  let congelado = { segundos: 0, fraccion: 0 };   // el reloj de cuando se respondió
+  let congelado = { segundos: 0, fraccion: 0 };
   let ahora = () => Date.now();
   let vivo = true;
 
-  /** Anota el pedido mientras viaja: si la vista se desmonta, la salida espera a que vuelva. */
   function enviar(pedido) {
     enVuelo = pedido;
     pedido.then(() => {}, () => {}).then(() => { if (enVuelo === pedido) enVuelo = null; });
@@ -53,39 +63,62 @@ export function triviaView(host, { go }) {
   const completa = (activa) =>
     document.dispatchEvent(new CustomEvent('pantalla-completa', { detail: { activa } }));
 
+  const volverAJuegos = () => {
+    abrirAlVolver('trivia');
+    go('juegos');
+  };
+
   function dibujar() {
     if (!vivo) return;
     const t = ahora();
     completa(pantalla === 'partida' || pantalla === 'fin');
+    const escribiendo = document.activeElement?.id === 'tv-texto';
 
-    if (pantalla === 'cargando') host.innerHTML = '<div class="tv-cargando" aria-busy="true"></div>';
+    if (pantalla === 'cargando') host.innerHTML = CARGANDO;
     else if (pantalla === 'sin-conexion') host.innerHTML = pantallaSinConexion();
-    else if (pantalla === 'inicio') host.innerHTML = pantallaInicio({ estado, tabla, meta: metaMasCerca(pistas), ahoraMs: t });
     else if (pantalla === 'sin-ruedas') host.innerHTML = pantallaSinRuedas({ ruedas, ahoraMs: t });
     else if (pantalla === 'partida') {
       host.innerHTML = pantallaPartida({
-        pregunta, ruedas, racha, resultado, elegida, aviso, enviando, ahoraMs: t,
+        pregunta, categoria: categoriaDe(categorias, pregunta.categoria), ruedas, racha, resultado, elegida,
+        texto, pista, aviso, enviando, ahoraMs: t,
         segundos: resultado ? congelado.segundos : segundosQueQuedan(pregunta.venceAt, t),
-        fraccion: resultado ? congelado.fraccion : fraccionQueQueda(pregunta.venceAt, t)
+        fraccion: resultado ? congelado.fraccion : fraccionQueQueda(pregunta.venceAt, t, totalDe(pregunta))
       });
+      // Una redibujada no le saca el teclado a quien estaba escribiendo.
+      const campo = host.querySelector('#tv-texto');
+      if (campo && escribiendo && !campo.disabled) {
+        campo.focus();
+        campo.setSelectionRange(texto.length, texto.length);
+      }
     } else host.innerHTML = pantallaFin({ fin, meta: metaMasCerca(pistas), quieto, ahoraMs: t });
   }
 
-  async function cargarInicio() {
+  /** La pista cambia SOLO su lugar y su botón: el casillero no se toca y el teclado sigue abierto. */
+  function dibujarPista() {
+    const lugar = host.querySelector('.tv-pista-lugar');
+    if (lugar) lugar.innerHTML = pista ? (pista.texto ? globoDePista(pista) : globoSinPista(pista)) : '';
+    for (const boton of host.querySelectorAll('[data-accion="pista"]')) {
+      const molde = document.createElement('template');
+      molde.innerHTML = botonDePista(pregunta, { chico: boton.classList.contains('es-chico') });
+      boton.replaceWith(molde.content.firstElementChild);
+    }
+  }
+
+  async function cargar() {
     try {
-      const [e, t, p] = await Promise.all([
-        api.trivia(),
-        api.triviaRanking('semana').catch(() => null),
-        api.progressTracks().catch(() => [])
-      ]);
+      const [estado, p] = await Promise.all([api.trivia(), api.progressTracks().catch(() => [])]);
       if (!vivo) return;
-      estado = e;
-      tabla = t;
+      categorias = estado.categorias ?? [];
       pistas = p;
-      ruedas = e.ruedas;
-      ahora = relojDelServidor(e.ahora);
-      proxima = e.proximaRuedaAt ? Date.parse(e.proximaRuedaAt) : null;
-      pantalla = e.infladas > 0 ? 'inicio' : 'sin-ruedas';
+      ruedas = estado.ruedas;
+      ahora = relojDelServidor(estado.ahora);
+      proxima = estado.proximaRuedaAt ? Date.parse(estado.proximaRuedaAt) : null;
+      eleccion ??= estado.eleccion ?? DE_FABRICA;
+      if (estado.infladas > 0) {
+        jugar();
+        return;
+      }
+      pantalla = 'sin-ruedas';
     } catch {
       if (!vivo) return;
       pantalla = 'sin-conexion';
@@ -97,7 +130,7 @@ export function triviaView(host, { go }) {
     if (enviando) return;
     enviando = true;
     try {
-      const r = await enviar(api.triviaEmpezar());
+      const r = await enviar(api.triviaEmpezar(eleccion));
       if (!vivo) return;
       ahora = relojDelServidor(r.ahora);
       ruedas = r.ruedas;
@@ -111,7 +144,8 @@ export function triviaView(host, { go }) {
         mostrar(r.pregunta);
       }
     } catch {
-      toastError('No se pudo empezar la partida. Revisá la conexión y probá de nuevo.');
+      if (!vivo) return;
+      pantalla = 'sin-conexion';
     } finally {
       enviando = false;
       dibujar();
@@ -123,20 +157,29 @@ export function triviaView(host, { go }) {
     resultado = null;
     elegida = null;
     aviso = null;
+    texto = '';
+    const dadas = p.pistasDadas ?? [];
+    pista = dadas.length ? { numero: dadas.length, texto: dadas[dadas.length - 1] } : null;
     ahora = relojDelServidor(p.ahora);
     pantalla = 'partida';
   }
 
-  async function responder(opcion) {
+  function congelar() {
+    const t = ahora();
+    congelado = { segundos: segundosQueQuedan(pregunta.venceAt, t), fraccion: fraccionQueQueda(pregunta.venceAt, t, totalDe(pregunta)) };
+  }
+
+  /** Manda la respuesta (tocada, escrita o -1) y dibuja lo que vuelve. */
+  async function contestar(pedido, opcion = null) {
     if (enviando || resultado || !pregunta) return;
     enviando = true;
-    elegida = opcion >= 0 ? opcion : null;
+    elegida = opcion !== null && opcion >= 0 ? opcion : null;
     aviso = null;
-    congelado = { segundos: segundosQueQuedan(pregunta.venceAt, ahora()), fraccion: fraccionQueQueda(pregunta.venceAt, ahora()) };
+    congelar();
     dibujar();
 
     try {
-      const r = await enviar(api.triviaResponder(pregunta.id, opcion));
+      const r = await enviar(pedido());
       if (!vivo || pantalla !== 'partida') return;   // la partida ya terminó: la respuesta se descarta
       ahora = relojDelServidor(r.ahora);
       resultado = r;
@@ -144,15 +187,80 @@ export function triviaView(host, { go }) {
       racha = r.racha;
       fin = r.fin;
       vibrate(r.correcta ? VIBRACION.acierto : VIBRACION.pinchazo);
-    } catch {
-      // La pregunta no se cuenta mientras tanto: el reintento manda la misma opción, y
-      // el servidor decide si llegó a tiempo (spec §7).
+    } catch (error) {
       elegida = null;
-      aviso = 'La respuesta no llegó. Revisá la conexión.';
-      reintentar = () => responder(opcion);
+      if (error?.status === 400) {
+        // El servidor no la tomó así (se pidieron las opciones en el medio): se vuelve a
+        // pedir la pregunta como está ahora.
+        aviso = 'Esa respuesta no se pudo mandar así.';
+        reintentar = () => { aviso = null; siguiente(); };
+      } else {
+        // La pregunta no se cuenta mientras tanto: el reintento manda lo mismo, y el
+        // servidor decide si llegó a tiempo.
+        aviso = 'La respuesta no llegó. Revisá la conexión.';
+        reintentar = () => contestar(pedido, opcion);
+      }
     } finally {
       enviando = false;
       dibujar();
+    }
+  }
+
+  const responder = (opcion) => contestar(() => api.triviaResponder(pregunta.id, opcion), opcion);
+
+  function escribir() {
+    if (!texto.trim()) return;
+    const id = pregunta.id;
+    const lo = texto;
+    contestar(() => api.triviaEscribir(id, lo));
+  }
+
+  async function pedirOpciones() {
+    if (enviando || resultado || !pregunta) return;
+    enviando = true;
+    aviso = null;
+    dibujar();
+    try {
+      const r = await enviar(api.triviaOpciones(pregunta.id));
+      if (!vivo || pantalla !== 'partida') return;
+      pregunta = { ...pregunta, opciones: r.opciones, venceAt: r.venceAt };
+      ahora = relojDelServidor(r.ahora);
+    } catch (error) {
+      aviso = 'No llegaron las opciones. Revisá la conexión.';
+      reintentar = () => {
+        aviso = null;
+        if (error?.status === 400) siguiente();
+        else pedirOpciones();
+      };
+    } finally {
+      enviando = false;
+      dibujar();
+    }
+  }
+
+  async function pedirPista() {
+    if (pidiendoPista || resultado || !pregunta) return;
+
+    // Sin pistas en la pregunta, el mono lo dice sin preguntarle al servidor.
+    if (!pregunta.pistas) {
+      pista = { motivo: 'no-tiene' };
+      dibujarPista();
+      return;
+    }
+
+    const numero = (pregunta.pistasDadas ?? []).length + 1;
+    pidiendoPista = true;
+    try {
+      const r = await api.triviaPista(pregunta.id, numero);
+      if (!vivo || pantalla !== 'partida' || resultado) return;
+      const dadas = pregunta.pistasDadas ?? [];
+      pregunta = { ...pregunta, pistasHoy: r.quedanHoy, pistasDadas: r.texto ? [...dadas, r.texto] : dadas };
+      pista = r.texto ? { numero: r.numero, texto: r.texto } : { motivo: r.motivo };
+      dibujarPista();
+    } catch {
+      toastError('La pista no llegó. Revisá la conexión.');
+    } finally {
+      pidiendoPista = false;
     }
   }
 
@@ -181,7 +289,7 @@ export function triviaView(host, { go }) {
     // Con un pedido de la partida viajando no se sale: si volviera después de terminar,
     // mostrar() pondría una pregunta nueva sobre una partida cerrada.
     if (enviando) return;
-    if (!partidaId) return go('juegos');
+    if (!partidaId) return volverAJuegos();
 
     // Con una pregunta en pantalla, salir cuenta como tiempo agotado: se avisa antes.
     if (pregunta && !resultado) {
@@ -222,10 +330,7 @@ export function triviaView(host, { go }) {
       .catch(() => {});
   }
 
-  /**
-   * Cuando llegan las metas se cambia SOLO su tarjeta: redibujar el final entero haría que
-   * el confeti caiga de nuevo y que el scroll vuelva arriba si el usuario ya estaba leyendo.
-   */
+  /** Cuando llegan las metas se cambia SOLO su tarjeta: si no, el confeti cae de nuevo. */
   function actualizarMeta() {
     const molde = document.createElement('template');
     molde.innerHTML = pantallaFin({ fin, meta: metaMasCerca(pistas), quieto, ahoraMs: ahora() });
@@ -236,7 +341,7 @@ export function triviaView(host, { go }) {
     else if (nueva) host.querySelector('.tv-fin-botones')?.before(nueva);
   }
 
-  async function alTocar(ev) {
+  function alTocar(ev) {
     const opcion = ev.target.closest('[data-opcion]');
     if (opcion && !opcion.disabled) return responder(Number(opcion.dataset.opcion));
 
@@ -244,16 +349,40 @@ export function triviaView(host, { go }) {
     if (!boton || boton.disabled) return;
 
     const accion = boton.dataset.accion;
-    if (accion === 'volver') go('juegos');
-    else if (accion === 'jugar') jugar();
+    if (accion === 'volver' || accion === 'inicio') volverAJuegos();
     else if (accion === 'ranking') go('trivia-ranking');
     else if (accion === 'metas') go('trivia-metas');
-    else if (accion === 'recargar') { pantalla = 'cargando'; dibujar(); cargarInicio(); }
-    else if (accion === 'inicio') { pantalla = 'cargando'; dibujar(); cargarInicio(); }
+    else if (accion === 'recargar') { pantalla = 'cargando'; dibujar(); cargar(); }
     else if (accion === 'salir') salir();
     else if (accion === 'siguiente') siguiente();
     else if (accion === 'reintentar') reintentar?.();
     else if (accion === 'fin') verFin();
+    else if (accion === 'enviar') escribir();
+    else if (accion === 'opciones') pedirOpciones();
+    else if (accion === 'pista') pedirPista();
+  }
+
+  /** Lo escrito se guarda sin redibujar: sólo se prende o se apaga ENVIAR. */
+  function alEscribir(ev) {
+    if (ev.target.id !== 'tv-texto') return;
+    texto = ev.target.value;
+    const boton = host.querySelector('[data-accion="enviar"]');
+    if (boton) boton.disabled = !texto.trim() || enviando || Boolean(aviso);
+  }
+
+  function alTeclear(ev) {
+    if (ev.target.id === 'tv-texto' && ev.key === 'Enter') {
+      ev.preventDefault();
+      escribir();
+    }
+  }
+
+  /**
+   * Tocar PISTA con el teclado abierto no le saca el foco al casillero: si el botón se llevara
+   * el foco, Android cerraría el teclado. El click sale igual.
+   */
+  function alApoyar(ev) {
+    if (document.activeElement?.id === 'tv-texto' && ev.target.closest('[data-accion="pista"]')) ev.preventDefault();
   }
 
   /** Cuatro veces por segundo: el reloj de la pregunta y los relojes de las ruedas. */
@@ -264,10 +393,9 @@ export function triviaView(host, { go }) {
       const reloj = host.querySelector('.tv-reloj');
       if (reloj) reloj.textContent = `${segundosQueQuedan(pregunta.venceAt, t)}”`;
       const barra = host.querySelector('.tv-tiempo i');
-      if (barra) barra.style.width = `${Math.round(fraccionQueQueda(pregunta.venceAt, t) * 100)}%`;
+      if (barra) barra.style.width = `${Math.round(fraccionQueQueda(pregunta.venceAt, t, totalDe(pregunta)) * 100)}%`;
 
-      // Se acabó el tiempo: se avisa con -1. Si una respuesta no llegó, no se pisa:
-      // el reintento manda la opción que se tocó y el servidor decide si llegó a tiempo.
+      // Se acabó el tiempo: se avisa con -1, que vale con el casillero o con opciones.
       if (segundosQueQuedan(pregunta.venceAt, t) === 0 && !enviando && !aviso) responder(-1);
     }
 
@@ -275,23 +403,29 @@ export function triviaView(host, { go }) {
       nodo.textContent = faltaTexto(Date.parse(nodo.dataset.falta) - t);
     }
 
-    // Una rueda que volvió mientras se mira el inicio o "sin ruedas": se vuelve a pedir.
-    if ((pantalla === 'inicio' || pantalla === 'sin-ruedas') && proxima && t >= proxima && !enviando) {
+    // Una rueda que volvió mientras se mira "sin ruedas": se vuelve a probar.
+    if (pantalla === 'sin-ruedas' && proxima && t >= proxima && !enviando) {
       proxima = null;
-      cargarInicio();
+      cargar();
     }
   }
 
   host.addEventListener('click', alTocar);
+  host.addEventListener('input', alEscribir);
+  host.addEventListener('keydown', alTeclear);
+  host.addEventListener('pointerdown', alApoyar);
   const reloj = setInterval(latido, 250);
 
   dibujar();
-  cargarInicio();
+  cargar();
 
   return () => {
     vivo = false;
     clearInterval(reloj);
     host.removeEventListener('click', alTocar);
+    host.removeEventListener('input', alEscribir);
+    host.removeEventListener('keydown', alTeclear);
+    host.removeEventListener('pointerdown', alApoyar);
     // Con una respuesta o un SIGUIENTE viajando, la cruz espera a que vuelva (bien o mal):
     // en paralelo, el servidor podía pagar y pinchar la misma pregunta.
     if (partidaId && pantalla === 'partida' && !fin) {

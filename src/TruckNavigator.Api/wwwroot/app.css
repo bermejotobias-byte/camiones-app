@@ -5850,15 +5850,22 @@ button { font-family: inherit; font-size: inherit; }
 .trivia .tv-boton-pista:disabled { border-color: #3a3026; color: #7d6f63; }
 .trivia .tv-boton-pista:disabled .tv-boton-pista-mono { opacity: .4; }
 .trivia .tv-boton-pista.es-chico { flex: none; min-height: 44px; padding: 0 12px; font-size: 13px; }
-.trivia .tv-boton-pista-mono { width: 28px; height: 28px; object-fit: contain; }
+.trivia .tv-boton-pista-mono { width: 28px; height: 28px; margin: 0; flex: none; object-fit: contain; }
 .trivia .tv-exp-linea { margin: 0; text-align: center; font: 800 13px/1.3 'Nunito', sans-serif; color: #8fa3b0; }
 .trivia .tv-exp-linea b { color: #c9a8ff; }
 .trivia .tv-con-opciones { display: flex; align-items: center; gap: 8px; }
 .trivia .tv-con-opciones span { flex: 1; font: 800 13px/1.3 'Nunito', sans-serif; color: #8fa3b0; }
 
+/* La chapita +15” de la franja, con las opciones ya pedidas (Pregunta.dc.html, mas15). */
+.trivia .tv-franja > .tv-mas15 {
+  flex: none; padding: 2px 8px; border-radius: 99px; background: #ffffff; color: var(--cat-sombra);
+  font-size: 13px; font-weight: 900; letter-spacing: 0; animation: tv-mas15 .6s ease-out;
+}
+@keyframes tv-mas15 { 0% { transform: scale(.6); opacity: 0; } 40% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+
 .trivia .tv-pista-lugar:empty { display: none; }
 .trivia .tv-pista { display: flex; align-items: flex-end; gap: 6px; margin-top: 6px; animation: tv-pista-entra .3s ease-out; }
-.trivia .tv-pista-mono { width: 78px; height: 78px; flex: none; object-fit: contain; animation: tv-pista-mono .5s ease-out; }
+.trivia .tv-pista-mono { width: 78px; height: 78px; margin: 0; flex: none; object-fit: contain; animation: tv-pista-mono .5s ease-out; }
 .trivia .tv-pista-mono.es-apagado { opacity: .55; filter: grayscale(.6); }
 .trivia .tv-globo-pista {
   flex: 1; padding: 10px 12px; border-radius: 16px 16px 16px 4px;
@@ -5895,5 +5902,5 @@ button { font-family: inherit; font-size: inherit; }
 .trivia .tv-tipeo b { color: #eaf1f5; }
 
 @media (prefers-reduced-motion: reduce) {
-  .trivia .tv-pista, .trivia .tv-pista-mono { animation: none; }
+  .trivia .tv-pista, .trivia .tv-pista-mono, .trivia .tv-mas15 { animation: none; }
 }

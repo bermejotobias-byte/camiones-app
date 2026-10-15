@@ -10,7 +10,7 @@
 import { escapeHtml as e } from '../../ui.js';
 import { mascota } from '../../mascota.js';
 import {
-  CATEGORIAS, NIVELES, faltaTexto, ordinalDeRueda, tituloDelFin, estrellasEnPalabras,
+  NIVELES, faltaTexto, tituloDelFin, estrellasEnPalabras,
   expPorCorrecta, categoriaDe, normalizar, distancia
 } from './reglas.js';
 import { filaDeRuedas, rueda, estadoDeRueda } from './ruedas.js';
@@ -18,7 +18,6 @@ import { filaDeRuedas, rueda, estadoDeRueda } from './ruedas.js';
 const VOLVER = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>';
 const CRUZ = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
 const RAYO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg>';
-const PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>';
 const TILDE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
 const EQUIS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
 const LISTA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>';
@@ -105,64 +104,7 @@ export function podio(filas, { yoPuesto = null, chico = true } = {}) {
   }).join('')}</div>`;
 }
 
-function anilloDeMeta(fraccion) {
-  const vuelta = 2 * Math.PI * 18;
-  return `<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
-    <circle cx="22" cy="22" r="18" fill="none" stroke="#27373f" stroke-width="5"></circle>
-    <circle cx="22" cy="22" r="18" fill="none" stroke="#a97bf0" stroke-width="5" stroke-linecap="round"
-      stroke-dasharray="${(vuelta * fraccion).toFixed(1)} ${vuelta.toFixed(1)}" transform="rotate(-90 22 22)"></circle>
-  </svg>`;
-}
-
-/* ------------------------------------------------------------------ inicio */
-
-export function pantallaInicio({ estado, tabla, meta, ahoraMs }) {
-  const puesto = tabla?.yo?.puesto ?? null;
-  const proxima = estado.proximaRuedaAt;
-  const vuelve = proxima
-    ? `<div class="tv-vuelve"><span>${ordinalDeRueda(estado.infladas + 1)} VUELVE</span><b data-falta="${e(new Date(Date.parse(proxima)).toISOString())}">${faltaTexto(Date.parse(proxima) - ahoraMs)}</b></div>`
-    : '<div class="tv-vuelve"><span>LAS CINCO</span><b>Infladas</b></div>';
-
-  return `
-    <div class="tv-inicio">
-      <div class="tv-cielo" aria-hidden="true"></div>
-      <div class="tv-barra">
-        <button type="button" class="tv-volver" data-accion="volver" aria-label="Volver a Juegos">${VOLVER}</button>
-        ${puesto ? `<button type="button" class="tv-chapa" data-accion="ranking">RANKING · ${puesto}.º</button>` : ''}
-      </div>
-      <div class="tv-titulo"><span class="tv-titulo-chico">LA TRIVIA DEL</span><span class="tv-titulo-cromo">CAMIONERO</span></div>
-      <div class="tv-escenario"><div class="tv-sombra"></div>${mascota('trivia', { escala: 3.2, clase: 'tv-mono' })}</div>
-      <div class="tv-cuerpo">
-        <div class="tv-ruedas-tarjeta">
-          <div class="tv-ruedas" aria-label="${estado.infladas} ruedas de 5">${filaDeRuedas(estado.ruedas, ahoraMs, { anillo: true })}</div>
-          ${vuelve}
-        </div>
-        <button type="button" class="tv-jugar" data-accion="jugar">${PLAY}JUGAR</button>
-        <div class="tv-hoy">
-          <div><b class="tv-hoy-correctas">${estado.hoy.correctas}</b><span>CORRECTAS HOY</span></div>
-          <div><b class="tv-hoy-exp">+${estado.hoy.exp}</b><span>EXP HOY</span></div>
-          <div><b class="tv-hoy-racha">${estado.mejorRacha ?? 0}</b><span>MEJOR RACHA</span></div>
-        </div>
-        <div class="tv-dos">
-          <button type="button" class="tv-mini" data-accion="ranking">
-            <span class="tv-etiqueta">RANKING TRIVIA</span>
-            ${podio(tabla?.filas ?? [], { yoPuesto: puesto })}
-            <b>${puesto ? `Vas ${puesto}.º` : 'Todavía sin puesto'}</b>
-          </button>
-          <button type="button" class="tv-mini" data-accion="metas">
-            <span class="tv-etiqueta">PRÓXIMA META</span>
-            ${meta
-              ? `<div class="tv-meta">${anilloDeMeta(meta.fraccion)}<span>${meta.hecho}<small>/${meta.total}</small></span></div><b>${e(meta.etiqueta.charAt(0) + meta.etiqueta.slice(1).toLowerCase())}</b>`
-              : '<div class="tv-meta"></div><b>Todas completas</b>'}
-          </button>
-        </div>
-        <div class="tv-categorias">
-          <div class="tv-franja-10">${Object.values(CATEGORIAS).map((c) => `<span style="background:${c.color}"></span>`).join('')}</div>
-          <span>10 categorías, al azar · ${estado.preguntas} preguntas</span>
-        </div>
-      </div>
-    </div>`;
-}
+/* ------------------------------------------------------------------ sin ruedas y sin conexión */
 
 export function pantallaSinRuedas({ ruedas, ahoraMs }) {
   const relojes = ruedas.map((r, i) => {
@@ -237,6 +179,8 @@ export function pantallaPartida({
   const respondida = Boolean(resultado);
   const infladas = ruedas.filter((r) => estadoDeRueda(r, ahoraMs).estado === 'inflada').length;
   const conCasillero = Boolean(pregunta.escribible) && !pregunta.opciones;
+  // La chapita +15” de la franja: en una que se escribe, ya se pidieron las opciones.
+  const conMas15 = Boolean(pregunta.escribible) && Boolean(pregunta.opciones);
   const apagado = enviando || Boolean(aviso);
   const venceMs = Date.parse(pregunta.venceAt);
   const vencida = Number.isFinite(venceMs) && ahoraMs >= venceMs;
@@ -344,6 +288,7 @@ export function pantallaPartida({
       <div class="tv-franja" style="--cat:${cat.color};--cat-sombra:${cat.sombra}">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${e(cat.icono)}"></path></svg>
         <span>${e(cat.nombre)}</span>
+        ${conMas15 ? '<span class="tv-mas15">+15”</span>' : ''}
         <b class="tv-reloj">${segundos}”</b>
       </div>
       <div class="tv-tiempo"><i style="width:${Math.round(fraccion * 100)}%;background:${cat.reloj}"></i></div>
@@ -386,13 +331,13 @@ export function pantallaFin({ fin, meta, quieto, ahoraMs }) {
 
   const proxima = fin.proximaRuedaAt
     ? `<button type="button" class="tv-secundario" data-accion="inicio">${rueda('volviendo', 24, 0)}PRÓXIMA RUEDA <span data-falta="${e(fin.proximaRuedaAt)}">${faltaTexto(Date.parse(fin.proximaRuedaAt) - ahoraMs)}</span></button>`
-    : '<button type="button" class="tv-secundario" data-accion="inicio">VOLVER A LA TRIVIA</button>';
+    : '<button type="button" class="tv-secundario" data-accion="inicio">VOLVER A JUEGOS</button>';
 
   return `
     <div class="tv-fin">
       <div class="tv-rayos" aria-hidden="true"></div>
       ${!quieto && fin.estrellas > 0 ? '<div class="tv-confeti" aria-hidden="true"></div>' : ''}
-      <div class="tv-barra"><button type="button" class="tv-cruz" data-accion="inicio" aria-label="Volver a la trivia">${CRUZ}</button></div>
+      <div class="tv-barra"><button type="button" class="tv-cruz" data-accion="inicio" aria-label="Volver a Juegos">${CRUZ}</button></div>
       <div class="tv-fin-arriba">
         <div class="tv-estrellas">${estrellas}</div>
         ${mascota(fin.estrellas > 0 ? 'festejo' : 'error', { escala: 2.75, clase: 'tv-mono' })}
