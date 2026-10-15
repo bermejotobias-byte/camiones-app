@@ -114,4 +114,88 @@ public sealed class TriviaPersistenceTests : IAsyncLifetime
         Assert.False(await _db.TriviaRespuestas.AnyAsync());
         Assert.False(await _db.TriviaRuedas.AnyAsync());
     }
+
+    [Fact]
+    public async Task The_new_fields_of_a_game_and_a_question_round_trip()
+    {
+        var driver = await CrearCamioneroAsync();
+        var partida = new TriviaPartida
+        {
+            Id = Guid.NewGuid(), DriverId = driver, EmpezadaAt = Ahora,
+            Dificultad = TriviaDificultad.Dificil, Categorias = "Rutas,Mecanica", ExpRespuestas = 8
+        };
+        var dada = new TriviaRespuesta
+        {
+            Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = driver, Numero = 1, Codigo = "R1",
+            Categoria = "Rutas", Orden = "0123", DadaAt = Ahora, Nivel = TriviaNivel.Dificil, Escribible = true,
+            VenceAt = Ahora.AddSeconds(45), OpcionesAt = Ahora.AddSeconds(12), Escrito = "rawsom"
+        };
+        _db.AddRange(partida, dada);
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        var leida = await _db.TriviaPartidas.SingleAsync();
+        var respuesta = await _db.TriviaRespuestas.SingleAsync();
+
+        Assert.Equal(TriviaDificultad.Dificil, leida.Dificultad);
+        Assert.Equal("Rutas,Mecanica", leida.Categorias);
+        Assert.Equal(8, leida.ExpRespuestas);
+        Assert.Equal(TriviaNivel.Dificil, respuesta.Nivel);
+        Assert.True(respuesta.Escribible);
+        Assert.Equal(Ahora.AddSeconds(45), respuesta.VenceAt);
+        Assert.Equal(Ahora.AddSeconds(12), respuesta.OpcionesAt);
+        Assert.Equal("rawsom", respuesta.Escrito);
+    }
+
+    [Fact]
+    public async Task A_game_without_a_choice_is_at_random_in_every_category()
+    {
+        var driver = await CrearCamioneroAsync();
+        _db.TriviaPartidas.Add(new TriviaPartida { Id = Guid.NewGuid(), DriverId = driver, EmpezadaAt = Ahora });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        var leida = await _db.TriviaPartidas.SingleAsync();
+
+        Assert.Equal(TriviaDificultad.Azar, leida.Dificultad);
+        Assert.Null(leida.Categorias);
+    }
+
+    /// <remarks>
+    /// Las dos garantias de las pistas estan en la base, no en una consulta previa: la misma
+    /// pista de la misma pregunta no se pide dos veces, y un dia no tiene una cuarta.
+    /// </remarks>
+    [Fact]
+    public async Task A_hint_is_unique_per_question_and_number_and_per_day_and_order()
+    {
+        var driver = await CrearCamioneroAsync();
+        var partida = new TriviaPartida { Id = Guid.NewGuid(), DriverId = driver, EmpezadaAt = Ahora };
+        var dada = new TriviaRespuesta { Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = driver, Numero = 1, Codigo = "R1", Categoria = "Rutas", Orden = "0123", DadaAt = Ahora, VenceAt = Ahora.AddSeconds(30) };
+        var otra = new TriviaRespuesta { Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = driver, Numero = 2, Codigo = "R2", Categoria = "Rutas", Orden = "0123", DadaAt = Ahora, VenceAt = Ahora.AddSeconds(30) };
+        var dia = Trivia.InicioDelDia(Ahora);
+        _db.AddRange(partida, dada, otra, new TriviaPista { Id = Guid.NewGuid(), DriverId = driver, RespuestaId = dada.Id, Numero = 1, Dia = dia, OrdenDelDia = 1, PedidaAt = Ahora });
+        await _db.SaveChangesAsync();
+
+        _db.TriviaPistas.Add(new TriviaPista { Id = Guid.NewGuid(), DriverId = driver, RespuestaId = dada.Id, Numero = 1, Dia = dia, OrdenDelDia = 2, PedidaAt = Ahora });
+        await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
+        _db.ChangeTracker.Clear();
+
+        _db.TriviaPistas.Add(new TriviaPista { Id = Guid.NewGuid(), DriverId = driver, RespuestaId = otra.Id, Numero = 1, Dia = dia, OrdenDelDia = 1, PedidaAt = Ahora });
+        await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Deleting_the_account_takes_its_hints()
+    {
+        var driver = await CrearCamioneroAsync();
+        var partida = new TriviaPartida { Id = Guid.NewGuid(), DriverId = driver, EmpezadaAt = Ahora };
+        var dada = new TriviaRespuesta { Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = driver, Numero = 1, Codigo = "R1", Categoria = "Rutas", Orden = "0123", DadaAt = Ahora, VenceAt = Ahora.AddSeconds(30) };
+        _db.AddRange(partida, dada, new TriviaPista { Id = Guid.NewGuid(), DriverId = driver, RespuestaId = dada.Id, Numero = 1, Dia = Trivia.InicioDelDia(Ahora), OrdenDelDia = 1, PedidaAt = Ahora });
+        await _db.SaveChangesAsync();
+
+        _db.Users.Remove(await _db.Users.SingleAsync(u => u.Id == driver));
+        await _db.SaveChangesAsync();
+
+        Assert.False(await _db.TriviaPistas.AnyAsync());
+    }
 }

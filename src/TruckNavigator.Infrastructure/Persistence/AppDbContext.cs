@@ -65,6 +65,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TriviaRueda> TriviaRuedas => Set<TriviaRueda>();
 
+    public DbSet<TriviaPista> TriviaPistas => Set<TriviaPista>();
+
     /// <summary>
     /// Guarda un instante como ticks UTC en lugar de texto.
     /// </summary>
@@ -494,6 +496,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         triviaPartida.HasKey(p => p.Id);
         triviaPartida.Property(p => p.EmpezadaAt).HasConversion(UtcTicks);
         triviaPartida.Property(p => p.TerminadaAt).HasConversion(NullableUtcTicks);
+        triviaPartida.Property(p => p.Dificultad).HasConversion<string>().HasMaxLength(16);
+        triviaPartida.Property(p => p.Categorias).HasMaxLength(256);
 
         // Lo que se pregunta: la partida abierta de un camionero.
         triviaPartida.HasIndex(p => new { p.DriverId, p.TerminadaAt });
@@ -510,6 +514,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         triviaRespuesta.Property(r => r.Categoria).HasMaxLength(16);
         triviaRespuesta.Property(r => r.Orden).HasMaxLength(4);
         triviaRespuesta.Property(r => r.DadaAt).HasConversion(UtcTicks);
+        triviaRespuesta.Property(r => r.Nivel).HasConversion<string>().HasMaxLength(8);
+        triviaRespuesta.Property(r => r.VenceAt).HasConversion(UtcTicks);
+        triviaRespuesta.Property(r => r.Escrito).HasMaxLength(Trivia.LargoMaximoEscrito);
+
+        // Pedir las opciones y mandar una escrita a la vez: la escrita guarda con
+        // WHERE OpcionesAt IS NULL, y si las opciones ganaron no toca nada.
+        triviaRespuesta.Property(r => r.OpcionesAt).HasConversion(NullableUtcTicks).IsConcurrencyToken();
 
         // Una pregunta se contesta UNA vez aunque lleguen dos pedidos a la vez (la opcion y
         // la cruz): el UPDATE lleva WHERE RespondidaAt IS NULL y el segundo no toca nada.
@@ -540,6 +551,26 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         triviaRueda.HasOne<AppUser>()
             .WithMany()
             .HasForeignKey(r => r.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var triviaPista = modelBuilder.Entity<TriviaPista>();
+
+        triviaPista.HasKey(p => p.Id);
+        triviaPista.Property(p => p.Dia).HasConversion(UtcTicks);
+        triviaPista.Property(p => p.PedidaAt).HasConversion(UtcTicks);
+
+        // La misma pista no se gasta dos veces, y un dia no tiene una cuarta.
+        triviaPista.HasIndex(p => new { p.RespuestaId, p.Numero }).IsUnique();
+        triviaPista.HasIndex(p => new { p.DriverId, p.Dia, p.OrdenDelDia }).IsUnique();
+
+        triviaPista.HasOne<TriviaRespuesta>()
+            .WithMany()
+            .HasForeignKey(p => p.RespuestaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        triviaPista.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(p => p.DriverId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

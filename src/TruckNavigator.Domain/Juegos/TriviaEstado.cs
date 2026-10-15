@@ -26,6 +26,18 @@ public sealed class TriviaPartida
 
     /// <summary>Si al terminar mejoro el record de racha. Lo unico del final que no se puede recalcular.</summary>
     public bool NuevoRecord { get; set; }
+
+    /// <summary>La dificultad elegida al empezar. Las partidas de la v1 quedaron en Azar.</summary>
+    public TriviaDificultad Dificultad { get; set; } = TriviaDificultad.Azar;
+
+    /// <summary>Los ids de las categorias elegidas, separados por coma. Nulo es AZAR: todas.</summary>
+    public string? Categorias { get; set; }
+
+    /// <summary>
+    /// La EXP que pagaron sus respuestas, sin los escalones de las metas. Es lo que suma el
+    /// ranking, y con ella se sabe el puesto de antes de jugarla.
+    /// </summary>
+    public int ExpRespuestas { get; set; }
 }
 
 /// <summary>
@@ -68,6 +80,24 @@ public sealed class TriviaRespuesta
 
     /// <summary>La EXP que pago esta respuesta: los 2 y el escalon que haya completado.</summary>
     public int Exp { get; set; }
+
+    /// <summary>El nivel de la pregunta cuando se dio: es el que paga, aunque el banco cambie.</summary>
+    public TriviaNivel Nivel { get; set; }
+
+    /// <summary>Si arranco con el casillero: la pregunta traia respuestas aceptadas.</summary>
+    public bool Escribible { get; set; }
+
+    /// <summary>Cuando vence: la dada mas 30 segundos, y 15 mas si se pidieron las opciones.</summary>
+    public DateTimeOffset VenceAt { get; set; }
+
+    /// <summary>
+    /// Cuando se pidieron las opciones; nulo si no se pidieron. Es token de concurrencia, como
+    /// <see cref="RespondidaAt"/>: una escrita que llega despues de pedirlas no puede cobrar el doble.
+    /// </summary>
+    public DateTimeOffset? OpcionesAt { get; set; }
+
+    /// <summary>Lo que se escribio, para que quien mantiene el banco sume variantes. Nulo con opciones.</summary>
+    public string? Escrito { get; set; }
 }
 
 /// <summary>
@@ -82,4 +112,28 @@ public sealed class TriviaRueda
     public int Posicion { get; set; }
 
     public DateTimeOffset? PinchadaAt { get; set; }
+}
+
+/// <summary>
+/// Una pista que se pidio (spec §6). La garantia del cupo esta en la base: una pista por
+/// pregunta y numero, y una por camionero, dia y orden del dia, del 1 al 3.
+/// </summary>
+public sealed class TriviaPista
+{
+    public Guid Id { get; set; }
+
+    public Guid DriverId { get; set; }
+
+    public Guid RespuestaId { get; set; }
+
+    /// <summary>1 a 3: la sutil, la orientativa o la evidente.</summary>
+    public int Numero { get; set; }
+
+    /// <summary>La medianoche de Buenos Aires del dia en que se pidio.</summary>
+    public DateTimeOffset Dia { get; set; }
+
+    /// <summary>La primera, segunda o tercera del dia.</summary>
+    public int OrdenDelDia { get; set; }
+
+    public DateTimeOffset PedidaAt { get; set; }
 }
