@@ -1,6 +1,7 @@
 # Juegos y la Trivia, segunda versión — spec
 
-**Fecha:** 15/10/2026 · **Estado:** spec escrita, falta la revisión del usuario. Después va el
+**Fecha:** 15/10/2026 · **Estado:** spec escrita y corregida con la primera revisión del usuario
+(15/10/2026); falta que la apruebe. Después va el
 prototipo y el plan.
 **Rama:** `juegos-y-trivia-v2`, desde `main`. **Depende de la trivia v1** (rama
 `trivia-del-camionero`, AD-57): antes de escribir código, esa rama se prueba en el teléfono, se
@@ -114,10 +115,9 @@ validador, y la transición con el banco de hoy.
     segundo plano. Con *reducir movimiento*, la imagen fija y nada más.
 - **El invitado** ve las cuatro tarjetas y sus animaciones; la trivia le pide la cuenta con el
   motivo, como hoy (AD-51), al tocar JUGAR o la tarjeta desplegada.
-- **CAMIONCITO:** cambia **el nombre que se ve**, también en la portada de la LCD (que hoy dice
-  *VIBORITA TBF*). **Por dentro sigue siendo `viborita`**: la ruta, los archivos, el endpoint y el
-  código del récord, así no se pierde ningún récord guardado. Si a la fuente de la LCD le falta
-  una letra de CAMIONCITO, el test de `faltantes` lo dice antes de verla.
+- **CAMIONCITO:** cambia **sólo el nombre que se ve en la tarjeta**. **El código del juego no se
+  toca** (decisión del usuario, 15/10/2026): la ruta, los archivos, el endpoint, el código del
+  récord y la portada de la LCD, que sigue diciendo *VIBORITA TBF*, quedan como están.
 
 ## 4. La trivia antes de jugar
 
@@ -144,6 +144,9 @@ una, en lugar de arrancar.
   elegir antes de arrancar. Hasta elegir no se arranca.
 - **Después**, la tarjeta muestra un apartado **«Dificultad»** con la elegida, y tocarlo **abre el
   globo** con las cuatro. Elegir lo cierra.
+- **Cada nivel lleva debajo una frase corta.** La de DIFÍCIL la dio el usuario: **«Sólo para
+  entendidos»**. Las otras las propone el prototipo (por ejemplo, FÁCIL *«Para arrancar
+  tranquilo»*, INTERMEDIO *«Para el que ya anduvo»*, AZAR *«Que decida la ruta»*).
 - **Fácil, Intermedio y Difícil fijan el nivel** de todas las preguntas de la partida. **Azar elige
   un nivel al azar en cada pregunta**, con la misma chance para los tres.
 - **Si en las categorías elegidas no hay preguntas del nivel buscado**, sale del nivel más cercano
@@ -161,7 +164,8 @@ una, en lugar de arrancar.
 - **AZAR es la elección de fábrica.**
 - **Qué pregunta sale** sigue la regla de la v1 sobre las categorías elegidas: la misma chance para
   cada categoría que tenga preguntas disponibles, sin repetir en la partida ni entre las últimas
-  100. **Si las elegidas se quedan sin preguntas, la partida termina** y el final lo dice.
+  100. **Si las elegidas se quedan sin preguntas, la partida termina** y el final lo dice. La idea
+  del usuario es un banco con muchas preguntas, para que esto recién pase después de la beta.
 - **Las categorías llegan del servidor** con el estado de la trivia (§8.1); el teléfono no tiene
   una lista propia.
 
@@ -215,9 +219,9 @@ de la pregunta**, y alcanza con que coincida una:
 2. **Los números tienen que ser exactos:** la secuencia de dígitos de lo escrito tiene que ser
    **idéntica** a la de la aceptada. *Mercedes 1114* y *Mercedez 1114* sirven; *Mercedes 1115* no.
 3. **Se tolera un error de tipeo** (una letra de más, de menos, cambiada o dos vecinas
-   invertidas) **si la respuesta aceptada tiene 5 letras o más**. En las más cortas, una letra
-   cambia la palabra (*Pera* y *Pena*), así que van exactas. El umbral es una constante con
-   nombre, fijada por test.
+   invertidas) **en cualquier respuesta, también en las cortas** (decisión del usuario, 15/10/2026).
+   Los dígitos no entran en la tolerancia: van exactos por la regla anterior. Lo que protege a las
+   cortas es el validador del banco: ninguna incorrecta puede pasar el corrector (§8.2).
 4. **Las variantes las pone el banco**, no el corrector: *Bilardo* y *Carlos Bilardo* son dos
    aceptadas. El corrector no adivina sinónimos.
 
@@ -266,11 +270,15 @@ y sume variantes.
   respuestas de la v1 cuentan con lo que pagaron (2).
 - **El sello de la respuesta** dice la EXP de verdad (+2, +4, +6, +8), más el escalón si lo
   completa, como en la v1.
-- **Las cuatro pistas de metas siguen igual.** La de categorías (`trivia-categorias`, escalones
-  hasta 10) cuenta **categorías distintas con 10 correctas**, también las de un banco anterior: un
-  escalón alcanzado no se pierde. Un test exige que **el último escalón no supere la cantidad de
-  categorías del banco**; si el banco nuevo trae menos de 10, ese test lo frena hasta decidir los
-  escalones.
+- **Tres pistas de metas siguen igual** (correctas, partidas, rachas). **La de categorías
+  (`trivia-categorias`) pasa a depender del banco**, porque el banco nuevo va a traer **menos
+  categorías** que las diez de hoy:
+  - cuenta las **categorías del banco actual** con 10 correctas o más; las de un banco anterior
+    dejan de contar;
+  - **sus escalones salen de cuántas categorías hay**: de a 2 hasta el total, y el último es el
+    total (con 7: 2 · 4 · 6 · 7; con 10, los de hoy: 2 · 4 · 6 · 8 · 10);
+  - **un escalón ya alcanzado no se pierde**, con su EXP y su recompensa, aunque el banco nuevo
+    achique la pista.
 
 ## 8. El banco
 
@@ -383,15 +391,15 @@ frenar el cambio, y es lo que tiene que pasar.
 | El ranking por EXP | `TriviaRankingReader` |
 | Los endpoints y sus DTO | `Program.cs` y `Dtos.cs` |
 | La pantalla Juegos y sus tarjetas | `views/juegos.js` y lo puro en un módulo nuevo de `js/juegos/` (qué tarjeta está abierta, qué hace cada toque) |
-| Los pilotos automáticos de CAMIONCITO y CRUZÁ, MONO | Junto a cada motor, en `js/juegos/viborita/` y `js/juegos/cruza/`, sin tocar las reglas del juego |
+| Los pilotos automáticos de CAMIONCITO y CRUZÁ, MONO | En el módulo de las tarjetas, **usando los motores tal como están**: no se modifica ningún archivo de `js/juegos/viborita/` ni de `js/juegos/cruza/` |
 | La trivia: casillero, opciones, globo de dificultad, fichas de categorías, el mono con las pistas | `js/juegos/trivia/` y `views/trivia.js`; sale lo del inicio, y `CATEGORIAS` deja `reglas.js` |
 | Estilos | `app.css`, con el candado de que cada clase `tv-` esté definida |
 
 ## 11. Cómo se verifica
 
 - **Tests .NET:**
-  - **la corrección:** mayúsculas, tildes, ñ, signos, artículos, un error tolerado desde 5 letras
-    y ninguno en las cortas, números exactos, varias aceptadas;
+  - **la corrección:** mayúsculas, tildes, ñ, signos, artículos, un error tolerado en largas y en
+    cortas y nunca en los dígitos, números exactos, varias aceptadas;
   - **la EXP:** los seis montos, que paga el nivel real y no el elegido, y una vez;
   - **el reloj:** 30 s, +15 al pedir opciones y una sola vez, la gracia;
   - **la selección:** cada dificultad, Azar por pregunta, el nivel más cercano, las categorías
@@ -403,10 +411,11 @@ frenar el cambio, y es lo que tiene que pasar.
   - **las carreras:** escribir y pedir opciones a la vez, responder dos veces;
   - **el banco:** cada regla del validador, con el banco de prueba y con el real;
   - **el ranking:** suma EXP, con las respuestas de la v1 a 2;
-  - **la meta de categorías** contra la cantidad de categorías del banco.
+  - **la meta de categorías:** los escalones con 7 y con 10 categorías, que cuente sólo las del
+    banco actual, y que un escalón alcanzado se conserve al achicarse la pista.
 - **Tests web:** qué hace cada toque en Juegos, las fichas de categorías (AZAR y las demás), el
   globo, los estados de la pregunta (casillero, opciones, resultado escrito), el mono de cada
-  pista, `faltantes` de la LCD con CAMIONCITO, y el candado del CSS.
+  pista y el candado del CSS.
 - **En el navegador, a 360 × 800:** las cuatro tarjetas, una por vez, las animaciones que se pausan
   y *reducir movimiento*; una partida entera escribiendo, con opciones, con las tres pistas y sin
   cupo; la primera vez con el globo.
@@ -421,12 +430,13 @@ frenar el cambio, y es lo que tiene que pasar.
 | **El teclado de Android tapa la pregunta o cambia el tamaño de la pantalla** | Es una costura entre la cáscara y la web, de las que sólo se ven en el teléfono. Se prueba ahí antes de dar la tarea por hecha |
 | **Leer las opciones en el tráfico y cobrar el doble** | Las opciones no viajan con la pregunta; el test de los campos lo fija |
 | **Una incorrecta escrita con un error de tipeo da bien** | El validador rechaza una aceptada a un error de una incorrecta |
-| **El corrector rechaza una respuesta buena** | Lo escrito se guarda y el banco suma variantes; el umbral es una constante que se ajusta con datos |
+| **El corrector rechaza una respuesta buena** | Lo escrito se guarda y el banco suma variantes |
+| **En una respuesta muy corta, un error de tipeo acepta otra palabra** (*Pera* por *Pena*) | Decisión del usuario: se tolera igual. El validador garantiza que ninguna **incorrecta** pase; lo que se escriba fuera de las opciones y quede a una letra se da por bueno |
 | **Un banco con pocas preguntas de un nivel** | Sale el nivel más cercano y se ve en la pregunta; el documento del banco pide cantidades por nivel y categoría |
 | **Todos juegan en Fácil** | Fácil paga la mitad que Difícil, y el ranking suma EXP |
 | **Farmear EXP** | Con escritura y Difícil, una correcta paga 8 en lugar de 2: un bot que juegue sin parar junta cuatro veces más que hoy. No hay tope por decisión del usuario; va a la spec de las ligas |
 | **Animaciones que gastan batería** | Sólo la tarjeta abierta anima, y se pausa fuera de pantalla y en segundo plano |
-| **El nombre nuevo pierde el récord de la Viborita** | Sólo cambia lo que se ve; por dentro sigue siendo `viborita` |
+| **El nombre nuevo pierde el récord de la Viborita** | Sólo cambia el nombre de la tarjeta; el código del juego no se toca |
 
 ## 13. Lo que define el prototipo
 
@@ -434,6 +444,6 @@ Antes del plan, un prototipo aprobado por vueltas, como en los otros juegos, def
 - la tarjeta cerrada y desplegada, la imagen de fondo, el velo y la animación de cada juego;
 - dónde van en la tarjeta de la trivia la dificultad, las categorías, las ruedas y las pistas, sin
   que la tarjeta se vuelva un formulario;
-- el globo de la dificultad y las fichas de las categorías;
+- el globo de la dificultad, con la frase de cada nivel, y las fichas de las categorías;
 - la pregunta con el casillero, el paso a opciones y el resultado escrito;
 - el mono con las tres pistas en su globo.
