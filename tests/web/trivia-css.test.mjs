@@ -35,6 +35,10 @@ const PREGUNTA = {
   id: 'p', numero: 3, categoria: 'Historia', nivel: 'Dificil', texto: '¿En qué año se creó Vialidad Nacional?',
   opciones: ['1910', '1932', '1946', '1958'], foto: null, dadaAt: iso(AHORA), venceAt: iso(AHORA + 20_000), ahora: iso(AHORA)
 };
+const MECANICA = {
+  id: 'Mecanica', nombre: 'MECÁNICA', color: '#5a6b7c', sombra: '#3c4955', reloj: '#c6d0d8',
+  icono: 'M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z'
+};
 const FOTO = { ...PREGUNTA, categoria: 'CualEs', texto: '¿Qué camión es?', foto: { url: '/img/trivia/v09.jpg', origen: 'https://commons.wikimedia.org/x', autor: 'Autor' } };
 const FIN = {
   correctas: 15, respondidas: 20, estrellas: 2, exp: 30, expSemanaAntes: 935, expSemanaDespues: 965, mejorRacha: 9,
@@ -79,12 +83,21 @@ definidas('sin conexión', P.pantallaSinConexion());
 // --- Task 15: la partida
 const bien = { correcta: true, correctaEn: 1, porTiempo: false, exp: 2, racha: 6, ruedas: ruedas(5), fin: null };
 const mal = { correcta: false, correctaEn: 1, porTiempo: false, exp: 0, racha: 0, ruedas: ruedas(3), fin: null };
-definidas('pregunta', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(4), racha: 5, segundos: 14, fraccion: 0.7, ahoraMs: AHORA }));
-definidas('enviando', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(4), racha: 5, elegida: 2, enviando: true, segundos: 9, ahoraMs: AHORA }));
-definidas('correcta', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(5), racha: 6, resultado: bien, elegida: 1, segundos: 9, ahoraMs: AHORA }));
-definidas('incorrecta', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(3), racha: 0, resultado: mal, elegida: 2, segundos: 6, ahoraMs: AHORA }));
-definidas('foto', P.pantallaPartida({ pregunta: FOTO, ruedas: ruedas(5), racha: 1, segundos: 17, ahoraMs: AHORA }));
-definidas('sin red', P.pantallaPartida({ pregunta: PREGUNTA, ruedas: ruedas(5), racha: 0, segundos: 12, aviso: 'No llegó.', ahoraMs: AHORA }));
+definidas('pregunta', P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: ruedas(4), racha: 5, segundos: 14, fraccion: 0.7, ahoraMs: AHORA }));
+definidas('enviando', P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: ruedas(4), racha: 5, elegida: 2, enviando: true, segundos: 9, ahoraMs: AHORA }));
+definidas('correcta', P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: ruedas(5), racha: 6, resultado: bien, elegida: 1, segundos: 9, ahoraMs: AHORA }));
+definidas('incorrecta', P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: ruedas(3), racha: 0, resultado: mal, elegida: 2, segundos: 6, ahoraMs: AHORA }));
+definidas('foto', P.pantallaPartida({ categoria: MECANICA, pregunta: FOTO, ruedas: ruedas(5), racha: 1, segundos: 17, ahoraMs: AHORA }));
+definidas('sin red', P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: ruedas(5), racha: 0, segundos: 12, aviso: 'No llegó.', ahoraMs: AHORA }));
+
+// --- v2: la pregunta que se escribe
+const GEO = { id: 'Geografia', nombre: 'GEOGRAFÍA', color: '#158b8b', sombra: '#0c5c5c', reloj: '#a1d1d1', icono: 'M1 1' };
+const ESCRITA = { ...PREGUNTA, categoria: 'Geografia', nivel: 'Media', escribible: true, opciones: null, pistas: 3, pistasDadas: ['a'], pistasHoy: 2, venceAt: iso(AHORA + 30_000) };
+definidas('casillero', P.pantallaPartida({ categoria: GEO, pregunta: ESCRITA, ruedas: ruedas(5), racha: 4, segundos: 24, pista: { numero: 1, texto: 'a' }, ahoraMs: AHORA }));
+definidas('con opciones', P.pantallaPartida({ categoria: GEO, pregunta: { ...ESCRITA, opciones: ['a', 'b', 'c', 'd'] }, ruedas: ruedas(5), racha: 4, segundos: 39, ahoraMs: AHORA }));
+definidas('escrita bien', P.pantallaPartida({ categoria: GEO, pregunta: ESCRITA, ruedas: ruedas(5), racha: 5, texto: 'Rawsom', resultado: { ...bien, escrita: true, respuesta: 'Rawson', exp: 6 }, ahoraMs: AHORA, segundos: 9 }));
+definidas('escrita mal', P.pantallaPartida({ categoria: GEO, pregunta: ESCRITA, ruedas: ruedas(4), racha: 0, texto: 'Trelew', resultado: { ...mal, escrita: true, respuesta: 'Rawson' }, ahoraMs: AHORA, segundos: 9 }));
+definidas('sin pista', P.globoSinPista({ motivo: 'sin-cupo' }));
 
 // --- Task 16: el final
 definidas('fin', P.pantallaFin({ fin: FIN, meta: P.metaMasCerca(PISTAS), quieto: false, ahoraMs: AHORA }));

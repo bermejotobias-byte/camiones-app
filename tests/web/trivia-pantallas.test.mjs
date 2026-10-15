@@ -26,6 +26,18 @@ const PREGUNTA = {
   foto: null, dadaAt: iso(AHORA), venceAt: iso(AHORA + 20_000), ahora: iso(AHORA)
 };
 
+const MECANICA = {
+  id: 'Mecanica', nombre: 'MECÁNICA', color: '#5a6b7c', sombra: '#3c4955', reloj: '#c6d0d8',
+  icono: 'M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z'
+};
+
+const ESCRITA = {
+  id: 'p2', numero: 4, categoria: 'Geografia', nivel: 'Media', texto: '¿Cuál es la capital de Chubut?',
+  escribible: true, opciones: null, foto: null, pistas: 3, pistasDadas: [], pistasHoy: 3,
+  dadaAt: iso(AHORA), venceAt: iso(AHORA + 30_000), ahora: iso(AHORA)
+};
+const GEOGRAFIA = { id: 'Geografia', nombre: 'GEOGRAFÍA', color: '#158b8b', sombra: '#0c5c5c', reloj: '#a1d1d1', icono: 'M1 1' };
+
 const ESTADO = {
   ruedas: infladas(4), infladas: 4, proximaRuedaAt: iso(AHORA + 2 * H),
   hoy: { correctas: 14, exp: 28 }, mejorRacha: 9, partidaAbierta: null, preguntas: 194, ahora: iso(AHORA)
@@ -83,7 +95,7 @@ test('sin ruedas: cada una con su reloj y lo que vendrá apagado', () => {
 });
 
 test('la pregunta no marca ninguna opción antes de responder', () => {
-  const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(5), racha: 5, segundos: 9, fraccion: 0.45, ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: infladas(5), racha: 5, segundos: 9, fraccion: 0.45, ahoraMs: AHORA });
   assert.match(html, /MECÁNICA/);
   assert.match(html, /9”/);
   assert.match(html, /PREGUNTA 14 · INTERMEDIO/);
@@ -95,7 +107,7 @@ test('la pregunta no marca ninguna opción antes de responder', () => {
 
 test('correcta: verde, el sello en el borde y la EXP', () => {
   const resultado = { correcta: true, correctaEn: 1, porTiempo: false, exp: 2, racha: 6, ruedas: infladas(5), fin: null };
-  const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(5), racha: 6, resultado, elegida: 1, segundos: 9, ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: infladas(5), racha: 6, resultado, elegida: 1, segundos: 9, ahoraMs: AHORA });
   assert.match(html, /tv-sello es-bien[^>]*>¡CORRECTO!/);
   assert.match(html, /tv-sello-lugar[^>]*>.*?¡CORRECTO!/);
   const tarjetaClose = html.indexOf('</div>', html.indexOf('tv-tarjeta'));
@@ -109,7 +121,7 @@ test('correcta: verde, el sello en el borde y la EXP', () => {
 
 test('incorrecta: tu opción en rojo, la correcta en verde y cuántas quedan', () => {
   const resultado = { correcta: false, correctaEn: 1, porTiempo: false, exp: 0, racha: 0, ruedas: infladas(3), fin: null };
-  const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(3), racha: 0, resultado, elegida: 2, segundos: 6, ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: infladas(3), racha: 0, resultado, elegida: 2, segundos: 6, ahoraMs: AHORA });
   assert.match(html, /tv-sello es-mal[^>]*>¡INCORRECTO!/);
   assert.match(html, /tv-sello-lugar[^>]*>.*?¡INCORRECTO!/);
   const tarjetaClose = html.indexOf('</div>', html.indexOf('tv-tarjeta'));
@@ -123,7 +135,7 @@ test('incorrecta: tu opción en rojo, la correcta en verde y cuántas quedan', (
 
 test('se acabó el tiempo lo dice, y la última rueda lleva al final', () => {
   const resultado = { correcta: false, correctaEn: 0, porTiempo: true, exp: 0, racha: 0, ruedas: infladas(0), fin: { partidaId: 'x' } };
-  const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(0), racha: 0, resultado, elegida: null, segundos: 0, ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: infladas(0), racha: 0, resultado, elegida: null, segundos: 0, ahoraMs: AHORA });
   assert.match(html, /Se acabó el tiempo/);
   assert.match(html, /data-accion="fin"/);
   assert.doesNotMatch(html, /data-accion="siguiente"/);
@@ -132,7 +144,7 @@ test('se acabó el tiempo lo dice, y la última rueda lleva al final', () => {
 test('la de ¿Cuál es? muestra la foto y las opciones en dos columnas, sin el crédito antes de responder', () => {
   // El crédito nombra el modelo (la página de Commons, "Torino 380"): llega con el resultado.
   const conFoto = { ...PREGUNTA, categoria: 'CualEs', texto: '¿Qué camión es?', foto: { url: '/img/trivia/v09.jpg' } };
-  const html = P.pantallaPartida({ pregunta: conFoto, ruedas: infladas(5), racha: 1, segundos: 17, ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: conFoto, ruedas: infladas(5), racha: 1, segundos: 17, ahoraMs: AHORA });
   assert.match(html, /<img src="\/img\/trivia\/v09\.jpg"/);
   assert.match(html, /¿Qué camión es\?/);
   assert.doesNotMatch(html, /Foto:/);
@@ -145,7 +157,7 @@ test('la de ¿Cuál es? muestra el crédito de la foto recién con el resultado'
     correcta: true, correctaEn: 1, porTiempo: false, exp: 2, racha: 2, ruedas: infladas(5), fin: null,
     credito: { origen: 'https://commons.wikimedia.org/wiki/File:X.jpg', autor: 'Juan Pérez' }
   };
-  const html = P.pantallaPartida({ pregunta: conFoto, ruedas: infladas(5), racha: 2, resultado, elegida: 1, segundos: 9, ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: conFoto, ruedas: infladas(5), racha: 2, resultado, elegida: 1, segundos: 9, ahoraMs: AHORA });
   assert.match(html, /Foto: Juan Pérez · commons\.wikimedia\.org/);
 });
 
@@ -155,26 +167,26 @@ test('el crédito sin autor muestra sólo el sitio', () => {
     correcta: false, correctaEn: 1, porTiempo: false, exp: 0, racha: 0, ruedas: infladas(4), fin: null,
     credito: { origen: 'https://commons.wikimedia.org/wiki/File:X.jpg', autor: null }
   };
-  const html = P.pantallaPartida({ pregunta: conFoto, ruedas: infladas(4), racha: 0, resultado, elegida: 2, segundos: 9, ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: conFoto, ruedas: infladas(4), racha: 0, resultado, elegida: 2, segundos: 9, ahoraMs: AHORA });
   assert.match(html, /Foto: commons\.wikimedia\.org</);
 });
 
 test('un texto con marcado se escapa', () => {
-  const html = P.pantallaPartida({ pregunta: { ...PREGUNTA, texto: '<b>x</b>' }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: { ...PREGUNTA, texto: '<b>x</b>' }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA });
   assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/);
-  const htmlOp = P.pantallaPartida({ pregunta: { ...PREGUNTA, opciones: ['<b>Opción</b>', 'Normal', 'Otro', 'Cuarto'] }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA });
+  const htmlOp = P.pantallaPartida({ categoria: MECANICA, pregunta: { ...PREGUNTA, opciones: ['<b>Opción</b>', 'Normal', 'Otro', 'Cuarto'] }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA });
   assert.match(htmlOp, /&lt;b&gt;Opción&lt;\/b&gt;/);
 });
 
 test('si la respuesta no llegó, lo dice y deja reintentar', () => {
-  const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(5), racha: 0, segundos: 12, aviso: 'La respuesta no llegó.', ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: infladas(5), racha: 0, segundos: 12, aviso: 'La respuesta no llegó.', ahoraMs: AHORA });
   assert.match(html, /role="alert"/);
   assert.match(html, /data-accion="reintentar"/);
 });
 
 test('con el aviso de que no llegó, las opciones quedan apagadas y sólo se puede reintentar', () => {
   // Si no, se podía tocar otra opción y pintarla como incorrecta mientras el reintento manda la primera.
-  const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(5), racha: 0, segundos: 12, aviso: 'La respuesta no llegó.', ahoraMs: AHORA });
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: infladas(5), racha: 0, segundos: 12, aviso: 'La respuesta no llegó.', ahoraMs: AHORA });
   const opciones = html.match(/<button[^>]*data-opcion="\d"[^>]*>/g);
   assert.equal(opciones.length, 4);
   for (const boton of opciones) assert.match(boton, /disabled/);
@@ -293,4 +305,118 @@ test('las metas: las cuatro, con su escalón y su barra', () => {
 test('el momento de la trivia es el mono de las cartas', async () => {
   const { MOMENTOS } = await import('../../src/TruckNavigator.Api/wwwroot/js/mascota.js');
   assert.equal(MOMENTOS.trivia.pose, 'cartas');
+});
+
+const escrita = (extra = {}) => P.pantallaPartida({
+  categoria: GEOGRAFIA, pregunta: ESCRITA, ruedas: infladas(5), racha: 4, segundos: 24, fraccion: 0.8, ahoraMs: AHORA, ...extra
+});
+
+test('una que se escribe: el casillero, OPCIONES +15” y PISTA, y ninguna opción a la vista', () => {
+  const html = escrita();
+  assert.match(html, /id="tv-texto"/);
+  assert.match(html, /enterkeyhint="send"/);
+  assert.match(html, /maxlength="64"/);
+  assert.match(html, /data-accion="enviar"[^>]*disabled/);
+  assert.match(html, /data-accion="opciones"/);
+  assert.match(html, /\+15”/);
+  assert.match(html, /data-accion="pista"/);
+  assert.match(html, /3 hoy/);
+  assert.match(html, /Escribiendo <b>\+6 EXP<\/b> · Con opciones \+3/);
+  assert.doesNotMatch(html, /data-opcion=/);
+  assert.match(html, /GEOGRAFÍA/);
+});
+
+test('con algo escrito, ENVIAR se prende y lo escrito queda, escapado', () => {
+  const html = escrita({ texto: 'Raw<b>' });
+  assert.match(html, /value="Raw&lt;b&gt;"/);
+  assert.doesNotMatch(html, /data-accion="enviar"[^>]*disabled/);
+});
+
+test('el lugar de la pista va antes del casillero y aparte de él', () => {
+  // La vista cambia sólo .tv-pista-lugar: si el casillero estuviera adentro, se redibujaría y se cerraría el teclado.
+  const html = escrita({ pista: { numero: 1, texto: 'No es la más grande.' } });
+  const lugar = html.indexOf('tv-pista-lugar');
+  const casillero = html.indexOf('tv-casillero');
+  assert.ok(lugar > 0 && casillero > lugar);
+  const contenidoDelLugar = html.slice(lugar, casillero);
+  assert.doesNotMatch(contenidoDelLugar, /tv-texto/);
+  assert.match(contenidoDelLugar, /PISTA 1 DE 3 · SUTIL/);
+});
+
+test('cada pista con la pose de su escalón: binoculares, mapa y radar', () => {
+  assert.match(P.globoDePista({ numero: 1, texto: 'a' }), /binoculares/);
+  assert.match(P.globoDePista({ numero: 2, texto: 'b' }), /mapa/);
+  assert.match(P.globoDePista({ numero: 3, texto: 'c' }), /radar/);
+  assert.match(P.globoDePista({ numero: 2, texto: '<i>' }), /&lt;i&gt;/);
+  assert.equal((P.globoDePista({ numero: 2, texto: 'b' }).match(/es-dada/g) || []).length, 2);
+});
+
+test('sin pista, el mono lo dice: esta no tiene, o se acabaron las de hoy', () => {
+  assert.match(P.globoSinPista({ motivo: 'no-tiene' }), /A pulmón/);
+  assert.match(P.globoSinPista({ motivo: 'sin-cupo' }), /Vuelven a las 0 h/);
+});
+
+test('el botón de la pista se apaga sin cupo o con las tres dadas', () => {
+  assert.match(P.botonDePista({ ...ESCRITA, pistasHoy: 0 }), /disabled/);
+  assert.match(P.botonDePista({ ...ESCRITA, pistasDadas: ['a', 'b', 'c'] }), /disabled/);
+  assert.doesNotMatch(P.botonDePista(ESCRITA), /disabled/);
+});
+
+test('con las opciones pedidas: las cuatro, PISTA, y sin casillero', () => {
+  const conOpciones = { ...ESCRITA, opciones: ['Comodoro Rivadavia', 'Rawson', 'Trelew', 'Puerto Madryn'], venceAt: iso(AHORA + 45_000) };
+  const html = P.pantallaPartida({ categoria: GEOGRAFIA, pregunta: conOpciones, ruedas: infladas(5), racha: 4, segundos: 39, ahoraMs: AHORA });
+  assert.equal((html.match(/data-opcion="\d"/g) || []).length, 4);
+  assert.doesNotMatch(html, /tv-texto/);
+  assert.match(html, /Con opciones: \+3 EXP/);
+  assert.match(html, /data-accion="pista"/);
+});
+
+test('una que no se escribe arranca con opciones y lo dice', () => {
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: { ...PREGUNTA, escribible: false, pistas: 0, pistasDadas: [], pistasHoy: 3 }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA });
+  assert.match(html, /Esta va con opciones: \+3 EXP/);
+});
+
+test('escrita bien con un error: lo escrito en verde, el sello, ×2 y cómo se escribe', () => {
+  const resultado = { correcta: true, correctaEn: 1, respuesta: 'Rawson', escrita: true, porTiempo: false, exp: 6, racha: 5, ruedas: infladas(5), fin: null };
+  const html = escrita({ resultado, texto: 'Rawsom' });
+  assert.match(html, /tv-escrito es-bien/);
+  assert.match(html, /¡CORRECTO!/);
+  assert.match(html, /\+6 EXP · ×2/);
+  assert.match(html, /Se escribe <b>Rawson<\/b>: un error de tipeo se perdona/);
+  assert.doesNotMatch(html, /tv-texto/);
+  assert.match(html, /data-accion="siguiente"/);
+});
+
+test('escrita bien con una forma aceptada: no dice nada del tipeo', () => {
+  const resultado = { correcta: true, correctaEn: 1, respuesta: 'Rawson', escrita: true, porTiempo: false, exp: 6, racha: 5, ruedas: infladas(5), fin: null };
+  assert.doesNotMatch(escrita({ resultado, texto: 'Ciudad de Rawson' }), /error de tipeo/);
+});
+
+test('escrita mal: tachada, ERA con la correcta, y la rueda', () => {
+  const resultado = { correcta: false, correctaEn: 1, respuesta: 'Rawson', escrita: true, porTiempo: false, exp: 0, racha: 0, ruedas: infladas(4), fin: null };
+  const html = escrita({ resultado, texto: 'Trelew', ruedas: infladas(4) });
+  assert.match(html, /tv-escrito es-mal/);
+  assert.match(html, /tv-era[\s\S]*ERA[\s\S]*Rawson/);
+  assert.match(html, /¡INCORRECTO!/);
+  assert.match(html, /Se pinchó una rueda/);
+});
+
+test('se acabó el tiempo con el casillero: dice cuál era', () => {
+  const resultado = { correcta: false, correctaEn: 1, respuesta: 'Rawson', escrita: false, porTiempo: true, exp: 0, racha: 0, ruedas: infladas(4), fin: null };
+  const html = escrita({ resultado, ruedas: infladas(4) });
+  assert.match(html, /tv-era[\s\S]*Rawson/);
+  assert.match(html, /Se acabó el tiempo/);
+});
+
+test('con el aviso de que no llegó, el casillero y OPCIONES se apagan', () => {
+  const html = escrita({ texto: 'Rawson', aviso: 'La respuesta no llegó.' });
+  assert.match(html, /id="tv-texto"[^>]*disabled/);
+  assert.match(html, /data-accion="opciones"[^>]*disabled/);
+  assert.match(html, /data-accion="reintentar"/);
+});
+
+test('con la pregunta vencida el botón de la pista se apaga: el servidor corta en venceAt', () => {
+  const vencida = escrita({ ahoraMs: AHORA + 30_000 });
+  assert.match(vencida, /data-accion="pista"[^>]*disabled/);
+  assert.doesNotMatch(escrita({ ahoraMs: AHORA + 29_000 }), /data-accion="pista"[^>]*disabled/);
 });

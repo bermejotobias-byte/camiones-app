@@ -5815,3 +5815,85 @@ button { font-family: inherit; font-size: inherit; }
 
 /* La barra de la meta de la trivia es violeta; la del final de la partida es celeste. */
 .tv-barra-violeta i { background: linear-gradient(180deg, #d9c4ff, #a97bf0 55%, #6d46c4); }
+
+/* ---- Trivia v2: el casillero, las opciones a pedido y el globo del mono (prototipo Pregunta.dc.html) */
+.trivia .tv-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.trivia .tv-casillero { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.trivia .tv-escribir { display: flex; gap: 8px; }
+.trivia .tv-campo {
+  flex: 1; min-width: 0; height: 58px; box-sizing: border-box; border-radius: 16px;
+  border: 2px solid #35b8e8; box-shadow: 0 0 0 4px rgba(53, 184, 232, .18);
+  background: #ffffff; color: #13202a; font: 800 20px/1 'Nunito', sans-serif; padding: 0 16px;
+}
+.trivia .tv-campo::placeholder { color: #8a9aa4; }
+.trivia .tv-campo:focus { outline: none; }
+.trivia .tv-campo:disabled { opacity: .6; }
+.trivia .tv-enviar {
+  width: 104px; height: 58px; border: 0; border-radius: 16px; border-bottom: 5px solid #176e91;
+  background: #35b8e8; color: #04222f; font: 900 16px/1 'Nunito', sans-serif; letter-spacing: .1em;
+}
+.trivia .tv-enviar:disabled { background: #26323a; border-bottom-color: #1a2329; color: #6f8794; }
+.trivia .tv-acciones { display: flex; gap: 8px; }
+.trivia .tv-boton-opciones,
+.trivia .tv-boton-pista {
+  flex: 1; min-height: 50px; border-radius: 14px; border: 2px solid; border-bottom-width: 4px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font: 900 14px/1 'Nunito', sans-serif; letter-spacing: .08em;
+}
+.trivia .tv-boton-opciones { border-color: #3a3360; background: #1a1730; color: #eaf1f5; }
+.trivia .tv-boton-opciones svg { color: #c9a8ff; }
+.trivia .tv-boton-opciones b,
+.trivia .tv-boton-pista b { padding: 1px 6px; border-radius: 99px; font-size: 12px; letter-spacing: 0; }
+.trivia .tv-boton-opciones b { background: #2a2550; color: #c9a8ff; }
+.trivia .tv-boton-pista { border-color: #f5843a; background: #241608; color: #ffd2b0; }
+.trivia .tv-boton-pista b { background: #3a2410; color: #ffb078; }
+.trivia .tv-boton-pista:disabled { border-color: #3a3026; color: #7d6f63; }
+.trivia .tv-boton-pista:disabled .tv-boton-pista-mono { opacity: .4; }
+.trivia .tv-boton-pista.es-chico { flex: none; min-height: 44px; padding: 0 12px; font-size: 13px; }
+.trivia .tv-boton-pista-mono { width: 28px; height: 28px; object-fit: contain; }
+.trivia .tv-exp-linea { margin: 0; text-align: center; font: 800 13px/1.3 'Nunito', sans-serif; color: #8fa3b0; }
+.trivia .tv-exp-linea b { color: #c9a8ff; }
+.trivia .tv-con-opciones { display: flex; align-items: center; gap: 8px; }
+.trivia .tv-con-opciones span { flex: 1; font: 800 13px/1.3 'Nunito', sans-serif; color: #8fa3b0; }
+
+.trivia .tv-pista-lugar:empty { display: none; }
+.trivia .tv-pista { display: flex; align-items: flex-end; gap: 6px; margin-top: 6px; animation: tv-pista-entra .3s ease-out; }
+.trivia .tv-pista-mono { width: 78px; height: 78px; flex: none; object-fit: contain; animation: tv-pista-mono .5s ease-out; }
+.trivia .tv-pista-mono.es-apagado { opacity: .55; filter: grayscale(.6); }
+.trivia .tv-globo-pista {
+  flex: 1; padding: 10px 12px; border-radius: 16px 16px 16px 4px;
+  background: #f5843a; border-bottom: 4px solid #b85a1c; color: #2b1406;
+}
+.trivia .tv-globo-pista p { margin: 0; font: 800 16px/1.3 'Nunito', sans-serif; }
+.trivia .tv-globo-pista.es-vidrio { background: rgba(245, 132, 58, .12); border: 1px solid rgba(245, 132, 58, .45); color: #ffd2b0; }
+.trivia .tv-pista-arriba { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font: 900 11px/1 'Nunito', sans-serif; letter-spacing: .14em; }
+.trivia .tv-pista-puntos { margin-left: auto; display: flex; gap: 3px; }
+.trivia .tv-pista-puntos i { width: 8px; height: 8px; border-radius: 50%; background: rgba(43, 20, 6, .25); }
+.trivia .tv-pista-puntos i.es-dada { background: #2b1406; }
+.trivia .tv-pista-chip {
+  display: inline-block; margin-bottom: 4px; padding: 1px 8px; border-radius: 99px;
+  background: #3a434b; color: #c8d6de; font: 900 11px/1.4 'Nunito', sans-serif; letter-spacing: .12em;
+}
+@keyframes tv-pista-entra { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes tv-pista-mono { 0% { transform: translateY(10px) rotate(-6deg); opacity: 0; } 60% { transform: translateY(-4px) rotate(3deg); opacity: 1; } 100% { transform: none; } }
+
+.trivia .tv-escrito {
+  position: relative; height: 58px; box-sizing: border-box; border-radius: 16px; border: 2px solid;
+  display: flex; align-items: center; gap: 10px; padding: 0 16px; margin-top: 6px;
+}
+.trivia .tv-escrito.es-bien { border-color: #43c98b; background: #e3f8ee; color: #06301d; }
+.trivia .tv-escrito.es-mal { border-color: #f0736a; background: #fde8e6; color: #9a2c24; }
+.trivia .tv-escrito-texto { flex: 1; font: 900 20px/1 'Nunito', sans-serif; }
+.trivia .tv-escrito.es-mal .tv-escrito-texto { text-decoration: line-through; }
+.trivia .tv-era {
+  display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px;
+  background: #e3f8ee; border: 2px solid #43c98b; margin-top: 10px;
+}
+.trivia .tv-era span { font: 900 12px/1 'Nunito', sans-serif; letter-spacing: .12em; color: #1f7a52; }
+.trivia .tv-era b { font: 900 20px/1.1 'Nunito', sans-serif; color: #06301d; }
+.trivia .tv-tipeo { margin: 8px 0 0; text-align: center; font: 800 13px/1.3 'Nunito', sans-serif; color: #8fa3b0; }
+.trivia .tv-tipeo b { color: #eaf1f5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .trivia .tv-pista, .trivia .tv-pista-mono { animation: none; }
+}

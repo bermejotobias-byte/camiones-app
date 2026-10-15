@@ -10,7 +10,8 @@
 import { escapeHtml as e } from '../../ui.js';
 import { mascota } from '../../mascota.js';
 import {
-  CATEGORIAS, NIVELES, faltaTexto, ordinalDeRueda, tituloDelFin, estrellasEnPalabras
+  CATEGORIAS, NIVELES, faltaTexto, ordinalDeRueda, tituloDelFin, estrellasEnPalabras,
+  expPorCorrecta, categoriaDe, normalizar, distancia
 } from './reglas.js';
 import { filaDeRuedas, rueda, estadoDeRueda } from './ruedas.js';
 
@@ -20,6 +21,17 @@ const RAYO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor
 const PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>';
 const TILDE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
 const EQUIS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+const LISTA = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>';
+
+/** La pose del mono para cada escalón de la pista (spec §6): binoculares, mapa y radar. */
+const MONO_DE_PISTA = { 1: 'alerta', 2: 'ruta', 3: 'radar' };
+const TIPO_DE_PISTA = { 1: 'SUTIL', 2: 'ORIENTATIVA', 3: 'EVIDENTE' };
+const SIN_PISTA = {
+  'no-tiene': ['ESTA NO TIENE', 'Para esta no tengo pistas. ¡A pulmón, que vos sabés!'],
+  'sin-cupo': ['SIN PISTAS HOY', 'Se me terminaron las de hoy. Vuelven a las 0 h.'],
+  'falta-anterior': ['DE A UNA', 'Primero la pista anterior.'],
+  cerrada: ['YA ESTÁ', 'Esta pregunta ya se cerró.']
+};
 const ESTRELLA = '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"></path>';
 const MEDALLA = '<svg width="40" height="46" viewBox="0 0 40 46" aria-hidden="true"><path d="M12 2h16l-4 14h-8z" fill="#5552d6"></path><circle cx="20" cy="30" r="13" fill="#b07f12"></circle><circle cx="20" cy="28" r="13" fill="#f5c04a"></circle><path d="M20 20l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" fill="#fff6d6"></path></svg>';
 
@@ -185,12 +197,51 @@ export function pantallaSinConexion() {
 
 /* ------------------------------------------------------------------ partida */
 
-export function pantallaPartida({ pregunta, ruedas, racha, resultado = null, elegida = null, segundos, fraccion = 1, aviso = null, enviando = false, ahoraMs }) {
-  const cat = CATEGORIAS[pregunta.categoria] ?? CATEGORIAS.Rutas;
+/** El globo naranja del mono con una pista: la voz del mono, la pose de su escalón y cuál es. */
+export function globoDePista({ numero, texto }) {
+  const puntos = [1, 2, 3].map((n) => `<i class="${n <= numero ? 'es-dada' : ''}"></i>`).join('');
+  return `
+    <div class="tv-pista" role="status">
+      ${mascota(MONO_DE_PISTA[numero] ?? 'alerta', { escala: 1.25, clase: 'tv-pista-mono' })}
+      <div class="tv-globo-pista">
+        <div class="tv-pista-arriba"><span>PISTA ${numero} DE 3 · ${TIPO_DE_PISTA[numero] ?? ''}</span><span class="tv-pista-puntos" aria-hidden="true">${puntos}</span></div>
+        <p>${e(texto)}</p>
+      </div>
+    </div>`;
+}
+
+/** Cuando no sale la pista: el mono lo dice en el globo de vidrio, con la chip del aviso. */
+export function globoSinPista({ motivo }) {
+  const [chip, texto] = SIN_PISTA[motivo] ?? SIN_PISTA.cerrada;
+  const momento = motivo === 'no-tiene' ? 'trivia' : 'alerta';
+  return `
+    <div class="tv-pista es-sin" role="status">
+      ${mascota(momento, { escala: 1.25, clase: `tv-pista-mono ${motivo === 'no-tiene' ? '' : 'es-apagado'}` })}
+      <div class="tv-globo-pista es-vidrio"><span class="tv-pista-chip">${chip}</span><p>${texto}</p></div>
+    </div>`;
+}
+
+/** El botón de la pista: dice cuántas quedan hoy y se apaga sin cupo, con las tres dadas o con la pregunta vencida (el servidor corta en venceAt). */
+export function botonDePista(pregunta, { chico = false, vencida = false } = {}) {
+  const quedan = pregunta.pistasHoy ?? 0;
+  const dadas = (pregunta.pistasDadas ?? []).length;
+  const apagado = vencida || quedan <= 0 || (pregunta.pistas > 0 && dadas >= pregunta.pistas);
+  return `<button type="button" class="tv-boton-pista ${chico ? 'es-chico' : ''}" data-accion="pista" ${apagado ? 'disabled' : ''}>${mascota('alerta', { escala: 0.45, clase: 'tv-boton-pista-mono' })}<span>PISTA</span><b>${quedan} hoy</b></button>`;
+}
+
+export function pantallaPartida({
+  pregunta, categoria = null, ruedas, racha, resultado = null, elegida = null, texto = '', pista = null,
+  segundos, fraccion = 1, aviso = null, enviando = false, ahoraMs
+}) {
+  const cat = categoria ?? categoriaDe([], pregunta.categoria);
   const respondida = Boolean(resultado);
   const infladas = ruedas.filter((r) => estadoDeRueda(r, ahoraMs).estado === 'inflada').length;
+  const conCasillero = Boolean(pregunta.escribible) && !pregunta.opciones;
+  const apagado = enviando || Boolean(aviso);
+  const venceMs = Date.parse(pregunta.venceAt);
+  const vencida = Number.isFinite(venceMs) && ahoraMs >= venceMs;
 
-  const opciones = pregunta.opciones.map((texto, i) => {
+  const opciones = (pregunta.opciones ?? []).map((textoDeOpcion, i) => {
     let clase = '';
     let marca = '';
     if (respondida) {
@@ -202,7 +253,7 @@ export function pantallaPartida({ pregunta, ruedas, racha, resultado = null, ele
     }
     const exp = respondida && resultado.correcta && i === resultado.correctaEn ? `<span class="tv-exp-chip">+${resultado.exp} EXP</span>` : '';
     // Con el aviso de que no llegó, sólo REINTENTAR: tocar otra la pintaría como incorrecta.
-    return `<button type="button" data-opcion="${i}" class="tv-opcion ${clase}" ${respondida || enviando || aviso ? 'disabled' : ''}>${marca}${e(texto)}${exp}</button>`;
+    return `<button type="button" data-opcion="${i}" class="tv-opcion ${clase}" ${respondida || apagado ? 'disabled' : ''}>${marca}${e(textoDeOpcion)}${exp}</button>`;
   }).join('');
 
   const sello = respondida
@@ -227,16 +278,58 @@ export function pantallaPartida({ pregunta, ruedas, racha, resultado = null, ele
           <p>${e(pregunta.texto)}</p>
         </div>${sello}</div>`;
 
+  // El lugar de la pista va aparte: la vista lo cambia solo, sin tocar el casillero.
+  // Con la pregunta contestada no hay pista que pedir; tampoco vencida (el servidor corta en venceAt).
+  const lugarDePista = respondida
+    ? ''
+    : `<div class="tv-pista-lugar">${pista ? (pista.texto ? globoDePista(pista) : globoSinPista(pista)) : ''}</div>`;
+
+  const casillero = `
+    <div class="tv-casillero">
+      <div class="tv-escribir">
+        <label class="tv-oculto" for="tv-texto">Tu respuesta</label>
+        <input id="tv-texto" class="tv-campo" type="text" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" maxlength="64" placeholder="Escribí la respuesta" value="${e(texto)}" ${apagado ? 'disabled' : ''}>
+        <button type="button" class="tv-enviar" data-accion="enviar" ${!texto.trim() || apagado ? 'disabled' : ''}>ENVIAR</button>
+      </div>
+      <div class="tv-acciones">
+        <button type="button" class="tv-boton-opciones" data-accion="opciones" ${apagado ? 'disabled' : ''}>${LISTA}<span>OPCIONES</span><b>+15”</b></button>
+        ${botonDePista(pregunta, { vencida })}
+      </div>
+      <p class="tv-exp-linea">Escribiendo <b>+${expPorCorrecta(pregunta.nivel, true)} EXP</b> · Con opciones +${expPorCorrecta(pregunta.nivel, false)}</p>
+    </div>`;
+
+  const conOpciones = `
+    <div class="tv-opciones ${pregunta.foto ? 'tv-dos' : ''}">${opciones}</div>
+    ${respondida ? '' : `<div class="tv-con-opciones"><span>${pregunta.escribible ? 'Con opciones' : 'Esta va con opciones'}: +${expPorCorrecta(pregunta.nivel, false)} EXP</span>${botonDePista(pregunta, { chico: true, vencida })}</div>`}`;
+
+  const era = respondida ? `<div class="tv-era"><span>ERA</span><b>${e(resultado.respuesta ?? '')}</b></div>` : '';
+
+  let juego;
+  if (respondida && resultado.escrita) {
+    const tipeo = resultado.correcta && distancia(normalizar(texto), normalizar(resultado.respuesta)) === 1;
+    juego = `
+      <div class="tv-escrito ${resultado.correcta ? 'es-bien' : 'es-mal'}">
+        <span class="tv-escrito-texto">${e(texto)}</span>${resultado.correcta ? TILDE : EQUIS}
+        ${resultado.correcta ? `<span class="tv-exp-chip">+${resultado.exp} EXP · ×2</span>` : ''}
+      </div>
+      ${resultado.correcta ? '' : era}
+      ${tipeo ? `<p class="tv-tipeo">Se escribe <b>${e(resultado.respuesta)}</b>: un error de tipeo se perdona.</p>` : ''}`;
+  } else if (respondida && !pregunta.opciones) {
+    juego = era;
+  } else {
+    juego = conCasillero ? casillero : conOpciones;
+  }
+
   let pie = '';
   if (aviso) {
     pie = `<div class="tv-aviso" role="alert"><span>${e(aviso)}</span><button type="button" class="tv-siguiente" data-accion="reintentar">REINTENTAR</button></div>`;
   } else if (respondida) {
     const accion = resultado.fin ? '<button type="button" class="tv-siguiente" data-accion="fin">VER CÓMO TE FUE</button>'
       : '<button type="button" class="tv-siguiente" data-accion="siguiente">SIGUIENTE</button>';
-    const texto = resultado.correcta
+    const textoDelPie = resultado.correcta
       ? `<span class="tv-pie-texto">Racha de <b>${resultado.racha}</b>.</span>`
       : `${mascota('error', { escala: 1, clase: 'tv-mono-chico' })}<span class="tv-pie-texto">${resultado.porTiempo ? 'Se acabó el tiempo. ' : ''}Se pinchó una rueda. <b>Te quedan ${infladas}.</b></span>`;
-    pie = `<div class="tv-pie">${texto}${accion}</div>`;
+    pie = `<div class="tv-pie">${textoDelPie}${accion}</div>`;
   }
 
   const rachaApagada = respondida && !resultado.correcta;
@@ -249,14 +342,15 @@ export function pantallaPartida({ pregunta, ruedas, racha, resultado = null, ele
         <div class="tv-racha ${rachaApagada ? 'es-cortada' : ''}" aria-label="Racha de ${racha}">${RAYO}${racha}</div>
       </div>
       <div class="tv-franja" style="--cat:${cat.color};--cat-sombra:${cat.sombra}">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${cat.icono}"></path></svg>
-        <span>${cat.nombre}</span>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${e(cat.icono)}"></path></svg>
+        <span>${e(cat.nombre)}</span>
         <b class="tv-reloj">${segundos}”</b>
       </div>
-      <div class="tv-tiempo"><i style="width:${Math.round(fraccion * 100)}%;background:${cat.tiempo}"></i></div>
+      <div class="tv-tiempo"><i style="width:${Math.round(fraccion * 100)}%;background:${cat.reloj}"></i></div>
       <div class="tv-juego">
         ${tarjeta}
-        <div class="tv-opciones ${pregunta.foto ? 'tv-dos' : ''}">${opciones}</div>
+        ${lugarDePista}
+        ${juego}
         ${pie}
       </div>
     </div>`;
