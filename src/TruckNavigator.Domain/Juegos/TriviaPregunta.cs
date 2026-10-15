@@ -41,7 +41,8 @@ public enum TriviaTipo
 /// <remarks>
 /// La opcion 0 es siempre la correcta. El orden en que se muestran lo decide el
 /// servidor en cada pregunta dada (<see cref="TriviaSeleccion.Mezclar"/>), y la
-/// correcta no sale de aca hasta que se contesta.
+/// correcta no sale de aca hasta que se contesta. Las aceptadas y las pistas nunca viajan
+/// con la pregunta: las aceptadas no salen del servidor y cada pista sale cuando se pide.
 /// </remarks>
 public sealed record TriviaPregunta(
     string Codigo,
@@ -52,8 +53,19 @@ public sealed record TriviaPregunta(
     IReadOnlyList<string> Incorrectas,
     TriviaFuente? Fuente,
     TriviaFoto? Foto,
-    TriviaTipo Tipo = TriviaTipo.Texto)
+    TriviaTipo Tipo = TriviaTipo.Texto,
+    IReadOnlyList<string>? Aceptadas = null,
+    IReadOnlyList<string>? Pistas = null)
 {
     /// <summary>La opcion n: 0 es la correcta, 1 a 3 las incorrectas.</summary>
     public string Opcion(int n) => n == 0 ? Correcta : Incorrectas[n - 1];
+
+    /// <summary>Si se contesta escribiendo: trae formas aceptadas. Si no, va directo con opciones.</summary>
+    public bool SeEscribe => Aceptadas is { Count: > 0 };
+
+    /// <summary>Lo que acepta el corrector: la correcta y sus variantes. Vacio si no se escribe.</summary>
+    public IReadOnlyList<string> FormasAceptadas => SeEscribe ? [Correcta, .. Aceptadas!] : [];
+
+    /// <summary>Las pistas, de la mas sutil a la mas evidente. Vacio si no trae.</summary>
+    public IReadOnlyList<string> PistasDeLaPregunta => Pistas ?? [];
 }

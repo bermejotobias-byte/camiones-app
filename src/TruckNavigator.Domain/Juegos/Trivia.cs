@@ -77,6 +77,9 @@ public static class Trivia
     /// <summary>Las pistas de un camionero por dia de Buenos Aires, sumando todas las preguntas.</summary>
     public const int PistasPorDia = 3;
 
+    /// <summary>Lo mas largo que se acepta escrito. Una respuesta corta no llega; mas es ruido.</summary>
+    public const int LargoMaximoEscrito = 64;
+
     /// <summary>
     /// Lo que paga una correcta: el nivel real de la pregunta, no el elegido, y el doble si se
     /// escribio. Sin tope, como en la v1.

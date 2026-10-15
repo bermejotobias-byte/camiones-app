@@ -207,4 +207,25 @@ public class TriviaSeleccionTests
     {
         Assert.False(TriviaSeleccion.EsCorrecta("0123", elegida));
     }
+
+    [Fact]
+    public void A_question_with_accepted_answers_is_written_and_the_correct_one_always_counts()
+    {
+        var escrita = new TriviaPregunta("G1", "Geografia", TriviaNivel.Facil, "¿Capital de Chubut?", "Rawson",
+            ["Trelew", "Puerto Madryn", "Comodoro Rivadavia"], Fuente, null, TriviaTipo.Texto, ["Ciudad de Rawson"], ["Sutil", "Orientativa"]);
+        var conOpciones = escrita with { Aceptadas = null, Pistas = null };
+
+        Assert.True(escrita.SeEscribe);
+        Assert.Equal(["Rawson", "Ciudad de Rawson"], escrita.FormasAceptadas);
+        Assert.Equal(["Sutil", "Orientativa"], escrita.PistasDeLaPregunta);
+        Assert.False(conOpciones.SeEscribe);
+        Assert.Empty(conOpciones.FormasAceptadas);
+        Assert.Empty(conOpciones.PistasDeLaPregunta);
+    }
+
+    [Fact]
+    public void A_written_answer_holds_up_to_sixty_four_letters()
+    {
+        Assert.Equal(64, Trivia.LargoMaximoEscrito);
+    }
 }

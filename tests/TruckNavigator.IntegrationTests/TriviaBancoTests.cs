@@ -205,6 +205,55 @@ public class TriviaBancoTests
         Assert.Empty(Validar(buena));
     }
 
+    private static TriviaPregunta Escrita(IReadOnlyList<string>? aceptadas, IReadOnlyList<string>? pistas = null, params string[] incorrectas) =>
+        new("G1", "Rutas", TriviaNivel.Facil, "¿Capital de Chubut?", "Rawson",
+            incorrectas.Length > 0 ? incorrectas : ["Trelew", "Puerto Madryn", "Comodoro Rivadavia"],
+            Fuente, null, TriviaTipo.Texto, aceptadas, pistas);
+
+    [Fact]
+    public void A_written_question_with_three_hints_is_fine()
+    {
+        Assert.Empty(Validar(Escrita(["Ciudad de Rawson"], ["Sutil", "Orientativa", "R _ _ _ _ _"])));
+    }
+
+    [Fact]
+    public void An_empty_accepted_answer_is_rejected()
+    {
+        Assert.Contains(Validar(Escrita([" "])), p => p.Contains("G1") && p.Contains("aceptada"));
+        Assert.Contains(Validar(Escrita([])), p => p.Contains("G1") && p.Contains("aceptada"));
+    }
+
+    [Fact]
+    public void Two_accepted_answers_written_alike_are_rejected()
+    {
+        Assert.Contains(Validar(Escrita(["rawsón"])), p => p.Contains("G1") && p.Contains("misma"));
+    }
+
+    [Fact]
+    public void An_accepted_answer_longer_than_what_can_be_written_is_rejected()
+    {
+        Assert.Contains(Validar(Escrita([new string('a', 65)])), p => p.Contains("G1") && p.Contains("64"));
+    }
+
+    /// <remarks>
+    /// El candado que cuida al corrector: con un error de tipeo perdonado, una incorrecta a una
+    /// letra de una aceptada pasaria por buena escrita.
+    /// </remarks>
+    [Fact]
+    public void A_wrong_option_that_would_pass_as_written_is_rejected()
+    {
+        var mal = new TriviaPregunta("S1", "Rutas", TriviaNivel.Facil, "¿?", "Pena", ["Pera", "Mesa", "Silla"], Fuente, null, TriviaTipo.Texto, ["Una pena"]);
+
+        Assert.Contains(Validar(mal), p => p.Contains("S1") && p.Contains("Pera"));
+    }
+
+    [Fact]
+    public void More_than_three_hints_or_an_empty_one_are_rejected()
+    {
+        Assert.Contains(Validar(Escrita(null, ["a", "b", "c", "d"])), p => p.Contains("G1") && p.Contains("pistas"));
+        Assert.Contains(Validar(Escrita(null, ["a", " "])), p => p.Contains("G1") && p.Contains("pistas"));
+    }
+
     private static string RaizDelRepo()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

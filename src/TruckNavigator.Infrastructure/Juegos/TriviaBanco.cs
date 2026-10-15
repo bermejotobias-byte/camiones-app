@@ -122,7 +122,7 @@ public sealed partial class TriviaBanco
 
             preguntas.Add(new TriviaPregunta(
                 entrada.Codigo, entrada.Categoria, entrada.Nivel, entrada.Texto,
-                entrada.Correcta, entrada.Incorrectas, fuente, foto, tipo.Value));
+                entrada.Correcta, entrada.Incorrectas, fuente, foto, tipo.Value, entrada.Aceptadas, entrada.Pistas));
         }
 
         problemas.AddRange(Validar(categorias, preguntas));
@@ -243,6 +243,38 @@ public sealed partial class TriviaBanco
             {
                 problemas.Add($"{p.Codigo}: no tiene fuente. Ninguna pregunta entra sin fuente.");
             }
+
+            if (p.Aceptadas is { } aceptadas)
+            {
+                if (aceptadas.Count == 0 || aceptadas.Any(string.IsNullOrWhiteSpace))
+                {
+                    problemas.Add($"{p.Codigo}: una respuesta aceptada esta vacia (sin aceptadas, el campo no va).");
+                }
+                else
+                {
+                    if (p.FormasAceptadas.Any(a => a.Length > Trivia.LargoMaximoEscrito))
+                    {
+                        problemas.Add($"{p.Codigo}: una respuesta aceptada pasa de {Trivia.LargoMaximoEscrito} letras.");
+                    }
+
+                    var normalizadas = p.FormasAceptadas.Select(TriviaCorrector.Normalizar).ToList();
+
+                    if (normalizadas.Distinct().Count() != normalizadas.Count)
+                    {
+                        problemas.Add($"{p.Codigo}: dos respuestas aceptadas son la misma escrita distinto.");
+                    }
+
+                    foreach (var incorrecta in p.Incorrectas.Where(i => TriviaCorrector.Acepta(i, p.FormasAceptadas)))
+                    {
+                        problemas.Add($"{p.Codigo}: la incorrecta '{incorrecta}' pasaria por buena escrita.");
+                    }
+                }
+            }
+
+            if (p.Pistas is { } pistas && (pistas.Count > Trivia.PistasPorPregunta || pistas.Any(string.IsNullOrWhiteSpace)))
+            {
+                problemas.Add($"{p.Codigo}: las pistas son hasta {Trivia.PistasPorPregunta} y ninguna vacia.");
+            }
         }
 
         return problemas;
@@ -278,7 +310,9 @@ public sealed partial class TriviaBanco
         string Correcta,
         IReadOnlyList<string> Incorrectas,
         string? Fuente,
-        FotoEnArchivo? Foto);
+        FotoEnArchivo? Foto,
+        IReadOnlyList<string>? Aceptadas,
+        IReadOnlyList<string>? Pistas);
 
     private sealed record FotoEnArchivo(string Archivo, string Modelo, string Origen, string? Autor);
 }
