@@ -48,6 +48,13 @@ public sealed class RateLimitSettings
     /// <summary>Leer. Generosa a proposito: ver la nota de arriba.</summary>
     public int ReadPerMinute { get; set; } = 300;
 
+    /// <summary>
+    /// Escrituras de la trivia por minuto. El ciclo humano mas rapido —leer, tocar, ver
+    /// el resultado, SIGUIENTE— es de unos 2 segundos: dos escrituras cada dos segundos
+    /// son 60. Mas que eso no lo juega una persona.
+    /// </summary>
+    public int TriviaPerMinute { get; set; } = 60;
+
     /// <summary>Cuantos pedidos por minuto aguanta una canasta. Cero es "no se mide".</summary>
     public int PerMinuteFor(RateBucket bucket) => bucket switch
     {
@@ -57,6 +64,7 @@ public sealed class RateLimitSettings
         RateBucket.Delivery => DeliveryPerMinute,
         RateBucket.Write => WritePerMinute,
         RateBucket.Read => ReadPerMinute,
+        RateBucket.Trivia => TriviaPerMinute,
         _ => 0
     };
 
@@ -83,7 +91,8 @@ public sealed class RateLimitSettings
         foreach (var bucket in new[]
                  {
                      RateBucket.Auth, RateBucket.Search, RateBucket.Routing,
-                     RateBucket.Delivery, RateBucket.Write, RateBucket.Read
+                     RateBucket.Delivery, RateBucket.Write, RateBucket.Read,
+                     RateBucket.Trivia
                  })
         {
             Positivo(PerMinuteFor(bucket), $"{Section}:{bucket}PerMinute");

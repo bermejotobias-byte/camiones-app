@@ -8,6 +8,7 @@
     <!-- Los datasets de puntos de interes viajan dentro del ensamblado: son datos
          versionados, no configuracion editable en el servidor. -->
     <EmbeddedResource Include="Data\pois-*.json" />
+    <EmbeddedResource Include="Data\trivia-*.json" />
   </ItemGroup>
 
   <ItemGroup>

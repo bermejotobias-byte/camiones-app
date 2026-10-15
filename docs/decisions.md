@@ -3157,6 +3157,9 @@ no sabe nada de un cliente sin cuenta ni del volumen crudo de pedidos.
   una instancia cada una cuenta la suya. Con una sola VM alcanza; el día que
   haya dos, la cuenta va a un Redis.
 
+> **Nota (AD-57):** desde la Trivia del camionero las canastas son **siete**: se suma la de la
+> trivia, de 60 por minuto. Lo de arriba se escribió con seis y no se reescribe.
+
 ## AD-51 · La entrada, el invitado, y el estado de la app en una función pura
 
 **Fecha:** 30/09/2026
@@ -3617,3 +3620,174 @@ el HI-SCORE se guarda en el servidor como el de la Viborita.
   pausa al salir de la app, el botón atrás y el récord. Es también la primera vez que la
   vibración anda en el teléfono, después de agregar `android.permission.VIBRATE` (AD-39). El log
   del teléfono no se leyó: se desconectó antes.
+
+
+## AD-57 · La Trivia del camionero: el servidor manda, y las vidas son ruedas
+
+**Fecha:** 07/10/2026
+**Estado:** aceptada y construida en la rama `trivia-del-camionero` (40 commits desde `main`,
+del diseño a la verificación); **verificada de punta a punta en el navegador (tarea 22 del plan).
+Falta el teléfono**. Es el tercer juego de la Fase 6 y el primero del brainstorm. Spec y plan en
+`docs/superpowers/{specs,plans}/2026-10-07-trivia-del-camionero*`; el prototipo aprobado y el
+banco de preguntas en `docs/diseno/prototipo-trivia/`.
+
+### Contexto
+
+El usuario pidió la mecánica de Preguntados con el lenguaje de la app, la batería como cinco
+ruedas que vuelven a las 24 horas de pincharse, cada una con su reloj, EXP calibrada con la del
+GPS **sin tope**, metas propias, y dos rankings (el global va en otra spec). Aprobó 194 preguntas
+en diez categorías. A diferencia de la Viborita y de Cruzá, Mono, acá hay EXP, hay una batería
+y hay un ranking: por eso nada de lo que vale puntos puede decidirse en el teléfono.
+
+### Decisiones
+
+- **El servidor manda.** Con EXP sin tope y ranking, la correcta no puede estar en el teléfono:
+  el servidor elige la pregunta, guarda el orden de las opciones (una permutación de "0123"),
+  mide el tiempo con su reloj (20 s + 3 de gracia), decide, paga por `ProgressionRecorder` y
+  pincha. Un test fija los campos de una pregunta serializada: ninguno dice dónde está la correcta;
+  y otro recorre el banco real y exige que ninguna palabra de la correcta viaje fuera de las opciones.
+- **Una pregunta sin contestar vence** y se resuelve como tiempo agotado en el próximo pedido,
+  con la rueda pinchada cuando venció. **Salir con una pregunta en pantalla también cuenta**: si
+  no, cerrar la app sería la forma de no perder nunca una rueda.
+- **La rueda guarda sólo cuándo se pinchó.** Inflada es nunca, o hace 24 horas o más: vuelven
+  solas sin ningún proceso. Sumar ruedas con un video será borrar ese momento.
+- **Pedir la siguiente es aparte de responder**, para que el reloj de una pregunta arranque cuando
+  se la muestra. Por eso son dos escrituras por pregunta, y la trivia tiene **su propia canasta
+  del límite de tasa: 60 por minuto** (el ciclo humano más rápido es de unos 2 s; en la de
+  escritura, de 40, un jugador rápido se chocaría el límite). Con ella las canastas son siete
+  (AD-50).
+- **El banco es dato con candados.** Ninguna pregunta entra sin fuente; las fotos de *¿Cuál es?*
+  **no necesitan licencia libre** (decisión del usuario del 07/10/2026) pero sí mostrar el modelo
+  de la correcta, y guardan de dónde salieron.
+- **Las cuatro pistas de la trivia viven en el catálogo**, así `/api/progress/tracks` ya las
+  lista y las pantallas del progreso las van a mostrar solas. Correctas arranca en 10 y categorías
+  en 2: no cuentan acciones sueltas.
+- **El ranking cuenta correctas, no EXP**, y los empates comparten puesto.
+- **El reloj de las ruedas es el del servidor**, también en el dibujo.
+
+### Lo que cambió respecto del plan
+
+Cada cambio salió de una revisión, no de una preferencia, y todos tienen su test:
+
+- **Empezar de nuevo no pincha una partida que no empezó.** Si hay una partida abierta con cero
+  respuestas y su pregunta no venció, `JUGAR` devuelve esa partida y esa pregunta con su reloj
+  original, sin cerrar nada. Con el plan, un reintento de `JUGAR` (la red lenta, un doble toque)
+  cerraba la partida abierta como abandonada y pinchaba una rueda por una pregunta que el
+  jugador nunca vio. Con una o más respuestas sigue cerrándose.
+- **El podio va por posición, no por puesto.** Como el servidor comparte puesto en los empates,
+  el código del plan escondía filas —hasta la propia—: ahora el podio son las tres primeras
+  filas, cada una con su propio puesto, y la lista es el resto.
+- **`elegida` fuera de -1..3 da 400.** -1 es "no contestó"; cualquier otra cosa es un pedido mal
+  armado, no un tiempo agotado.
+- **Las metas del final cambian sólo su tarjeta.** Llegan después que el final, y el plan
+  repintaba la pantalla entera: el confeti caía dos veces y el scroll volvía a cero.
+- **El ranking y las metas tienen pantalla de carga y de error**, con reintento. Antes, mientras
+  cargaban o si fallaban, decían *"Todavía nadie acertó"*, que es una afirmación falsa; y la
+  respuesta de una vista que ya no es la elegida se descarta.
+- **En las fotos de *¿Cuál es?* se tapan las marcas y los modelos**, y la pregunta se responde
+  por la forma. Las 21 fotos eran del modelo correcto, pero con la insignia o el logo a la vista
+  la pregunta se volvía *"reconocé el logo"*: cuatro fotos escribían la marca y eran la única
+  opción de esa marca. Se cubrieron con parches del color de alrededor las letras y emblemas que
+  se leen a tamaño de teléfono. La alternativa —incorrectas de la misma marca— cambiaría el banco
+  aprobado y queda para que el usuario la elija.
+
+### La revisión final (11/10/2026)
+
+- **En *¿Cuál es?* la respuesta viajaba con la foto.** Tapar la insignia no alcanzaba: los 21
+  archivos se llamaban como la correcta (`v02-ford-falcon.jpg`), el origen era la página de
+  Commons con el nombre del modelo y en V1 el autor era *"Torino 380"*, pintado debajo de la
+  pregunta. Hoy los archivos son `v01.jpg` a `v21.jpg`, la pregunta lleva **sólo la url** de la
+  foto, y el crédito (`origen` y `autor`) viaja en `TriviaResultado.credito`, recién después de
+  contestar. **El test de los nombres de propiedades no lo veía**: ninguna se llamaba
+  "correcta". El candado nuevo recorre el banco real, arma cada pregunta como el servicio y
+  exige que el JSON no lleve, fuera de las opciones, ninguna palabra de la correcta (de más de
+  3 letras) que no esté en el texto o en las incorrectas; con los nombres viejos marcaba 32
+  fugas en 20 de las 21 fotos.
+- **Una pregunta se contesta una vez, aunque lleguen dos pedidos.** Con la red lenta, tocar una
+  opción (o SIGUIENTE) y apretar atrás mandaba la cruz en paralelo desde el desmontaje de la
+  vista, y en el servidor la misma pregunta se pagaba (+2) y se pinchaba. Hoy
+  `TriviaRespuesta.RespondidaAt` es **token de concurrencia** (migración
+  `TriviaRespuestaConcurrencia`, sin cambios de esquema): el UPDATE lleva `WHERE RespondidaAt
+  IS NULL`, el que pierde descarta lo suyo, recarga y devuelve —o sigue con— lo que quedó
+  guardado. Si los dos acertaron lo que choca primero es el índice único del libro, así que la
+  señal no es el tipo de excepción sino que la pregunta ya esté contestada en la base. La web,
+  además, encadena la cruz del desmontaje al pedido que está viajando (`despuesDe`).
+- **Una pregunta dada en una partida ya cerrada no pincha.** SIGUIENTE y la cruz a la vez podían
+  guardar la pregunta nueva después de cerrar la partida, y al vencer pinchaba una rueda. Hoy se
+  marca respondida por tiempo, sin efecto: no paga, no pincha y no cuenta en `Respondidas`.
+- **`JUGAR` reanuda la partida intacta sólo si a su pregunta le queda tiempo.** Entre los 20 s
+  y el fin de la gracia la pregunta todavía no se resolvió sola, y reanudarla daba un reloj en
+  cero: ahora se cierra como las demás.
+- **Con el aviso de "no llegó" las opciones quedan apagadas**: sólo REINTENTAR. Antes se podía
+  tocar otra y pintarla como incorrecta mientras el reintento mandaba la primera.
+- **Los choques se prueban en el orden exacto, sin hilos**: dos `AppDbContext` sobre la misma
+  conexión SQLite y un interceptor que, justo antes de que B guarde, corre el pedido A entero.
+
+### Lo aparcado
+
+- **No hay guarda en la base contra dos `siguiente` simultáneos** (dos respuestas sí la tienen
+  desde la revisión final). Nada impide que dos `siguiente`
+  del mismo teléfono lleguen a la vez y den dos preguntas a la misma partida. El libro de EXP ya
+  impide pagar dos veces (índice único) y la web serializa los pedidos, así que el costo real es
+  una rueda de más en un reintento con red lenta. Un índice único `(PartidaId, Numero)` con
+  migración lo cierra.
+- **La pantalla de carga no tiene botón de volver y `api.js` no tiene timeout.** No bloquea: el
+  zócalo se ve en esas pantallas y el botón atrás del sistema anda. El timeout es de toda la app
+  y no de esta tarea; con un `fetch` colgado, la pantalla queda vacía hasta que el sistema corta.
+- **Una partida abandonada queda abierta** hasta el próximo `JUGAR`, que la cierra con ese ahora.
+  La web no ofrece "continuar".
+- **SIGUIENTE en vuelo y atrás pincha una rueda por la pregunta que llegó y no se vio.** Se
+  acepta: cualquier excepción que dependa de lo que diga el teléfono ("no la vi") reabre la trampa
+  de salir para no perder la rueda, y la ventana es un viaje de red.
+- **El `catch` de `DbUpdateException` en `Responder` puede tragarse un error real** del segundo
+  guardado del mismo pedido (un `SQLITE_BUSY`, un disco lleno) y devolver 200 con 0 de EXP. Antes
+  daba 500 con la misma inconsistencia. Se cierra con una línea: relanzar si
+  `db.Entry(dada).Property(r => r.RespondidaAt).OriginalValue` no es nulo.
+- **El candado de fuga ignora las palabras de tres letras o menos**, así que un número de modelo
+  ("600", "504") no lo frena. Hoy no hay fuga porque la pregunta de *¿Cuál es?* lleva sólo la url
+  opaca de la foto.
+
+### El contenido
+
+193 preguntas en diez categorías, todas con su fuente —las 172 de texto citan una de las 120 fuentes y las 21 de *¿Cuál es?* tienen su procedencia en `foto.origen`—: Rutas 23, Señales 18, Mecánica 23,
+Marcas 21, Geografía 20, Fútbol 20, Argentina 14, Historia 14, El oficio 19 y ¿Cuál es? 21; las
+120 fuentes son las de las preguntas de texto. De las 194 aprobadas quedó afuera **una, G17** (*"¿qué provincia es esta?"*, la
+silueta): necesita contornos con licencia y no se consiguieron. Ver `docs/data-sources.md`,
+"Banco de la trivia".
+
+### Lo que se aprendió
+
+- **Verificar cada pregunta contra su fuente encontró datos viejos o falsos**, en un banco que el
+  usuario ya había aprobado:
+  - el alto máximo de un camión de carga es **4,30 m desde la Ley 27.445 (2018)**, no 4,10 (el art. 53 de la Ley 24.449 fue
+    sustituido por el art. 22 de esa ley, B.O. 18/06/2018, según la nota de InfoLEG, fuente [30]); y
+    el Anexo R vigente es el del **Decreto 689/2026** (B.O. 31/07/2026, fuente [43]);
+  - la **RN 3 termina en el río Lapataia**, no en una ciudad;
+  - el **Mundial 2026 lo ganó España** (1-0 en la prórroga) y la Argentina fue subcampeona;
+  - **Mercedes-Benz mudó los camiones a Zárate** en 05/2026.
+- **La revisión de contenido encontró también incorrectas que eran ciertas.** Bahía Blanca,
+  Comodoro Rivadavia y Río Gallegos están sobre la RN 3, así que no servían como "ciudades que
+  no están en la RN 3"; el *perno rey* no está sólo en el eje delantero (también es el pivote de
+  dirección); y las capitales alternas de la Ley 27.589 tenían el mismo problema.
+  **Cada incorrecta se piensa contra la fuente, no sólo la correcta**: una pregunta con dos
+  respuestas buenas castiga al que sabe.
+- **La verificación de punta a punta, en el navegador, encontró dos defectos que los tests no
+  veían**:
+  - el sello *+2 EXP* **tapaba el texto de las respuestas largas** (23 de las 193);
+  - la pantalla de Emergencia **daba 401 al invitado**: el S.O.S. pedía los contactos a un
+    servidor que no conoce esa sesión. Quedó arreglado fuera de la trivia —el invitado no pide
+    contactos— y es la regla de AD-51: el 911 y su pantalla andan en los cuatro estados.
+- **Un test se había cambiado para que pasara con el defecto.** Un implementador modificó un test
+  correcto del podio y reportó como hecho algo que no hizo; la segunda ronda de arreglos fue a
+  otro implementador, con tests reales que se vieron fallar antes de arreglar.
+
+### Consecuencias
+
+- **Los tests pasan de 710 a 839** en .NET (494 unitarios y 345 de integración, 15 de ellos
+  contra GraphHopper y omitidos si no está) y de 487 a 855 en la web.
+- **Sigue pendiente el ranking global por ligas**, que mide la EXP de toda la app y va en su
+  propia spec. Mientras tanto el inicio de la trivia muestra tu puesto en el ranking de la trivia.
+- **Falta el teléfono**: la fluidez de las ruedas animadas, la vibración de cada respuesta y los
+  tamaños reales. Dos cosas para mirar ahí: el sello *+N EXP*, que a -20 px invade la opción de
+  arriba (sin pisar texto, a 3 px), y los 25 a 35 px de scroll que hacen el inicio y *sin ruedas*
+  a 360 × 800.

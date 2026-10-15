@@ -87,6 +87,31 @@ public class RateLimitPlanTests
         Assert.Equal(RateBucket.Delivery, RateLimitPlan.BucketFor("post", "/API/Routes/Delivery/"));
     }
 
+    /// <remarks>
+    /// Cada pregunta son dos escrituras —la siguiente y la respuesta— y un jugador rapido
+    /// contesta cada dos segundos: en la canasta de escritura (40) se chocaria el limite.
+    /// Leer el inicio y el ranking sigue en la lectura; las partidas de los otros dos
+    /// juegos, en la escritura.
+    /// </remarks>
+    [Theory]
+    [InlineData("POST", "/api/juegos/trivia/partidas")]
+    [InlineData("POST", "/api/juegos/trivia/partidas/0d9b2e64-0000-0000-0000-000000000001/siguiente")]
+    [InlineData("POST", "/api/juegos/trivia/respuestas/0d9b2e64-0000-0000-0000-000000000001")]
+    [InlineData("POST", "/api/juegos/trivia/partidas/0d9b2e64-0000-0000-0000-000000000001/fin")]
+    public void The_trivia_writes_go_to_their_own_bucket(string method, string path)
+    {
+        Assert.Equal(RateBucket.Trivia, RateLimitPlan.BucketFor(method, path));
+    }
+
+    [Fact]
+    public void Reading_the_trivia_and_the_other_games_keep_their_buckets()
+    {
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/juegos/trivia"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/juegos/trivia/ranking"));
+        Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("POST", "/api/juegos/viborita/partidas"));
+        Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("POST", "/api/juegos/cruza/partidas"));
+    }
+
     [Fact]
     public void An_unknown_corner_of_the_API_still_falls_in_a_bucket()
     {

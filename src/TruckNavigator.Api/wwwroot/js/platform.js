@@ -479,7 +479,13 @@ export const VIBRACION = {
   caja: [25],
 
   /** La Viborita TBF: el choque. Un golpe y un rebote, distinto de todo lo del viaje. */
-  choque: [140, 60, 60]
+  choque: [140, 60, 60],
+
+  /** La trivia: respuesta correcta. Dos toques cortos y alegres. */
+  acierto: [30, 50, 30],
+
+  /** La trivia: se pinchó una rueda. Dos golpes y un resto, como el aire que se va. */
+  pinchazo: [120, 40, 120, 40, 60]
 };
 
 /**

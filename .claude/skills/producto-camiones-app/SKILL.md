@@ -342,7 +342,7 @@ servidor: el cliente nunca dice cuánto ganó, sólo pregunta cuánto tiene.
 | ⬜ | **Logros** con nombre, descripción, progreso, estado, recompensa y feedback. **Escalable sin tocar la arquitectura** | v3 §3 |
 | ⬜ | **Recompensas, inventario y equipamiento.** Completar una meta desbloquea un objeto cosmético —skin, ropa, accesorio, peinado, barba, lentes, o un **camión coleccionable**— que entra al inventario y se puede equipar. **Ampliable sin tocar el sistema principal** | ext §2-3 |
 | ⏸️ | **Moneda, cofres y suscripciones** — **guardados como concepto, no se trabajan.** Decisión del 09/09/2026. Las recompensas se desbloquean directo, sin compra | v1 · v2 (*bonos*) |
-| ⬜ 💬 | **Batería**: se consume jugando, se recupera, bloquea al llegar a 0. **Nunca toca GPS, navegación ni S.O.S.** Preparada para monetización futura sin rehacerla | v3 §4 |
+| 🔨 | **Batería**: se consume jugando, se recupera, bloquea al llegar a 0. **Hecha para la trivia como las 5 ruedas (AD-57, 11/10/2026)**: un error pincha una y vuelve sola a las 24 horas; en los otros juegos todavía no entra. **Nunca toca GPS, navegación ni S.O.S.** Preparada para monetización futura sin rehacerla | v3 §4 |
 
 **Lo que se apoya en el motor:**
 
@@ -358,17 +358,19 @@ servidor: el cliente nunca dice cuánto ganó, sólo pregunta cuánto tiene.
 | ⬜ | Cofres cada tantos días de uso o por acumulación | v1 |
 | ⬜ | **Premiar el tiempo de interacción** en cualquier sección, no sólo el GPS | v2 |
 | ⬜ | Chat público, privado entre amigos, y grupos. Con palabras baneadas y baneo automático. Escalable a comunidades | v1 · v3 §12 |
-| ⬜ | **La trivia — el primer juego, y el más definido.** Mecánica de Preguntados: pregunta, cuatro opciones apiladas, respuesta inmediata, la correcta en verde y la palabra del resultado estampada encima; temporizador y ritmo rápido. Lenguaje visual de Duolingo. **Contenido**: mundo camionero y conocimiento general argentino — distancias entre ciudades, rutas y geografía, marcas y modelos, mecánica, señalización, provincias por su silueta, fútbol. Accesible, nada rebuscado. **El banco de preguntas es dato, no código**: tiene que ampliarse y categorizarse sin tocar el sistema | v2 · v3 §5 · 09/09/2026 |
+| ✅ | **La trivia — el primer juego, y el más definido. CONSTRUIDA el 11/10/2026 en la rama `trivia-del-camionero`** (AD-57); falta el teléfono. **Lo que decidió el usuario el 07/10/2026**: la batería son **5 ruedas** que vuelven **a las 24 horas de pincharse**, cada una con su reloj, y más adelante se podrán sumar mirando un video o comprando; la **EXP se calibra con la del GPS y no tiene tope** (un viaje paga 10 más 1 cada 10 km, unos 25 a 30 por día de trabajo; una correcta paga 2) —*"que la gente quiera usar la app es lo primordial"*—; las **metas son propias** de la trivia; hay **dos rankings** (el de la trivia, hecho; el global por ligas, spec aparte); aprobó **194 preguntas en diez categorías** (entraron 193, 21 de ellas con la foto de un vehículo), con marcas y mecánica **a lo argentino** y una de historia; las **fotos no necesitan licencia libre pero sí ser del modelo de la correcta**, con las marcas tapadas. Mecánica de Preguntados: pregunta, cuatro opciones apiladas, respuesta inmediata, la correcta en verde y la palabra del resultado estampada encima; temporizador y ritmo rápido. Lenguaje visual de Duolingo. **Contenido**: mundo camionero y conocimiento general argentino — distancias entre ciudades, rutas y geografía, marcas y modelos, mecánica, señalización, provincias por su silueta, fútbol. Accesible, nada rebuscado. **El banco de preguntas es dato, no código**: tiene que ampliarse y categorizarse sin tocar el sistema | v2 · v3 §5 · 09/09/2026 |
 | ✅ | **VIBORITA TBF — el Snake del Nokia 1100 con un camión que suma acoplados.** **En `main` desde el 05/10/2026** (AD-55, PR #7), probada en el teléfono: LCD verde dentro de una carcasa de plástico azul, campo de 10 × 10, **récord propio en el servidor** (el primero de la tabla de récords). Sin EXP ni batería todavía —primero que enganche— | v2 · v3 §5 · usuario 03/10 |
 | ✅ | **CRUZÁ, MONO — el Crossy Road porteño con el mono.** **En `main` desde el 05/10/2026** (AD-56, PR #8), probado en el teléfono y aprobado. El mono cruza calles con Torinos, colectivos y camiones TBF, y el Riachuelo sobre troncos, en un **mundo sin fin con semilla**. Junta cajas TBF (+50), tiene 3 vidas y el **HI-SCORE en el servidor**. Los carteles de la app van pintados en las fachadas. Sin EXP ni batería todavía. **Es el "esquivar autos" del brainstorm**: lo pidió el usuario el 04/10 como Crossy Road, y el 06/10 confirmó que cubre ese juego | v2 · v3 §5 · usuario 04/10 y 06/10 |
 | ⬜ 💬 | **Los dos juegos que quedan del brainstorm**: tipo Grand Prix, y tipo dinosaurio de Google saltando miguelitos, baches y lomas de burro. "Esquivar autos" ya es Cruzá, Mono | v2 · v3 §5 |
 
 > **Los juegos son un proyecto aparte.** Cinco juegos con gráficos de arcade y
 > ranking no entran en "una fase más". Conviene elegir uno, hacerlo bien y ver qué
-> pasa, antes de comprometerse con los cinco. **Al 05/10/2026 hay dos hechos** —la Viborita
-> y Cruzá, Mono—, cada uno con spec, prototipo aprobado por vueltas, plan y un PR. Ese es el
-> camino que anduvo. El v3 agrega que **no pueden ser una
-> sección aislada**: tienen que dar XP, progreso, recompensas y consumir batería.
+> pasa, antes de comprometerse con los cinco. **Al 11/10/2026 hay tres hechos** —la Viborita,
+> Cruzá, Mono y la trivia—, cada uno con spec, prototipo aprobado por vueltas y plan; los dos
+> primeros con su PR y la trivia en su rama. Ese es el camino que anduvo. **La trivia es el
+> primero que da EXP y consume batería** (las ruedas), que es lo que el v3 pedía: **no pueden
+> ser una sección aislada**, tienen que dar XP, progreso, recompensas y consumir batería. La
+> Viborita y Cruzá, Mono todavía no lo hacen.
 
 ### Fase 7 · Cáscara, entrada e idiomas — 🔨 **la entrada está construida** (30/09/2026, AD-51)
 
@@ -391,7 +393,7 @@ aplicación. Criterio propio, no del documento.
 | | Ítem |
 |---|---|
 | ⬜ | Clave de firma de distribución, con copia de respaldo (AD-35) |
-| ✅ | **Límite de tasa en la API** — hecho el 29/09/2026 (AD-50), porque hostear la app lo volvió urgente. Seis canastas con su número (cuentas 10 por minuto y 30 por hora, búsqueda 40, ruteo 20, reparto 6, escritura 40, lectura 300), contra el camionero cuando hay sesión y contra la IP cuando no. El número de lectura salió de medir la app arrastrando el mapa: 37 pedidos por minuto de pico real |
+| ✅ | **Límite de tasa en la API** — hecho el 29/09/2026 (AD-50), porque hostear la app lo volvió urgente. Siete canastas con su número (cuentas 10 por minuto y 30 por hora, búsqueda 40, ruteo 20, reparto 6, escritura 40, trivia 60 desde AD-57, lectura 300), contra el camionero cuando hay sesión y contra la IP cuando no. El número de lectura salió de medir la app arrastrando el mapa: 37 pedidos por minuto de pico real |
 
 ---
 

@@ -4471,3 +4471,1347 @@ button { font-family: inherit; font-size: inherit; }
 .cz-salir{align-self:flex-start;margin:0 0 0 10px;background:none;border:0;padding:17px 12px;cursor:pointer}
 .cz-campo{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 .cz-lienzo{display:block;image-rendering:pixelated;touch-action:none}
+
+/* ===========================================================================
+   LA TRIVIA DEL CAMIONERO (spec 2026-10-07-trivia-del-camionero). El aspecto es
+   el del prototipo aprobado, docs/diseno/prototipo-trivia/lienzo/, portado valor
+   por valor. Colores fijos: la trivia es oscura en los dos temas, como el lienzo.
+   Las clases de estado (es-*) van siempre adentro de .trivia, para no chocar con
+   nada de afuera.
+=========================================================================== */
+
+/* Animaciones de la rueda, iguales a las del prototipo. */
+@keyframes rueda-girar { to { transform: rotate(360deg); } }
+@keyframes rueda-temblar { 0%, 100% { transform: translateX(0) scaleY(1); } 20% { transform: translateX(-1.2px) scaleY(.97); } 40% { transform: translateX(1.2px) scaleY(.94); } 60% { transform: translateX(-.8px) scaleY(.92); } 80% { transform: translateX(.6px) scaleY(.92); } }
+@keyframes rueda-soplo { 0% { opacity: 0; transform: translate(0, 0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(3px, -3px); } }
+@keyframes rueda-latir { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .rueda-anim * { animation: none !important; } }
+
+/* La raiz: el alto lo da #view (el zocalo es su hermano), no los 844 del lienzo. */
+.trivia {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0b1116;
+  color: #eaf1f5;
+  font-family: 'Nunito', sans-serif;
+  line-height: 1.25;
+}
+
+.trivia button { font-family: inherit; }
+.trivia h1, .trivia p { margin: 0; }
+
+/* Las pantallas largas scrollean por dentro: el aire de abajo es del zocalo. */
+.tv-inicio,
+.tv-sin,
+.tv-cargando {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 8px;
+}
+
+.tv-cargando { background: #0b1116; }
+
+/* --- lo comun: la fila de arriba y el boton de volver --------------------- */
+.tv-barra {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(14px + var(--safe-top, 0px)) 16px 0;
+}
+
+.tv-volver {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .05);
+  color: #eaf1f5;
+  cursor: pointer;
+}
+
+/* La chapa del puesto: la de la liga, en naranja. El escudo es un dibujo propio. */
+.tv-chapa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 99px;
+  border: 1px solid rgba(245, 132, 58, .45);
+  background: rgba(245, 132, 58, .10);
+  color: #ffb078;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+
+.tv-chapa::before {
+  content: "";
+  width: 20px;
+  height: 22px;
+  flex: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M16 2l13 5v10c0 9-6 15-13 17C9 32 3 26 3 17V7z' fill='%23f5843a'/%3E%3Cpath d='M16 2l13 5v10c0 9-6 15-13 17z' fill='%23a8501c'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* --- el inicio ------------------------------------------------------------ */
+.tv-cielo {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 430px;
+  background:
+    radial-gradient(60% 55% at 70% 32%, rgba(169, 123, 240, .42), transparent 70%),
+    radial-gradient(45% 40% at 18% 70%, rgba(53, 184, 232, .16), transparent 70%),
+    linear-gradient(180deg, #15132b 0%, #0f1424 55%, #0b1116 100%);
+}
+
+/* La ruta que se va y las estrellas, del mismo prototipo. */
+.tv-cielo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .5;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='430' viewBox='0 0 390 430'%3E%3Cpath d='M150 430 L188 150 M240 430 L202 150' stroke='%232a3150' stroke-width='2' fill='none'/%3E%3Cpath d='M195 410 L195 380 M195 350 L195 330 M195 305 L195 292 M195 272 L195 264 M195 248 L195 243' stroke='%234a4f7a' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='60' cy='70' r='1.4' fill='%23c9a8ff'/%3E%3Ccircle cx='330' cy='54' r='1.2' fill='%238fdcf7'/%3E%3Ccircle cx='300' cy='120' r='1' fill='%23ffffff'/%3E%3Ccircle cx='110' cy='130' r='1.1' fill='%23ffffff'/%3E%3Ccircle cx='355' cy='190' r='1.3' fill='%23c9a8ff'/%3E%3Ccircle cx='30' cy='200' r='1' fill='%238fdcf7'/%3E%3C/svg%3E") center top / auto 430px no-repeat;
+}
+
+.tv-titulo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.tv-titulo-chico {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .32em;
+  color: #c9a8ff;
+}
+
+.tv-titulo-cromo {
+  font-size: 46px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -.02em;
+  background: linear-gradient(180deg, #ffffff 0%, #d4f3ff 38%, #8fdcf7 55%, #35b8e8 78%, #bdeeff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #3d1f7a);
+}
+
+.tv-escenario {
+  position: relative;
+  flex: none;
+  height: 214px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.tv-sombra {
+  position: absolute;
+  bottom: 14px;
+  width: 210px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(169, 123, 240, .55), transparent);
+}
+
+/* El mono es la mascota de siempre; aca va con la sombra del prototipo. */
+.tv-mono { position: relative; flex: none; }
+.tv-mono img { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .5)); }
+
+.tv-cuerpo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 4px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Las ruedas del inicio son de 38 (el dibujo las pide de 32 en la partida). */
+.tv-ruedas-tarjeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02));
+  border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+
+.tv-ruedas { display: flex; gap: 6px; }
+.tv-ruedas-tarjeta .tv-ruedas svg { width: 38px; height: 38px; }
+
+.tv-vuelve {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.tv-vuelve span { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #6f8794; }
+.tv-vuelve b { font-size: 16px; font-weight: 900; }
+
+/* JUGAR: hundible, con el reborde de abajo. */
+.tv-jugar {
+  position: relative;
+  width: 100%;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 5px solid #176e91;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #7fd6f7 0%, #35b8e8 48%, #2aa3d3 100%);
+  color: #04222f;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: .14em;
+  box-shadow: 0 10px 30px -8px rgba(53, 184, 232, .75), inset 0 1px 0 rgba(255, 255, 255, .55);
+  cursor: pointer;
+  transition: transform .12s ease;
+}
+
+.tv-jugar:active { transform: translateY(3px); border-bottom-width: 2px; }
+
+.tv-hoy {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+
+.tv-hoy > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tv-hoy > div:nth-child(2) {
+  border-left: 1px solid rgba(255, 255, 255, .08);
+  border-right: 1px solid rgba(255, 255, 255, .08);
+}
+
+.tv-hoy b { font-size: 24px; font-weight: 900; }
+.tv-hoy span { font-size: 11px; font-weight: 800; letter-spacing: .1em; color: #6f8794; text-align: center; }
+.tv-hoy-correctas { color: #8fdcf7; }
+.tv-hoy-exp { color: #c9a8ff; }
+.tv-hoy-racha { color: #f5c04a; }
+
+.tv-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tv-mini {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #131b21;
+  border: 1px solid #222e36;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tv-etiqueta { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #6f8794; }
+.tv-mini > b { font-size: 14px; font-weight: 900; }
+
+.tv-meta { display: flex; align-items: center; gap: 10px; height: 44px; }
+.tv-meta > span { font-size: 18px; font-weight: 900; }
+.tv-meta small { font-size: 13px; font-weight: 900; color: #6f8794; }
+
+/* El podio plano: frente y tapa, sin degrade. Tres metales fijos. */
+.tv-podio { display: flex; align-items: flex-end; gap: 4px; }
+.tv-podio.es-chico { height: 48px; }
+
+.tv-podio-columna {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.tv-podio-oro, .tv-podio-plata, .tv-podio-bronce {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 5px 5px 0 0;
+  overflow: hidden;
+}
+
+.tv-podio-tapa { height: 8px; }
+.tv-podio.es-chico .tv-podio-tapa { height: 4px; }
+
+.tv-podio-frente {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.tv-podio-oro .tv-podio-tapa { background: #f7d06a; }
+.tv-podio-oro .tv-podio-frente { background: #e8b23a; color: #5a3a06; }
+.tv-podio-plata .tv-podio-tapa { background: #c9d5dc; }
+.tv-podio-plata .tv-podio-frente { background: #9fb0bb; color: #22303a; }
+.tv-podio-bronce .tv-podio-tapa { background: #dca070; }
+.tv-podio-bronce .tv-podio-frente { background: #c27c45; color: #3d2210; }
+
+/* Donde estas vos: un punto celeste sobre tu columna. */
+.tv-podio-yo {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 99px;
+  background: #35b8e8;
+  box-shadow: 0 0 0 2px #0b1116;
+}
+
+.tv-categorias {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tv-franja-10 { display: flex; height: 6px; border-radius: 99px; overflow: hidden; }
+.tv-franja-10 span { flex: 1; }
+.tv-categorias > span { font-size: 12px; font-weight: 800; color: #6f8794; text-align: center; }
+
+/* --- sin ruedas (y sin conexion, que es hermana) -------------------------- */
+.tv-sin {
+  align-items: stretch;
+  gap: 6px;
+  padding: 0 16px 20px;
+  background: radial-gradient(80% 45% at 50% 22%, rgba(240, 115, 106, .14), transparent 70%), #0d1418;
+}
+
+.tv-sin > .tv-barra { padding: calc(14px + var(--safe-top, 0px)) 0 8px; justify-content: flex-start; }
+.tv-sin .tv-volver { border: 0; background: none; border-radius: 12px; color: #a8bcc7; }
+.tv-sin > .tv-mono { margin: 0 auto; }
+.tv-sin > .tv-mono img { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); }
+
+.tv-sin h1 {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -.01em;
+}
+
+.tv-sin > p {
+  max-width: 300px;
+  margin: 0 auto 8px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #a8bcc7;
+}
+
+.tv-relojes {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 6px 14px;
+  display: flex;
+  flex-direction: column;
+  background: #151f26;
+  border: 1px solid #24333c;
+  border-radius: 16px;
+}
+
+.tv-relojes li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #24333c;
+}
+
+.tv-relojes li:last-child { border-bottom: 0; }
+.tv-relojes svg { width: 34px; height: 34px; flex: none; }
+.tv-relojes li > span { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; }
+.tv-relojes li > b { font-size: 15px; font-weight: 800; color: #a8bcc7; }
+.tv-relojes li:first-child > b { font-weight: 900; color: #8fdcf7; }
+
+/* Los dos botones que todavia no existen, y el que lleva al ranking. */
+.tv-sin > button:first-of-type { margin-top: auto; }
+.tv-sin > button + button { margin-top: 4px; }
+
+.tv-apagado {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 2px solid #24333c;
+  background: transparent;
+  color: #6f8794;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  cursor: not-allowed;
+}
+
+.tv-pronto {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #241a3a;
+  color: #c9a8ff;
+  font-size: 11px;
+  letter-spacing: .04em;
+}
+
+/* El secundario: el borde de 2 px de Fin (PROXIMA RUEDA). En sin ruedas lleva al
+   ranking y es la accion que queda, asi que alli se llena de celeste. */
+.tv-secundario {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 2px solid #222e36;
+  border-radius: 16px;
+  background: transparent;
+  color: #a8bcc7;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+
+.tv-sin .tv-secundario {
+  min-height: 52px;
+  border: 0;
+  border-bottom: 4px solid #1f86ad;
+  border-radius: 14px;
+  background: #35b8e8;
+  color: #04222f;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  transition: transform .12s ease;
+}
+
+.tv-sin .tv-secundario:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+/* En un telefono de verdad el zocalo se come 64 px y la barra de estado otros
+   tantos: lo que el lienzo de 844 muestra entero, aca tiene que achicarse un poco
+   para que el boton de abajo no quede escondido detras del zocalo. */
+@media (max-height: 860px) {
+  .tv-sin > .tv-mono { --mascota-lado: 112px !important; }
+  .tv-relojes li { padding: 7px 0; }
+}
+
+/* ===========================================================================
+   La partida: la pregunta, la correcta, la incorrecta y la de foto
+   (Pregunta, Correcto, Incorrecto y Foto del prototipo). Pantalla completa: el
+   zocalo se esconde por el evento pantalla-completa, asi que el alto es el de #view.
+=========================================================================== */
+.tv-partida {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0d1418;
+}
+
+/* --- la fila de arriba: la cruz, las ruedas y la racha ------------------- */
+.tv-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(14px + var(--safe-top, 0px)) 16px 10px;
+}
+
+.tv-cruz {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #a8bcc7;
+  cursor: pointer;
+}
+
+.tv-cabecera .tv-ruedas {
+  flex: 1;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv-racha {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: #241a3a;
+  color: #c9a8ff;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+/* Cortada: la racha se apaga junto con el error. */
+.tv-racha.es-cortada { background: #1e2b33; color: #6f8794; }
+
+/* La rueda que se pincha, con su "-1" rojo arriba a la derecha. */
+.tv-recien { position: relative; display: flex; }
+
+.tv-menos {
+  position: absolute;
+  top: -12px;
+  right: -14px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #f0736a;
+}
+
+/* --- la franja de la categoria y el tiempo ------------------------------- */
+.tv-franja {
+  height: 58px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  background: var(--cat);
+  border-bottom: 4px solid var(--cat-sombra);
+  color: #ffffff;
+}
+
+.tv-franja svg { flex: none; }
+
+.tv-franja > span {
+  flex: 1;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: .06em;
+}
+
+.tv-reloj {
+  min-width: 40px;
+  text-align: right;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.tv-tiempo { height: 6px; flex: none; background: #151f26; }
+.tv-tiempo i { display: block; height: 100%; }
+
+/* --- el juego: la tarjeta, las opciones y la fila de abajo ---------------- */
+.tv-juego {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 18px 18px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* La pila de tarjetas. El margen de arriba es el aire del sello, que cuelga 28 px
+   del borde: se reserva siempre, para que la tarjeta no salte al contestar. */
+.tv-pila {
+  position: relative;
+  display: flex;
+  min-height: 196px;
+  flex: none;
+  margin-top: 14px;
+}
+
+.tv-pila-foto { height: 268px; }
+/* 24 de arriba: el sello cuelga 28 + 9 por lo que sube su esquina al girar. */
+.tv-juego:has(.tv-pila-foto) { padding-top: 24px; gap: 14px; }
+
+.tv-capa-1,
+.tv-capa-2 {
+  position: absolute;
+  border-radius: 18px;
+}
+
+.tv-capa-1 { left: 14px; right: 14px; top: 12px; bottom: -12px; background: #a8bcc7; }
+.tv-capa-2 { left: 7px; right: 7px; top: 6px; bottom: -6px; background: #d3dde3; }
+
+/* El relleno de arriba (36) es del sello: asi nunca tapa el texto. */
+.tv-tarjeta {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px 22px 18px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+}
+
+.tv-tarjeta p {
+  font-size: 22px;
+  font-weight: 900;
+  color: #13202a;
+  text-align: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tv-numero { font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+
+.tv-tarjeta.es-bien { box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 0 3px #43c98b; }
+.tv-tarjeta.es-mal { box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 0 3px #f0736a; }
+
+/* La de foto: la foto llena la tarjeta y el pie lleva la pregunta y el origen. */
+.tv-tarjeta-foto {
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 10px;
+}
+
+.tv-foto {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #c9d6de, #8fa3b0);
+}
+
+.tv-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.tv-foto-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tv-tarjeta-foto .tv-foto-pie p { flex: none; max-width: 62%; font-size: 20px; text-align: left; }
+.tv-foto-pie span { flex: 1; min-width: 0; font-size: 10px; font-weight: 700; color: #6f8794; text-align: right; overflow-wrap: anywhere; }
+
+/* El sello: pegado al borde de arriba de la tarjeta, nunca encima del texto. */
+.tv-sello-lugar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.tv-sello {
+  transform: rotate(-4deg);
+  padding: 6px 24px 8px;
+  border-radius: 14px;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.tv-sello.es-bien {
+  background: linear-gradient(180deg, #7be0ad, #43c98b 55%, #2fae73);
+  border-bottom: 5px solid #1c7d51;
+  box-shadow: 0 10px 24px -6px rgba(67, 201, 139, .85);
+  color: #06281a;
+}
+
+.tv-sello.es-mal {
+  background: linear-gradient(180deg, #f6a39b, #f0736a 55%, #dc5a50);
+  border-bottom: 5px solid #a8423b;
+  box-shadow: 0 10px 24px -6px rgba(240, 115, 106, .85);
+  color: #2e0805;
+}
+
+/* --- las opciones --------------------------------------------------------- */
+.tv-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.tv-opciones.tv-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tv-opcion {
+  position: relative;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 4px solid #a8bcc7;
+  border-radius: 14px;
+  background: #eef3f6;
+  color: #13202a;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: transform .12s ease;
+}
+
+.tv-opciones.tv-dos .tv-opcion { min-height: 64px; padding: 0 8px; font-size: 16px; }
+
+.tv-opcion:disabled { cursor: default; }
+.tv-opcion svg { flex: none; }
+
+.tv-opcion.es-correcta { background: #43c98b; border-bottom-color: #1c7d51; color: #06281a; font-weight: 900; }
+.tv-opcion.es-mala { background: #f0736a; border-bottom-color: #a8423b; color: #2e0805; font-weight: 900; }
+.tv-opcion.es-otra { opacity: .55; }
+
+/* La tocada mientras el pedido viaja: el reborde hundido, como un boton apretado. */
+.tv-opcion.es-tocada {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+  background: #dbe6ec;
+}
+
+/* El sello +N EXP cuelga del borde de la opcion correcta. Con top: -14px le tapaba el
+   final de la primera linea a las respuestas largas (23 de las 193, medido en 360, 390
+   y 412); a -20px su borde de abajo queda por encima del texto y sin pisar el de la
+   opcion de arriba. */
+.tv-exp-chip {
+  position: absolute;
+  right: -6px;
+  top: -20px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #a97bf0;
+  color: #1a0f33;
+  font-size: 14px;
+  font-weight: 900;
+  transform: rotate(6deg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+}
+
+/* --- la fila de abajo: lo que paso y SIGUIENTE ---------------------------- */
+.tv-pie,
+.tv-aviso {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tv-pie-texto {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #a8bcc7;
+}
+
+.tv-pie-texto b { color: #eaf1f5; }
+
+.tv-mono-chico { --mascota-lado: 64px !important; flex: none; margin: 0; }
+
+.tv-siguiente {
+  min-height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 0;
+  border-bottom: 4px solid #1f86ad;
+  border-radius: 14px;
+  background: #35b8e8;
+  color: #04222f;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .12s ease;
+}
+
+.tv-siguiente:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+/* Sin red: lo que no llego, dicho en el lugar de la fila de abajo. */
+.tv-aviso {
+  padding: 10px 12px;
+  border: 1px solid rgba(240, 115, 106, .45);
+  border-radius: 14px;
+  background: rgba(240, 115, 106, .10);
+}
+
+.tv-aviso > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #f4b9b4;
+}
+
+/* Bajo (360 x 740): menos aire, para que la fila de abajo no quede lejos. */
+@media (max-height: 780px) {
+  .tv-juego { gap: 12px; padding-top: 24px; }
+  .tv-opciones { margin-top: 4px; }
+}
+
+/* ===========================================================================
+   El final: estrellas, la EXP de la semana, la racha, el puesto y la meta
+   (Fin del prototipo). Pantalla completa, como la partida. Si no entra en el
+   alto del telefono, scrollea por dentro y los botones quedan al pie del contenido.
+=========================================================================== */
+.tv-fin {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #0b1116;
+}
+
+/* El fondo de 380: el resplandor dorado y, encima, doce rayos (triangulos de 60 de
+   base a 260 del centro, uno cada 30 grados) con la opacidad del prototipo. */
+.tv-rayos {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 380px;
+  background:
+    radial-gradient(55% 50% at 50% 38%, rgba(245, 192, 74, .30), transparent 70%),
+    linear-gradient(180deg, #1b1430, #0b1116);
+}
+
+.tv-rayos::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from -6.6deg at 50% 170px, rgba(245, 192, 74, .22) 0 13.2deg, transparent 13.2deg 30deg);
+  -webkit-mask-image: radial-gradient(circle 260px at 50% 170px, #000 0 258px, transparent 260px);
+  mask-image: radial-gradient(circle 260px at 50% 170px, #000 0 258px, transparent 260px);
+}
+
+/* El confeti: ocho piezas del prototipo. Entra cayendo una vez; con "reducir
+   movimiento" ni se dibuja (la vista no pone el elemento). */
+.tv-confeti {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 380px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='380' viewBox='0 0 390 380'%3E%3Crect x='40' y='60' width='8' height='4' rx='1' fill='%2335b8e8' transform='rotate(25 44 62)'/%3E%3Crect x='320' y='80' width='8' height='4' rx='1' fill='%23a97bf0' transform='rotate(-30 324 82)'/%3E%3Crect x='70' y='190' width='6' height='3' rx='1' fill='%23f5c04a' transform='rotate(60 73 191)'/%3E%3Crect x='300' y='210' width='7' height='4' rx='1' fill='%238fdcf7' transform='rotate(15 303 212)'/%3E%3Crect x='100' y='40' width='5' height='3' rx='1' fill='%23ffffff' transform='rotate(-50 102 41)'/%3E%3Crect x='270' y='30' width='6' height='3' rx='1' fill='%23f5843a' transform='rotate(40 273 31)'/%3E%3Crect x='350' y='150' width='6' height='4' rx='1' fill='%23c9a8ff' transform='rotate(70 353 152)'/%3E%3Crect x='25' y='130' width='7' height='3' rx='1' fill='%23ffb078' transform='rotate(-20 28 131)'/%3E%3C/svg%3E") center top / 390px 380px no-repeat;
+  animation: confeti-caer .9s ease-out both;
+}
+
+@keyframes confeti-caer {
+  from { opacity: 0; transform: translateY(-28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) { .tv-confeti { animation: none; } }
+
+/* La cruz flota arriba a la izquierda: el prototipo no la tiene, la app si. */
+.tv-fin > .tv-barra { position: absolute; top: 0; left: 0; z-index: 2; }
+
+.tv-fin .tv-cruz {
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .05);
+}
+
+.tv-fin-arriba {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(26px + var(--safe-top, 0px));
+}
+
+/* Las tres estrellas: la del medio mas grande y 14 mas alta, las de los costados giradas. */
+.tv-estrellas { display: flex; align-items: flex-end; gap: 6px; }
+.tv-estrella { flex: none; overflow: visible; stroke-width: 1.2; stroke-linejoin: round; }
+.tv-estrella-1 { width: 40px; height: 40px; transform: translateY(-2px) rotate(-12deg); }
+.tv-estrella-2 { width: 54px; height: 54px; transform: translateY(-14px); }
+.tv-estrella-3 { width: 40px; height: 40px; transform: translateY(-2px) rotate(12deg); }
+.tv-estrella.es-llena { fill: #f5c04a; stroke: #a8501c; filter: drop-shadow(0 2px 0 #b07f12); }
+.tv-estrella.es-vacia { fill: #27373f; stroke: #3a4750; }
+
+.tv-fin-arriba .tv-mono { margin-top: -10px; }
+
+.tv-cinta {
+  position: relative;
+  max-width: calc(100% - 32px);
+  margin-top: -18px;
+  padding: 8px 34px 10px;
+  box-sizing: border-box;
+  border-bottom: 4px solid #8f3f10;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffb078, #f5843a 55%, #d9631d);
+  box-shadow: 0 10px 24px -8px rgba(245, 132, 58, .8);
+  text-align: center;
+}
+
+.tv-cinta span { font-size: 26px; font-weight: 900; letter-spacing: .04em; color: #2b1404; }
+
+.tv-resumen { margin-top: 8px; font-size: 13px; font-weight: 800; color: #a8bcc7; text-align: center; }
+
+.tv-fin-cuerpo {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 18px 20px;
+}
+
+/* La EXP de la semana: la tarjeta violeta con su barra (lo ganado, resaltado). */
+.tv-exp-fin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid rgba(169, 123, 240, .45);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(169, 123, 240, .18), rgba(169, 123, 240, .06));
+}
+
+.tv-exp-fin-arriba { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+
+.tv-exp-fin-arriba b {
+  flex: none;
+  font-size: 30px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(169, 123, 240, .9);
+}
+
+.tv-exp-fin-arriba small { font-size: 16px; font-weight: 900; color: #c9a8ff; }
+
+.tv-exp-fin-arriba > span { min-width: 0; font-size: 12px; font-weight: 800; color: #c9a8ff; text-align: right; text-wrap: balance; }
+
+.tv-barra-exp {
+  position: relative;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #1e1830;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5);
+}
+
+.tv-barra-exp i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(180deg, #f0e6ff 0%, #c9a8ff 30%, #a97bf0 60%, #6d46c4 100%);
+}
+
+.tv-barra-exp em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, #ffffff, #e6d8ff);
+  opacity: .9;
+}
+
+/* Las dos fichas: la racha y el puesto. */
+.tv-ficha {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #222e36;
+  border-radius: 16px;
+  background: #131b21;
+}
+
+.tv-ficha > svg,
+.tv-ficha > .tv-podio { flex: none; }
+
+.tv-ficha > .tv-podio { width: 54px; }
+
+.tv-ficha-texto { min-width: 0; display: flex; flex-direction: column; }
+.tv-ficha-texto b { font-size: 15px; font-weight: 900; overflow-wrap: anywhere; }
+
+.tv-sub { font-size: 11px; font-weight: 900; letter-spacing: .06em; color: #6f8794; }
+.tv-record { color: #f5c04a; }
+.tv-sube { color: #43c98b; }
+
+/* La meta que esta mas cerca. */
+.tv-meta-fin {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #222e36;
+  border-radius: 16px;
+  background: #131b21;
+}
+
+.tv-meta-fin-arriba { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tv-meta-fin-arriba > span:first-child { min-width: 0; font-size: 14px; font-weight: 900; }
+
+.tv-chip-exp {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #241a3a;
+  color: #c9a8ff;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.tv-barra-meta {
+  position: relative;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #27373f;
+}
+
+.tv-barra-meta i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(180deg, #d4f3ff, #8fdcf7 30%, #35b8e8 65%, #1f86ad);
+}
+
+.tv-barra-meta span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+
+/* Los botones, al pie. VER EL RANKING es el JUGAR de 58 con letra de 16. */
+.tv-fin-botones { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.tv-fin-botones .tv-jugar { min-height: 58px; font-size: 16px; letter-spacing: .12em; }
+.tv-fin-botones .tv-secundario [data-falta] { text-transform: uppercase; }
+
+/* =========================================================================
+   El ranking y las metas (RankingTrivia.dc.html y Metas.dc.html)
+   ========================================================================= */
+
+/* --- lo comun: la fila del titulo y el boton de volver ---------------------- */
+.tv-barra-titulo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(14px + var(--safe-top, 0px)) 16px 8px;
+}
+
+.tv-barra-titulo h1 { font-size: 22px; font-weight: 900; }
+
+.tv-ranking .tv-volver {
+  border-radius: 12px;
+  border: 1px solid #24333c;
+  background: transparent;
+}
+
+/* --- el ranking ----------------------------------------------------------- */
+.tv-ranking {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0d1418;
+}
+
+/* GLOBAL / TRIVIA: la activa se llena de violeta; GLOBAL espera apagada. */
+.tv-pestanas {
+  flex: none;
+  margin: 0 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #151f26;
+  border: 1px solid #24333c;
+}
+
+.tv-pestana {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  color: #a8bcc7;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+
+.tv-pestana.es-activa { background: #a97bf0; color: #1a0f33; font-weight: 900; }
+.tv-pestana.es-apagada { color: #6f8794; cursor: not-allowed; }
+
+/* Esta semana / De siempre: la elegida lleva el subrayado violeta. */
+.tv-vistas {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  padding: 12px 16px 0;
+}
+
+.tv-vistas button {
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #6f8794;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tv-vistas button.es-activa { color: #eaf1f5; border-bottom-color: #a97bf0; }
+
+/* El podio grande: 210 de alto como minimo, el avatar de cada uno encima de su columna.
+   Con la corona la columna del oro mide 217: sin crecer, la corona pisaba el subrayado
+   de la vista elegida (en el prototipo desborda hacia arriba y no se nota). */
+.tv-ranking .tv-podio {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 210px;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px 4px;
+}
+
+.tv-ranking .tv-podio-columna { gap: 6px; }
+.tv-ranking .tv-podio-columna > .tv-podio-oro .tv-podio-frente b { font-size: 30px; line-height: 1; }
+.tv-ranking .tv-podio-plata .tv-podio-frente b { font-size: 26px; line-height: 1; }
+.tv-ranking .tv-podio-bronce .tv-podio-frente b { font-size: 24px; line-height: 1; }
+.tv-ranking .tv-podio-frente > span { font-size: 12px; font-weight: 800; }
+
+.tv-corona { flex: none; }
+
+.tv-avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 900;
+  color: #04222f;
+}
+
+.tv-podio-avatar-oro,
+.tv-podio-avatar-plata,
+.tv-podio-avatar-bronce { width: 52px; height: 52px; font-size: 20px; border: 3px solid; }
+.tv-podio-avatar-oro { width: 60px; height: 60px; font-size: 22px; border-color: #e8b23a; }
+.tv-podio-avatar-plata { border-color: #9fb0bb; }
+.tv-podio-avatar-bronce { border-color: #c27c45; }
+
+.tv-podio-alias {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.tv-podio-alias.es-yo { color: #8fdcf7; font-weight: 900; }
+
+/* La lista: del 4.o para abajo, y tu fila de celeste aunque estes pasando el 30. */
+.tv-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid #24333c;
+}
+
+.tv-fila {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+}
+
+.tv-fila.es-yo { background: rgba(53, 184, 232, .14); box-shadow: inset 0 0 0 1px rgba(143, 220, 247, .35); }
+.tv-fila-puesto { width: 26px; flex: none; text-align: center; font-size: 15px; font-weight: 900; color: #a8bcc7; }
+.tv-fila-alias { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 800; }
+.tv-fila.es-yo .tv-fila-alias { color: #8fdcf7; font-weight: 900; }
+.tv-fila-correctas { flex: none; font-size: 14px; font-weight: 900; color: #c9a8ff; }
+
+/* El "..." entre el 30 y tu fila: hay gente en el medio que no se muestra. */
+.tv-lista-corte { flex: none; text-align: center; font-size: 18px; font-weight: 900; line-height: 1; color: #6f8794; }
+
+/* Sin nadie todavia: el mono y el primer puesto libre. */
+.tv-vacio {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 32px;
+  border-top: 1px solid #24333c;
+  text-align: center;
+}
+
+.tv-vacio p { font-size: 15px; font-weight: 800; color: #a8bcc7; text-wrap: balance; }
+
+.tv-nota {
+  flex: none;
+  padding: 10px 16px 18px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6f8794;
+}
+
+/* --- las metas ------------------------------------------------------------ */
+.tv-metas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0d1418;
+}
+
+.tv-metas-cabecera {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  height: calc(190px + var(--safe-top, 0px));
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(70% 80% at 80% 30%, rgba(169, 123, 240, .55), transparent 65%), linear-gradient(180deg, #1c1736, #0d1418);
+}
+
+.tv-metas-cabecera .tv-barra-titulo { padding-bottom: 0; }
+.tv-metas-cabecera .tv-volver { border-radius: 12px; border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); }
+
+.tv-metas-bajada {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.tv-metas-bajada p {
+  max-width: 210px;
+  margin: 0 0 22px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #d9c4ff;
+}
+
+.tv-metas-bajada .tv-mono { --mascota-lado: 130px !important; margin: 0; transform: translateY(10px); }
+
+.tv-metas-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tv-meta-tarjeta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #151f26;
+  border: 1px solid #24333c;
+}
+
+.tv-meta-arriba { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tv-meta-arriba .tv-etiqueta { font-weight: 800; letter-spacing: .1em; }
+.tv-escalon { font-size: 11px; font-weight: 900; letter-spacing: .06em; color: #c9a8ff; white-space: nowrap; }
+.tv-meta-titulo { font-size: 16px; font-weight: 900; }
+.tv-meta-abajo { display: flex; align-items: center; gap: 10px; }
+.tv-meta-abajo .tv-barra-meta { flex: 1; min-width: 0; height: 20px; }
+.tv-meta-abajo .tv-chip-exp { padding: 4px 9px; font-size: 12px; }
+
+/* La barra de la meta de la trivia es violeta; la del final de la partida es celeste. */
+.tv-barra-violeta i { background: linear-gradient(180deg, #d9c4ff, #a97bf0 55%, #6d46c4); }

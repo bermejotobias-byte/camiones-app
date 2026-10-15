@@ -62,6 +62,7 @@ export const MOMENTOS = {
   motivar:  { pose: 'neutro',      alt: 'El mono te acompaña' },                            // 💪
   perfil:   { pose: 'neutro',      alt: 'El mono te invita a completar tu perfil' },
   juegos:   { pose: 'joystick',    alt: 'El mono con el joystick' },
+  trivia:   { pose: 'cartas',      alt: 'El mono con las cartas del truco' },
   nocturno: { pose: 'durmiendo',   alt: 'El mono duerme: viaje nocturno' },
   cumple:   { pose: 'torta',       alt: 'El mono trae la torta de tu cumpleanios' }
 };

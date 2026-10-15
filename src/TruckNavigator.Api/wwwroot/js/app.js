@@ -30,6 +30,9 @@ import { carnetView } from './views/carnet.js';
 import { juegosView } from './views/juegos.js';
 import { viboritaView } from './views/viborita.js';
 import { cruzaView } from './views/cruza.js';
+import { triviaView } from './views/trivia.js';
+import { triviaRankingView } from './views/trivia-ranking.js';
+import { triviaMetasView } from './views/trivia-metas.js';
 import { finViajeView } from './views/fin-viaje.js';
 import { createDock } from './dock.js';
 
@@ -93,6 +96,9 @@ const ROUTES = {
   juegos: juegosView,
   viborita: viboritaView,
   cruza: cruzaView,
+  trivia: triviaView,
+  'trivia-ranking': triviaRankingView,
+  'trivia-metas': triviaMetasView,
   fin: finViajeView,
 
   // Los reportes vigentes cerca: la cara visible de la Fase 5 (v3 §12).
@@ -130,7 +136,10 @@ const NECESITAN_CUENTA = {
   camiones: 'perfil',
   juegos: 'juegos',
   viborita: 'juegos',
-  cruza: 'juegos'
+  cruza: 'juegos',
+  trivia: 'juegos',
+  'trivia-ranking': 'juegos',
+  'trivia-metas': 'juegos'
 };
 
 applyTheme();
@@ -430,8 +439,12 @@ function emergencyView(host, { go }) {
       '#call-911': () => call('911'),
       // Con "?": la pantalla tiene dos modos (lista y alta) y cada boton existe
       // en uno solo; sin la marca, wire avisaba por consola en cada dibujo.
-      '#c-agenda?': (event) => desdeLaAgenda(event.currentTarget),
-      '#c-manual?': () => { adding = true; draw(); },
+      '#c-agenda?': (event) => (puede().contactos ? desdeLaAgenda(event.currentTarget) : pedirCuenta()),
+      '#c-manual?': () => {
+        if (!puede().contactos) return pedirCuenta();
+        adding = true;
+        draw();
+      },
       '#c-cancel?': () => { adding = false; draw(); },
       '#c-save?': (event) => guardar(event.currentTarget)
     });
@@ -445,7 +458,23 @@ function emergencyView(host, { go }) {
     }
   }
 
+  /**
+   * El invitado no tiene contactos: en el servidor no existe, y preguntarlos
+   * devolvia un 401 que salia como un cartel "Unauthorized" en la pantalla donde
+   * menos hay que tropezar. Lo que se le ofrece es la cuenta, con el motivo de
+   * esta pantalla (cuenta.js, 'contacto').
+   */
+  async function pedirCuenta() {
+    if (await hojaDeCuenta('contacto')) go('cuenta-nueva');
+  }
+
   async function cargar() {
+    if (!puede().contactos) {
+      loading = false;
+      draw();
+      return;
+    }
+
     try {
       contacts = await api.emergencyContacts();
     } catch (error) {

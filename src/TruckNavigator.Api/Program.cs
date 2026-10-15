@@ -114,6 +114,12 @@ builder.Services.AddScoped<ReportReader>();
 builder.Services.AddScoped<ViboritaPartidas>();
 builder.Services.AddScoped<CruzaPartidas>();
 
+// La trivia: el banco se lee y se valida una vez al arrancar. Si tiene una pregunta
+// sin fuente, la app no arranca: es preferible a servirla.
+builder.Services.AddSingleton(TriviaBanco.Cargar());
+builder.Services.AddScoped<TriviaRankingReader>();
+builder.Services.AddScoped<TriviaPartidas>();
+
 // Los cierres y galibos validados por la comunidad entran a cada calculo de
 // ruta como areas del custom model; sin esta linea el calculador no los ve.
 builder.Services.AddScoped<IRouteBlockadeSource, RouteBlockades>();
@@ -1745,6 +1751,74 @@ juegos.MapPost("/cruza/partidas", async (
     return Results.Ok(new PartidaDeCruzaDto(resultado.Puntos, record, resultado.NuevoRecord));
 })
 .WithSummary("Registra una partida de Cruza, Mono y devuelve los puntos y el record.");
+
+// La Trivia del camionero (spec 2026-10-07-trivia-del-camionero). El servidor manda:
+// elige la pregunta, mide el tiempo, decide y paga. La correcta solo viaja en la
+// respuesta a una respuesta. Las escrituras tienen su propia canasta del limite.
+var trivia = juegos.MapGroup("/trivia");
+
+trivia.MapGet("/", async (ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+    CurrentUserId(principal) is { } userId
+        ? Results.Ok(await partidas.EstadoAsync(userId, DateTimeOffset.UtcNow, ct))
+        : Results.Unauthorized())
+.WithSummary("Las ruedas, lo de hoy, el record de racha y si hay una partida abierta.");
+
+trivia.MapPost("/partidas", async (ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+    CurrentUserId(principal) is { } userId
+        ? Results.Ok(await partidas.EmpezarAsync(userId, DateTimeOffset.UtcNow, ct))
+        : Results.Unauthorized())
+.WithSummary("Empieza una partida con su primera pregunta. Sin ruedas, partidaId viene nulo.");
+
+trivia.MapPost("/partidas/{id:guid}/siguiente", async (Guid id, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    var siguiente = await partidas.SiguienteAsync(userId, id, DateTimeOffset.UtcNow, ct);
+    return siguiente is null ? Results.NotFound() : Results.Ok(siguiente);
+})
+.WithSummary("La pregunta que sigue, o el final. Sin contestar la anterior, devuelve esa misma.");
+
+trivia.MapPost("/respuestas/{id:guid}", async (Guid id, ResponderTriviaRequest request, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    // Antes del servicio: un numero que no es una opcion no puede guardarse como tiempo agotado.
+    if (!ResponderTriviaRequest.ElegidaValida(request.Elegida))
+    {
+        return Results.Problem(
+            title: "Esa opcion no existe",
+            detail: "La opcion elegida va de 0 a 3, o -1 si se acabo el tiempo.",
+            statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    var resultado = await partidas.ResponderAsync(userId, id, request.Elegida, DateTimeOffset.UtcNow, ct);
+    return resultado is null ? Results.NotFound() : Results.Ok(resultado);
+})
+.WithSummary("Responde una pregunta. Recien aca viaja donde estaba la correcta.");
+
+trivia.MapPost("/partidas/{id:guid}/fin", async (Guid id, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    var fin = await partidas.TerminarAsync(userId, id, DateTimeOffset.UtcNow, ct);
+    return fin is null ? Results.NotFound() : Results.Ok(fin);
+})
+.WithSummary("Termina la partida. Una pregunta en pantalla cuenta como tiempo agotado.");
+
+trivia.MapGet("/ranking", async (string? vista, ClaimsPrincipal principal, TriviaRankingReader ranking, CancellationToken ct) =>
+    CurrentUserId(principal) is { } userId
+        ? Results.Ok(await ranking.LeerAsync(userId, soloEstaSemana: vista != "siempre", DateTimeOffset.UtcNow, ct))
+        : Results.Unauthorized())
+.WithSummary("El ranking de la trivia: los 30 primeros y tu puesto. vista=semana (de fabrica) o siempre.");
 
 trips.MapGet("/", async (
     int? limit,

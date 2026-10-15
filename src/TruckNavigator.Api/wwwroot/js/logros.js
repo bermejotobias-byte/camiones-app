@@ -97,6 +97,36 @@ export const PISTAS = {
       <rect x="10" y="5" width="4" height="1"/><rect x="9" y="6" width="6" height="1"/><rect x="8" y="7" width="8" height="4"/>
       <rect x="9" y="11" width="6" height="1"/><rect x="10" y="12" width="4" height="2"/><rect x="11" y="14" width="2" height="3"/>
       <rect x="11" y="8" width="2" height="2" class="logro-hueco"/>`
+  },
+  // Las cuatro de la trivia (07/10/2026), aparte de las del GPS. Quedan listas para
+  // las pantallas del progreso: una pista sin entrada acá no se dibuja.
+  'trivia-correctas': {
+    nombre: 'Correctas',
+    total: 10,
+    simbolo: `
+      <rect x="7" y="12" width="2" height="2"/><rect x="9" y="14" width="2" height="2"/><rect x="11" y="12" width="2" height="2"/>
+      <rect x="13" y="10" width="2" height="2"/><rect x="15" y="8" width="2" height="2"/>`
+  },
+  'trivia-partidas': {
+    nombre: 'Partidas',
+    total: 10,
+    simbolo: `
+      <rect x="8" y="6" width="8" height="11"/><rect x="9" y="7" width="6" height="9" class="logro-hueco"/>
+      <rect x="11" y="9" width="2" height="2"/><rect x="11" y="12" width="2" height="2"/>`
+  },
+  'trivia-rachas': {
+    nombre: 'Rachas',
+    total: 10,
+    simbolo: `
+      <rect x="12" y="5" width="2" height="3"/><rect x="10" y="8" width="3" height="3"/><rect x="8" y="11" width="8" height="2"/>
+      <rect x="12" y="13" width="3" height="3"/><rect x="10" y="16" width="2" height="3"/>`
+  },
+  'trivia-categorias': {
+    nombre: 'Categorías',
+    total: 5,
+    simbolo: `
+      <rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/>
+      <rect x="7" y="13" width="4" height="4"/><rect x="13" y="13" width="4" height="4"/>`
   }
 };
 

@@ -192,8 +192,8 @@ embebidos en cada arranque, y respeta lo que haya cargado el usuario. Ver
 
 ## Límite de tasa
 
-Viene **prendido** en `Production` y apagado en `Development`. Son seis canastas
-—cuentas, búsqueda, ruteo, reparto, escritura y lectura— con su propio número, y
+Viene **prendido** en `Production` y apagado en `Development`. Son siete canastas
+—cuentas, búsqueda, ruteo, reparto, escritura, trivia (60 escrituras por minuto) y lectura— con su propio número, y
 se cuentan contra el camionero cuando hay sesión o contra la dirección cuando no.
 El porqué de cada número está en **AD-50**; el de lectura salió de medir la app
 arrastrando el mapa, no de una corazonada.

@@ -586,3 +586,61 @@ límite de la cobertura en el código para tener que reescribirlo entero despué
 Se retoma cuando estén los datos del AMBA, y ahí no es un aviso: es replicar para
 el conurbano todo lo que hoy existe para CABA —Red, gálibos, pasos a nivel,
 radares, zonas— más el aviso para lo que quede afuera de eso.
+
+
+## 8. Banco de la trivia
+
+**Archivo:** `src/TruckNavigator.Infrastructure/Data/trivia-preguntas.json`, embebido en el
+ensamblado y leído una vez al arrancar por `TriviaBanco` (AD-57). Es dato, no código: se amplía
+sin tocar el sistema. Las fotos de *¿Cuál es?* están en `src/TruckNavigator.Api/wwwroot/img/trivia/`.
+La spec es `docs/superpowers/specs/2026-10-07-trivia-del-camionero-design.md`; el borrador
+aprobado, con el estado de cada dato, `docs/diseno/prototipo-trivia/banco-de-preguntas.md`.
+
+| | |
+|---|---|
+| Preguntas | **193**, en diez categorías |
+| Por categoría | Rutas 23 · Señales 18 · Mecánica 23 · Marcas 21 · Geografía 20 · Fútbol 20 · Argentina 14 · Historia 14 · El oficio 19 · ¿Cuál es? 21 |
+| Fuentes | **120**, cada una con su enlace y la fecha de consulta (07 y 09/10/2026). Las **172 preguntas de texto** citan una de ellas; las **21 de *¿Cuál es?*** tienen su procedencia en `foto.origen` (ver abajo) |
+| Aprobadas que quedaron afuera | **1 de 194: G17** (*"¿qué provincia es esta?"*, la silueta) |
+
+**La regla de las fuentes.** Ninguna pregunta entra sin fuente, y lo exige un test que recorre el
+banco entero (más: cuatro opciones distintas, códigos únicos, diez preguntas por categoría como
+mínimo). Cuando hay más de una, se prefiere en este orden la **fuente oficial** (leyes y decretos,
+`argentina.gob.ar`, el IGN, la Casa Rosada), después un **medio** con firma, y recién después
+**Wikipedia**. En la práctica Wikipedia sigue siendo la fuente de 55 de las 120 (48 en español,
+7 en inglés): sirve para fechas, cantidades y nombres de hechos que no tienen una página oficial,
+y cada dato se leyó contra la página, no de memoria. **Una pregunta se escribe según lo que dice
+la fuente**: si dice "en gran parte", la pregunta no dice "toda".
+
+**Qué se corrigió al verificar** (las 194 aprobadas eran un borrador; ver AD-57): el alto máximo
+de un camión de carga es 4,30 m desde la Ley 27.445 (2018) y el Anexo R vigente es el del Decreto
+689/2026 (B.O. 31/07/2026) (el art. 53 de la Ley 24.449 fue sustituido por el art. 22 de la Ley 27.445, B.O. 18/06/2018, según la nota de InfoLEG, fuente [30]; el Anexo R, fuente [43]), así que hay preguntas del Oficio con la Ley 24.449 art. 53 como
+fuente; la RN 3 termina en el río Lapataia; el Mundial 2026 lo ganó España (1-0 en la prórroga) y
+la Argentina fue subcampeona; Mercedes-Benz mudó los camiones a Zárate en 05/2026. Y varias
+incorrectas resultaron ciertas (ciudades que sí están sobre la RN 3), por lo que se rehicieron.
+
+**Las fotos de *¿Cuál es?* no necesitan licencia libre.** Fue una decisión del usuario
+(07/10/2026), no un descuido. Lo que sí exigen:
+
+- **Mostrar el modelo de la respuesta correcta**, no uno parecido ni otra generación: el campo
+  `foto.modelo` tiene que empezar con la correcta y un test lo exige.
+- **Guardar de dónde salió**: `foto.origen` (el enlace) y `foto.autor`. Las 21 salen de
+  Wikimedia Commons y todas tienen autor; el juego muestra el origen abajo de la foto **recién
+  después de contestar** (el enlace y a veces el autor nombran el modelo), y si
+  alguien la reclama, se cambia.
+- **Taparle las marcas y los modelos legibles** (insignias, logos, carteles de concesionario)
+  con parches del color de alrededor, para que la pregunta se responda por la forma y no por la
+  letra. Quedan con zoom algunos parches visibles (V19, V20), emblemas diminutos (V10, V13) y
+  dos fotos sin tapar porque no se lee nada (V4, V7).
+
+**Lo que no está.**
+
+- **G17, las provincias por su silueta**: necesita contornos con licencia (el Instituto Geográfico
+  Nacional es el candidato) y no se consiguieron. No se dibujó una silueta a mano.
+- **Cuatro citas del borrador ya no se usan** ([5], [6], [40] y [41] de
+  `banco-de-preguntas.md`, marcadas *"ya no se cita"*): quedaron al corregirse las preguntas que
+  las citaban y no están en el JSON, donde las 120 fuentes se usan.
+- **La tabla de pesos del Decreto 689/2026 es una imagen**: las preguntas de peso citan la Ley
+  24.449 art. 53, que sí es texto.
+- **El largo máximo de los camiones** no tiene pregunta: se actualizó en julio de 2026 y no se
+  pudo confirmar. La licencia profesional tampoco (la LiNTI se eliminó en 2025).

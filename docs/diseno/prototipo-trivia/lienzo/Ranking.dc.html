@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ranking global</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8fdcf7}a:hover{color:#bdeeff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0d1418; color: #eaf1f5; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px 8px">
+    <a href="Main.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #24333c; display: flex; align-items: center; justify-content: center; color: #eaf1f5; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 900">Ranking</h1>
+  </div>
+
+  <div style="margin: 0 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #151f26; border: 1px solid #24333c">
+    <span style="min-height: 40px; border-radius: 10px; background: #35b8e8; color: #04222f; font-size: 14px; font-weight: 900; letter-spacing: .06em; display: flex; align-items: center; justify-content: center">GLOBAL</span>
+    <a href="RankingTrivia.dc.html" style="min-height: 40px; border-radius: 10px; color: #a8bcc7; font-size: 14px; font-weight: 800; letter-spacing: .06em; display: flex; align-items: center; justify-content: center; text-decoration: none">TRIVIA</a>
+  </div>
+
+  <div style="display: flex; justify-content: center; align-items: flex-end; gap: 8px; padding: 18px 16px 6px">
+    <sc-for list="{{ ligas }}" as="liga" hint-placeholder-count="6">
+      <div style="{{ liga.estilo }}">
+        <svg viewBox="0 0 32 36" width="100%" height="100%" aria-hidden="true"><path d="M16 2l13 5v10c0 9-6 15-13 17C9 32 3 26 3 17V7z" fill="{{ liga.color }}"></path><path d="M16 2l13 5v10c0 9-6 15-13 17z" fill="{{ liga.sombra }}"></path><path d="M10 19h12M16 12v14" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round"></path></svg>
+      </div>
+    </sc-for>
+  </div>
+  <div style="text-align: center; padding: 0 16px 10px">
+    <div style="font-size: 22px; font-weight: 900">Liga Semirremolque</div>
+    <div style="font-size: 13px; font-weight: 700; color: #a8bcc7">Los 7 primeros suben a Bitren · termina en 3 d 14 h</div>
+    <div style="font-size: 12px; font-weight: 700; color: #6f8794; margin-top: 2px">Cuenta la EXP de toda la app: viajes, reportes, lugares y trivias</div>
+  </div>
+
+  <div style="flex: 1; min-height: 0; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column">
+    <sc-for list="{{ filas }}" as="f" hint-placeholder-count="14">
+      <sc-if value="{{ f.esCorte }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ f.corteEstilo }}">{{ f.corteTexto }}</div>
+      </sc-if>
+      <sc-if value="{{ f.esFila }}" hint-placeholder-val="{{ true }}">
+        <div style="{{ f.filaEstilo }}">
+          <span style="width: 26px; text-align: center; font-size: 15px; font-weight: 900; color: {{ f.posColor }}">{{ f.pos }}</span>
+          <span style="width: 36px; height: 36px; border-radius: 99px; background: {{ f.avatar }}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; color: #04222f; flex: none">{{ f.inicial }}</span>
+          <span style="flex: 1; font-size: 15px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.alias }}</span>
+          <span style="font-size: 14px; font-weight: 900; color: #c9a8ff">{{ f.exp }} EXP</span>
+        </div>
+      </sc-if>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ligas = [
+      { color: '#8aa3b3', sombra: '#5c7180', tam: 38 },
+      { color: '#5b9cf2', sombra: '#2a5fb0', tam: 38 },
+      { color: '#8a86f2', sombra: '#5552d6', tam: 38 },
+      { color: '#a97bf0', sombra: '#6d46c4', tam: 38 },
+      { color: '#f5843a', sombra: '#a8501c', tam: 58, actual: true },
+      { color: '#2b3740', sombra: '#1e2830', tam: 38 }
+    ].map((l) => ({ ...l, estilo: 'width: ' + l.tam + 'px; height: ' + Math.round(l.tam * 1.12) + 'px;' + (l.actual ? ' filter: drop-shadow(0 0 14px rgba(245,132,58,.7));' : '') }));
+    const gente = [
+      ['@ruta40', 1240, '#8fdcf7'], ['@la_cisterna', 1115, '#c9a8ff'], ['@don_1114', 980, '#ffb078'],
+      ['@vos', 905, '#35b8e8', true], ['@gomeria_sur', 870, '#b9b6ff'], ['@frenomotor', 812, '#8fdcf7'],
+      ['@camionera_ro', 760, '#ffb078'], ['@el_palier', 731, '#c9a8ff'], ['@acoplado', 705, '#b9b6ff'],
+      null,
+      ['@ceda_el_paso', 210, '#8fdcf7'], ['@bitren_ya', 188, '#ffb078'], ['@la_9_de_julio', 150, '#c9a8ff'],
+      ['@semieje', 96, '#b9b6ff'], ['@burro_nuevo', 40, '#8fdcf7'], ['@kilometro0', 12, '#ffb078']
+    ];
+    const pos = [1, 2, 3, 4, 5, 6, 7, 8, 9, null, 25, 26, 27, 28, 29, 30];
+    const corte = (texto, color) => ({ esCorte: true, esFila: false, corteTexto: texto, corteEstilo: 'margin: 6px 0; padding: 4px 0; text-align: center; font-size: 11px; font-weight: 900; letter-spacing: .12em; color: ' + color + '; border-top: 2px dashed ' + color + '; border-bottom: 2px dashed ' + color });
+    const filas = [];
+    gente.forEach((g, i) => {
+      const p = pos[i];
+      if (p === 8) filas.push(corte('▲ ZONA DE ASCENSO HASTA ACÁ', '#43c98b'));
+      if (p === 26) filas.push(corte('▼ ZONA DE DESCENSO', '#f0736a'));
+      if (!g) { filas.push({ esCorte: true, esFila: false, corteTexto: '· · ·', corteEstilo: 'text-align: center; color: #6f8794; font-weight: 900; padding: 2px 0' }); return; }
+      const yo = Boolean(g[3]);
+      filas.push({
+        esCorte: false, esFila: true, pos: p, alias: g[0], exp: g[1].toLocaleString('es-AR'), avatar: g[2], inicial: g[0].slice(1, 2).toUpperCase(),
+        posColor: p <= 3 ? '#ffb078' : p >= 26 ? '#f0736a' : '#a8bcc7',
+        filaEstilo: 'display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; min-height: 42px;' + (yo ? ' background: rgba(53,184,232,.14); border: 2px solid #35b8e8;' : ' border: 2px solid transparent;')
+      });
+    });
+    return { ligas, filas };
+  }
+}
+</script>
+</body>
+</html>

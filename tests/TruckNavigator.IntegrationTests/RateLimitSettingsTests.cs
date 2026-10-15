@@ -23,6 +23,7 @@ public class RateLimitSettingsTests
         Assert.Equal(6, settings.DeliveryPerMinute);
         Assert.Equal(40, settings.WritePerMinute);
         Assert.Equal(300, settings.ReadPerMinute);
+        Assert.Equal(60, settings.TriviaPerMinute);
     }
 
     [Fact]
@@ -50,6 +51,7 @@ public class RateLimitSettingsTests
         Assert.Equal(6, settings.PerMinuteFor(RateBucket.Delivery));
         Assert.Equal(40, settings.PerMinuteFor(RateBucket.Write));
         Assert.Equal(300, settings.PerMinuteFor(RateBucket.Read));
+        Assert.Equal(60, settings.PerMinuteFor(RateBucket.Trivia));
         Assert.Equal(0, settings.PerMinuteFor(RateBucket.None));
     }
 

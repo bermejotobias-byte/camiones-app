@@ -143,6 +143,122 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("TruckNavigator.Domain.Juegos.TriviaPartida", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Correctas")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("EmpezadaAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Exp")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MejorRacha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("NuevoRecord")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Racha")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Respondidas")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("TerminadaAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriverId", "TerminadaAt");
+
+                    b.ToTable("TriviaPartidas");
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Juegos.TriviaRespuesta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Correcta")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("DadaAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Elegida")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Exp")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Orden")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PartidaId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PorTiempo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("RespondidaAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartidaId");
+
+                    b.HasIndex("Correcta", "RespondidaAt");
+
+                    b.HasIndex("DriverId", "DadaAt");
+
+                    b.ToTable("TriviaRespuestas");
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Juegos.TriviaRueda", b =>
+                {
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Posicion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("PinchadaAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("DriverId", "Posicion");
+
+                    b.ToTable("TriviaRuedas");
+                });
+
             modelBuilder.Entity("TruckNavigator.Domain.Pois.PoiVote", b =>
                 {
                     b.Property<Guid>("PoiId")
@@ -881,6 +997,39 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                     b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Juegos.TriviaPartida", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Juegos.TriviaRespuesta", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TruckNavigator.Domain.Juegos.TriviaPartida", null)
+                        .WithMany()
+                        .HasForeignKey("PartidaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Juegos.TriviaRueda", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

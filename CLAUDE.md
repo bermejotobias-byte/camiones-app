@@ -23,10 +23,10 @@ Ver `docs/data-sources.md`, "Puntos de interés".
 |---|---|
 | `src/TruckNavigator.Domain` | Motor de restricciones, ruteo, POIs y perfiles. **Sin dependencias externas** — mantenerlo así |
 | `src/TruckNavigator.Infrastructure` | EF Core + SQLite, cliente GraphHopper, geocoding (Photon), datasets |
-| `src/TruckNavigator.Api` | ASP.NET Core Minimal API en `:5080` **y la app web en `wwwroot`**. `/api/health`, `/api/auth`, `/api/profile`, `/api/trucks`, `/api/trips`, `/api/places`, `/api/pois` (leer, votar, agregar), `/api/reports` (leer, reportar, sigue ahí / ya no está, cerrar), `/api/progress`, `/api/routes`, `/api/juegos` (los récords de la Viborita y de Cruzá, Mono). Swagger en `/swagger` |
+| `src/TruckNavigator.Api` | ASP.NET Core Minimal API en `:5080` **y la app web en `wwwroot`**. `/api/health`, `/api/auth`, `/api/profile`, `/api/trucks`, `/api/trips`, `/api/places`, `/api/pois` (leer, votar, agregar), `/api/reports` (leer, reportar, sigue ahí / ya no está, cerrar), `/api/progress`, `/api/routes`, `/api/juegos` (los récords de la Viborita y de Cruzá, Mono, y la trivia: partida, respuestas, ruedas y ranking). Swagger en `/swagger` |
 | `src/TruckNavigator.Mobile` | .NET MAUI Android. **Cáscara**: hospeda la app web de `Api/wwwroot` en un `HybridWebView` y le aporta URL del backend, GPS y discador |
-| `tests/TruckNavigator.UnitTests` | 443 tests: dominio (restricciones, la oferta de rutas, la elegida y sus gálibos, los lugares guardados y los recientes, ruteo, progresión, aptitud de POIs, sello y filtro de la comunidad, patente, fecha de nacimiento, **los reportes de la comunidad**: catálogo, confiabilidad, vencimiento y promoción, reputación y relevancia, abuso, el bloqueo en el custom model, la graduación del lugar, **la Viborita** y **Cruzá, Mono**: puntos y lo posible), la dirección del backend, la política de reintentos, el orden de rutas alternativas, el orden del reparto y los contactos de emergencia. Los de reintentos, reparto y alternativas enlazan archivos de Mobile, que no depende de MAUI a propósito |
-| `tests/TruckNavigator.IntegrationTests` | 267 tests: 15 contra GraphHopper (se saltean solos si no está levantado; dos cubren que el viaje arranca por la ruta elegida y uno que un cierre validado esquiva la cuadra) + 252 sobre datasets, perfiles, camiones, viajes, lugares guardados, paradas del reparto, contactos de emergencia, progresión, carnet, SQLite, los candados del dataset de POIs con el seed por `ManagedByDataset`, los votos y aportes de la comunidad, los reportes (persistencia, crear, votar, leer, los bloqueos, el recorder) y **el límite de tasa** (qué canasta le toca a cada ruta, los números, contra quién se cuenta, y el limitador atacado de verdad hasta que corta) y **el récord de la Viborita** (el primero de la tabla de récords: el primero, no superarlo, igualarlo sin mover la fecha, mejorarlo, una partida sin cajas y lo imposible) y **el de Cruzá, Mono**, que vive al lado sin tocarlo |
+| `tests/TruckNavigator.UnitTests` | 494 tests: dominio (restricciones, la oferta de rutas, la elegida y sus gálibos, los lugares guardados y los recientes, ruteo, progresión, aptitud de POIs, sello y filtro de la comunidad, patente, fecha de nacimiento, **los reportes de la comunidad**: catálogo, confiabilidad, vencimiento y promoción, reputación y relevancia, abuso, el bloqueo en el custom model, la graduación del lugar, **la Viborita** y **Cruzá, Mono**: puntos y lo posible, y **la trivia**: reglas, ruedas, qué pregunta sale, el ranking), la dirección del backend, la política de reintentos, el orden de rutas alternativas, el orden del reparto y los contactos de emergencia. Los de reintentos, reparto y alternativas enlazan archivos de Mobile, que no depende de MAUI a propósito |
+| `tests/TruckNavigator.IntegrationTests` | 345 tests: 15 contra GraphHopper (se saltean solos si no está levantado; dos cubren que el viaje arranca por la ruta elegida y uno que un cierre validado esquiva la cuadra) + 330 sobre datasets, perfiles, camiones, viajes, lugares guardados, paradas del reparto, contactos de emergencia, progresión, carnet, SQLite, los candados del dataset de POIs con el seed por `ManagedByDataset`, los votos y aportes de la comunidad, los reportes (persistencia, crear, votar, leer, los bloqueos, el recorder) y **el límite de tasa** (qué canasta le toca a cada ruta, los números, contra quién se cuenta, y el limitador atacado de verdad hasta que corta) y **el récord de la Viborita** (el primero de la tabla de récords: el primero, no superarlo, igualarlo sin mover la fecha, mejorarlo, una partida sin cajas y lo imposible) y **el de Cruzá, Mono**, que vive al lado sin tocarlo y **la trivia**: el banco y sus candados, la partida contra SQLite (ruedas, vencimiento, pago y pinchazo, y dos pedidos sobre la misma pregunta a la vez), que ninguna palabra de la correcta viaje con la pregunta, las metas, el ranking y qué canasta del límite de tasa le toca a sus escrituras |
 
 Solución: `TruckNavigator.slnx`.
 
@@ -47,8 +47,8 @@ cd routing; .\run-graphhopper.ps1              # motor de ruteo en :8989 (1ª ve
 .\data\fetch-zonas-riesgo.ps1                  # Zonas peligrosas, del mapa comunitario del AMBA
 .\data\cortar-mascota.ps1                      # Corta las hojas de la mascota en un PNG por pose
 dotnet run --project src/TruckNavigator.Api    # backend + web en :5080, migra y siembra al arrancar
-dotnet test                                    # 710 tests (.NET)
-node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa que no se rompe** (el agua, el reintento de tiles, el respaldo), avisos de ruta, el estilo del mapa, **la Red** (el cromo, el destello, los nombres, el contraste medido desde app.css), piezas, pantalla del viaje (banda, hoja, globos, aviso, vista general, reanudar, el cierre), tarjetas, lista y detalles de ruta, busqueda, lugares (capa, ficha, voto y aportar), reportes (catalogo, edad, sentido, pines, hojas, avisos, vibracion, freno de la red, la lista en vivo), hoja de capas, flecha de maniobra, agenda, mascota e insignias, **la entrada** (estado de sesion, pasos, idiomas, terminos, camion del invitado, hojas de cuenta), **la Viborita TBF** (motor, dibujos, pantallas), **Cruzá, Mono** (reglas, el mundo sin fin y sus garantías, motor, sprites, vehículos, escenario, pantallas), el vocabulario y los iconos
+dotnet test                                    # 839 tests (.NET)
+node --test "tests/web/*.test.mjs"             # 855 tests: guiado, **el mapa que no se rompe** (el agua, el reintento de tiles, el respaldo), avisos de ruta, el estilo del mapa, **la Red** (el cromo, el destello, los nombres, el contraste medido desde app.css), piezas, pantalla del viaje (banda, hoja, globos, aviso, vista general, reanudar, el cierre), tarjetas, lista y detalles de ruta, busqueda, lugares (capa, ficha, voto y aportar), reportes (catalogo, edad, sentido, pines, hojas, avisos, vibracion, freno de la red, la lista en vivo), hoja de capas, flecha de maniobra, agenda, mascota e insignias, **la entrada** (estado de sesion, pasos, idiomas, terminos, camion del invitado, hojas de cuenta), **la Viborita TBF** (motor, dibujos, pantallas), **Cruzá, Mono** (reglas, el mundo sin fin y sus garantías, motor, sprites, vehículos, escenario, pantallas), **la trivia** (reglas, ruedas con su reloj, pantallas, ranking y metas, el CSS contra el prototipo), el vocabulario y los iconos
 .\build-apk.ps1 -Push                          # APK de Release + copia a Descargas por adb
 .\demo-up.ps1                                  # GraphHopper + API + túnel Cloudflare (HTTPS público)
 .\demo-down.ps1                                # baja todo lo anterior
@@ -91,8 +91,8 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
   que había viaje y la interfaz decía que no. Lo encontró la verificación de punta a
   punta, no un test.
 - **El límite de tasa mide por canasta, y detrás del proxy se le cree a la ÚLTIMA IP**
-  (AD-50, `Api/RateLimiting/`). Seis canastas con su número —cuentas 10 por minuto y
-  30 por hora, búsqueda 40, ruteo 20, reparto 6, escritura 40, lectura 300—, porque
+  (AD-50, `Api/RateLimiting/`). Siete canastas con su número —cuentas 10 por minuto y
+  30 por hora, búsqueda 40, ruteo 20, reparto 6, escritura 40, **trivia 60**, lectura 300—, porque
   quien abusa de una cosa tiene que seguir usando las demás: hay un test que dice que
   quemar el ruteo no te deja sin mapa. **El número de lectura se midió, no se**
   **adivinó**: arrastrando el mapa cada 1,1 s la app manda 37 pedidos por minuto y el
@@ -105,6 +105,28 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
   pantalla— y `UseRateLimiter` va **después** de `UseAuthentication`, para que un
   pedido con sesión cuente contra el camionero y no contra una IP que en el teléfono
   cambia. Queda apagado en Development.
+- **La correcta de la trivia nunca viaja antes de contestar, y salir no salva una rueda**
+  (AD-57). El servidor guarda el orden de las opciones de cada pregunta dada; el teléfono manda
+  la que tocó. Una pregunta sin respuesta vence a los 23 s y se resuelve como tiempo agotado en
+  el próximo pedido; salir con la cruz o cerrar la app con una en pantalla cuenta igual. Un test
+  fija los campos de `TriviaPreguntaVista`: si se agrega uno, el test lo frena hasta mirarlo.
+  **Pero los nombres no alcanzan: la fuga estaba en los valores.** Las fotos se llamaban como
+  la correcta (`v02-ford-falcon.jpg`), el origen era la página de Commons con el modelo y el
+  autor de V1 era *"Torino 380"*, pintado debajo de la pregunta. Hoy se llaman `v01.jpg` a
+  `v21.jpg`, la pregunta lleva **sólo la url** y **el crédito viaja después de contestar**
+  (`TriviaResultado.credito`). El candado de verdad recorre el banco real y exige que ninguna
+  palabra de la correcta viaje fuera de las opciones. **Y una pregunta se contesta UNA vez**:
+  `RespondidaAt` es token de concurrencia, porque la opción y la cruz (atrás con la red lenta)
+  llegaban a la vez y una pagaba mientras la otra pinchaba; la web además encadena la salida
+  al pedido que está viajando. Una pregunta dada en una partida ya cerrada no pincha ni paga.
+  **Las fotos de *¿Cuál es?* no necesitan licencia, pero sí ser del modelo de la correcta**: el
+  candado exige que `foto.modelo` empiece con la correcta, y eso lo escribe alguien que miró la
+  foto. **Y se tapan las marcas y los modelos que se lean en ella** (parches del color de
+  alrededor): con el logo a la vista la pregunta deja de ser *cuál es* por la forma. Dos más que
+  salieron de la verificación: un `JUGAR` repetido con una partida abierta sin respuestas la
+  devuelve, no la cierra (si no, un doble toque pincha una rueda por una pregunta que nunca se
+  vio), y **el invitado no pide sus contactos de emergencia**, porque el servidor no conoce su
+  sesión y el S.O.S. de Emergencia le daba 401.
 - **Los reportes de la comunidad se reportan SÓLO en la posición GPS, y un reporte solo
   nunca toca la ruta** (AD-49, `docs/reportes.md`). Sólo *calle cerrada* y *gálibo bajo*
   **validados** (2 confirmaciones ajenas y confiabilidad 70) entran al cálculo, como
@@ -625,6 +647,7 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
 | `docs/superpowers/specs/2026-09-30-entrada-y-cascara-design.md` | **La entrada y el invitado** (30/09/2026): los cuatro pasos, qué puede cada estado, y por qué las fases 6 y 7 se partieron en cinco |
 | `docs/superpowers/specs/2026-10-03-viborita-tbf-design.md` | **La Viborita TBF** (03/10/2026): el Snake del 1100 con un camión, la pantalla, las reglas, el récord y cómo se verifica. Su prototipo aprobado: `docs/diseno/prototipo-viborita/` |
 | `docs/superpowers/specs/2026-10-04-cruza-mono-design.md` | **CRUZÁ, MONO** (04/10/2026): el Crossy Road porteño con el mono, el mundo sin fin y sus garantías, el reparto del tránsito, los carteles de la app y el récord. Su prototipo aprobado: `docs/diseno/prototipo-cruza/` |
+| `docs/superpowers/specs/2026-10-07-trivia-del-camionero-design.md` | **La Trivia del camionero** (07/10/2026): la partida, las ruedas, la EXP sin tope, las metas, el ranking de la trivia y el banco. Su prototipo aprobado y el banco: `docs/diseno/prototipo-trivia/` |
 | `docs/deploy.md` | Sacar la app de la red local: túnel HTTPS y servidor propio |
 
 Al cambiar comportamiento, actualizá el documento que corresponda en el mismo commit.
