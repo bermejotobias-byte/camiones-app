@@ -253,7 +253,7 @@ public sealed class TriviaPartidas(
 
         if (dada.RespondidaAt is null)
         {
-            var aTiempo = Trivia.LlegoATiempo(dada.DadaAt, ahora);
+            var aTiempo = Trivia.LlegoATiempo(dada.DadaAt + Trivia.TiempoParaResponder, ahora);
             await ContestarAsync(partida, dada, aTiempo ? elegida : -1, aTiempo ? ahora : dada.DadaAt + Trivia.Limite, ct);
         }
 
@@ -541,7 +541,7 @@ public sealed class TriviaPartidas(
             .Select(r => r.Codigo)
             .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
 
-        if (TriviaSeleccion.Elegir(banco.Preguntas, enLaPartida, recientes, partida.Racha, _azar) is not { } pregunta)
+        if (TriviaSeleccion.Elegir(banco.Preguntas, enLaPartida, recientes, TriviaDificultad.Azar, null, _azar) is not { } pregunta)
         {
             return null;
         }

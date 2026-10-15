@@ -120,10 +120,10 @@ public sealed class TriviaPartidasFinTests : IAsyncLifetime
         var estado = await _partidas.EstadoAsync(yo, T0.AddHours(2));
 
         Assert.Equal(4, estado.Infladas);
-        Assert.Equal(T0.AddSeconds(23).AddHours(24), estado.ProximaRuedaAt);
+        Assert.Equal(T0.AddSeconds(33).AddHours(24), estado.ProximaRuedaAt);
         var respuesta = await _db.TriviaRespuestas.SingleAsync();
         Assert.True(respuesta.PorTiempo);
-        Assert.Equal(T0.AddSeconds(23), respuesta.RespondidaAt);
+        Assert.Equal(T0.AddSeconds(33), respuesta.RespondidaAt);
     }
 
     [Fact]

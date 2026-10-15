@@ -1,7 +1,7 @@
 namespace TruckNavigator.Domain.Juegos;
 
 /// <summary>
-/// Que pregunta sale y en que orden se muestran sus opciones (spec §3.2).
+/// Que pregunta sale, con la dificultad y las categorias elegidas, y en que orden se muestran sus opciones (spec §3.2).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -17,21 +17,27 @@ namespace TruckNavigator.Domain.Juegos;
 /// </remarks>
 public static class TriviaSeleccion
 {
-    /// <summary>La pregunta que sale, o <c>null</c> si ya salieron todas en esta partida.</summary>
+    /// <summary>
+    /// La pregunta que sale, o <c>null</c> si en las categorias elegidas ya salieron todas en
+    /// esta partida. <paramref name="categorias"/> nula o vacia es AZAR: todas.
+    /// </summary>
     public static TriviaPregunta? Elegir(
         IReadOnlyList<TriviaPregunta> banco,
         IReadOnlySet<string> enLaPartida,
         IReadOnlySet<string> recientes,
-        int racha,
+        TriviaDificultad dificultad,
+        IReadOnlySet<string>? categorias,
         Random azar)
     {
-        var buscado = Trivia.NivelPara(racha);
+        var buscado = Trivia.NivelBuscado(dificultad, azar);
+        var todas = categorias is null || categorias.Count == 0;
 
         // Primero sin repetir nada; si no alcanza, se relaja lo de las ultimas 100.
         // Lo de la partida no se relaja nunca: una partida no repite.
         foreach (var respetarRecientes in new[] { true, false })
         {
             var disponibles = banco
+                .Where(p => todas || categorias!.Contains(p.Categoria))
                 .Where(p => !enLaPartida.Contains(p.Codigo))
                 .Where(p => !respetarRecientes || !recientes.Contains(p.Codigo))
                 .ToList();
@@ -43,11 +49,11 @@ public static class TriviaSeleccion
 
             // La misma chance para cada categoria que tenga algo, no para cada pregunta:
             // si no, la categoria con mas preguntas saldria mas.
-            var categorias = disponibles.Select(p => p.Categoria).Distinct().Order().ToList();
-            var categoria = categorias[azar.Next(categorias.Count)];
+            var deCategorias = disponibles.Select(p => p.Categoria).Distinct().Order(StringComparer.Ordinal).ToList();
+            var categoria = deCategorias[azar.Next(deCategorias.Count)];
             var deLaCategoria = disponibles.Where(p => p.Categoria == categoria).ToList();
 
-            // El nivel de la racha, o el mas cercano; ante un empate, el mas facil.
+            // El nivel buscado, o el mas cercano; ante un empate, el mas facil.
             var nivel = deLaCategoria
                 .Select(p => p.Nivel)
                 .Distinct()

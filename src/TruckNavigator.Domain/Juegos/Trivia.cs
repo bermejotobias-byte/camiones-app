@@ -8,6 +8,18 @@ public enum TriviaNivel
 }
 
 /// <summary>
+/// La dificultad que elige el camionero (spec §4.2). Facil, Intermedio y Dificil fijan el nivel;
+/// Azar elige uno en cada pregunta. INTERMEDIO es el nivel <see cref="TriviaNivel.Media"/>.
+/// </summary>
+public enum TriviaDificultad
+{
+    Facil = 0,
+    Intermedio = 1,
+    Dificil = 2,
+    Azar = 3
+}
+
+/// <summary>
 /// Las reglas de la Trivia del camionero que le importan al servidor
 /// (spec 2026-10-07-trivia-del-camionero).
 /// </summary>
@@ -33,10 +45,14 @@ public static class Trivia
 
     public static readonly TimeSpan VueltaDeRueda = TimeSpan.FromHours(24);
 
-    public static readonly TimeSpan TiempoParaResponder = TimeSpan.FromSeconds(20);
+    /// <summary>Lo que dura una pregunta: escribir en el telefono lleva mas que tocar (spec §5.2).</summary>
+    public static readonly TimeSpan TiempoParaResponder = TimeSpan.FromSeconds(30);
+
+    /// <summary>Lo que se suma, una sola vez, al pedir las opciones de una pregunta que se escribe.</summary>
+    public static readonly TimeSpan TiempoExtraConOpciones = TimeSpan.FromSeconds(15);
 
     /// <summary>
-    /// Lo que se le perdona a la red: una respuesta tocada en el segundo 19 puede
+    /// Lo que se le perdona a la red: una respuesta mandada en el ultimo segundo puede
     /// tardar en llegar. Pasado esto cuenta como tiempo agotado.
     /// </summary>
     public static readonly TimeSpan Gracia = TimeSpan.FromSeconds(3);
@@ -45,11 +61,43 @@ public static class Trivia
 
     public const int Opciones = 4;
 
-    /// <summary>Desde esta racha salen preguntas medias.</summary>
-    public const int RachaParaMedia = 5;
+    /// <summary>EXP de una correcta facil con opciones. Las otras salen de esta tabla (spec §7).</summary>
+    public const int ExpFacil = 2;
 
-    /// <summary>Desde esta racha salen preguntas dificiles.</summary>
-    public const int RachaParaDificil = 10;
+    public const int ExpIntermedio = 3;
+
+    public const int ExpDificil = 4;
+
+    /// <summary>Escribir la respuesta paga el doble que elegirla (pedido del usuario del 15/10/2026).</summary>
+    public const int MultiplicadorEscrita = 2;
+
+    /// <summary>Las pistas que puede traer una pregunta, de la mas sutil a la mas evidente.</summary>
+    public const int PistasPorPregunta = 3;
+
+    /// <summary>Las pistas de un camionero por dia de Buenos Aires, sumando todas las preguntas.</summary>
+    public const int PistasPorDia = 3;
+
+    /// <summary>
+    /// Lo que paga una correcta: el nivel real de la pregunta, no el elegido, y el doble si se
+    /// escribio. Sin tope, como en la v1.
+    /// </summary>
+    public static int ExpPorCorrecta(TriviaNivel nivel, bool escrita) =>
+        (nivel switch
+        {
+            TriviaNivel.Facil => ExpFacil,
+            TriviaNivel.Media => ExpIntermedio,
+            TriviaNivel.Dificil => ExpDificil,
+            _ => throw new ArgumentOutOfRangeException(nameof(nivel), nivel, null)
+        }) * (escrita ? MultiplicadorEscrita : 1);
+
+    /// <summary>El nivel que se busca para la proxima pregunta. Con Azar, uno de los tres con la misma chance.</summary>
+    public static TriviaNivel NivelBuscado(TriviaDificultad dificultad, Random azar) => dificultad switch
+    {
+        TriviaDificultad.Facil => TriviaNivel.Facil,
+        TriviaDificultad.Intermedio => TriviaNivel.Media,
+        TriviaDificultad.Dificil => TriviaNivel.Dificil,
+        _ => (TriviaNivel)azar.Next(3)
+    };
 
     /// <summary>Llegar a esta racha cuenta una vez en la pista de rachas.</summary>
     public const int RachaDeMeta = 10;
@@ -82,14 +130,9 @@ public static class Trivia
     /// <summary>La hora de Buenos Aires, para el dia y la semana del ranking.</summary>
     public static readonly TimeSpan HoraLocal = TimeSpan.FromHours(-3);
 
-    public static TriviaNivel NivelPara(int racha) =>
-        racha >= RachaParaDificil ? TriviaNivel.Dificil
-        : racha >= RachaParaMedia ? TriviaNivel.Media
-        : TriviaNivel.Facil;
-
-    /// <summary>Si una respuesta recibida en <paramref name="respondidaAt"/> cuenta.</summary>
-    public static bool LlegoATiempo(DateTimeOffset dadaAt, DateTimeOffset respondidaAt) =>
-        respondidaAt - dadaAt <= Limite;
+    /// <summary>Si una respuesta recibida en <paramref name="respondidaAt"/> cuenta: hasta el vencimiento mas la gracia.</summary>
+    public static bool LlegoATiempo(DateTimeOffset venceAt, DateTimeOffset respondidaAt) =>
+        respondidaAt <= venceAt + Gracia;
 
     /// <summary>
     /// Las estrellas del final: 3 con el 90 % bien o mas, 2 con el 70, 1 con el 40.

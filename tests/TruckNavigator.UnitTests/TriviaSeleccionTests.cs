@@ -4,7 +4,7 @@ namespace TruckNavigator.UnitTests;
 
 /// <summary>
 /// Que pregunta sale (spec §3.2): la categoria al azar con la misma chance, el nivel
-/// segun la racha o el mas cercano, sin repetir en la partida ni entre las ultimas
+/// segun la dificultad elegida o el mas cercano, sin repetir en la partida ni entre las ultimas
 /// 100, y relajando primero lo de las 100.
 /// </summary>
 public class TriviaSeleccionTests
@@ -33,12 +33,12 @@ public class TriviaSeleccionTests
 
         for (var i = 0; i < 30; i++)
         {
-            var p = TriviaSeleccion.Elegir(banco, vistas, Nada, racha: 0, azar);
+            var p = TriviaSeleccion.Elegir(banco, vistas, Nada, TriviaDificultad.Facil, null, azar);
             Assert.NotNull(p);
             Assert.True(vistas.Add(p.Codigo), $"{p.Codigo} salio dos veces");
         }
 
-        Assert.Null(TriviaSeleccion.Elegir(banco, vistas, Nada, 0, azar));
+        Assert.Null(TriviaSeleccion.Elegir(banco, vistas, Nada, TriviaDificultad.Facil, null, azar));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public class TriviaSeleccionTests
 
         for (var semilla = 0; semilla < 50; semilla++)
         {
-            Assert.Equal("R2", TriviaSeleccion.Elegir(banco, Nada, recientes, 0, new Random(semilla))!.Codigo);
+            Assert.Equal("R2", TriviaSeleccion.Elegir(banco, Nada, recientes, TriviaDificultad.Facil, null, new Random(semilla))!.Codigo);
         }
     }
 
@@ -60,11 +60,11 @@ public class TriviaSeleccionTests
         var recientes = new HashSet<string> { "R1", "R2" };
         var enLaPartida = new HashSet<string> { "R2" };
 
-        Assert.Equal("R1", TriviaSeleccion.Elegir(banco, enLaPartida, recientes, 0, new Random(1))!.Codigo);
+        Assert.Equal("R1", TriviaSeleccion.Elegir(banco, enLaPartida, recientes, TriviaDificultad.Facil, null, new Random(1))!.Codigo);
     }
 
     [Fact]
-    public void It_looks_for_the_level_of_the_streak()
+    public void It_looks_for_the_level_of_the_difficulty()
     {
         var banco = new[]
         {
@@ -73,15 +73,31 @@ public class TriviaSeleccionTests
             P("R3", "Rutas", TriviaNivel.Dificil)
         };
 
-        Assert.Equal("R1", TriviaSeleccion.Elegir(banco, Nada, Nada, racha: 0, new Random(3))!.Codigo);
-        Assert.Equal("R2", TriviaSeleccion.Elegir(banco, Nada, Nada, racha: 7, new Random(3))!.Codigo);
-        Assert.Equal("R3", TriviaSeleccion.Elegir(banco, Nada, Nada, racha: 12, new Random(3))!.Codigo);
+        Assert.Equal("R1", TriviaSeleccion.Elegir(banco, Nada, Nada, TriviaDificultad.Facil, null, new Random(3))!.Codigo);
+        Assert.Equal("R2", TriviaSeleccion.Elegir(banco, Nada, Nada, TriviaDificultad.Intermedio, null, new Random(3))!.Codigo);
+        Assert.Equal("R3", TriviaSeleccion.Elegir(banco, Nada, Nada, TriviaDificultad.Dificil, null, new Random(3))!.Codigo);
+    }
+
+    [Fact]
+    public void At_random_every_level_comes_out()
+    {
+        var banco = new[]
+        {
+            P("R1", "Rutas", TriviaNivel.Facil),
+            P("R2", "Rutas", TriviaNivel.Media),
+            P("R3", "Rutas", TriviaNivel.Dificil)
+        };
+
+        var salieron = Enumerable.Range(0, 60)
+            .Select(s => TriviaSeleccion.Elegir(banco, Nada, Nada, TriviaDificultad.Azar, null, new Random(s))!.Codigo)
+            .ToHashSet();
+
+        Assert.Equal(["R1", "R2", "R3"], salieron.Order());
     }
 
     /// <remarks>
-    /// Sin dificiles, una racha de 12 recibe la media (la mas cercana). Sin medias, una
-    /// racha de 7 tiene dos a la misma distancia y recibe la facil: ante la duda, la
-    /// pregunta mas amable.
+    /// Sin dificiles, DIFICIL recibe la media (la mas cercana). Sin medias, INTERMEDIO tiene dos
+    /// a la misma distancia y recibe la facil: ante la duda, la pregunta mas amable.
     /// </remarks>
     [Fact]
     public void Without_the_level_it_takes_the_closest_and_the_easier_on_a_tie()
@@ -89,8 +105,41 @@ public class TriviaSeleccionTests
         var sinDificiles = new[] { P("R1", "Rutas"), P("R2", "Rutas", TriviaNivel.Media) };
         var sinMedias = new[] { P("R1", "Rutas"), P("R3", "Rutas", TriviaNivel.Dificil) };
 
-        Assert.Equal("R2", TriviaSeleccion.Elegir(sinDificiles, Nada, Nada, racha: 12, new Random(5))!.Codigo);
-        Assert.Equal("R1", TriviaSeleccion.Elegir(sinMedias, Nada, Nada, racha: 7, new Random(5))!.Codigo);
+        Assert.Equal("R2", TriviaSeleccion.Elegir(sinDificiles, Nada, Nada, TriviaDificultad.Dificil, null, new Random(5))!.Codigo);
+        Assert.Equal("R1", TriviaSeleccion.Elegir(sinMedias, Nada, Nada, TriviaDificultad.Intermedio, null, new Random(5))!.Codigo);
+    }
+
+    [Fact]
+    public void Only_the_chosen_categories_come_out()
+    {
+        var banco = new[] { P("R1", "Rutas"), P("S1", "Senales"), P("M1", "Mecanica") };
+        var elegidas = new HashSet<string> { "Rutas", "Mecanica" };
+
+        for (var semilla = 0; semilla < 50; semilla++)
+        {
+            Assert.NotEqual("S1", TriviaSeleccion.Elegir(banco, Nada, Nada, TriviaDificultad.Facil, elegidas, new Random(semilla))!.Codigo);
+        }
+    }
+
+    [Fact]
+    public void No_chosen_categories_means_all_of_them()
+    {
+        var banco = new[] { P("R1", "Rutas"), P("S1", "Senales") };
+
+        var salieron = Enumerable.Range(0, 40)
+            .Select(s => TriviaSeleccion.Elegir(banco, Nada, Nada, TriviaDificultad.Facil, new HashSet<string>(), new Random(s))!.Codigo)
+            .ToHashSet();
+
+        Assert.Equal(["R1", "S1"], salieron.Order());
+    }
+
+    /// <remarks>Spec §4.3: si las elegidas se quedan sin preguntas, la partida termina.</remarks>
+    [Fact]
+    public void When_the_chosen_categories_run_out_nothing_comes_out()
+    {
+        var banco = new[] { P("R1", "Rutas"), P("S1", "Senales") };
+
+        Assert.Null(TriviaSeleccion.Elegir(banco, new HashSet<string> { "R1" }, Nada, TriviaDificultad.Facil, new HashSet<string> { "Rutas" }, new Random(1)));
     }
 
     /// <remarks>
@@ -107,7 +156,7 @@ public class TriviaSeleccionTests
         var azar = new Random(42);
 
         var veces = Enumerable.Range(0, 10_000)
-            .Select(_ => TriviaSeleccion.Elegir(banco, Nada, Nada, 0, azar)!.Categoria)
+            .Select(_ => TriviaSeleccion.Elegir(banco, Nada, Nada, TriviaDificultad.Facil, null, azar)!.Categoria)
             .GroupBy(c => c)
             .ToDictionary(g => g.Key, g => g.Count());
 
@@ -123,7 +172,7 @@ public class TriviaSeleccionTests
 
         for (var semilla = 0; semilla < 50; semilla++)
         {
-            Assert.Equal("S1", TriviaSeleccion.Elegir(banco, enLaPartida, Nada, 0, new Random(semilla))!.Codigo);
+            Assert.Equal("S1", TriviaSeleccion.Elegir(banco, enLaPartida, Nada, TriviaDificultad.Facil, null, new Random(semilla))!.Codigo);
         }
     }
 

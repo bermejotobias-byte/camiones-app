@@ -14,9 +14,12 @@ public class TriviaTests
     {
         Assert.Equal(5, Trivia.Ruedas);
         Assert.Equal(TimeSpan.FromHours(24), Trivia.VueltaDeRueda);
-        Assert.Equal(TimeSpan.FromSeconds(20), Trivia.TiempoParaResponder);
+        Assert.Equal(TimeSpan.FromSeconds(30), Trivia.TiempoParaResponder);
+        Assert.Equal(TimeSpan.FromSeconds(15), Trivia.TiempoExtraConOpciones);
         Assert.Equal(TimeSpan.FromSeconds(3), Trivia.Gracia);
-        Assert.Equal(TimeSpan.FromSeconds(23), Trivia.Limite);
+        Assert.Equal(TimeSpan.FromSeconds(33), Trivia.Limite);
+        Assert.Equal(3, Trivia.PistasPorPregunta);
+        Assert.Equal(3, Trivia.PistasPorDia);
         Assert.Equal(4, Trivia.Opciones);
         Assert.Equal(10, Trivia.RachaDeMeta);
         Assert.Equal(10, Trivia.CorrectasPorCategoria);
@@ -25,34 +28,56 @@ public class TriviaTests
     }
 
     [Fact]
-    public void A_correct_answer_pays_two_like_a_vote()
+    public void The_correct_answer_ledger_reason_stays()
     {
-        Assert.Equal(2, ExperienceScale.TriviaCorrect);
         Assert.Equal(6, (int)LedgerReason.TriviaCorrect);
     }
 
     [Theory]
-    [InlineData(0, TriviaNivel.Facil)]
-    [InlineData(4, TriviaNivel.Facil)]
-    [InlineData(5, TriviaNivel.Media)]
-    [InlineData(9, TriviaNivel.Media)]
-    [InlineData(10, TriviaNivel.Dificil)]
-    [InlineData(37, TriviaNivel.Dificil)]
-    public void The_level_follows_the_streak(int racha, TriviaNivel nivel)
+    [InlineData(TriviaNivel.Facil, false, 2)]
+    [InlineData(TriviaNivel.Media, false, 3)]
+    [InlineData(TriviaNivel.Dificil, false, 4)]
+    [InlineData(TriviaNivel.Facil, true, 4)]
+    [InlineData(TriviaNivel.Media, true, 6)]
+    [InlineData(TriviaNivel.Dificil, true, 8)]
+    public void A_correct_answer_pays_by_level_and_double_when_written(TriviaNivel nivel, bool escrita, int exp)
     {
-        Assert.Equal(nivel, Trivia.NivelPara(racha));
+        Assert.Equal(exp, Trivia.ExpPorCorrecta(nivel, escrita));
+    }
+
+    [Theory]
+    [InlineData(TriviaDificultad.Facil, TriviaNivel.Facil)]
+    [InlineData(TriviaDificultad.Intermedio, TriviaNivel.Media)]
+    [InlineData(TriviaDificultad.Dificil, TriviaNivel.Dificil)]
+    public void A_fixed_difficulty_looks_for_its_level(TriviaDificultad dificultad, TriviaNivel nivel)
+    {
+        Assert.Equal(nivel, Trivia.NivelBuscado(dificultad, new Random(1)));
+    }
+
+    /// <remarks>AZAR elige un nivel en cada pregunta, con la misma chance para los tres.</remarks>
+    [Fact]
+    public void At_random_the_three_levels_come_out_alike()
+    {
+        var azar = new Random(9);
+        var veces = Enumerable.Range(0, 3_000)
+            .Select(_ => Trivia.NivelBuscado(TriviaDificultad.Azar, azar))
+            .GroupBy(n => n)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        Assert.Equal(3, veces.Count);
+        Assert.All(veces.Values, n => Assert.InRange(n, 850, 1_150));
     }
 
     [Fact]
-    public void An_answer_counts_up_to_twenty_seconds_plus_three_of_grace()
+    public void An_answer_counts_up_to_its_deadline_plus_three_of_grace()
     {
-        var dada = new DateTimeOffset(2026, 10, 7, 15, 0, 0, TimeSpan.Zero);
+        var vence = new DateTimeOffset(2026, 10, 7, 15, 0, 30, TimeSpan.Zero);
 
-        Assert.True(Trivia.LlegoATiempo(dada, dada.AddSeconds(1)));
-        Assert.True(Trivia.LlegoATiempo(dada, dada.AddSeconds(20)));
-        Assert.True(Trivia.LlegoATiempo(dada, dada.AddSeconds(23)));
-        Assert.False(Trivia.LlegoATiempo(dada, dada.AddSeconds(23).AddMilliseconds(1)));
-        Assert.False(Trivia.LlegoATiempo(dada, dada.AddMinutes(5)));
+        Assert.True(Trivia.LlegoATiempo(vence, vence.AddSeconds(-29)));
+        Assert.True(Trivia.LlegoATiempo(vence, vence));
+        Assert.True(Trivia.LlegoATiempo(vence, vence.AddSeconds(3)));
+        Assert.False(Trivia.LlegoATiempo(vence, vence.AddSeconds(3).AddMilliseconds(1)));
+        Assert.False(Trivia.LlegoATiempo(vence, vence.AddMinutes(5)));
     }
 
     [Theory]

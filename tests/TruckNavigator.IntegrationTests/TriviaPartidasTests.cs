@@ -87,7 +87,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         Assert.Equal(1, pregunta.Numero);
         Assert.Equal(4, pregunta.Opciones.Count);
         Assert.Equal(T0, pregunta.DadaAt);
-        Assert.Equal(T0.AddSeconds(20), pregunta.VenceAt);
+        Assert.Equal(T0.AddSeconds(30), pregunta.VenceAt);
         Assert.Equal(5, arranque.Ruedas.Count(r => r.Inflada));
 
         // Ninguna propiedad de lo que viaja dice donde esta la correcta.
@@ -141,11 +141,11 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         var arranque = await _partidas.EmpezarAsync(yo, T0);
         var primera = arranque.Pregunta!;
 
-        var justo = await _partidas.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(23));
+        var justo = await _partidas.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(33));
         Assert.True(justo!.Correcta);
 
-        var segunda = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(25)))!.Pregunta!;
-        var tarde = await _partidas.ResponderAsync(yo, segunda.Id, await CorrectaDeAsync(segunda.Id), T0.AddSeconds(25 + 24));
+        var segunda = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(35)))!.Pregunta!;
+        var tarde = await _partidas.ResponderAsync(yo, segunda.Id, await CorrectaDeAsync(segunda.Id), T0.AddSeconds(35 + 34));
 
         Assert.False(tarde!.Correcta);
         Assert.True(tarde.PorTiempo);
@@ -296,7 +296,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Entre los 20 segundos y el fin de la gracia la pregunta todavia no se resolvio sola,
+    /// Entre los 30 segundos y el fin de la gracia la pregunta todavia no se resolvio sola,
     /// pero ya no le queda tiempo: reanudarla daria una pregunta con el reloj en cero. Se
     /// cierra como las demas, y JUGAR da una partida nueva.
     /// </summary>
@@ -306,11 +306,11 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         var yo = await CrearCamioneroAsync();
 
         var primero = await _partidas.EmpezarAsync(yo, T0);
-        var segundo = await _partidas.EmpezarAsync(yo, T0.AddSeconds(21));
+        var segundo = await _partidas.EmpezarAsync(yo, T0.AddSeconds(31));
 
         Assert.NotEqual(primero.PartidaId, segundo.PartidaId);
         Assert.NotEqual(primero.Pregunta!.Id, segundo.Pregunta!.Id);
-        Assert.Equal(T0.AddSeconds(21), segundo.Pregunta.DadaAt);
+        Assert.Equal(T0.AddSeconds(31), segundo.Pregunta.DadaAt);
         Assert.Equal(4, segundo.Ruedas.Count(r => r.Inflada));
 
         var vieja = await _db.TriviaPartidas.AsNoTracking().SingleAsync(p => p.Id == primero.PartidaId);
