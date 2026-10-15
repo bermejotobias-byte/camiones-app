@@ -14,9 +14,10 @@ import * as R from '../../src/TruckNavigator.Api/wwwroot/js/juegos/trivia/reglas
 globalThis.window = { HybridWebView: { SendRawMessage() {} } };
 globalThis.location = { hostname: '0.0.0.0' };
 
-test('cinco ruedas, veinte segundos y veinticuatro horas', () => {
+test('cinco ruedas, treinta segundos más quince con opciones, y veinticuatro horas', () => {
   assert.equal(R.RUEDAS, 5);
-  assert.equal(R.SEGUNDOS, 20);
+  assert.equal(R.SEGUNDOS, 30);
+  assert.equal(R.SEGUNDOS_EXTRA, 15);
   assert.equal(R.VUELTA_MS, 24 * 60 * 60 * 1000);
 });
 
@@ -65,8 +66,8 @@ test('los segundos que quedan se redondean para arriba y no bajan de cero', () =
   assert.equal(R.segundosQueQuedan(vence, t0 + 19_100), 1);
   assert.equal(R.segundosQueQuedan(vence, t0 + 20_000), 0);
   assert.equal(R.segundosQueQuedan(vence, t0 + 99_000), 0);
-  assert.equal(R.fraccionQueQueda(vence, t0 + 5_000), 0.75);
-  assert.equal(R.fraccionQueQueda(vence, t0 + 50_000), 0);
+  assert.equal(R.fraccionQueQueda(vence, t0 + 5_000, 20_000), 0.75);
+  assert.equal(R.fraccionQueQueda(vence, t0 + 50_000, 20_000), 0);
 });
 
 test('lo que falta para una rueda se lee como en el prototipo', () => {
@@ -120,4 +121,75 @@ test('si el pedido en vuelo falla, terminar sale igual', async () => {
   fallar(new Error('sin red'));
   await terminar;
   assert.equal(llamadas, 1);
+});
+
+test('la barra del reloj se mide contra el total de la pregunta: 30, o 45 con las opciones', () => {
+  const t0 = Date.parse('2026-10-15T15:00:00Z');
+  const sinOpciones = { dadaAt: '2026-10-15T15:00:00Z', venceAt: '2026-10-15T15:00:30Z' };
+  const conOpciones = { dadaAt: '2026-10-15T15:00:00Z', venceAt: '2026-10-15T15:00:45Z' };
+  assert.equal(R.totalDe(sinOpciones), 30_000);
+  assert.equal(R.totalDe(conOpciones), 45_000);
+  assert.equal(R.fraccionQueQueda(conOpciones.venceAt, t0 + 15_000, R.totalDe(conOpciones)), 30 / 45);
+  assert.equal(R.fraccionQueQueda(sinOpciones.venceAt, t0 + 15_000), 0.5);
+});
+
+test('el nivel medio se llama INTERMEDIO en la pantalla', () => {
+  assert.deepEqual(R.NIVELES, { Facil: 'FÁCIL', Media: 'INTERMEDIO', Dificil: 'DIFÍCIL' });
+});
+
+test('las cuatro dificultades con su frase; la de DIFÍCIL es la del usuario', () => {
+  assert.deepEqual(R.DIFICULTADES.map((d) => [d.id, d.nombre, d.frase]), [
+    ['Facil', 'FÁCIL', 'Para arrancar tranquilo'],
+    ['Intermedio', 'INTERMEDIO', 'Para el que ya anduvo'],
+    ['Dificil', 'DIFÍCIL', 'Sólo para entendidos'],
+    ['Azar', 'AZAR', 'Que decida la ruta']
+  ]);
+  assert.equal(R.dificultad('Dificil').barras, 3);
+  assert.equal(R.dificultad('nada').id, 'Azar');
+});
+
+test('la EXP para mostrar es la del servidor: 2, 3 y 4, el doble escribiendo', () => {
+  assert.deepEqual(['Facil', 'Media', 'Dificil'].map((n) => [R.expPorCorrecta(n, false), R.expPorCorrecta(n, true)]),
+    [[2, 4], [3, 6], [4, 8]]);
+});
+
+test('AZAR desmarca las demás, marcar una desmarca AZAR, y sin ninguna vuelve AZAR', () => {
+  assert.deepEqual(R.alternarCategoria([], 'Rutas'), ['Rutas']);
+  assert.deepEqual(R.alternarCategoria(['Rutas'], 'Marcas'), ['Rutas', 'Marcas']);
+  assert.deepEqual(R.alternarCategoria(['Rutas', 'Marcas'], 'Rutas'), ['Marcas']);
+  assert.deepEqual(R.alternarCategoria(['Marcas'], 'Marcas'), []);
+  assert.deepEqual(R.alternarCategoria(['Rutas', 'Marcas'], 'azar'), []);
+});
+
+test('el resumen de las categorías: AZAR, el nombre de una, o cuántas', () => {
+  const cats = [
+    { id: 'Rutas', nombre: 'RUTAS', color: '#1f86ad' },
+    { id: 'Marcas', nombre: 'MARCAS', color: '#2f62c4' },
+    { id: 'Futbol', nombre: 'FÚTBOL', color: '#5552d6' }
+  ];
+  assert.deepEqual(R.resumenDeCategorias([], cats), { texto: 'AZAR', colores: ['#1f86ad', '#2f62c4', '#5552d6'] });
+  assert.deepEqual(R.resumenDeCategorias(['Marcas'], cats), { texto: 'MARCAS', colores: ['#2f62c4'] });
+  assert.deepEqual(R.resumenDeCategorias(['Rutas', 'Futbol'], cats), { texto: '2 elegidas', colores: ['#1f86ad', '#5552d6'] });
+});
+
+test('una categoría que el banco ya no trae se dibuja neutra', () => {
+  const c = R.categoriaDe([], 'Pesca');
+  assert.equal(c.nombre, 'PESCA');
+  assert.match(c.color, /^#[0-9a-f]{6}$/);
+});
+
+test('normalizar es la del servidor: sin mayúsculas, tildes, signos ni artículo adelante', () => {
+  assert.equal(R.normalizar('  ¡Río  Gallegos!  '), 'rio gallegos');
+  assert.equal(R.normalizar('La Plata'), 'plata');
+  assert.equal(R.normalizar('El'), 'el');
+  assert.equal(R.normalizar('Señales'), 'senales');
+  assert.equal(R.normalizar('Mercedes-Benz 1114'), 'mercedes benz 1114');
+});
+
+test('la distancia cuenta agregar, sacar, cambiar y dar vuelta dos vecinas', () => {
+  assert.equal(R.distancia('rawson', 'rawson'), 0);
+  assert.equal(R.distancia('rawson', 'rawsom'), 1);
+  assert.equal(R.distancia('rawson', 'rawsno'), 1);
+  assert.equal(R.distancia('rawson', 'rason'), 1);
+  assert.equal(R.distancia('abc', 'xyz'), 3);
 });

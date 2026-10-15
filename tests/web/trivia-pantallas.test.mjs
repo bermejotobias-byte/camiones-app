@@ -86,7 +86,7 @@ test('la pregunta no marca ninguna opción antes de responder', () => {
   const html = P.pantallaPartida({ pregunta: PREGUNTA, ruedas: infladas(5), racha: 5, segundos: 9, fraccion: 0.45, ahoraMs: AHORA });
   assert.match(html, /MECÁNICA/);
   assert.match(html, /9”/);
-  assert.match(html, /PREGUNTA 14 · MEDIA/);
+  assert.match(html, /PREGUNTA 14 · INTERMEDIO/);
   assert.match(html, /el burro/);
   assert.equal((html.match(/data-opcion="\d"/g) || []).length, 4);
   assert.doesNotMatch(html, /es-correcta|es-mala|tv-sello/);

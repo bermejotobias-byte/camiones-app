@@ -321,11 +321,18 @@ export const api = {
   cruzaPartida: (filas, cajas, duracionMs) => post('/api/juegos/cruza/partidas', { filas, cajas, duracionMs }),
 
   // La Trivia del camionero: el servidor elige, mide el tiempo, decide y paga. La
-  // correcta sólo llega en la respuesta a triviaResponder.
+  // correcta sólo llega en la respuesta a triviaResponder / triviaEscribir. Una pregunta
+  // que se escribe llega sin opciones: se piden con triviaOpciones (15 segundos más).
   trivia: () => get('/api/juegos/trivia'),
-  triviaEmpezar: () => post('/api/juegos/trivia/partidas'),
+  triviaEmpezar: (eleccion) => post('/api/juegos/trivia/partidas', {
+    dificultad: eleccion?.dificultad ?? 'Azar',
+    categorias: eleccion?.categorias ?? []
+  }),
   triviaSiguiente: (partidaId) => post(`/api/juegos/trivia/partidas/${partidaId}/siguiente`),
   triviaResponder: (respuestaId, elegida) => post(`/api/juegos/trivia/respuestas/${respuestaId}`, { elegida }),
+  triviaEscribir: (respuestaId, texto) => post(`/api/juegos/trivia/respuestas/${respuestaId}`, { texto }),
+  triviaOpciones: (respuestaId) => post(`/api/juegos/trivia/respuestas/${respuestaId}/opciones`),
+  triviaPista: (respuestaId, numero) => post(`/api/juegos/trivia/respuestas/${respuestaId}/pistas/${numero}`),
   triviaTerminar: (partidaId) => post(`/api/juegos/trivia/partidas/${partidaId}/fin`),
   triviaRanking: (vista = 'semana') => get(`/api/juegos/trivia/ranking?vista=${vista === 'siempre' ? 'siempre' : 'semana'}`)
 };
