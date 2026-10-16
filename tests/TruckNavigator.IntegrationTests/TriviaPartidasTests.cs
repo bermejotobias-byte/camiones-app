@@ -86,7 +86,9 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         Assert.NotNull(arranque.PartidaId);
         var pregunta = arranque.Pregunta!;
         Assert.Equal(1, pregunta.Numero);
-        Assert.Equal(4, pregunta.Opciones!.Count);
+        // Toda pregunta se escribe primero (16/10/2026): llega sin opciones.
+        Assert.True(pregunta.Escribible);
+        Assert.Null(pregunta.Opciones);
         Assert.Equal(T0, pregunta.DadaAt);
         Assert.Equal(T0.AddSeconds(30), pregunta.VenceAt);
         Assert.Equal(5, arranque.Ruedas.Count(r => r.Inflada));
@@ -103,7 +105,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         var pregunta = (await _partidas.EmpezarAsync(yo, Facil, T0)).Pregunta!;
         var bien = await CorrectaDeAsync(pregunta.Id);
 
-        var resultado = await _partidas.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
+        var resultado = await _partidas.TocarAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
         var otraVez = await _partidas.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(5));
 
         Assert.True(resultado!.Correcta);
@@ -121,10 +123,10 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         var yo = await CrearCamioneroAsync();
         var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
         var primera = arranque.Pregunta!;
-        await _partidas.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
+        await _partidas.TocarAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
         var segunda = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(6)))!.Pregunta!;
 
-        var resultado = await _partidas.ResponderAsync(yo, segunda.Id, await MalaDeAsync(segunda.Id), T0.AddSeconds(9));
+        var resultado = await _partidas.TocarAsync(yo, segunda.Id, await MalaDeAsync(segunda.Id), T0.AddSeconds(9));
 
         Assert.False(resultado!.Correcta);
         Assert.False(resultado.PorTiempo);
@@ -142,11 +144,14 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
         var primera = arranque.Pregunta!;
 
-        var justo = await _partidas.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(33));
+        // Para tocar se piden las opciones (16/10/2026): el reloj pasa a 30 + 15.
+        await _partidas.PedirOpcionesAsync(yo, primera.Id, T0.AddSeconds(2));
+        var justo = await _partidas.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(45 + 3));
         Assert.True(justo!.Correcta);
 
-        var segunda = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(35)))!.Pregunta!;
-        var tarde = await _partidas.ResponderAsync(yo, segunda.Id, await CorrectaDeAsync(segunda.Id), T0.AddSeconds(35 + 34));
+        var segunda = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(50)))!.Pregunta!;
+        await _partidas.PedirOpcionesAsync(yo, segunda.Id, T0.AddSeconds(52));
+        var tarde = await _partidas.ResponderAsync(yo, segunda.Id, await CorrectaDeAsync(segunda.Id), T0.AddSeconds(50 + 45 + 4));
 
         Assert.False(tarde!.Correcta);
         Assert.True(tarde.PorTiempo);
@@ -159,7 +164,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         var yo = await CrearCamioneroAsync();
         var pregunta = (await _partidas.EmpezarAsync(yo, Facil, T0)).Pregunta!;
 
-        var resultado = await _partidas.ResponderAsync(yo, pregunta.Id, elegida: -1, T0.AddSeconds(20));
+        var resultado = await _partidas.TocarAsync(yo, pregunta.Id, elegida: -1, T0.AddSeconds(20));
 
         Assert.False(resultado!.Correcta);
         Assert.True(resultado.PorTiempo);
@@ -191,7 +196,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         for (var i = 0; i < 40; i++)
         {
             t = t.AddSeconds(5);
-            await _partidas.ResponderAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
+            await _partidas.TocarAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
             pregunta = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, t.AddSeconds(1)))!.Pregunta!;
             Assert.True(vistos.Add(pregunta.Texto), $"Se repitio: {pregunta.Texto}");
         }
@@ -209,7 +214,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         for (var i = 0; i < 5; i++)
         {
             t = t.AddSeconds(5);
-            resultado = await _partidas.ResponderAsync(yo, pregunta.Id, await MalaDeAsync(pregunta.Id), t);
+            resultado = await _partidas.TocarAsync(yo, pregunta.Id, await MalaDeAsync(pregunta.Id), t);
             if (i < 4)
             {
                 pregunta = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, t.AddSeconds(1)))!.Pregunta!;
@@ -261,7 +266,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         for (var i = 0; i < 12; i++)
         {
             t = t.AddSeconds(5);
-            await _partidas.ResponderAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
+            await _partidas.TocarAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
             pregunta = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, t.AddSeconds(1)))!.Pregunta!;
         }
 
@@ -275,7 +280,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         var otro = await CrearCamioneroAsync();
         var arranque = await _partidas.EmpezarAsync(yo, Facil, T0);
 
-        Assert.Null(await _partidas.ResponderAsync(otro, arranque.Pregunta!.Id, 0, T0.AddSeconds(2)));
+        Assert.Null(await _partidas.TocarAsync(otro, arranque.Pregunta!.Id, 0, T0.AddSeconds(2)));
         Assert.Null(await _partidas.SiguienteAsync(otro, arranque.PartidaId!.Value, T0.AddSeconds(2)));
     }
 
@@ -349,7 +354,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         while (pregunta is not null)
         {
             t = t.AddSeconds(5);
-            await _partidas.ResponderAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
+            await _partidas.TocarAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
             categoriasCompletadas = await _db.TrackProgress
                 .Where(p => p.DriverId == yo && p.TrackCode == TrackCatalog.TriviaCategories)
                 .Select(p => p.Count).SingleOrDefaultAsync();
@@ -374,7 +379,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         var partidas = new TriviaPartidas(_db, banco, new ProgressionRecorder(_db), new TriviaRankingReader(_db), new Random(3));
 
         var pregunta = (await partidas.EmpezarAsync(yo, Facil, T0)).Pregunta!;
-        var resultado = await partidas.ResponderAsync(yo, pregunta.Id, 0, T0.AddSeconds(4));
+        var resultado = await partidas.TocarAsync(yo, pregunta.Id, 0, T0.AddSeconds(4));
 
         Assert.Equal("/img/trivia/v01.jpg", pregunta.Foto!.Url);
         Assert.Equal(new TriviaFotoCredito(foto.Origen, foto.Autor), resultado!.Credito);
@@ -386,7 +391,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         var yo = await CrearCamioneroAsync();
         var pregunta = (await _partidas.EmpezarAsync(yo, Facil, T0)).Pregunta!;
 
-        var resultado = await _partidas.ResponderAsync(yo, pregunta.Id, 0, T0.AddSeconds(4));
+        var resultado = await _partidas.TocarAsync(yo, pregunta.Id, 0, T0.AddSeconds(4));
 
         Assert.Null(resultado!.Credito);
     }
@@ -403,7 +408,7 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         for (var i = 0; i < 12; i++)
         {
             t = t.AddSeconds(5);
-            var resultado = await _partidas.ResponderAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
+            var resultado = await _partidas.TocarAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
             lugares.Add(resultado!.CorrectaEn);
             pregunta = (await _partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, t.AddSeconds(1)))!.Pregunta!;
         }

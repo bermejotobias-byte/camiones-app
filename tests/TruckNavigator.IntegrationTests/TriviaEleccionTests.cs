@@ -130,7 +130,7 @@ public sealed class TriviaEleccionTests : IAsyncLifetime
             vistas++;
             Assert.Equal("Rutas", pregunta.Categoria);
             t = t.AddSeconds(5);
-            await partidas.ResponderAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
+            await partidas.TocarAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
             var siguiente = (await partidas.SiguienteAsync(yo, arranque.PartidaId!.Value, t.AddSeconds(1)))!;
             pregunta = siguiente.Pregunta;
             fin = siguiente.Fin;
@@ -158,16 +158,26 @@ public sealed class TriviaEleccionTests : IAsyncLifetime
         Assert.Equal(escrita.DadaAt.AddSeconds(30), escrita.VenceAt);
     }
 
+    /// <remarks>Toda pregunta se escribe primero (16/10/2026): sin aceptadas en el banco tambien.</remarks>
     [Fact]
-    public async Task A_question_without_accepted_answers_comes_with_its_options()
+    public async Task A_question_without_accepted_answers_is_written_too()
     {
         var yo = await CrearCamioneroAsync();
+        var partidas = Partidas();
 
-        var pregunta = (await Partidas().EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+        var pregunta = (await partidas.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
 
-        Assert.False(pregunta.Escribible);
-        Assert.Equal(4, pregunta.Opciones!.Count);
+        Assert.True(pregunta.Escribible);
+        Assert.Null(pregunta.Opciones);
         Assert.Equal(0, pregunta.Pistas);
+        await Assert.ThrowsAsync<TriviaRechazo>(() => partidas.ResponderAsync(yo, pregunta.Id, 0, T0.AddSeconds(3)));
+
+        var codigo = (await _db.TriviaRespuestas.AsNoTracking().SingleAsync(r => r.Id == pregunta.Id)).Codigo;
+        var correcta = TriviaPartidasTests.BancoDePrueba().Buscar(codigo)!.Correcta;
+        var resultado = await partidas.ResponderAsync(yo, pregunta.Id, TriviaEnvio.Escrito(correcta), T0.AddSeconds(4));
+
+        Assert.True(resultado!.Correcta);
+        Assert.True(resultado.Escrita);
     }
 
     /// <remarks>Paga el nivel real de la pregunta: DIFICIL en el banco de prueba son las 5 y 6 de cada categoria.</remarks>
@@ -179,7 +189,7 @@ public sealed class TriviaEleccionTests : IAsyncLifetime
         var arranque = await partidas.EmpezarAsync(yo, new TriviaEleccion(TriviaDificultad.Dificil, []), T0);
         var pregunta = arranque.Pregunta!;
 
-        var resultado = await partidas.ResponderAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), T0.AddSeconds(4));
+        var resultado = await partidas.TocarAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), T0.AddSeconds(4));
 
         Assert.Equal("Dificil", pregunta.Nivel);
         Assert.Equal(4, resultado!.Exp);
@@ -204,7 +214,7 @@ public sealed class TriviaEleccionTests : IAsyncLifetime
         _db.AddRange(partida, dada);
         await _db.SaveChangesAsync();
 
-        var resultado = await Partidas().ResponderAsync(yo, dada.Id, await CorrectaDeAsync(dada.Id), T0.AddSeconds(4));
+        var resultado = await Partidas().TocarAsync(yo, dada.Id, await CorrectaDeAsync(dada.Id), T0.AddSeconds(4));
 
         Assert.True(resultado!.Correcta);
         Assert.Equal(2, resultado.Exp);
@@ -251,7 +261,7 @@ public sealed class TriviaEleccionTests : IAsyncLifetime
         var partidas = Partidas();
 
         var pregunta = (await partidas.EmpezarAsync(yo, new TriviaEleccion(TriviaDificultad.Facil, ["Rutas"]), T0)).Pregunta!;
-        await partidas.ResponderAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), T0.AddSeconds(4));
+        await partidas.TocarAsync(yo, pregunta.Id, await CorrectaDeAsync(pregunta.Id), T0.AddSeconds(4));
 
         var categorias = await _db.TrackProgress.Where(p => p.DriverId == yo && p.TrackCode == TrackCatalog.TriviaCategories).Select(p => p.Count).SingleAsync();
         Assert.Equal(1, categorias);
@@ -259,7 +269,7 @@ public sealed class TriviaEleccionTests : IAsyncLifetime
 
     private async Task<TriviaPreguntaVista> DarHastaQueSeEscribaAsync(TriviaPartidas partidas, Guid yo, TriviaPreguntaVista primera)
     {
-        await partidas.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), primera.DadaAt.AddSeconds(3));
+        await partidas.TocarAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), primera.DadaAt.AddSeconds(3));
         var partidaId = (await _db.TriviaRespuestas.AsNoTracking().SingleAsync(r => r.Id == primera.Id)).PartidaId;
         return (await partidas.SiguienteAsync(yo, partidaId, primera.DadaAt.AddSeconds(5)))!.Pregunta!;
     }

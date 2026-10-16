@@ -3899,4 +3899,15 @@ escrito se guarda para sumar variantes.
 - **Los tests pasan de 839 a 978** en .NET (562 unitarios y 416 de integración, 15 de ellos contra
   GraphHopper y omitidos si no está) y de 855 a 1311 en la web.
 - **Falta el teléfono**: sobre todo el teclado de Android con el casillero y la pista. El banco de
-  hoy se convirtió sin aceptadas ni pistas, así que todo va por opciones hasta que llegue el nuevo.
+  hoy se convirtió sin aceptadas ni pistas, así que todo va por opciones hasta que llegue el nuevo
+  (superado por los ajustes del 16/10/2026: hoy toda pregunta se escribe primero).
+
+### Ajustes del 16/10/2026 (prueba en el teléfono)
+
+- **Toda pregunta se escribe primero**, las de texto y las de ¿Cuál es?: arranca con el casillero y las opciones son siempre a pedido (+15 s). `TriviaPregunta.SeEscribe` se fue; `Escribible` queda en la base y en la vista, siempre `true`, para no cambiar el contrato con la web.
+- **Lo que se acepta escrito** es la correcta, más las `aceptadas` del banco (opcionales), más **en las de ¿Cuál es? el modelo sin la marca**: la primera palabra afuera, y vale sólo si lo que queda tiene una letra (*"Ford Falcon"* acepta *"Falcon"*; *"Scania 112"* no acepta *"112"*). Es regla pura del dominio.
+- **El candado de las incorrectas corre en todas las preguntas**, tengan o no `aceptadas`: ninguna incorrecta pasa por buena escrita, tampoco por el modelo sin la marca. Las 193 del banco de hoy lo pasan.
+- **El tope de 64 es de lo que se escribe y de las `aceptadas`, no de la correcta**: cinco correctas del banco de hoy pasan de 64 (S13, M18, M19, O3, O17) y cargan igual, con casillero; en la práctica se contestan con opciones. El banco nuevo va a ser de respuestas cortas.
+- **Se fueron los caminos de "esta va con opciones"**: en el servidor (`ComprobarModo`, `PedirOpcionesAsync`, la vista) y en la web (la fila "Esta va con opciones" y la `escribible` como condición del casillero).
+- **Pistas y opciones se excluyen.** Con una pista dada, pedir las opciones es un 400 (`TriviaRechazo`) y la web apaga OPCIONES; con las opciones a la vista, la pista devuelve 200 con el motivo `con-opciones` sin gastar cupo, la web apaga PISTA y el mono dice *"Con las opciones a la vista, no te doy pistas."*
+- **La carrera entre pista y opciones se resuelve con lo que ya había en la base**: la pista guarda junto con un UPDATE de la respuesta que no cambia nada pero lleva `WHERE OpcionesAt IS NULL AND RespondidaAt IS NULL` (si las opciones ganaron, la pista no entra); las opciones miran las pistas antes de guardar y otra vez después, y si una pista ganó, se deshacen y se rechazan. Nunca quedan las dos dadas; dos tests de carrera lo fijan en los dos órdenes. La web además no pide una mientras viaja la otra.

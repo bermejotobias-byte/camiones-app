@@ -69,7 +69,7 @@ public sealed class TriviaPartidasFinTests : IAsyncLifetime
         for (var i = 0; i < bien; i++)
         {
             t = t.AddSeconds(4);
-            await _partidas.ResponderAsync(driver, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
+            await _partidas.TocarAsync(driver, pregunta.Id, await CorrectaDeAsync(pregunta.Id), t);
             t = t.AddSeconds(1);
             pregunta = (await _partidas.SiguienteAsync(driver, arranque.PartidaId!.Value, t))!.Pregunta!;
         }

@@ -21,9 +21,10 @@ public sealed record TriviaFotoCredito(string Origen, string? Autor);
 /// <see cref="TriviaResultado"/>, despues de contestar.
 /// </summary>
 /// <remarks>
-/// Una pregunta que se escribe (<see cref="Escribible"/>) viaja <b>sin opciones</b> hasta que se
-/// piden: con ellas a la vista se podria leer la correcta en el trafico y escribirla para cobrar
+/// Toda pregunta se escribe primero (ajuste del 16/10/2026) y viaja <b>sin opciones</b> hasta que
+/// se piden: con ellas a la vista se podria leer la correcta en el trafico y escribirla para cobrar
 /// el doble. Las aceptadas no viajan nunca, y de las pistas solo las que ya se pidieron.
+/// <see cref="Escribible"/> queda siempre en <c>true</c>: es el contrato con la web.
 /// </remarks>
 public sealed record TriviaPreguntaVista(
     Guid Id,
@@ -50,7 +51,6 @@ public sealed record TriviaPreguntaVista(
         int pistasHoy)
     {
         var foto = pregunta.Foto is { } f ? new TriviaFotoVista($"/img/trivia/{f.Archivo}") : null;
-        var conOpciones = !dada.Escribible || dada.OpcionesAt is not null;
 
         return new TriviaPreguntaVista(
             dada.Id,
@@ -58,8 +58,8 @@ public sealed record TriviaPreguntaVista(
             pregunta.Categoria,
             dada.Nivel.ToString(),
             pregunta.Texto,
-            dada.Escribible,
-            conOpciones ? TriviaSeleccion.Opciones(pregunta, dada.Orden) : null,
+            true,
+            dada.OpcionesAt is not null ? TriviaSeleccion.Opciones(pregunta, dada.Orden) : null,
             foto,
             pregunta.PistasDeLaPregunta.Count,
             pistasDadas,
@@ -114,14 +114,15 @@ public sealed record TriviaEnvio(int? Elegida, string? Texto)
 
 /// <summary>
 /// Un pedido que la partida no acepta: el modo equivocado (texto con opciones, opcion sin
-/// pedirlas) o una pregunta que ya se cerro. El endpoint lo devuelve como 400.
+/// pedirlas), las opciones despues de una pista o una pregunta que ya se cerro. El endpoint lo
+/// devuelve como 400.
 /// </summary>
 public sealed class TriviaRechazo(string titulo, string detalle) : Exception(detalle)
 {
     public string Titulo { get; } = titulo;
 }
 
-/// <summary>Las opciones de una pregunta que se escribe, y su vencimiento nuevo (15 segundos mas).</summary>
+/// <summary>Las opciones de la pregunta, y su vencimiento nuevo (15 segundos mas).</summary>
 public sealed record TriviaOpciones(IReadOnlyList<string> Opciones, DateTimeOffset VenceAt, DateTimeOffset Ahora);
 
 /// <summary>Por que no salio una pista. El mono lo dice; no es un error.</summary>
@@ -138,6 +139,9 @@ public static class TriviaMotivo
 
     /// <summary>La pregunta ya se contesto, vencio o es de una partida cerrada.</summary>
     public const string Cerrada = "cerrada";
+
+    /// <summary>Ya se pidieron las opciones: pistas y opciones se excluyen (16/10/2026).</summary>
+    public const string ConOpciones = "con-opciones";
 }
 
 /// <summary>Una pista pedida: su texto, o el motivo por el que no salio; y las que quedan hoy.</summary>
@@ -188,10 +192,9 @@ public sealed record TriviaEstadoVista(
 /// <remarks>
 /// <para>
 /// <b>La correcta nunca viaja antes de contestar.</b> La pregunta dada guarda el orden
-/// de sus opciones. Una pregunta con opciones viaja con las cuatro en ese orden y el
-/// telefono devuelve cual toco; una que se escribe viaja sin opciones y el telefono manda
-/// el texto, salvo que pida las opciones (<see cref="PedirOpcionesAsync"/>): desde ahi
-/// recibe las cuatro en ese orden y se contesta tocando.
+/// de sus opciones. Toda pregunta viaja sin opciones y el telefono manda el texto, salvo
+/// que pida las opciones (<see cref="PedirOpcionesAsync"/>): desde ahi recibe las cuatro en
+/// ese orden y se contesta tocando.
 /// </para>
 /// <para>
 /// <b>Una pregunta sin contestar vence</b> a su vencimiento guardado
@@ -387,10 +390,18 @@ public sealed class TriviaPartidas(
     }
 
     /// <summary>
-    /// Las opciones de una pregunta que se escribe: se dan una vez y corren el vencimiento 15
-    /// segundos. Pedirlas otra vez devuelve lo mismo. Una pregunta que ya se contesto, vencio o
-    /// es de una partida cerrada es un <see cref="TriviaRechazo"/>.
+    /// Las opciones de la pregunta: se dan una vez y corren el vencimiento 15 segundos. Pedirlas
+    /// otra vez devuelve lo mismo. Una pregunta que ya se contesto, vencio o es de una partida
+    /// cerrada es un <see cref="TriviaRechazo"/>, y tambien una que ya tiene una pista: pistas y
+    /// opciones se excluyen (16/10/2026).
     /// </summary>
+    /// <remarks>
+    /// La carrera con una pista se resuelve con lo que ya hay en la base. La pista guarda junto
+    /// con un UPDATE de la respuesta que lleva <c>WHERE OpcionesAt IS NULL</c>: si las opciones
+    /// guardaron antes, la pista no entra (<see cref="PedirPistaAsync"/>). Si la pista guardo
+    /// antes, este UPDATE pasa igual, asi que despues de guardar se vuelve a mirar: con una
+    /// pista adentro, las opciones se deshacen y se rechazan. Nunca quedan las dos dadas.
+    /// </remarks>
     public async Task<TriviaOpciones?> PedirOpcionesAsync(Guid driverId, Guid respuestaId, DateTimeOffset ahora, CancellationToken ct = default)
     {
         await ResolverVencidasAsync(driverId, ahora, ct);
@@ -410,8 +421,14 @@ public sealed class TriviaPartidas(
             throw Cerrada();
         }
 
-        if (dada.Escribible && dada.OpcionesAt is null)
+        if (dada.OpcionesAt is null)
         {
+            if (await TienePistasAsync(dada.Id, ct))
+            {
+                throw ConPista();
+            }
+
+            var vencia = dada.VenceAt;
             dada.OpcionesAt = ahora;
             dada.VenceAt += Trivia.TiempoExtraConOpciones;
 
@@ -428,11 +445,38 @@ public sealed class TriviaPartidas(
                 {
                     throw Cerrada();
                 }
+
+                return new TriviaOpciones(TriviaSeleccion.Opciones(pregunta, dada.Orden), dada.VenceAt, ahora);
+            }
+
+            // Una pista que guardo antes que este UPDATE no lo frena: se mira despues de guardar.
+            if (await TienePistasAsync(dada.Id, ct))
+            {
+                dada.OpcionesAt = null;
+                dada.VenceAt = vencia;
+
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // La contestaron en el medio: la pregunta ya esta cerrada.
+                    await db.Entry(dada).ReloadAsync(ct);
+                }
+
+                throw ConPista();
             }
         }
 
         return new TriviaOpciones(TriviaSeleccion.Opciones(pregunta, dada.Orden), dada.VenceAt, ahora);
     }
+
+    private Task<bool> TienePistasAsync(Guid respuestaId, CancellationToken ct) =>
+        db.TriviaPistas.AnyAsync(p => p.RespuestaId == respuestaId, ct);
+
+    private static TriviaRechazo ConPista() =>
+        new("Con una pista no hay opciones", "Pistas y opciones se excluyen: esta pregunta ya tiene una pista.");
 
     /// <summary>
     /// Una pista de la pregunta en juego (spec §6). Se pide por numero, en orden; la que ya se
@@ -479,6 +523,12 @@ public sealed class TriviaPartidas(
                 return No(TriviaMotivo.Cerrada);
             }
 
+            // Pistas y opciones se excluyen (16/10/2026): con las opciones a la vista no hay pista.
+            if (dada.OpcionesAt is not null)
+            {
+                return No(TriviaMotivo.ConOpciones);
+            }
+
             if (numero > 1 && !pedidas.Contains(numero - 1))
             {
                 return No(TriviaMotivo.FaltaLaAnterior);
@@ -500,18 +550,33 @@ public sealed class TriviaPartidas(
                 PedidaAt = ahora
             });
 
+            // La pista guarda junto con un UPDATE de la respuesta que no cambia nada pero lleva
+            // WHERE OpcionesAt IS NULL AND RespondidaAt IS NULL: si en el medio se pidieron las
+            // opciones (o se contesto), no toca ninguna fila y la pista no entra.
+            db.Entry(dada).Property(r => r.OpcionesAt).IsModified = true;
+
             try
             {
                 await db.SaveChangesAsync(ct);
                 return new TriviaPistaRespuesta(numero, pistas[numero - 1], null, quedan - 1, null, ahora);
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex)
             {
-                // Otro pedido gano el lugar (la misma pista, o el mismo orden del dia): se suelta
-                // lo agregado y se vuelve a mirar.
+                // Otro pedido gano: el lugar (la misma pista, o el mismo orden del dia) o la
+                // respuesta (las opciones, o la contestaron). Se suelta lo agregado, se recarga la
+                // respuesta y se vuelve a mirar.
                 foreach (var agregada in db.ChangeTracker.Entries<TriviaPista>().Where(e => e.State == EntityState.Added).ToList())
                 {
                     agregada.State = EntityState.Detached;
+                }
+
+                if (ex is DbUpdateConcurrencyException)
+                {
+                    await db.Entry(dada).ReloadAsync(ct);
+                }
+                else
+                {
+                    db.Entry(dada).Property(r => r.OpcionesAt).IsModified = false;
                 }
             }
         }
@@ -529,7 +594,7 @@ public sealed class TriviaPartidas(
     /// </summary>
     private static void ComprobarModo(TriviaRespuesta dada, TriviaEnvio envio)
     {
-        var conCasillero = dada.Escribible && dada.OpcionesAt is null;
+        var conCasillero = dada.OpcionesAt is null;
 
         if (envio.Texto is not null && envio.Texto.Trim().Length > Trivia.LargoMaximoEscrito)
         {
@@ -927,7 +992,8 @@ public sealed class TriviaPartidas(
             Codigo = pregunta.Codigo,
             Categoria = pregunta.Categoria,
             Nivel = pregunta.Nivel,
-            Escribible = pregunta.SeEscribe,
+            // Toda pregunta se escribe primero (16/10/2026): la columna queda, siempre en true.
+            Escribible = true,
             Orden = TriviaSeleccion.Mezclar(_azar),
             DadaAt = ahora,
             VenceAt = ahora + Trivia.TiempoParaResponder

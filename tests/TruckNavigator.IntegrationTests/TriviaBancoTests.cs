@@ -262,6 +262,37 @@ public class TriviaBancoTests
         Assert.Contains(Validar(mal), p => p.Contains("S1") && p.Contains("Pera"));
     }
 
+    /// <remarks>Toda pregunta se escribe (16/10/2026): el candado corre tambien sin aceptadas.</remarks>
+    [Fact]
+    public void A_wrong_option_that_would_pass_as_written_is_rejected_without_accepted_answers_too()
+    {
+        var mal = new TriviaPregunta("S1", "Rutas", TriviaNivel.Facil, "¿?", "Pena", ["Pera", "Mesa", "Silla"], Fuente, null);
+
+        Assert.Contains(Validar(mal), p => p.Contains("S1") && p.Contains("Pera"));
+    }
+
+    /// <remarks>
+    /// Decision del 16/10/2026: el tope de 64 es de lo que se escribe y de las aceptadas, no de la
+    /// correcta. Una correcta mas larga carga igual (con casillero; se contesta con opciones).
+    /// </remarks>
+    [Fact]
+    public void A_correct_answer_longer_than_what_can_be_written_still_loads()
+    {
+        var larga = new TriviaPregunta("S1", "Rutas", TriviaNivel.Facil, "¿?", new string('a', 83), ["Pera", "Mesa", "Silla"], Fuente, null);
+
+        Assert.Empty(Validar(larga));
+    }
+
+    /// <remarks>"Ford Ranger" acepta "Ranger": una incorrecta que es el modelo sin la marca pasaria.</remarks>
+    [Fact]
+    public void A_wrong_option_that_is_the_model_without_its_brand_is_rejected()
+    {
+        var foto = new TriviaFoto("v13.jpg", "Ford Ranger", "https://example.test/ranger", null);
+        var mal = new TriviaPregunta("V1", "Rutas", TriviaNivel.Facil, "¿Cual es?", "Ford Ranger", ["Ranger", "Toyota Hilux", "Chevrolet S10"], null, foto, TriviaTipo.CualEs);
+
+        Assert.Contains(Validar(mal), p => p.Contains("V1") && p.Contains("'Ranger'"));
+    }
+
     [Fact]
     public void More_than_three_hints_or_an_empty_one_are_rejected()
     {

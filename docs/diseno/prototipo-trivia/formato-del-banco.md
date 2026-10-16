@@ -51,15 +51,22 @@ cuántas hay: de a dos hasta el total.
 | `texto` | La pregunta | Sí |
 | `correcta` | La respuesta correcta, como se muestra | Sí |
 | `incorrectas` | Tres, distintas entre sí y de la correcta | Sí |
-| `aceptadas` | Otras formas de escribir la correcta. **Sin este campo, la pregunta va con opciones** | No |
+| `aceptadas` | Otras formas de escribir la correcta, aparte de las que ya cuentan solas (la correcta y, en `cual-es`, el modelo sin la marca). Opcional: **toda pregunta se escribe igual** | No |
 | `pistas` | De 0 a 3, de la más sutil a la más evidente | No |
 | `fuente` | El `id` de una fuente. Obligatoria en las de `texto` | Según el tipo |
 | `foto` | `{ "archivo", "modelo", "origen", "autor" }`. Obligatoria en `cual-es` | Según el tipo |
 
 ## Respuestas cortas
 
+**Toda pregunta se escribe primero** (decisión del 16/10/2026): arranca con el casillero, y las
+opciones se piden aparte (+15 segundos, la mitad de EXP). Las que se escriben pagan el doble.
+
 El banco nuevo es de **respuestas cortas**, para escribir en el teléfono: un nombre, un número, una
-marca. Las que se escriben pagan el doble.
+marca. **Lo que se escribe entra en 64 letras**, y las `aceptadas` también: una más larga no carga.
+La correcta puede pasar de 64 sin romper la carga, pero entonces escrita no se puede ganar y en la
+práctica se contesta con opciones: **conviene que la correcta sea corta**. Una frase de más de 40
+letras casi nunca se escribe con un error o menos; si no se puede acortar, que traiga `aceptadas`
+cortas.
 
 **Cómo se corrige** lo que escribe el camionero:
 
@@ -71,8 +78,15 @@ marca. Las que se escriben pagan el doble.
 (*"Bilardo"* para *"Carlos Bilardo"*, *"Mercedes 1114"* para *"Mercedes-Benz 1114"*). El corrector
 no adivina sinónimos: lo que no está en la lista no pasa. La correcta ya cuenta sola: no repetirla.
 
-**El control que más importa**: ninguna incorrecta puede pasar por buena escrita. Si una incorrecta
-está a una letra de una aceptada (*"Pera"* y *"Pena"*), el banco no carga. Se cambia la incorrecta.
+**En las de `cual-es` el modelo sin la marca también cuenta solo**: la marca es la primera palabra, y
+lo que queda vale si tiene al menos una letra. *"Ford Falcon"* acepta *"Falcon"*, *"Ford F-100"*
+acepta *"F-100"*; *"Scania 112"* no acepta *"112"* (un número solo no es un modelo). Tampoco hay que
+repetirlo en `aceptadas`. Ojo con las incorrectas: si una es el modelo sin la marca de la correcta
+(*"Ranger"* para *"Ford Ranger"*), el banco no carga.
+
+**El control que más importa**: ninguna incorrecta puede pasar por buena escrita, en **todas** las
+preguntas (tengan o no `aceptadas`). Si una incorrecta está a una letra de lo que se acepta (*"Pera"*
+y *"Pena"*), el banco no carga. Se cambia la incorrecta.
 
 Lo que la gente escribe se guarda: al revisarlo aparecen las variantes que conviene sumar.
 
@@ -87,6 +101,9 @@ El mono las da de a una, en orden, y cada una gasta una de las tres del día del
 | 3, evidente | Casi la respuesta | *"Empieza con R y tiene 6 letras."* |
 
 Una pista tiene que ser **cierta**, como la pregunta: sale de la misma fuente o de otra que se cita.
+
+**Pistas y opciones se excluyen** (16/10/2026): con una pista pedida ya no se piden las opciones, y
+con las opciones a la vista el mono no da pistas. Una pista es ayuda para escribir.
 
 ## Cuántas
 

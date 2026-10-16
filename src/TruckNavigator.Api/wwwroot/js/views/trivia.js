@@ -5,8 +5,9 @@
  * recargar) no arranca nunca: vuelve a Juegos.
  *
  * El servidor manda: esta vista pide la pregunta, muestra el reloj, manda lo escrito o la
- * opción tocada y dibuja lo que vuelve. Una pregunta que se escribe llega sin opciones; se
- * piden aparte. La correcta recién llega con el resultado.
+ * opción tocada y dibuja lo que vuelve. Toda pregunta se escribe primero y llega sin opciones;
+ * se piden aparte. Pistas y opciones se excluyen (16/10/2026). La correcta recién llega con el
+ * resultado.
  *
  * El casillero no se redibuja mientras se escribe: la pista cambia sólo su lugar y su botón,
  * y una redibujada entera devuelve el foco al casillero. Si no, el teclado de Android se
@@ -93,7 +94,10 @@ export function triviaView(host, { go }) {
     } else host.innerHTML = pantallaFin({ fin, meta: metaMasCerca(pistas), quieto, ahoraMs: t });
   }
 
-  /** La pista cambia SOLO su lugar y su botón: el casillero no se toca y el teclado sigue abierto. */
+  /**
+   * La pista cambia SOLO su lugar, su botón y el de OPCIONES (con una pista dada se apaga): el
+   * casillero no se toca y el teclado sigue abierto.
+   */
   function dibujarPista() {
     const lugar = host.querySelector('.tv-pista-lugar');
     if (lugar) lugar.innerHTML = pista ? (pista.texto ? globoDePista(pista) : globoSinPista(pista)) : '';
@@ -105,6 +109,8 @@ export function triviaView(host, { go }) {
       });
       boton.replaceWith(molde.content.firstElementChild);
     }
+    const opciones = host.querySelector('[data-accion="opciones"]');
+    if (opciones) opciones.disabled = opciones.disabled || (pregunta.pistasDadas ?? []).length > 0;
   }
 
   async function cargar() {
@@ -221,7 +227,8 @@ export function triviaView(host, { go }) {
   }
 
   async function pedirOpciones() {
-    if (enviando || resultado || !pregunta) return;
+    // Con una pista dada, o una viajando, no hay opciones: pistas y opciones se excluyen.
+    if (enviando || pidiendoPista || resultado || !pregunta || (pregunta.pistasDadas ?? []).length > 0) return;
     enviando = true;
     aviso = null;
     dibujar();
@@ -247,7 +254,8 @@ export function triviaView(host, { go }) {
   }
 
   async function pedirPista() {
-    if (pidiendoPista || resultado || !pregunta) return;
+    // Con las opciones a la vista, o viajando, no hay pista: pistas y opciones se excluyen.
+    if (pidiendoPista || enviando || resultado || !pregunta || pregunta.opciones) return;
 
     // Sin pistas en la pregunta, el mono lo dice sin preguntarle al servidor.
     if (!pregunta.pistas) {

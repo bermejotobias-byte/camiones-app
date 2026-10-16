@@ -108,15 +108,17 @@ public class TriviaContractsTests
                 Categoria = pregunta.Categoria,
                 Orden = "0123",
                 DadaAt = Ahora,
-                Escribible = pregunta.SeEscribe,
                 VenceAt = Ahora.AddSeconds(30)
             };
 
             var vista = TriviaPreguntaVista.De(pregunta, dada, Ahora, [], Trivia.PistasPorDia);
             var nodo = JsonNode.Parse(JsonSerializer.Serialize(vista, Web))!.AsObject();
 
-            // Las opciones son las cuatro, la correcta incluida: eso es la pregunta, no una fuga.
-            nodo.Remove("opciones");
+            // Toda pregunta se escribe primero (16/10/2026): sin pedirlas, las opciones no viajan.
+            if (nodo["opciones"] is not null)
+            {
+                fugas.Add($"{pregunta.Codigo}: viaja con las opciones antes de pedirlas.");
+            }
 
             var resto = Normalizar(string.Join(" ", Textos(nodo)));
             var permitido = Normalizar(string.Join(" ", pregunta.Incorrectas.Prepend(pregunta.Texto)));

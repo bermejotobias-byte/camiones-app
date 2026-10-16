@@ -29,7 +29,8 @@ const SIN_PISTA = {
   'no-tiene': ['ESTA NO TIENE', 'Para esta no tengo pistas. ¡A pulmón, que vos sabés!'],
   'sin-cupo': ['SIN PISTAS HOY', 'Se me terminaron las de hoy. Vuelven a las 0 h.'],
   'falta-anterior': ['DE A UNA', 'Primero la pista anterior.'],
-  cerrada: ['YA ESTÁ', 'Esta pregunta ya se cerró.']
+  cerrada: ['YA ESTÁ', 'Esta pregunta ya se cerró.'],
+  'con-opciones': ['CON OPCIONES', 'Con las opciones a la vista, no te doy pistas.']
 };
 const ESTRELLA = '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"></path>';
 const MEDALLA = '<svg width="40" height="46" viewBox="0 0 40 46" aria-hidden="true"><path d="M12 2h16l-4 14h-8z" fill="#5552d6"></path><circle cx="20" cy="30" r="13" fill="#b07f12"></circle><circle cx="20" cy="28" r="13" fill="#f5c04a"></circle><path d="M20 20l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" fill="#fff6d6"></path></svg>';
@@ -166,14 +167,24 @@ export function globoSinPista({ motivo }) {
 /**
  * El botón de la pista: dice cuántas quedan hoy. Se deshabilita con las tres dadas o con la
  * pregunta vencida (el servidor corta en venceAt). Sin cupo se VE apagado pero no se deshabilita:
- * tocarlo es lo que hace que el mono diga que se acabaron las de hoy (spec §6).
+ * tocarlo es lo que hace que el mono diga que se acabaron las de hoy (spec §6). Con las
+ * opciones a la vista también se deshabilita: pistas y opciones se excluyen (16/10/2026).
  */
 export function botonDePista(pregunta, { chico = false, vencida = false } = {}) {
   const quedan = pregunta.pistasHoy ?? 0;
   const dadas = (pregunta.pistasDadas ?? []).length;
-  const deshabilitado = vencida || (pregunta.pistas > 0 && dadas >= pregunta.pistas);
+  const deshabilitado = vencida || Boolean(pregunta.opciones) || (pregunta.pistas > 0 && dadas >= pregunta.pistas);
   const clases = ['tv-boton-pista', chico ? 'es-chico' : '', quedan <= 0 ? 'es-sin-cupo' : ''].filter(Boolean).join(' ');
   return `<button type="button" class="${clases}" data-accion="pista" ${deshabilitado ? 'disabled' : ''}>${mascota('alerta', { escala: 0.45, clase: 'tv-boton-pista-mono' })}<span>PISTA</span><b>${quedan} hoy</b></button>`;
+}
+
+/**
+ * El botón OPCIONES del casillero: +15”. Se apaga con el aviso o mientras algo viaja, y con una
+ * pista dada: pistas y opciones se excluyen (16/10/2026).
+ */
+export function botonDeOpciones(pregunta, { apagado = false } = {}) {
+  const conPista = (pregunta.pistasDadas ?? []).length > 0;
+  return `<button type="button" class="tv-boton-opciones" data-accion="opciones" ${apagado || conPista ? 'disabled' : ''}>${LISTA}<span>OPCIONES</span><b>+15”</b></button>`;
 }
 
 export function pantallaPartida({
@@ -183,9 +194,10 @@ export function pantallaPartida({
   const cat = categoria ?? categoriaDe([], pregunta.categoria);
   const respondida = Boolean(resultado);
   const infladas = ruedas.filter((r) => estadoDeRueda(r, ahoraMs).estado === 'inflada').length;
-  const conCasillero = Boolean(pregunta.escribible) && !pregunta.opciones;
-  // La chapita +15” de la franja: en una que se escribe, ya se pidieron las opciones.
-  const conMas15 = Boolean(pregunta.escribible) && Boolean(pregunta.opciones);
+  // Toda pregunta se escribe primero (16/10/2026): sin opciones pedidas, el casillero.
+  const conCasillero = !pregunta.opciones;
+  // La chapita +15” de la franja: ya se pidieron las opciones.
+  const conMas15 = Boolean(pregunta.opciones);
   const apagado = enviando || Boolean(aviso);
   const venceMs = Date.parse(pregunta.venceAt);
   const vencida = Number.isFinite(venceMs) && ahoraMs >= venceMs;
@@ -241,7 +253,7 @@ export function pantallaPartida({
         <button type="button" class="tv-enviar" data-accion="enviar" ${!texto.trim() || apagado ? 'disabled' : ''}>ENVIAR</button>
       </div>
       <div class="tv-acciones">
-        <button type="button" class="tv-boton-opciones" data-accion="opciones" ${apagado ? 'disabled' : ''}>${LISTA}<span>OPCIONES</span><b>+15”</b></button>
+        ${botonDeOpciones(pregunta, { apagado })}
         ${botonDePista(pregunta, { vencida })}
       </div>
       <p class="tv-exp-linea">Escribiendo <b>+${expPorCorrecta(pregunta.nivel, true)} EXP</b> · Con opciones +${expPorCorrecta(pregunta.nivel, false)}</p>
@@ -249,7 +261,7 @@ export function pantallaPartida({
 
   const conOpciones = `
     <div class="tv-opciones ${pregunta.foto ? 'tv-dos' : ''}">${opciones}</div>
-    ${respondida ? '' : `<div class="tv-con-opciones"><span>${pregunta.escribible ? 'Con opciones' : 'Esta va con opciones'}: +${expPorCorrecta(pregunta.nivel, false)} EXP</span>${botonDePista(pregunta, { chico: true, vencida })}</div>`}`;
+    ${respondida ? '' : `<div class="tv-con-opciones"><span>Con opciones: +${expPorCorrecta(pregunta.nivel, false)} EXP</span>${botonDePista(pregunta, { chico: true, vencida })}</div>`}`;
 
   const era = respondida ? `<div class="tv-era"><span>ERA</span><b>${e(resultado.respuesta ?? '')}</b></div>` : '';
 

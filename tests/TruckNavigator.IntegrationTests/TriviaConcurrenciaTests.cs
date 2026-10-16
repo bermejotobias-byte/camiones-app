@@ -100,6 +100,8 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var bien = await CorrectaDeAsync(pregunta.Id);
 
         // La cruz (B) ya vio la pregunta sin contestar; antes de que guarde, llega la respuesta (A).
+        // Para tocar se piden las opciones (16/10/2026), antes de la carrera.
+        await _a.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(2));
         _antesDeGuardarB.Una = () => _a.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
         var fin = await _b.TerminarAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(4));
 
@@ -123,6 +125,8 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var mal = await MalaDeAsync(pregunta.Id);
 
         // B toca la mala; antes de que guarde, A toca la buena y gana.
+        // Para tocar se piden las opciones (16/10/2026), antes de la carrera.
+        await _a.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(2));
         _antesDeGuardarB.Una = () => _a.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
         var resultado = await _b.ResponderAsync(yo, pregunta.Id, mal, T0.AddSeconds(4));
 
@@ -147,6 +151,8 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var mal = await MalaDeAsync(pregunta.Id);
 
         // B toca la buena; antes de que guarde, A toca la mala y gana.
+        // Para tocar se piden las opciones (16/10/2026), antes de la carrera.
+        await _a.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(2));
         _antesDeGuardarB.Una = () => _a.ResponderAsync(yo, pregunta.Id, mal, T0.AddSeconds(4));
         var resultado = await _b.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
 
@@ -169,6 +175,8 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var pregunta = arranque.Pregunta!;
         var bien = await CorrectaDeAsync(pregunta.Id);
 
+        // Para tocar se piden las opciones (16/10/2026), antes de la carrera.
+        await _a.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(2));
         _antesDeGuardarB.Una = () => _a.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
         var resultado = await _b.ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
 
@@ -193,7 +201,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var arranque = await _a.EmpezarAsync(yo, Facil, T0);
         var partidaId = arranque.PartidaId!.Value;
         var primera = arranque.Pregunta!;
-        await _a.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
+        await _a.TocarAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
 
         _antesDeGuardarB.Una = () => _a.TerminarAsync(yo, partidaId, T0.AddSeconds(5));
         var siguiente = await _b.SiguienteAsync(yo, partidaId, T0.AddSeconds(5));
@@ -223,12 +231,17 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var arranque = await _a.EmpezarAsync(yo, Facil, T0);
         var partidaId = arranque.PartidaId!.Value;
         var primera = arranque.Pregunta!;
-        await _a.ResponderAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
+        await _a.TocarAsync(yo, primera.Id, await CorrectaDeAsync(primera.Id), T0.AddSeconds(3));
 
         _antesDeGuardarB.Una = () => _a.TerminarAsync(yo, partidaId, T0.AddSeconds(5));
         var huerfana = (await _b.SiguienteAsync(yo, partidaId, T0.AddSeconds(5)))!.Pregunta!;
 
-        var resultado = await Partidas(Fresco(), 13).ResponderAsync(yo, huerfana.Id, await CorrectaDeAsync(huerfana.Id), T0.AddSeconds(8));
+        // Toda pregunta se escribe primero (16/10/2026): en una partida cerrada no hay opciones
+        // que pedir, asi que llega escrita, y bien.
+        await using var leer = Fresco();
+        var codigo = (await leer.TriviaRespuestas.SingleAsync(r => r.Id == huerfana.Id)).Codigo;
+        var correcta = TriviaPartidasTests.BancoDePrueba().Buscar(codigo)!.Correcta;
+        var resultado = await Partidas(Fresco(), 13).ResponderAsync(yo, huerfana.Id, TriviaEnvio.Escrito(correcta), T0.AddSeconds(8));
 
         Assert.False(resultado!.Correcta);
         Assert.True(resultado.PorTiempo);
@@ -254,7 +267,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var vieja = new TriviaRespuesta
         {
             Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = yo, Numero = 1, Codigo = "VIEJA1",
-            Categoria = "Pesca", Orden = "0123", DadaAt = T0, VenceAt = T0.AddSeconds(30)
+            Categoria = "Pesca", Orden = "0123", DadaAt = T0, VenceAt = T0.AddSeconds(45), OpcionesAt = T0.AddSeconds(2)
         };
         _dbA.AddRange(partida, vieja);
         await _dbA.SaveChangesAsync();
@@ -387,6 +400,52 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         Assert.Equal(2, pista.QuedanHoy);
         await using var db = Fresco();
         Assert.Equal(1, await db.TriviaPistas.CountAsync());
+    }
+
+    /// <remarks>
+    /// Pistas y opciones se excluyen (16/10/2026). Las opciones (B) ya miraron que no hubiera
+    /// pistas; antes de que guarden, se da la pista (A). La pista gana: las opciones se rechazan
+    /// y la pregunta queda con el casillero y su reloj de siempre.
+    /// </remarks>
+    [Fact]
+    public async Task A_hint_saved_while_the_options_are_asked_wins_and_the_options_are_refused()
+    {
+        var a = ConRawson(_dbA, 11);
+        var b = ConRawson(_dbB, 12);
+        var yo = await CrearCamioneroAsync();
+        var pregunta = (await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+
+        _antesDeGuardarB.Una = () => a.PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(3));
+        await Assert.ThrowsAsync<TriviaRechazo>(() => b.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(3)));
+
+        await using var db = Fresco();
+        var guardada = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
+        Assert.Null(guardada.OpcionesAt);
+        Assert.Equal(T0.AddSeconds(30), guardada.VenceAt);
+        Assert.Equal(1, await db.TriviaPistas.CountAsync());
+    }
+
+    /// <remarks>Al reves: la pista (B) ya miro; antes de que guarde, se piden las opciones (A). Las opciones ganan y la pista no gasta cupo.</remarks>
+    [Fact]
+    public async Task The_options_asked_while_a_hint_is_saving_win_and_the_hint_spends_nothing()
+    {
+        var a = ConRawson(_dbA, 11);
+        var b = ConRawson(_dbB, 12);
+        var yo = await CrearCamioneroAsync();
+        var pregunta = (await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+
+        _antesDeGuardarB.Una = () => a.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(3));
+        var pista = await b.PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(3));
+
+        Assert.Equal(TriviaMotivo.ConOpciones, pista!.Motivo);
+        Assert.Null(pista.Texto);
+        Assert.Equal(3, pista.QuedanHoy);
+
+        await using var db = Fresco();
+        var guardada = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
+        Assert.NotNull(guardada.OpcionesAt);
+        Assert.Equal(T0.AddSeconds(45), guardada.VenceAt);
+        Assert.Equal(0, await db.TriviaPistas.CountAsync());
     }
 
     /// <summary>Corre una accion una sola vez, justo antes del proximo guardado del contexto.</summary>

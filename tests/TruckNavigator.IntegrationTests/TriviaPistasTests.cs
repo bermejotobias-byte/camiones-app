@@ -176,6 +176,41 @@ public sealed class TriviaPistasTests : IAsyncLifetime
         Assert.Equal(TriviaMotivo.Cerrada, pista!.Motivo);
     }
 
+    /// <remarks>Pistas y opciones se excluyen (16/10/2026): con las opciones a la vista no sale pista ni se gasta cupo.</remarks>
+    [Fact]
+    public async Task With_the_options_asked_no_hint_is_given_and_none_is_spent()
+    {
+        var yo = await CrearCamioneroAsync();
+        var partidas = Partidas(TriviaEscritaTests.SoloRawson());
+        var pregunta = (await partidas.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+        await partidas.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(2));
+
+        var primera = await partidas.PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(3));
+        var segunda = await partidas.PedirPistaAsync(yo, pregunta.Id, 2, T0.AddSeconds(4));
+
+        Assert.Equal(TriviaMotivo.ConOpciones, primera!.Motivo);
+        Assert.Null(primera.Texto);
+        Assert.Equal(3, primera.QuedanHoy);
+        Assert.Equal(TriviaMotivo.ConOpciones, segunda!.Motivo);
+        Assert.Equal(0, await _db.TriviaPistas.CountAsync());
+    }
+
+    [Fact]
+    public async Task With_a_hint_given_the_options_are_refused()
+    {
+        var yo = await CrearCamioneroAsync();
+        var partidas = Partidas(TriviaEscritaTests.SoloRawson());
+        var pregunta = (await partidas.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+        await partidas.PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(2));
+
+        await Assert.ThrowsAsync<TriviaRechazo>(() => partidas.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(3)));
+
+        var guardada = await _db.TriviaRespuestas.AsNoTracking().SingleAsync(r => r.Id == pregunta.Id);
+        Assert.Null(guardada.OpcionesAt);
+        Assert.Equal(T0.AddSeconds(30), guardada.VenceAt);
+        Assert.Null((await partidas.SiguienteAsync(yo, (await _db.TriviaPartidas.AsNoTracking().SingleAsync()).Id, T0.AddSeconds(4)))!.Pregunta!.Opciones);
+    }
+
     /// <remarks>
     /// Las tres del dia se gastan a las 23:59 de Buenos Aires; la cuarta se niega y dice cuando
     /// vuelven; a las 00:00 hay tres nuevas.

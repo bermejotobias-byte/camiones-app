@@ -222,3 +222,58 @@ test('un 400 al contestar tampoco culpa a la red; sin red (status 0) sí', async
   await vaciar();
   restaurar();
 });
+
+test('pistas y opciones se excluyen: con una pista dada OPCIONES no pide nada, y con las opciones a la vista PISTA tampoco', async (t) => {
+  const { host, tocar, desmontar, restaurar } = await empezarPartida(t);
+  const opciones = [];
+  const pistas = [];
+  api.triviaPista = async (id, numero) => { pistas.push(numero); return { numero, texto: 'No es la más grande.', motivo: null, quedanHoy: 2, ahora: iso(AHORA) }; };
+  api.triviaOpciones = async (id) => { opciones.push(id); return { opciones: ['a', 'b', 'c', 'd'], venceAt: iso(AHORA + 45_000), ahora: iso(AHORA) }; };
+
+  tocar('pista');
+  await vaciar();
+  tocar('opciones');
+  await vaciar();
+  assert.deepEqual(pistas, [1]);
+  assert.deepEqual(opciones, [], 'pidió las opciones con una pista dada');
+
+  desmontar();
+  await vaciar();
+  restaurar();
+
+  t.mock.timers.reset();
+  const otra = await empezarPartida(t);
+  api.triviaPista = async (id, numero) => { pistas.push(numero); return { numero, texto: 'x', motivo: null, quedanHoy: 2, ahora: iso(AHORA) }; };
+  api.triviaOpciones = async (id) => { opciones.push(id); return { opciones: ['a', 'b', 'c', 'd'], venceAt: iso(AHORA + 45_000), ahora: iso(AHORA) }; };
+  otra.tocar('opciones');
+  await vaciar();
+  otra.tocar('pista');
+  await vaciar();
+  assert.deepEqual(opciones, ['q1']);
+  assert.deepEqual(pistas, [1], 'pidió una pista con las opciones a la vista');
+  assert.match(otra.host.innerHTML, /data-accion="pista"[^>]*disabled/);
+
+  otra.desmontar();
+  await vaciar();
+  otra.restaurar();
+});
+
+test('mientras viaja una pista no salen las opciones, y mientras viajan las opciones no sale una pista', async (t) => {
+  const { tocar, desmontar, restaurar } = await empezarPartida(t);
+  const pedidos = [];
+  let soltarPista;
+  api.triviaPista = (id, numero) => { pedidos.push('pista'); return new Promise((r) => { soltarPista = () => r({ numero, texto: 'x', motivo: null, quedanHoy: 2, ahora: iso(AHORA) }); }); };
+  api.triviaOpciones = async () => { pedidos.push('opciones'); return { opciones: ['a', 'b', 'c', 'd'], venceAt: iso(AHORA + 45_000), ahora: iso(AHORA) }; };
+
+  tocar('pista');
+  await vaciar();
+  tocar('opciones');
+  await vaciar();
+  assert.deepEqual(pedidos, ['pista']);
+  soltarPista();
+  await vaciar();
+
+  desmontar();
+  await vaciar();
+  restaurar();
+});

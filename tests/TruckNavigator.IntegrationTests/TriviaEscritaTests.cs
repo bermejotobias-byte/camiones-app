@@ -69,6 +69,26 @@ public sealed class TriviaEscritaTests : IAsyncLifetime
     private async Task<TriviaPreguntaVista> EmpezarAsync(Guid yo) =>
         (await _partidas.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
 
+    /// <remarks>Una de Cual es se escribe sin la marca (16/10/2026): "Falcon" vale por "Ford Falcon".</remarks>
+    [Fact]
+    public async Task A_which_one_is_it_written_without_its_brand_is_right_and_pays_double()
+    {
+        var vehiculos = new TriviaCategoria("Vehiculos", "VEHÍCULOS", "#158b8b", "#0c5c5c", "#a1d1d1", "M1 1");
+        var falcon = new TriviaPregunta("V2", "Vehiculos", TriviaNivel.Media, "¿Cuál es?", "Ford Falcon",
+            ["IKA Torino", "Peugeot 404", "Chevrolet 400"], null, new TriviaFoto("v02.jpg", "Ford Falcon", "https://example.test/v02", null), TriviaTipo.CualEs);
+        var partidas = new TriviaPartidas(_db, new TriviaBanco([vehiculos], [falcon]), new ProgressionRecorder(_db), new TriviaRankingReader(_db), new Random(5));
+        var yo = await CrearCamioneroAsync();
+        var pregunta = (await partidas.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+
+        var resultado = await partidas.ResponderAsync(yo, pregunta.Id, TriviaEnvio.Escrito("falcon"), T0.AddSeconds(8));
+
+        Assert.True(pregunta.Escribible);
+        Assert.Null(pregunta.Opciones);
+        Assert.True(resultado!.Correcta);
+        Assert.True(resultado.Escrita);
+        Assert.Equal(6, resultado.Exp);
+    }
+
     [Fact]
     public async Task Writing_the_answer_with_a_typo_is_right_and_pays_double()
     {

@@ -60,12 +60,43 @@ public sealed record TriviaPregunta(
     /// <summary>La opcion n: 0 es la correcta, 1 a 3 las incorrectas.</summary>
     public string Opcion(int n) => n == 0 ? Correcta : Incorrectas[n - 1];
 
-    /// <summary>Si se contesta escribiendo: trae formas aceptadas. Si no, va directo con opciones.</summary>
-    public bool SeEscribe => Aceptadas is { Count: > 0 };
+    /// <summary>
+    /// Lo que acepta el corrector: la correcta, las variantes del banco y, en una de Cual es, el
+    /// modelo sin su marca. Toda pregunta se escribe primero (ajuste del 16/10/2026).
+    /// </summary>
+    public IReadOnlyList<string> FormasAceptadas
+    {
+        get
+        {
+            List<string> formas = [Correcta, .. Aceptadas ?? []];
 
-    /// <summary>Lo que acepta el corrector: la correcta y sus variantes. Vacio si no se escribe.</summary>
-    public IReadOnlyList<string> FormasAceptadas => SeEscribe ? [Correcta, .. Aceptadas!] : [];
+            if (Tipo == TriviaTipo.CualEs && SinMarca(Correcta) is { } modelo
+                && !formas.Any(f => TriviaCorrector.Normalizar(f) == TriviaCorrector.Normalizar(modelo)))
+            {
+                formas.Add(modelo);
+            }
+
+            return formas;
+        }
+    }
 
     /// <summary>Las pistas, de la mas sutil a la mas evidente. Vacio si no trae.</summary>
     public IReadOnlyList<string> PistasDeLaPregunta => Pistas ?? [];
+
+    /// <summary>
+    /// La correcta sin su marca, que es la primera palabra: "Ford Falcon" es "Falcon". Nula si no
+    /// queda nada con al menos una letra: "Scania 112" no acepta "112".
+    /// </summary>
+    private static string? SinMarca(string correcta)
+    {
+        var espacio = correcta.Trim().IndexOf(' ');
+
+        if (espacio < 0)
+        {
+            return null;
+        }
+
+        var modelo = correcta.Trim()[(espacio + 1)..].Trim();
+        return modelo.Any(char.IsLetter) ? modelo : null;
+    }
 }

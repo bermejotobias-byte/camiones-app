@@ -209,18 +209,67 @@ public class TriviaSeleccionTests
     }
 
     [Fact]
-    public void A_question_with_accepted_answers_is_written_and_the_correct_one_always_counts()
+    public void Every_question_is_written_and_the_correct_one_always_counts()
     {
-        var escrita = new TriviaPregunta("G1", "Geografia", TriviaNivel.Facil, "¿Capital de Chubut?", "Rawson",
-            ["Trelew", "Puerto Madryn", "Comodoro Rivadavia"], Fuente, null, TriviaTipo.Texto, ["Ciudad de Rawson"], ["Sutil", "Orientativa"]);
-        var conOpciones = escrita with { Aceptadas = null, Pistas = null };
+        var sola = new TriviaPregunta("G1", "Geografia", TriviaNivel.Facil, "¿Capital de Chubut?", "Rawson",
+            ["Trelew", "Puerto Madryn", "Comodoro Rivadavia"], Fuente, null);
+        var conVariantes = sola with { Aceptadas = ["Ciudad de Rawson"], Pistas = ["Sutil", "Orientativa"] };
 
-        Assert.True(escrita.SeEscribe);
-        Assert.Equal(["Rawson", "Ciudad de Rawson"], escrita.FormasAceptadas);
-        Assert.Equal(["Sutil", "Orientativa"], escrita.PistasDeLaPregunta);
-        Assert.False(conOpciones.SeEscribe);
-        Assert.Empty(conOpciones.FormasAceptadas);
-        Assert.Empty(conOpciones.PistasDeLaPregunta);
+        Assert.Equal(["Rawson"], sola.FormasAceptadas);
+        Assert.Empty(sola.PistasDeLaPregunta);
+        Assert.Equal(["Rawson", "Ciudad de Rawson"], conVariantes.FormasAceptadas);
+        Assert.Equal(["Sutil", "Orientativa"], conVariantes.PistasDeLaPregunta);
+    }
+
+    private static TriviaPregunta CualEs(string correcta, IReadOnlyList<string>? aceptadas = null) =>
+        new("V1", "Vehiculos", TriviaNivel.Media, "¿Cual es?", correcta, ["Uno", "Dos", "Tres"], null,
+            new TriviaFoto("v01.jpg", correcta, "https://commons.wikimedia.org/x", null), TriviaTipo.CualEs, aceptadas);
+
+    [Theory]
+    [InlineData("Ford Falcon", "Falcon")]
+    [InlineData("IKA Torino", "Torino")]
+    [InlineData("Mercedes-Benz Actros", "Actros")]
+    [InlineData("Scania serie R", "serie R")]
+    [InlineData("Citroën 3CV", "3CV")]
+    [InlineData("Ford F-100", "F-100")]
+    public void A_which_one_is_it_also_accepts_the_model_without_its_brand(string correcta, string sinMarca)
+    {
+        var pregunta = CualEs(correcta);
+
+        Assert.Equal([correcta, sinMarca], pregunta.FormasAceptadas);
+        Assert.True(TriviaCorrector.Acepta(sinMarca, pregunta.FormasAceptadas));
+    }
+
+    [Theory]
+    [InlineData("Scania 112", "112")]
+    [InlineData("Mercedes-Benz 1114", "1114")]
+    [InlineData("Peugeot 208", "208")]
+    public void Without_its_brand_a_bare_number_is_not_an_answer(string correcta, string numero)
+    {
+        var pregunta = CualEs(correcta);
+
+        Assert.Equal([correcta], pregunta.FormasAceptadas);
+        Assert.False(TriviaCorrector.Acepta(numero, pregunta.FormasAceptadas));
+    }
+
+    [Fact]
+    public void A_one_word_model_has_no_brand_to_drop()
+    {
+        Assert.Equal(["Torino"], CualEs("Torino").FormasAceptadas);
+    }
+
+    [Fact]
+    public void The_model_without_its_brand_is_not_repeated_when_the_bank_already_brings_it()
+    {
+        Assert.Equal(["Ford Falcon", "falcon", "Falcon Futura"], CualEs("Ford Falcon", ["falcon", "Falcon Futura"]).FormasAceptadas);
+    }
+
+    [Fact]
+    public void A_text_question_does_not_drop_its_first_word()
+    {
+        var texto = CualEs("Ford Falcon") with { Tipo = TriviaTipo.Texto, Foto = null };
+
+        Assert.Equal(["Ford Falcon"], texto.FormasAceptadas);
     }
 
     [Fact]

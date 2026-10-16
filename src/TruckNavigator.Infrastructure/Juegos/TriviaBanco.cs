@@ -250,30 +250,31 @@ public sealed partial class TriviaBanco
                 problemas.Add($"{p.Codigo}: no tiene fuente. Ninguna pregunta entra sin fuente.");
             }
 
-            if (p.Aceptadas is { } aceptadas)
+            // Toda pregunta se escribe primero (16/10/2026): lo que acepta el corrector se
+            // revisa en todas, tengan o no aceptadas en el banco.
+            if (p.Aceptadas is { } aceptadas && (aceptadas.Count == 0 || aceptadas.Any(string.IsNullOrWhiteSpace)))
             {
-                if (aceptadas.Count == 0 || aceptadas.Any(string.IsNullOrWhiteSpace))
+                problemas.Add($"{p.Codigo}: una respuesta aceptada esta vacia (sin aceptadas, el campo no va).");
+            }
+            else if (!string.IsNullOrWhiteSpace(p.Correcta))
+            {
+                // El tope del casillero vale para las aceptadas que pone el autor, no para la
+                // correcta: una correcta larga no rompe la carga (se contesta con opciones).
+                if ((p.Aceptadas ?? []).Any(a => a.Length > Trivia.LargoMaximoEscrito))
                 {
-                    problemas.Add($"{p.Codigo}: una respuesta aceptada esta vacia (sin aceptadas, el campo no va).");
+                    problemas.Add($"{p.Codigo}: una respuesta aceptada pasa de {Trivia.LargoMaximoEscrito} letras.");
                 }
-                else
+
+                var normalizadas = p.FormasAceptadas.Select(TriviaCorrector.Normalizar).ToList();
+
+                if (normalizadas.Distinct().Count() != normalizadas.Count)
                 {
-                    if (p.FormasAceptadas.Any(a => a.Length > Trivia.LargoMaximoEscrito))
-                    {
-                        problemas.Add($"{p.Codigo}: una respuesta aceptada pasa de {Trivia.LargoMaximoEscrito} letras.");
-                    }
+                    problemas.Add($"{p.Codigo}: dos respuestas aceptadas son la misma escrita distinto.");
+                }
 
-                    var normalizadas = p.FormasAceptadas.Select(TriviaCorrector.Normalizar).ToList();
-
-                    if (normalizadas.Distinct().Count() != normalizadas.Count)
-                    {
-                        problemas.Add($"{p.Codigo}: dos respuestas aceptadas son la misma escrita distinto.");
-                    }
-
-                    foreach (var incorrecta in p.Incorrectas.Where(i => TriviaCorrector.Acepta(i, p.FormasAceptadas)))
-                    {
-                        problemas.Add($"{p.Codigo}: la incorrecta '{incorrecta}' pasaria por buena escrita.");
-                    }
+                foreach (var incorrecta in p.Incorrectas.Where(i => TriviaCorrector.Acepta(i, p.FormasAceptadas)))
+                {
+                    problemas.Add($"{p.Codigo}: la incorrecta '{incorrecta}' pasaria por buena escrita.");
                 }
             }
 

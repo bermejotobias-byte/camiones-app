@@ -339,9 +339,22 @@ test('cada pista con la pose de su escalón: binoculares, mapa y radar', () => {
   assert.equal((P.globoDePista({ numero: 2, texto: 'b' }).match(/es-dada/g) || []).length, 2);
 });
 
-test('sin pista, el mono lo dice: esta no tiene, o se acabaron las de hoy', () => {
+test('sin pista, el mono lo dice: esta no tiene, o se acabaron las de hoy, o ya están las opciones', () => {
   assert.match(P.globoSinPista({ motivo: 'no-tiene' }), /A pulmón/);
   assert.match(P.globoSinPista({ motivo: 'sin-cupo' }), /Vuelven a las 0 h/);
+  assert.match(P.globoSinPista({ motivo: 'con-opciones' }), /Con las opciones a la vista, no te doy pistas\./);
+});
+
+test('pistas y opciones se excluyen (16/10/2026): con una pista dada OPCIONES se apaga; con las opciones, PISTA', () => {
+  assert.match(escrita({ pregunta: { ...ESCRITA, pistasDadas: ['No es la más grande.'] } }), /data-accion="opciones"[^>]*disabled/);
+  assert.doesNotMatch(escrita(), /data-accion="opciones"[^>]*disabled/);
+  assert.match(P.botonDeOpciones({ ...ESCRITA, pistasDadas: ['a'] }), /disabled/);
+  assert.doesNotMatch(P.botonDeOpciones(ESCRITA), /disabled/);
+  assert.match(P.botonDeOpciones(ESCRITA, { apagado: true }), /disabled/);
+
+  const conOpciones = { ...ESCRITA, opciones: ['a', 'b', 'c', 'd'], venceAt: iso(AHORA + 45_000) };
+  assert.match(P.botonDePista(conOpciones), /disabled/);
+  assert.match(P.pantallaPartida({ categoria: GEOGRAFIA, pregunta: conOpciones, ruedas: infladas(5), racha: 0, segundos: 40, ahoraMs: AHORA }), /data-accion="pista"[^>]*disabled/);
 });
 
 test('el botón de la pista se deshabilita con las tres dadas', () => {
@@ -375,19 +388,26 @@ test('con las opciones pedidas: las cuatro, PISTA, y sin casillero', () => {
   assert.match(html, /data-accion="pista"/);
 });
 
-test('con las opciones pedidas la franja lleva la chapita +15”; sin pedirlas, o en una que no se escribe, no', () => {
+test('con las opciones pedidas la franja lleva la chapita +15”; sin pedirlas, no', () => {
   const conOpciones = { ...ESCRITA, opciones: ['Comodoro Rivadavia', 'Rawson', 'Trelew', 'Puerto Madryn'], venceAt: iso(AHORA + 45_000) };
   const html = P.pantallaPartida({ categoria: GEOGRAFIA, pregunta: conOpciones, ruedas: infladas(5), racha: 4, segundos: 39, ahoraMs: AHORA });
   const franja = html.slice(html.indexOf('tv-franja'), html.indexOf('tv-reloj'));
   assert.match(franja, /<span class="tv-mas15">\+15”<\/span>/);
 
   assert.doesNotMatch(escrita(), /tv-mas15/);
-  assert.doesNotMatch(P.pantallaPartida({ categoria: MECANICA, pregunta: { ...PREGUNTA, escribible: false }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA }), /tv-mas15/);
 });
 
-test('una que no se escribe arranca con opciones y lo dice', () => {
-  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: { ...PREGUNTA, escribible: false, pistas: 0, pistasDadas: [], pistasHoy: 3 }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA });
-  assert.match(html, /Esta va con opciones: \+3 EXP/);
+test('toda pregunta arranca con el casillero (16/10/2026): sin opciones hay casillero, aunque no diga escribible', () => {
+  const html = P.pantallaPartida({ categoria: MECANICA, pregunta: { ...ESCRITA, escribible: undefined }, ruedas: infladas(5), racha: 0, segundos: 20, ahoraMs: AHORA });
+  assert.match(html, /id="tv-texto"/);
+  assert.doesNotMatch(html, /data-opcion=/);
+});
+
+test('con las opciones pedidas la fila dice "Con opciones", nunca "Esta va con opciones"', () => {
+  const conOpciones = { ...ESCRITA, opciones: ['a', 'b', 'c', 'd'], venceAt: iso(AHORA + 45_000) };
+  const html = P.pantallaPartida({ categoria: GEOGRAFIA, pregunta: conOpciones, ruedas: infladas(5), racha: 0, segundos: 40, ahoraMs: AHORA });
+  assert.match(html, /Con opciones: \+3 EXP/);
+  assert.doesNotMatch(html, /Esta va con opciones/);
 });
 
 test('escrita bien con un error: lo escrito en verde, el sello, ×2 y cómo se escribe', () => {

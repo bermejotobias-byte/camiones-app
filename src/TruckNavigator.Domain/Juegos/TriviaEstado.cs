@@ -84,7 +84,10 @@ public sealed class TriviaRespuesta
     /// <summary>El nivel de la pregunta cuando se dio: es el que paga, aunque el banco cambie.</summary>
     public TriviaNivel Nivel { get; set; }
 
-    /// <summary>Si arranco con el casillero: la pregunta traia respuestas aceptadas.</summary>
+    /// <summary>
+    /// Si arranco con el casillero. Desde el 16/10/2026 toda pregunta se escribe primero y es
+    /// siempre <c>true</c>; las dadas antes con opciones guardan <c>false</c>, y nadie lo lee.
+    /// </summary>
     public bool Escribible { get; set; }
 
     /// <summary>Cuando vence: la dada mas 30 segundos, y 15 mas si se pidieron las opciones.</summary>

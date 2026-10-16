@@ -1842,7 +1842,7 @@ trivia.MapPost("/respuestas/{id:guid}/opciones", async (Guid id, ClaimsPrincipal
         return Results.Problem(title: rechazo.Titulo, detail: rechazo.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 })
-.WithSummary("Las opciones de una pregunta que se escribe: 15 segundos mas, una sola vez.");
+.WithSummary("Las opciones de la pregunta: 15 segundos mas, una sola vez, y no despues de una pista.");
 
 trivia.MapPost("/respuestas/{id:guid}/pistas/{numero:int}", async (Guid id, int numero, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
 {
@@ -1854,7 +1854,7 @@ trivia.MapPost("/respuestas/{id:guid}/pistas/{numero:int}", async (Guid id, int 
     var pista = await partidas.PedirPistaAsync(userId, id, numero, DateTimeOffset.UtcNow, ct);
     return pista is null ? Results.NotFound() : Results.Ok(pista);
 })
-.WithSummary("La pista n del mono, o por que no sale (no-tiene, falta-anterior, sin-cupo, cerrada).");
+.WithSummary("La pista n del mono, o por que no sale (no-tiene, falta-anterior, sin-cupo, cerrada, con-opciones).");
 
 trivia.MapPost("/partidas/{id:guid}/fin", async (Guid id, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
 {

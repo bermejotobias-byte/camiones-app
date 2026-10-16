@@ -5712,6 +5712,9 @@ button { font-family: inherit; font-size: inherit; }
 .trivia .tv-boton-opciones b,
 .trivia .tv-boton-pista b { padding: 1px 6px; border-radius: 99px; font-size: 12px; letter-spacing: 0; }
 .trivia .tv-boton-opciones b { background: #2a2550; color: #c9a8ff; }
+/* Con una pista dada, OPCIONES se apaga: pistas y opciones se excluyen (16/10/2026). */
+.trivia .tv-boton-opciones:disabled { border-color: #2a2840; color: #6f6a8a; }
+.trivia .tv-boton-opciones:disabled svg, .trivia .tv-boton-opciones:disabled b { opacity: .45; }
 .trivia .tv-boton-pista { border-color: #f5843a; background: #241608; color: #ffd2b0; }
 .trivia .tv-boton-pista b { background: #3a2410; color: #ffb078; }
 .trivia .tv-boton-pista:disabled, .trivia .tv-boton-pista.es-sin-cupo { border-color: #3a3026; color: #7d6f63; }
