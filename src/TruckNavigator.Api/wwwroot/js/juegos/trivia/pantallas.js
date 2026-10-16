@@ -163,12 +163,17 @@ export function globoSinPista({ motivo }) {
     </div>`;
 }
 
-/** El botón de la pista: dice cuántas quedan hoy y se apaga sin cupo, con las tres dadas o con la pregunta vencida (el servidor corta en venceAt). */
+/**
+ * El botón de la pista: dice cuántas quedan hoy. Se deshabilita con las tres dadas o con la
+ * pregunta vencida (el servidor corta en venceAt). Sin cupo se VE apagado pero no se deshabilita:
+ * tocarlo es lo que hace que el mono diga que se acabaron las de hoy (spec §6).
+ */
 export function botonDePista(pregunta, { chico = false, vencida = false } = {}) {
   const quedan = pregunta.pistasHoy ?? 0;
   const dadas = (pregunta.pistasDadas ?? []).length;
-  const apagado = vencida || quedan <= 0 || (pregunta.pistas > 0 && dadas >= pregunta.pistas);
-  return `<button type="button" class="tv-boton-pista ${chico ? 'es-chico' : ''}" data-accion="pista" ${apagado ? 'disabled' : ''}>${mascota('alerta', { escala: 0.45, clase: 'tv-boton-pista-mono' })}<span>PISTA</span><b>${quedan} hoy</b></button>`;
+  const deshabilitado = vencida || (pregunta.pistas > 0 && dadas >= pregunta.pistas);
+  const clases = ['tv-boton-pista', chico ? 'es-chico' : '', quedan <= 0 ? 'es-sin-cupo' : ''].filter(Boolean).join(' ');
+  return `<button type="button" class="${clases}" data-accion="pista" ${deshabilitado ? 'disabled' : ''}>${mascota('alerta', { escala: 0.45, clase: 'tv-boton-pista-mono' })}<span>PISTA</span><b>${quedan} hoy</b></button>`;
 }
 
 export function pantallaPartida({

@@ -344,10 +344,26 @@ test('sin pista, el mono lo dice: esta no tiene, o se acabaron las de hoy', () =
   assert.match(P.globoSinPista({ motivo: 'sin-cupo' }), /Vuelven a las 0 h/);
 });
 
-test('el botón de la pista se apaga sin cupo o con las tres dadas', () => {
-  assert.match(P.botonDePista({ ...ESCRITA, pistasHoy: 0 }), /disabled/);
+test('el botón de la pista se deshabilita con las tres dadas', () => {
   assert.match(P.botonDePista({ ...ESCRITA, pistasDadas: ['a', 'b', 'c'] }), /disabled/);
   assert.doesNotMatch(P.botonDePista(ESCRITA), /disabled/);
+});
+
+test('sin cupo la PISTA se ve apagada pero se puede tocar: así el mono dice que se acabaron las de hoy', () => {
+  const sinCupo = P.botonDePista({ ...ESCRITA, pistasHoy: 0 });
+  assert.doesNotMatch(sinCupo, /disabled/);
+  assert.match(sinCupo, /es-sin-cupo/);
+  assert.match(sinCupo, /data-accion="pista"/);
+  assert.doesNotMatch(P.botonDePista(ESCRITA), /es-sin-cupo/);
+  // Respondida o vencida, sigue deshabilitado, con cupo o sin él.
+  assert.match(P.botonDePista(ESCRITA, { vencida: true }), /disabled/);
+  assert.match(P.botonDePista({ ...ESCRITA, pistasHoy: 0 }, { vencida: true }), /disabled/);
+});
+
+test('con la pregunta vencida, la pantalla muestra la PISTA deshabilitada aun con cupo', () => {
+  const vencida = { ...ESCRITA, venceAt: iso(AHORA - 1_000) };
+  const html = P.pantallaPartida({ categoria: GEOGRAFIA, pregunta: vencida, ruedas: infladas(5), racha: 1, segundos: 0, ahoraMs: AHORA });
+  assert.match(html, /<button[^>]*data-accion="pista"[^>]*disabled/);
 });
 
 test('con las opciones pedidas: las cuatro, PISTA, y sin casillero', () => {
