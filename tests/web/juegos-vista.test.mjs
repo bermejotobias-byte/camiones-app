@@ -134,6 +134,7 @@ function anfitrion() {
 
 const { api } = await import('../../src/TruckNavigator.Api/wwwroot/js/api.js');
 const { juegosView } = await import('../../src/TruckNavigator.Api/wwwroot/js/views/juegos.js');
+const { tomarEleccion } = await import('../../src/TruckNavigator.Api/wwwroot/js/juegos/trivia/eleccion.js');
 
 const AHORA = Date.now();
 const iso = (ms) => new Date(ms).toISOString();
@@ -144,15 +145,19 @@ const ESTADO = {
   eleccion: { dificultad: 'Facil', categorias: [] }, pistasHoy: 2, ahora: iso(AHORA)
 };
 
-api.trivia = async () => ESTADO;
 api.triviaRanking = async () => ({ filas: [], yo: null });
 api.progressTracks = async () => [];
 api.progressRecords = async () => [];
 
 const vaciar = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
 
-/** Monta la vista; se desmonta sola al final de la prueba, falle o no (el reloj no queda vivo). */
-async function montar(t, { conCuenta = true } = {}) {
+/**
+ * Monta la vista; se desmonta sola al final de la prueba, falle o no (el reloj no queda vivo).
+ * `trivia` es lo que contesta el estado de la trivia: un estado, o una función que devuelve la promesa.
+ */
+async function montar(t, { conCuenta = true, trivia = ESTADO } = {}) {
+  api.trivia = typeof trivia === 'function' ? trivia : async () => trivia;
+  tomarEleccion();
   const host = anfitrion();
   const idas = [];
   let desmontada = false;
@@ -225,6 +230,79 @@ test('el invitado ve las tarjetas: tocar la trivia abierta va a la trivia, que l
   assert.ok(host.buscar('.es-abierta .jg-nota'), 'le dice qué guarda la cuenta');
   host.tocar(host.buscar('.es-abierta .jg-descripcion'));
   assert.deepEqual(idas, ['trivia']);
+});
+
+// --- el globo, la carga y la primera vez ---------------------------------------------------------
+
+test('con el globo de la dificultad abierto, tocar afuera lo cierra y NO entra a la trivia', async (t) => {
+  const { host, idas, abrir } = await montar(t);
+  abrir('trivia');
+  host.tocar(host.buscar('.jg-elegir.es-dificultad'));
+  assert.ok(host.buscar('.jg-globo'));
+
+  host.tocar(host.buscar('.es-abierta .jg-hoy b'));
+  assert.equal(host.buscar('.jg-globo'), null, 'el toque afuera cierra el globo');
+  host.tocar(host.buscar('.jg-elegir.es-dificultad'));
+  host.tocar(host.buscar('.es-abierta .jg-jugar'));
+  assert.equal(host.buscar('.jg-globo'), null, 'también JUGAR, con el globo abierto, sólo lo cierra');
+  assert.deepEqual(idas, [], 'nada arrancó una partida');
+
+  host.tocar(host.buscar('.es-abierta .jg-hoy b'));
+  assert.deepEqual(idas, ['trivia'], 'con el globo cerrado, el toque entra');
+});
+
+test('mientras carga la trivia, JUGAR no entra; cuando llega, entra con la elección del servidor', async (t) => {
+  let llegar;
+  const { host, idas, abrir } = await montar(t, { trivia: () => new Promise((r) => { llegar = r; }) });
+  abrir('trivia');
+  assert.ok(host.buscar('.es-abierta .jg-cargando'), 'está cargando');
+  host.tocar(host.buscar('.es-abierta .jg-jugar'));
+  host.tocar(host.buscar('.es-abierta .jg-descripcion'));
+  assert.deepEqual(idas, [], 'cargando, no entra');
+  assert.equal(tomarEleccion(), null, 'y no guardó ninguna elección');
+
+  llegar({ ...ESTADO, eleccion: { dificultad: 'Dificil', categorias: ['Rutas'] } });
+  await vaciar();
+  host.tocar(host.buscar('.es-abierta .jg-jugar'));
+  assert.deepEqual(idas, ['trivia']);
+  assert.deepEqual(tomarEleccion(), { dificultad: 'Dificil', categorias: ['Rutas'] }, 'juega lo que eligió, no AZAR');
+});
+
+test('si la carga de la trivia falló, JUGAR entra sin guardar elección (la trivia dice que no hay conexión)', async (t) => {
+  const { host, idas, abrir } = await montar(t, { trivia: async () => { throw new Error('sin red'); } });
+  abrir('trivia');
+  host.tocar(host.buscar('.es-abierta .jg-jugar'));
+  assert.deepEqual(idas, ['trivia']);
+  assert.equal(tomarEleccion(), null, 'no pisa la elección guardada en el servidor con AZAR');
+});
+
+test('la primera vez, JUGAR abre el globo para elegir, y ARRANCAR entra con lo elegido', async (t) => {
+  const { host, idas, abrir } = await montar(t, { trivia: { ...ESTADO, eleccion: null } });
+  abrir('trivia');
+  host.tocar(host.buscar('.es-abierta .jg-jugar'));
+  assert.deepEqual(idas, [], 'no arranca sin elegir');
+  assert.ok(host.buscar('.jg-globo .jg-globo-titulo'), 'el globo de la primera vez, con su pregunta');
+
+  host.tocar(host.buscar('.jg-nivel[data-valor] b'));
+  host.tocar(host.buscar('.jg-globo .jg-nivel-textos'));
+  const dificil = host.querySelectorAll('.jg-nivel').find((n) => n.dataset.valor === 'Dificil');
+  host.tocar(dificil);
+  assert.ok(host.buscar('.jg-globo'), 'elegir la primera vez no cierra el globo: falta ARRANCAR');
+  assert.deepEqual(idas, []);
+
+  host.tocar(host.buscar('.jg-globo .jg-jugar'));
+  assert.deepEqual(idas, ['trivia']);
+  assert.deepEqual(tomarEleccion(), { dificultad: 'Dificil', categorias: [] });
+});
+
+test('la hoja de las categorías no vuelve arriba al marcar una', async (t) => {
+  const { host, abrir } = await montar(t);
+  abrir('trivia');
+  host.tocar(host.buscar('.jg-elegir.es-categorias'));
+  host.buscar('.jg-hoja').scrollTop = 140;
+  host.tocar(host.buscar('.jg-cat'));
+  assert.ok(host.buscar('.jg-cat.es-elegida') || host.buscar('.jg-azar.es-elegida'), 'redibujó');
+  assert.equal(host.buscar('.jg-hoja').scrollTop, 140);
 });
 
 // --- los fondos ---------------------------------------------------------------------------------

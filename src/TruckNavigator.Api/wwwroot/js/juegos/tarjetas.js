@@ -212,7 +212,7 @@ function abiertaTrivia(j, { trivia, globo, eleccion, ahoraMs, conCuenta }) {
     <div class="jg-tarjeta es-abierta jg-de-trivia">${escena}
       <div class="jg-cuerpo">
         <p class="jg-descripcion">${j.descripcion}</p>
-        <div class="jg-ruedas"><span class="tv-ruedas" aria-label="${estado.infladas} ruedas de 5">${filaDeRuedas(estado.ruedas, ahoraMs, { tam: 28 })}</span>${vuelve}</div>
+        <div class="jg-ruedas"><span class="tv-ruedas" aria-label="${estado.infladas} ruedas de 5">${filaDeRuedas(estado.ruedas, ahoraMs, { tam: 28, anillo: true })}</span>${vuelve}</div>
         <div class="jg-eleccion">
           <button type="button" class="jg-elegir es-dificultad" data-accion="dificultad" aria-haspopup="dialog">
             <small>DIFICULTAD</small>

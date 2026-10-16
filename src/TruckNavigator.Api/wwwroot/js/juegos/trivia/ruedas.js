@@ -66,11 +66,12 @@ export function rueda(estado, tam = 32, progreso = 0) {
 }
 
 /**
- * Las cinco ruedas en fila: las infladas y después las pinchadas de la más nueva a
- * la más vieja. La recién pinchada queda pegada a las infladas, como en el
- * prototipo, y con `pinchandose` tiembla con su "−1".
+ * Las cinco ruedas en fila. En la partida (`anillo` apagado) van las infladas y
+ * después las pinchadas de la más nueva a la más vieja: la recién pinchada queda
+ * pegada a las infladas, como en el prototipo, y con `pinchandose` tiembla con su
+ * "−1". En el inicio y "sin ruedas" (`anillo`) cada pinchada muestra su anillo.
  */
-export function filaDeRuedas(ruedas, ahoraMs, { tam = 32, pinchandose = false } = {}) {
+export function filaDeRuedas(ruedas, ahoraMs, { tam = 32, anillo = false, pinchandose = false } = {}) {
   const estados = ruedas.map((r) => ({ r, ...estadoDeRueda(r, ahoraMs) }));
   const infladas = estados.filter((e) => e.estado === 'inflada');
   const pinchadas = estados
@@ -80,7 +81,9 @@ export function filaDeRuedas(ruedas, ahoraMs, { tam = 32, pinchandose = false } 
   const dibujos = infladas.map(() => rueda('inflada', tam));
 
   pinchadas.forEach((e, i) => {
-    if (pinchandose && i === 0) {
+    if (anillo) {
+      dibujos.push(rueda('volviendo', tam, e.progreso));
+    } else if (pinchandose && i === 0) {
       dibujos.push(`<span class="tv-recien">${rueda('pinchandose', tam)}<span class="tv-menos">−1</span></span>`);
     } else {
       dibujos.push(rueda('pinchada', tam));

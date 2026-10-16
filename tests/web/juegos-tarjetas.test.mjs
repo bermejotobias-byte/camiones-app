@@ -91,6 +91,12 @@ test('la trivia abierta: ruedas, DIFICULTAD, CATEGORÍAS, pistas de hoy, lo de h
   assert.match(html, /Escribí la respuesta y ganás el doble/);
 });
 
+test('la pinchada de la tarjeta de la trivia vuelve con su arco celeste, como en el prototipo', () => {
+  const ruedasHtml = pantalla({ abierta: 'trivia' }).match(/<div class="jg-ruedas">[\s\S]*?<\/span><span class="jg-vuelve">/)[0];
+  assert.match(ruedasHtml, /rueda-latir/);
+  assert.match(ruedasHtml, /#35b8e8/);
+});
+
 test('el invitado ve la trivia abierta con la invitación, y JUGAR (que le va a pedir la cuenta)', () => {
   const html = pantalla({ abierta: 'trivia', trivia: null, conCuenta: false });
   assert.match(html, /Con una cuenta, la trivia guarda tu EXP/);

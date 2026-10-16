@@ -24,6 +24,7 @@ export function juegosView(host, { go, puede }) {
   let globo = null;               // null | 'dificultad' | 'primera'
   let hoja = null;                // null | 'categorias'
   let trivia = null;              // { estado, tabla, pistas } cuando llega
+  let cargando = conCuenta;       // hasta que vuelve el estado de la trivia (bien o mal)
   let records = [];
   let eleccion = { dificultad: 'Azar', categorias: [] };
   let vivo = true;
@@ -63,12 +64,14 @@ export function juegosView(host, { go, puede }) {
 
   function dibujar() {
     if (!vivo) return;
-    const lista = host.querySelector('.jg-lista');
-    const scroll = lista?.scrollTop ?? 0;
+    // Lo que scrollea se repone: la lista y la hoja de las categorías no vuelven arriba.
+    const scrolls = ['.jg-lista', '.jg-hoja'].map((sel) => [sel, host.querySelector(sel)?.scrollTop ?? 0]);
     pararFondos();
     host.innerHTML = pantallaJuegos({ abierta, trivia, records, globo, hoja, eleccion, ahoraMs: Date.now(), conCuenta });
-    const nueva = host.querySelector('.jg-lista');
-    if (nueva) nueva.scrollTop = scroll;
+    for (const [sel, scroll] of scrolls) {
+      const nodo = host.querySelector(sel);
+      if (nodo) nodo.scrollTop = scroll;
+    }
     montarFondos();
   }
 
@@ -86,6 +89,7 @@ export function juegosView(host, { go, puede }) {
       api.progressRecords().catch(() => [])
     ]);
     if (!vivo) return;
+    cargando = false;
     records = recs ?? [];
     if (estado) {
       trivia = { estado, tabla, pistas };
@@ -96,13 +100,20 @@ export function juegosView(host, { go, puede }) {
 
   function entrar(ruta, yaEligio = false) {
     if (ruta === 'trivia') {
-      // La primera vez se elige la dificultad antes de arrancar (spec §4.2).
-      if (!yaEligio && trivia && !trivia.estado.eleccion) {
-        globo = 'primera';
-        dibujar();
-        return;
+      // Mientras carga no se entra: se arrancaría sin el globo de la primera vez, o con AZAR
+      // pisando lo que el camionero eligió la última vez.
+      if (cargando) return;
+      // Sin el estado (la carga falló, o es el invitado) no hay elección que pasar: la trivia
+      // dice que no hay conexión, o app.js le pide la cuenta.
+      if (trivia) {
+        // La primera vez se elige la dificultad antes de arrancar (spec §4.2).
+        if (!yaEligio && !trivia.estado.eleccion) {
+          globo = 'primera';
+          dibujar();
+          return;
+        }
+        guardarEleccion(eleccion);
       }
-      guardarEleccion(eleccion);
     }
     go(ruta);
   }
@@ -112,6 +123,14 @@ export function juegosView(host, { go, puede }) {
     // El globo de la dificultad entero es un control: tocarlo fuera de un nivel no hace nada.
     const control = ev.target.closest('[data-accion], .jg-globo');
     if (control) return accionar(control);
+
+    // Con un globo abierto, tocar afuera lo cierra y nada más: entrar arrancaría una partida
+    // con su reloj corriendo.
+    if (globo) {
+      globo = null;
+      dibujar();
+      return;
+    }
 
     // Lo demás de la tarjeta abierta es el segundo toque, en cualquier lugar; una cerrada abre.
     const id = ev.target.closest('[data-tocar]')?.dataset.tocar
