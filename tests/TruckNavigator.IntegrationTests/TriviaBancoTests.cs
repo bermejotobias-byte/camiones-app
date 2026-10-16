@@ -283,14 +283,45 @@ public class TriviaBancoTests
         Assert.Empty(Validar(larga));
     }
 
-    /// <remarks>"Ford Ranger" acepta "Ranger": una incorrecta que es el modelo sin la marca pasaria.</remarks>
+    /// <remarks>
+    /// Con "Ranger" entre las incorrectas de "Ford Ranger", el modelo sin la marca no se acepta
+    /// (fix de la ronda 1, 16/10/2026): la pregunta carga y "Ranger" escrita es incorrecta.
+    /// </remarks>
     [Fact]
-    public void A_wrong_option_that_is_the_model_without_its_brand_is_rejected()
+    public void A_wrong_option_that_is_the_model_without_its_brand_drops_that_form()
     {
         var foto = new TriviaFoto("v13.jpg", "Ford Ranger", "https://example.test/ranger", null);
-        var mal = new TriviaPregunta("V1", "Rutas", TriviaNivel.Facil, "¿Cual es?", "Ford Ranger", ["Ranger", "Toyota Hilux", "Chevrolet S10"], null, foto, TriviaTipo.CualEs);
+        var pregunta = new TriviaPregunta("V1", "Rutas", TriviaNivel.Facil, "¿Cual es?", "Ford Ranger", ["Ranger", "Toyota Hilux", "Chevrolet S10"], null, foto, TriviaTipo.CualEs);
 
-        Assert.Contains(Validar(mal), p => p.Contains("V1") && p.Contains("'Ranger'"));
+        Assert.Empty(Validar(pregunta));
+        Assert.Equal(["Ford Ranger"], pregunta.FormasAceptadas);
+        Assert.False(TriviaCorrector.Acepta("Ranger", pregunta.FormasAceptadas));
+    }
+
+    /// <remarks>
+    /// En una de Cual es tambien se prueba la incorrecta sin su marca: con "F-100" puesta a mano en
+    /// las aceptadas, "Dodge D-100" escrita como "D-100" pasaria. El banco no carga.
+    /// </remarks>
+    [Fact]
+    public void A_wrong_option_whose_model_without_brand_would_pass_as_written_is_rejected()
+    {
+        var foto = new TriviaFoto("v08.jpg", "Ford F-100", "https://example.test/f100", null);
+        var mal = new TriviaPregunta("V8", "Rutas", TriviaNivel.Facil, "¿Cual es?", "Ford F-100",
+            ["Chevrolet C-10", "Dodge D-100", "IKA Estanciera"], null, foto, TriviaTipo.CualEs, ["F-100"]);
+
+        Assert.Contains(Validar(mal), p => p.Contains("V8") && p.Contains("Dodge D-100"));
+    }
+
+    /// <remarks>Sin la aceptada a mano, V8 carga: el modelo sin la marca se omite solo.</remarks>
+    [Fact]
+    public void The_bank_v8_loads_without_its_model_without_brand()
+    {
+        var foto = new TriviaFoto("v08.jpg", "Ford F-100", "https://example.test/f100", null);
+        var v8 = new TriviaPregunta("V8", "Rutas", TriviaNivel.Facil, "¿Cual es?", "Ford F-100",
+            ["Chevrolet C-10", "Dodge D-100", "IKA Estanciera"], null, foto, TriviaTipo.CualEs);
+
+        Assert.Empty(Validar(v8));
+        Assert.Equal(["Ford F-100"], Banco.Buscar("V8")!.FormasAceptadas);
     }
 
     [Fact]

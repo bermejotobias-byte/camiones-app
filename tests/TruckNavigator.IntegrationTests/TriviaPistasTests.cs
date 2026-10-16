@@ -203,10 +203,12 @@ public sealed class TriviaPistasTests : IAsyncLifetime
         var pregunta = (await partidas.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
         await partidas.PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(2));
 
-        await Assert.ThrowsAsync<TriviaRechazo>(() => partidas.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(3)));
+        var rechazo = await Assert.ThrowsAsync<TriviaRechazo>(() => partidas.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(3)));
 
+        Assert.Equal(TriviaRechazo.ConPista, rechazo.Motivo);
         var guardada = await _db.TriviaRespuestas.AsNoTracking().SingleAsync(r => r.Id == pregunta.Id);
         Assert.Null(guardada.OpcionesAt);
+        Assert.Equal(1, guardada.PistasPedidas);
         Assert.Equal(T0.AddSeconds(30), guardada.VenceAt);
         Assert.Null((await partidas.SiguienteAsync(yo, (await _db.TriviaPartidas.AsNoTracking().SingleAsync()).Id, T0.AddSeconds(4)))!.Pregunta!.Opciones);
     }

@@ -79,10 +79,12 @@ cortas.
 no adivina sinónimos: lo que no está en la lista no pasa. La correcta ya cuenta sola: no repetirla.
 
 **En las de `cual-es` el modelo sin la marca también cuenta solo**: la marca es la primera palabra, y
-lo que queda vale si tiene al menos una letra. *"Ford Falcon"* acepta *"Falcon"*, *"Ford F-100"*
-acepta *"F-100"*; *"Scania 112"* no acepta *"112"* (un número solo no es un modelo). Tampoco hay que
-repetirlo en `aceptadas`. Ojo con las incorrectas: si una es el modelo sin la marca de la correcta
-(*"Ranger"* para *"Ford Ranger"*), el banco no carga.
+lo que queda vale si tiene al menos una letra. *"Ford Falcon"* acepta *"Falcon"*, *"Toyota Hilux"*
+acepta *"Hilux"*; *"Scania 112"* no acepta *"112"* (un número solo no es un modelo). Tampoco hay que
+repetirlo en `aceptadas`. **Se omite solo si una incorrecta pasaría por él**, entera o sin su propia
+marca: en *"Ford F-100"* con la incorrecta *"Dodge D-100"*, *"D-100"* está a una letra de *"F-100"*,
+así que ahí sólo vale *"Ford F-100"* entera. Si esa forma se pone a mano en `aceptadas`, el banco
+no carga: el candado prueba también cada incorrecta sin su marca.
 
 **El control que más importa**: ninguna incorrecta puede pasar por buena escrita, en **todas** las
 preguntas (tengan o no `aceptadas`). Si una incorrecta está a una letra de lo que se acepta (*"Pera"*

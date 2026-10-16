@@ -115,11 +115,17 @@ public sealed record TriviaEnvio(int? Elegida, string? Texto)
 /// <summary>
 /// Un pedido que la partida no acepta: el modo equivocado (texto con opciones, opcion sin
 /// pedirlas), las opciones despues de una pista o una pregunta que ya se cerro. El endpoint lo
-/// devuelve como 400.
+/// devuelve como 400, con <see cref="Motivo"/> en el cuerpo si lo tiene.
 /// </summary>
-public sealed class TriviaRechazo(string titulo, string detalle) : Exception(detalle)
+public sealed class TriviaRechazo(string titulo, string detalle, string? motivo = null) : Exception(detalle)
 {
+    /// <summary>Las opciones despues de una pista: la web lo distingue de una pregunta cerrada.</summary>
+    public const string ConPista = "con-pista";
+
     public string Titulo { get; } = titulo;
+
+    /// <summary>Por que, para la web; nulo si el titulo alcanza.</summary>
+    public string? Motivo { get; } = motivo;
 }
 
 /// <summary>Las opciones de la pregunta, y su vencimiento nuevo (15 segundos mas).</summary>
@@ -396,11 +402,11 @@ public sealed class TriviaPartidas(
     /// opciones se excluyen (16/10/2026).
     /// </summary>
     /// <remarks>
-    /// La carrera con una pista se resuelve con lo que ya hay en la base. La pista guarda junto
-    /// con un UPDATE de la respuesta que lleva <c>WHERE OpcionesAt IS NULL</c>: si las opciones
-    /// guardaron antes, la pista no entra (<see cref="PedirPistaAsync"/>). Si la pista guardo
-    /// antes, este UPDATE pasa igual, asi que despues de guardar se vuelve a mirar: con una
-    /// pista adentro, las opciones se deshacen y se rechazan. Nunca quedan las dos dadas.
+    /// Pistas y opciones se excluyen con un UPDATE condicional, atomico en la base: las opciones
+    /// se dan con <c>WHERE OpcionesAt IS NULL AND RespondidaAt IS NULL AND PistasPedidas = 0</c>, y
+    /// la pista sube <c>PistasPedidas</c> con un UPDATE que exige <c>OpcionesAt IS NULL</c>, en la
+    /// misma transaccion que la guarda (<see cref="PedirPistaAsync"/>). Gane quien gane, el otro no
+    /// toca ninguna fila: nunca quedan las dos, ni siquiera por un instante.
     /// </remarks>
     public async Task<TriviaOpciones?> PedirOpcionesAsync(Guid driverId, Guid respuestaId, DateTimeOffset ahora, CancellationToken ct = default)
     {
@@ -423,60 +429,37 @@ public sealed class TriviaPartidas(
 
         if (dada.OpcionesAt is null)
         {
-            if (await TienePistasAsync(dada.Id, ct))
-            {
-                throw ConPista();
-            }
+            // VenceAt solo cambia con las opciones: con OpcionesAt nulo en el WHERE, el de la mano es el de la base.
+            DateTimeOffset? cuando = ahora;
+            var vence = dada.VenceAt + Trivia.TiempoExtraConOpciones;
 
-            var vencia = dada.VenceAt;
-            dada.OpcionesAt = ahora;
-            dada.VenceAt += Trivia.TiempoExtraConOpciones;
+            var dadas = await db.TriviaRespuestas
+                .Where(r => r.Id == dada.Id && r.OpcionesAt == null && r.RespondidaAt == null && r.PistasPedidas == 0)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.OpcionesAt, cuando).SetProperty(r => r.VenceAt, vence), ct);
 
-            try
-            {
-                await db.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                // Otro pedido gano: si la contesto, se cerro; si pidio las opciones, valen las suyas.
-                await db.Entry(dada).ReloadAsync(ct);
+            await db.Entry(dada).ReloadAsync(ct);
 
+            if (dadas == 0)
+            {
+                // Otro pedido gano: si la contesto, se cerro; si dio una pista, no hay opciones; si
+                // pidio las opciones, valen las suyas.
                 if (dada.RespondidaAt is not null)
                 {
                     throw Cerrada();
                 }
 
-                return new TriviaOpciones(TriviaSeleccion.Opciones(pregunta, dada.Orden), dada.VenceAt, ahora);
-            }
-
-            // Una pista que guardo antes que este UPDATE no lo frena: se mira despues de guardar.
-            if (await TienePistasAsync(dada.Id, ct))
-            {
-                dada.OpcionesAt = null;
-                dada.VenceAt = vencia;
-
-                try
+                if (dada.OpcionesAt is null)
                 {
-                    await db.SaveChangesAsync(ct);
+                    throw ConPista();
                 }
-                catch (DbUpdateConcurrencyException)
-                {
-                    // La contestaron en el medio: la pregunta ya esta cerrada.
-                    await db.Entry(dada).ReloadAsync(ct);
-                }
-
-                throw ConPista();
             }
         }
 
         return new TriviaOpciones(TriviaSeleccion.Opciones(pregunta, dada.Orden), dada.VenceAt, ahora);
     }
 
-    private Task<bool> TienePistasAsync(Guid respuestaId, CancellationToken ct) =>
-        db.TriviaPistas.AnyAsync(p => p.RespuestaId == respuestaId, ct);
-
     private static TriviaRechazo ConPista() =>
-        new("Con una pista no hay opciones", "Pistas y opciones se excluyen: esta pregunta ya tiene una pista.");
+        new("Con una pista no hay opciones", "Pistas y opciones se excluyen: esta pregunta ya tiene una pista.", TriviaRechazo.ConPista);
 
     /// <summary>
     /// Una pista de la pregunta en juego (spec §6). Se pide por numero, en orden; la que ya se
@@ -539,44 +522,49 @@ public sealed class TriviaPartidas(
                 return No(TriviaMotivo.SinCupo, vuelven);
             }
 
-            db.TriviaPistas.Add(new TriviaPista
+            // La pista sube PistasPedidas con un UPDATE que exige las opciones sin pedir y la
+            // pregunta sin contestar, en la misma transaccion que la guarda: si las opciones (o la
+            // respuesta) ganaron, no toca ninguna fila y la pista no entra.
+            await using (var transaccion = await db.Database.BeginTransactionAsync(ct))
             {
-                Id = Guid.NewGuid(),
-                DriverId = driverId,
-                RespuestaId = dada.Id,
-                Numero = numero,
-                Dia = dia,
-                OrdenDelDia = usadasHoy + 1,
-                PedidaAt = ahora
-            });
+                var tomada = await db.TriviaRespuestas
+                    .Where(r => r.Id == dada.Id && r.OpcionesAt == null && r.RespondidaAt == null)
+                    .ExecuteUpdateAsync(s => s.SetProperty(r => r.PistasPedidas, r => r.PistasPedidas + 1), ct);
 
-            // La pista guarda junto con un UPDATE de la respuesta que no cambia nada pero lleva
-            // WHERE OpcionesAt IS NULL AND RespondidaAt IS NULL: si en el medio se pidieron las
-            // opciones (o se contesto), no toca ninguna fila y la pista no entra.
-            db.Entry(dada).Property(r => r.OpcionesAt).IsModified = true;
-
-            try
-            {
-                await db.SaveChangesAsync(ct);
-                return new TriviaPistaRespuesta(numero, pistas[numero - 1], null, quedan - 1, null, ahora);
-            }
-            catch (DbUpdateException ex)
-            {
-                // Otro pedido gano: el lugar (la misma pista, o el mismo orden del dia) o la
-                // respuesta (las opciones, o la contestaron). Se suelta lo agregado, se recarga la
-                // respuesta y se vuelve a mirar.
-                foreach (var agregada in db.ChangeTracker.Entries<TriviaPista>().Where(e => e.State == EntityState.Added).ToList())
+                if (tomada == 0)
                 {
-                    agregada.State = EntityState.Detached;
-                }
-
-                if (ex is DbUpdateConcurrencyException)
-                {
+                    await transaccion.RollbackAsync(ct);
                     await db.Entry(dada).ReloadAsync(ct);
+                    continue;
                 }
-                else
+
+                db.TriviaPistas.Add(new TriviaPista
                 {
-                    db.Entry(dada).Property(r => r.OpcionesAt).IsModified = false;
+                    Id = Guid.NewGuid(),
+                    DriverId = driverId,
+                    RespuestaId = dada.Id,
+                    Numero = numero,
+                    Dia = dia,
+                    OrdenDelDia = usadasHoy + 1,
+                    PedidaAt = ahora
+                });
+
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                    await transaccion.CommitAsync(ct);
+                    return new TriviaPistaRespuesta(numero, pistas[numero - 1], null, quedan - 1, null, ahora);
+                }
+                catch (DbUpdateException)
+                {
+                    // Otro pedido gano el lugar (la misma pista, o el mismo orden del dia): se
+                    // deshace todo, tambien el contador, se suelta lo agregado y se vuelve a mirar.
+                    await transaccion.RollbackAsync(ct);
+
+                    foreach (var agregada in db.ChangeTracker.Entries<TriviaPista>().Where(e => e.State == EntityState.Added).ToList())
+                    {
+                        agregada.State = EntityState.Detached;
+                    }
                 }
             }
         }

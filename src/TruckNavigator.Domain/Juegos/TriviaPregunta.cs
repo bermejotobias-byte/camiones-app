@@ -64,6 +64,11 @@ public sealed record TriviaPregunta(
     /// Lo que acepta el corrector: la correcta, las variantes del banco y, en una de Cual es, el
     /// modelo sin su marca. Toda pregunta se escribe primero (ajuste del 16/10/2026).
     /// </summary>
+    /// <remarks>
+    /// El modelo sin la marca se omite si una incorrecta pasaria por el con el corrector, entera o
+    /// sin su propia marca: en "Ford F-100" con "Dodge D-100", "D-100" esta a una letra de "F-100".
+    /// Ahi solo vale la correcta entera.
+    /// </remarks>
     public IReadOnlyList<string> FormasAceptadas
     {
         get
@@ -71,7 +76,9 @@ public sealed record TriviaPregunta(
             List<string> formas = [Correcta, .. Aceptadas ?? []];
 
             if (Tipo == TriviaTipo.CualEs && SinMarca(Correcta) is { } modelo
-                && !formas.Any(f => TriviaCorrector.Normalizar(f) == TriviaCorrector.Normalizar(modelo)))
+                && !formas.Any(f => TriviaCorrector.Normalizar(f) == TriviaCorrector.Normalizar(modelo))
+                && !Incorrectas.Any(i => TriviaCorrector.Acepta(i, [modelo])
+                    || (SinMarca(i) is { } suyo && TriviaCorrector.Acepta(suyo, [modelo]))))
             {
                 formas.Add(modelo);
             }
@@ -84,19 +91,20 @@ public sealed record TriviaPregunta(
     public IReadOnlyList<string> PistasDeLaPregunta => Pistas ?? [];
 
     /// <summary>
-    /// La correcta sin su marca, que es la primera palabra: "Ford Falcon" es "Falcon". Nula si no
+    /// Una respuesta sin su marca, que es la primera palabra: "Ford Falcon" es "Falcon". Nula si no
     /// queda nada con al menos una letra: "Scania 112" no acepta "112".
     /// </summary>
-    private static string? SinMarca(string correcta)
+    public static string? SinMarca(string? respuesta)
     {
-        var espacio = correcta.Trim().IndexOf(' ');
+        var limpia = respuesta?.Trim() ?? string.Empty;
+        var espacio = limpia.IndexOf(' ');
 
         if (espacio < 0)
         {
             return null;
         }
 
-        var modelo = correcta.Trim()[(espacio + 1)..].Trim();
+        var modelo = limpia[(espacio + 1)..].Trim();
         return modelo.Any(char.IsLetter) ? modelo : null;
     }
 }

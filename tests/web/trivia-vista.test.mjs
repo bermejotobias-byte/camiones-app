@@ -276,4 +276,48 @@ test('mientras viaja una pista no salen las opciones, y mientras viajan las opci
   desmontar();
   await vaciar();
   restaurar();
+
+  // La mitad inversa: con las opciones viajando, PISTA no sale.
+  t.mock.timers.reset();
+  const otra = await empezarPartida(t);
+  const otros = [];
+  let soltarOpciones;
+  api.triviaOpciones = () => { otros.push('opciones'); return new Promise((r) => { soltarOpciones = () => r({ opciones: ['a', 'b', 'c', 'd'], venceAt: iso(AHORA + 45_000), ahora: iso(AHORA) }); }); };
+  api.triviaPista = async (id, numero) => { otros.push('pista'); return { numero, texto: 'x', motivo: null, quedanHoy: 2, ahora: iso(AHORA) }; };
+
+  otra.tocar('opciones');
+  await vaciar();
+  otra.tocar('pista');
+  await vaciar();
+  assert.deepEqual(otros, ['opciones']);
+  soltarOpciones();
+  await vaciar();
+
+  otra.desmontar();
+  await vaciar();
+  otra.restaurar();
+});
+
+test('un 400 de "con una pista" al pedir las opciones no dice que se acabó el tiempo: vuelve a pedir la pregunta y la muestra como está', async (t) => {
+  const { host, tocar, escribir, pedidos, desmontar, restaurar } = await empezarPartida(t);
+  api.triviaOpciones = async () => { throw { status: 400, problem: { title: 'Con una pista no hay opciones', motivo: 'con-pista' } }; };
+  api.triviaSiguiente = async () => {
+    pedidos.push('siguiente');
+    return { pregunta: { ...PREGUNTA, pistasDadas: ['No es la más grande.'], pistasHoy: 2 } };
+  };
+
+  escribir('Raws');
+  tocar('opciones');
+  await vaciar();
+
+  assert.doesNotMatch(host.innerHTML, /Se terminó el tiempo/);
+  assert.doesNotMatch(host.innerHTML, /tv-aviso/);
+  assert.ok(pedidos.includes('siguiente'), 'no volvió a pedir la pregunta');
+  assert.match(host.innerHTML, /data-accion="opciones"[^>]*disabled/);
+  assert.match(host.innerHTML, /No es la más grande\./);
+  assert.match(host.innerHTML, /value="Raws"/);
+
+  desmontar();
+  await vaciar();
+  restaurar();
 });

@@ -30,7 +30,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
     private AppDbContext _dbB = null!;
     private TriviaPartidas _a = null!;
     private TriviaPartidas _b = null!;
-    private readonly AntesDeGuardar _antesDeGuardarB = new();
+    private readonly Ganchos _antesDeGuardarB = new();
 
     public async Task InitializeAsync()
     {
@@ -38,7 +38,7 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         await _connection.OpenAsync();
         _dbA = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
         await _dbA.Database.MigrateAsync();
-        _dbB = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).AddInterceptors(_antesDeGuardarB).Options);
+        _dbB = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).AddInterceptors(_antesDeGuardarB.Interceptores).Options);
         _a = Partidas(_dbA, 11);
         _b = Partidas(_dbB, 12);
     }
@@ -403,9 +403,9 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
     }
 
     /// <remarks>
-    /// Pistas y opciones se excluyen (16/10/2026). Las opciones (B) ya miraron que no hubiera
-    /// pistas; antes de que guarden, se da la pista (A). La pista gana: las opciones se rechazan
-    /// y la pregunta queda con el casillero y su reloj de siempre.
+    /// Pistas y opciones se excluyen (16/10/2026). Las opciones (B) ya leyeron la pregunta sin
+    /// pista; justo antes de su UPDATE se da la pista (A). La pista gana: las opciones se rechazan
+    /// con el motivo con-pista y la pregunta queda con el casillero y su reloj de siempre.
     /// </remarks>
     [Fact]
     public async Task A_hint_saved_while_the_options_are_asked_wins_and_the_options_are_refused()
@@ -413,19 +413,27 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var a = ConRawson(_dbA, 11);
         var b = ConRawson(_dbB, 12);
         var yo = await CrearCamioneroAsync();
-        var pregunta = (await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+        var arranque = await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0);
+        var pregunta = arranque.Pregunta!;
+        TriviaSiguiente? enElMedio = null;
 
+        // Y justo despues del UPDATE de las opciones, otro pedido mira la pregunta: con la pista
+        // dada no puede ver opciones, ni por un instante.
         _antesDeGuardarB.Una = () => a.PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(3));
-        await Assert.ThrowsAsync<TriviaRechazo>(() => b.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(3)));
+        _antesDeGuardarB.Despues = async () => enElMedio = await ConRawson(Fresco(), 13).SiguienteAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(3));
+        var rechazo = await Assert.ThrowsAsync<TriviaRechazo>(() => b.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(3)));
 
+        Assert.Equal(TriviaRechazo.ConPista, rechazo.Motivo);
+        Assert.Null(enElMedio!.Pregunta!.Opciones);
         await using var db = Fresco();
         var guardada = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
         Assert.Null(guardada.OpcionesAt);
         Assert.Equal(T0.AddSeconds(30), guardada.VenceAt);
+        Assert.Equal(1, guardada.PistasPedidas);
         Assert.Equal(1, await db.TriviaPistas.CountAsync());
     }
 
-    /// <remarks>Al reves: la pista (B) ya miro; antes de que guarde, se piden las opciones (A). Las opciones ganan y la pista no gasta cupo.</remarks>
+    /// <remarks>Al reves: la pista (B) ya miro; justo antes de abrir su transaccion se piden las opciones (A). Las opciones ganan y la pista no gasta cupo.</remarks>
     [Fact]
     public async Task The_options_asked_while_a_hint_is_saving_win_and_the_hint_spends_nothing()
     {
@@ -445,24 +453,162 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var guardada = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
         Assert.NotNull(guardada.OpcionesAt);
         Assert.Equal(T0.AddSeconds(45), guardada.VenceAt);
+        Assert.Equal(0, guardada.PistasPedidas);
         Assert.Equal(0, await db.TriviaPistas.CountAsync());
     }
 
-    /// <summary>Corre una accion una sola vez, justo antes del proximo guardado del contexto.</summary>
-    private sealed class AntesDeGuardar : SaveChangesInterceptor
+    /// <remarks>
+    /// Justo DESPUES de que la pista (B) quedo en la base, otro pedido (A) pide las opciones y la
+    /// pregunta como esta: no hay ningun instante con las dos. Las opciones se rechazan y la
+    /// pregunta sigue sin opciones.
+    /// </remarks>
+    [Fact]
+    public async Task Right_after_a_hint_is_saved_no_request_gets_the_options()
+    {
+        var a = ConRawson(_dbA, 11);
+        var b = ConRawson(_dbB, 12);
+        var yo = await CrearCamioneroAsync();
+        var arranque = await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0);
+        var pregunta = arranque.Pregunta!;
+        Exception? opciones = null;
+        TriviaSiguiente? siguiente = null;
+
+        _antesDeGuardarB.Despues = async () =>
+        {
+            opciones = await Record.ExceptionAsync(() => ConRawson(Fresco(), 13).PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(3)));
+            siguiente = await ConRawson(Fresco(), 14).SiguienteAsync(yo, arranque.PartidaId!.Value, T0.AddSeconds(3));
+        };
+        var pista = await b.PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(3));
+
+        Assert.NotNull(pista!.Texto);
+        Assert.Equal(TriviaRechazo.ConPista, Assert.IsType<TriviaRechazo>(opciones).Motivo);
+        Assert.Null(siguiente!.Pregunta!.Opciones);
+        Assert.Equal([pista.Texto], siguiente.Pregunta.PistasDadas);
+
+        await using var db = Fresco();
+        Assert.Null((await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id)).OpcionesAt);
+    }
+
+    /// <remarks>Al reves: justo despues de que las opciones (B) quedaron en la base, la pista (A) sale con-opciones y no gasta cupo.</remarks>
+    [Fact]
+    public async Task Right_after_the_options_are_saved_no_hint_is_given()
+    {
+        var a = ConRawson(_dbA, 11);
+        var b = ConRawson(_dbB, 12);
+        var yo = await CrearCamioneroAsync();
+        var pregunta = (await a.EmpezarAsync(yo, TriviaEleccion.DeFabrica, T0)).Pregunta!;
+        TriviaPistaRespuesta? pista = null;
+
+        _antesDeGuardarB.Despues = async () => pista = await ConRawson(Fresco(), 13).PedirPistaAsync(yo, pregunta.Id, 1, T0.AddSeconds(3));
+        var opciones = await b.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(3));
+
+        Assert.Equal(4, opciones!.Opciones.Count);
+        Assert.Equal(TriviaMotivo.ConOpciones, pista!.Motivo);
+        Assert.Equal(3, pista.QuedanHoy);
+
+        await using var db = Fresco();
+        Assert.Equal(0, await db.TriviaPistas.CountAsync());
+    }
+
+    /// <summary>
+    /// Dos acciones de una sola vez sobre el contexto B. <see cref="Una"/> corre justo antes de su
+    /// proxima escritura: un guardado, una transaccion que se abre o un UPDATE suelto
+    /// (<c>ExecuteUpdate</c>). <see cref="Despues"/> corre justo despues de que esa escritura quedo
+    /// en la base. Las dos corren sin transaccion abierta: A comparte la conexion en memoria.
+    /// </summary>
+    private sealed class Ganchos
     {
         public Func<Task>? Una { get; set; }
 
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        public Func<Task>? Despues { get; set; }
+
+        public IInterceptor[] Interceptores => [new AlGuardar(this), new AlTransar(this), new AlEscribir(this)];
+
+        private async Task AntesAsync()
         {
             if (Una is { } accion)
             {
                 Una = null;
                 await accion();
             }
+        }
 
-            return result;
+        private async Task DespuesAsync()
+        {
+            if (Despues is { } accion)
+            {
+                Despues = null;
+                await accion();
+            }
+        }
+
+        private static bool SinTransaccion(DbContext? db) => db?.Database.CurrentTransaction is null;
+
+        private sealed class AlGuardar(Ganchos g) : SaveChangesInterceptor
+        {
+            public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+                DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            {
+                if (SinTransaccion(eventData.Context))
+                {
+                    await g.AntesAsync();
+                }
+
+                return result;
+            }
+
+            public override async ValueTask<int> SavedChangesAsync(
+                SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
+            {
+                if (SinTransaccion(eventData.Context))
+                {
+                    await g.DespuesAsync();
+                }
+
+                return result;
+            }
+        }
+
+        private sealed class AlTransar(Ganchos g) : DbTransactionInterceptor
+        {
+            public override async ValueTask<InterceptionResult<System.Data.Common.DbTransaction>> TransactionStartingAsync(
+                System.Data.Common.DbConnection connection, TransactionStartingEventData eventData,
+                InterceptionResult<System.Data.Common.DbTransaction> result, CancellationToken cancellationToken = default)
+            {
+                await g.AntesAsync();
+                return result;
+            }
+
+            public override async Task TransactionCommittedAsync(
+                System.Data.Common.DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+            {
+                await g.DespuesAsync();
+            }
+        }
+
+        private sealed class AlEscribir(Ganchos g) : DbCommandInterceptor
+        {
+            public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+                System.Data.Common.DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            {
+                if (SinTransaccion(eventData.Context))
+                {
+                    await g.AntesAsync();
+                }
+
+                return result;
+            }
+
+            public override async ValueTask<int> NonQueryExecutedAsync(
+                System.Data.Common.DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
+            {
+                if (SinTransaccion(eventData.Context))
+                {
+                    await g.DespuesAsync();
+                }
+
+                return result;
+            }
         }
     }
 }

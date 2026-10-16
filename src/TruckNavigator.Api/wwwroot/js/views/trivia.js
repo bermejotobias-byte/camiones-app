@@ -238,7 +238,13 @@ export function triviaView(host, { go }) {
       pregunta = { ...pregunta, opciones: r.opciones, venceAt: r.venceAt };
       ahora = relojDelServidor(r.ahora);
     } catch (error) {
-      // Un 400 es que el servidor contestó: la pregunta ya se cerró. Culpar a la red mandaría a
+      // Con una pista dada (otro pedido la pidió primero) no hay opciones, y la pregunta sigue
+      // abierta: se vuelve a pedir como está, sin perder lo escrito, en vez de decir que venció.
+      if (error?.status === 400 && error?.problem?.motivo === 'con-pista') {
+        await mostrarComoEsta();
+        return;
+      }
+      // Otro 400 es que el servidor contestó: la pregunta ya se cerró. Culpar a la red mandaría a
       // revisar una conexión que está bien.
       const cerrada = error?.status === 400;
       aviso = cerrada ? 'Se terminó el tiempo de esta pregunta.' : 'No llegaron las opciones. Revisá la conexión.';
@@ -250,6 +256,19 @@ export function triviaView(host, { go }) {
     } finally {
       enviando = false;
       dibujar();
+    }
+  }
+
+  /** La pregunta en juego como la tiene el servidor (sus pistas dadas), conservando lo escrito. */
+  async function mostrarComoEsta() {
+    try {
+      const r = await api.triviaSiguiente(partidaId);
+      if (!vivo || pantalla !== 'partida' || resultado || r?.pregunta?.id !== pregunta.id) return;
+      const escrito = texto;
+      mostrar(r.pregunta);
+      texto = escrito;
+    } catch {
+      // Sin red, queda como estaba: el servidor igual no da las opciones.
     }
   }
 

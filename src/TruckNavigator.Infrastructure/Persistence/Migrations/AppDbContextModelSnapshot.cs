@@ -288,6 +288,9 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PartidaId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("PistasPedidas")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("PorTiempo")
                         .HasColumnType("INTEGER");
 

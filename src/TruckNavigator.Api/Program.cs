@@ -1839,7 +1839,12 @@ trivia.MapPost("/respuestas/{id:guid}/opciones", async (Guid id, ClaimsPrincipal
     }
     catch (TriviaRechazo rechazo)
     {
-        return Results.Problem(title: rechazo.Titulo, detail: rechazo.Message, statusCode: StatusCodes.Status400BadRequest);
+        // Con una pista dada, el motivo viaja en el cuerpo: la web no lo confunde con una pregunta cerrada.
+        return Results.Problem(
+            title: rechazo.Titulo,
+            detail: rechazo.Message,
+            statusCode: StatusCodes.Status400BadRequest,
+            extensions: rechazo.Motivo is null ? null : new Dictionary<string, object?> { ["motivo"] = rechazo.Motivo });
     }
 })
 .WithSummary("Las opciones de la pregunta: 15 segundos mas, una sola vez, y no despues de una pista.");

@@ -272,7 +272,14 @@ public sealed partial class TriviaBanco
                     problemas.Add($"{p.Codigo}: dos respuestas aceptadas son la misma escrita distinto.");
                 }
 
-                foreach (var incorrecta in p.Incorrectas.Where(i => TriviaCorrector.Acepta(i, p.FormasAceptadas)))
+                // En una de Cual es se prueba tambien la incorrecta sin su marca: "D-100" de
+                // "Dodge D-100" no puede pasar por "F-100".
+                bool Pasaria(string incorrecta) =>
+                    TriviaCorrector.Acepta(incorrecta, p.FormasAceptadas)
+                    || (p.Tipo == TriviaTipo.CualEs && TriviaPregunta.SinMarca(incorrecta) is { } modelo
+                        && TriviaCorrector.Acepta(modelo, p.FormasAceptadas));
+
+                foreach (var incorrecta in p.Incorrectas.Where(Pasaria))
                 {
                     problemas.Add($"{p.Codigo}: la incorrecta '{incorrecta}' pasaria por buena escrita.");
                 }

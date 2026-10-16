@@ -252,6 +252,28 @@ public class TriviaSeleccionTests
         Assert.False(TriviaCorrector.Acepta(numero, pregunta.FormasAceptadas));
     }
 
+    /// <remarks>
+    /// V8 del banco: "D-100" esta a una letra de "F-100", con los mismos digitos. Con el modelo sin
+    /// la marca aceptado, la incorrecta "Dodge D-100" escrita como "D-100" pagaria el doble.
+    /// </remarks>
+    [Fact]
+    public void The_model_without_its_brand_is_not_accepted_when_a_wrong_option_would_pass_as_it()
+    {
+        var v8 = CualEs("Ford F-100") with { Incorrectas = ["Chevrolet C-10", "Dodge D-100", "IKA Estanciera"] };
+
+        Assert.Equal(["Ford F-100"], v8.FormasAceptadas);
+        Assert.False(TriviaCorrector.Acepta("D-100", v8.FormasAceptadas));
+        Assert.False(TriviaCorrector.Acepta("Dodge D-100", v8.FormasAceptadas));
+        Assert.True(TriviaCorrector.Acepta("Ford F-100", v8.FormasAceptadas));
+    }
+
+    [Fact]
+    public void The_model_without_its_brand_is_not_accepted_when_a_whole_wrong_option_would_pass_as_it()
+    {
+        // "Falcom" entera pasa por "Falcon" (un error de tipeo).
+        Assert.Equal(["Ford Falcon"], (CualEs("Ford Falcon") with { Incorrectas = ["Falcom", "IKA Torino", "Peugeot 404"] }).FormasAceptadas);
+    }
+
     [Fact]
     public void A_one_word_model_has_no_brand_to_drop()
     {

@@ -99,6 +99,13 @@ public sealed class TriviaRespuesta
     /// </summary>
     public DateTimeOffset? OpcionesAt { get; set; }
 
+    /// <summary>
+    /// Cuantas pistas se dieron en esta pregunta. Pistas y opciones se excluyen (16/10/2026): la
+    /// pista lo sube con un UPDATE que exige <see cref="OpcionesAt"/> nulo, y las opciones se dan
+    /// con un UPDATE que lo exige en cero. Asi la base garantiza que nunca quedan las dos.
+    /// </summary>
+    public int PistasPedidas { get; set; }
+
     /// <summary>Lo que se escribio, para que quien mantiene el banco sume variantes. Nulo con opciones.</summary>
     public string? Escrito { get; set; }
 }
