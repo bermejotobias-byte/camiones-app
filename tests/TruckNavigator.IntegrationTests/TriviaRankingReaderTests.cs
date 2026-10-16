@@ -74,14 +74,9 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
             {
                 Id = Guid.NewGuid(), PartidaId = partida.Id, DriverId = driver, Numero = i + 1, Codigo = $"R{i + 1}",
                 Categoria = "Rutas", Orden = "0123", DadaAt = cuando, VenceAt = cuando.AddSeconds(30),
-                RespondidaAt = cuando.AddSeconds(5), Correcta = i < correctas
+                RespondidaAt = cuando.AddSeconds(5), Correcta = i < correctas, Exp = i < correctas ? expPorCorrecta : 0
             };
             _db.TriviaRespuestas.Add(respuesta);
-
-            if (respuesta.Correcta)
-            {
-                _db.LedgerEntries.Add(Asiento(driver, cuando.AddSeconds(5), LedgerReason.TriviaCorrect, expPorCorrecta, $"trivia:{respuesta.Id}"));
-            }
         }
 
         await _db.SaveChangesAsync();
@@ -144,6 +139,11 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
         Assert.Null(await _ranking.PuestoSemanalAsync(yo, restar: 14, Ahora.AddMinutes(20)));
     }
 
+    /// <remarks>
+    /// Ajuste del 16/10/2026: la EXP de la trivia sale solo de las respuestas. Ni los escalones
+    /// (de la trivia o del GPS), ni los viajes, ni un asiento viejo de trivia en el libro general
+    /// —de antes del ajuste, que no se descuenta— entran en lo de hoy ni en la semana.
+    /// </remarks>
     [Fact]
     public async Task Today_counts_the_correct_answers_and_the_trivia_exp_since_midnight()
     {
@@ -153,14 +153,33 @@ public sealed class TriviaRankingReaderTests : IAsyncLifetime
         _db.LedgerEntries.AddRange(
             Asiento(yo, Ahora, LedgerReason.TierCompleted, 100, "trivia-partidas:1"),
             Asiento(yo, Ahora, LedgerReason.TierCompleted, 100, "viajes:1"),
-            Asiento(yo, Ahora, LedgerReason.TripCompleted, 14, Guid.NewGuid().ToString()));
+            Asiento(yo, Ahora, LedgerReason.TripCompleted, 14, Guid.NewGuid().ToString()),
+            Asiento(yo, Ahora, LedgerReason.TriviaCorrect, 2, $"trivia:{Guid.NewGuid()}"));
         await _db.SaveChangesAsync();
 
         var hoy = await _ranking.HoyAsync(yo, Ahora);
 
         Assert.Equal(4, hoy.Correctas);
-        Assert.Equal(108, hoy.Exp);
-        Assert.Equal(126, await _ranking.ExpDeLaSemanaAsync(yo, Ahora));
+        Assert.Equal(8, hoy.Exp);
+        Assert.Equal(26, await _ranking.ExpDeLaSemanaAsync(yo, Ahora));
+    }
+
+    /// <remarks>El ranking lee las filas de las respuestas: un asiento de trivia en el libro, sin su respuesta, no suma.</remarks>
+    [Fact]
+    public async Task The_ranking_reads_the_answers_not_the_general_ledger()
+    {
+        var yo = await CrearCamioneroAsync("vos");
+        var otro = await CrearCamioneroAsync("otro");
+        await ResponderAsync(yo, Ahora, correctas: 2);
+        _db.LedgerEntries.Add(Asiento(otro, Ahora, LedgerReason.TriviaCorrect, 500, $"trivia:{Guid.NewGuid()}"));
+        await _db.SaveChangesAsync();
+
+        var semana = await _ranking.LeerAsync(yo, soloEstaSemana: true, Ahora);
+        var siempre = await _ranking.LeerAsync(yo, soloEstaSemana: false, Ahora);
+
+        Assert.Equal([("vos", 4L)], semana.Filas.Select(f => (f.Alias!, f.Exp)));
+        Assert.Equal([("vos", 4L)], siempre.Filas.Select(f => (f.Alias!, f.Exp)));
+        Assert.Null(await _ranking.PuestoSemanalAsync(otro, 0, Ahora));
     }
 
     private static LedgerEntry Asiento(Guid driver, DateTimeOffset cuando, LedgerReason motivo, int cuanto, string clave) => new()

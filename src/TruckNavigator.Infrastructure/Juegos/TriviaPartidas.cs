@@ -211,8 +211,10 @@ public sealed record TriviaEstadoVista(
 /// dificil en pantalla seria la forma de no perder nunca una rueda.
 /// </para>
 /// <para>
-/// Toda la EXP pasa por <see cref="ProgressionRecorder"/>, que guarda: lo que esta
-/// clase cambio en la misma unidad de trabajo sale en ese mismo guardado.
+/// <b>La EXP de la trivia es propia de la trivia</b> (16/10/2026): la paga esta clase en la fila
+/// de cada respuesta (<see cref="TriviaRespuesta.Exp"/>), y no entra al libro general ni al
+/// nivel. Las pistas de sus metas avanzan por <see cref="ProgressionRecorder"/>, que guarda: lo
+/// que esta clase cambio en la misma unidad de trabajo sale en ese mismo guardado.
 /// </para>
 /// </remarks>
 public sealed class TriviaPartidas(
@@ -811,22 +813,20 @@ public sealed class TriviaPartidas(
 
             var exp = Trivia.ExpPorCorrecta(dada.Nivel, escrita);
 
-            var ganado = await recorder.RecordTriviaCorrectAsync(
+            var asentada = await recorder.RecordTriviaCorrectAsync(
                 dada.DriverId,
                 dada.Id,
-                exp,
                 rachaDeDiez: partida.Racha == Trivia.RachaDeMeta,
                 categoriasCompletas: await CategoriasCompletasAsync(dada, ct),
                 momento,
                 ct);
 
-            dada.Exp = ganado?.TotalExperience ?? 0;
+            // La EXP de la trivia es propia de la trivia (16/10/2026): vive aca, en la fila de
+            // la respuesta, y no en el libro general. Es solo la de la respuesta: los escalones
+            // que haya completado desbloquean su recompensa sin EXP.
+            dada.Exp = asentada is null ? 0 : exp;
             partida.Exp += dada.Exp;
-
-            if (ganado is not null)
-            {
-                partida.ExpRespuestas += exp;
-            }
+            partida.ExpRespuestas += dada.Exp;
         }
         else
         {
@@ -882,10 +882,10 @@ public sealed class TriviaPartidas(
 
         partida.TerminadaAt = momento;
 
+        // La pista de partidas avanza; su escalon no paga EXP (16/10/2026), asi que la partida no suma nada.
         if (partida.Respondidas > 0)
         {
-            var ganado = await recorder.RecordTriviaGameAsync(partida.DriverId, momento, ct);
-            partida.Exp += ganado.TotalExperience;
+            await recorder.RecordTriviaGameAsync(partida.DriverId, momento, ct);
         }
 
         if (partida.MejorRacha <= 0)

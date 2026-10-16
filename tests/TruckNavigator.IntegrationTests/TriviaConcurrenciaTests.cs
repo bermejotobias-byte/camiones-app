@@ -84,10 +84,15 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
     private async Task<(int Exp, int Pinchadas, TriviaPartida Partida)> GuardadoAsync(Guid yo, Guid partidaId)
     {
         await using var db = Fresco();
-        // Solo lo que pagaron las respuestas: cerrar la partida tambien avanza una pista con su escalon.
-        var exp = await db.LedgerEntries.Where(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount);
+        // Lo que pagaron las respuestas, de sus filas: desde el 16/10/2026 la EXP de la trivia vive
+        // ahi y el libro general no recibe montos de ella (sus asientos quedan en cero).
+        var exp = await db.TriviaRespuestas.Where(r => r.DriverId == yo).SumAsync(r => r.Exp);
+        Assert.Equal(0, await db.LedgerEntries.Where(e => e.DriverId == yo).SumAsync(e => e.Amount));
         var pinchadas = await db.TriviaRuedas.CountAsync(r => r.DriverId == yo && r.PinchadaAt != null);
         var partida = await db.TriviaPartidas.SingleAsync(p => p.Id == partidaId);
+        // Una respuesta paga UNA vez tambien en la partida: si se decidiera dos veces, sumaria doble aca.
+        Assert.Equal(exp, partida.Exp);
+        Assert.Equal(exp, partida.ExpRespuestas);
         return (exp, pinchadas, partida);
     }
 
@@ -326,7 +331,8 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         var guardada = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
         Assert.True(guardada.Correcta);
         Assert.Null(guardada.OpcionesAt);
-        Assert.Equal(6, await db.LedgerEntries.Where(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount));
+        Assert.Equal(6, guardada.Exp);
+        Assert.Equal(1, await db.LedgerEntries.CountAsync(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect && e.Amount == 0));
     }
 
     /// <remarks>

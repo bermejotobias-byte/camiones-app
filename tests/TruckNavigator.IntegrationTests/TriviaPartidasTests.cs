@@ -113,7 +113,8 @@ public sealed class TriviaPartidasTests : IAsyncLifetime
         Assert.Equal(2, resultado.Exp);
         Assert.Equal(1, resultado.Racha);
         Assert.Equal(resultado.Exp, otraVez!.Exp);
-        Assert.Equal(2, await _db.LedgerEntries.Where(e => e.DriverId == yo).SumAsync(e => e.Amount));
+        Assert.Equal(2, await _db.TriviaRespuestas.Where(r => r.DriverId == yo).SumAsync(r => r.Exp));
+        Assert.Equal(0, await _db.LedgerEntries.Where(e => e.DriverId == yo).SumAsync(e => e.Amount));   // la trivia no suma al libro general (16/10/2026)
         Assert.Equal(5, resultado.Ruedas.Count(r => r.Inflada));
     }
 

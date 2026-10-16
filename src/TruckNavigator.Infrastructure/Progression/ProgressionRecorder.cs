@@ -86,7 +86,7 @@ public sealed class ProgressionRecorder(AppDbContext db)
 
         return new TripEarnings(
             tripExperience,
-            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            TierExperience(outcome),
             outcome.CompletedTiers,
             levelBefore,
             levelAfter);
@@ -146,7 +146,7 @@ public sealed class ProgressionRecorder(AppDbContext db)
 
         return new ContributionEarnings(
             amount,
-            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            TierExperience(outcome),
             outcome.CompletedTiers);
     }
 
@@ -187,7 +187,7 @@ public sealed class ProgressionRecorder(AppDbContext db)
 
         return new ContributionEarnings(
             ExperienceScale.ReportValidated,
-            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            TierExperience(outcome),
             outcome.CompletedTiers);
     }
 
@@ -238,15 +238,21 @@ public sealed class ProgressionRecorder(AppDbContext db)
     }
 
     /// <summary>
-    /// Acredita una respuesta correcta de la trivia: la EXP que decidio la partida (el nivel de
-    /// la pregunta y si se escribio), una vez por respuesta, y lo que avance en sus pistas.
-    /// Devuelve <c>null</c> si esa respuesta ya pago.
+    /// Asienta una respuesta correcta de la trivia y avanza sus pistas, una vez por respuesta.
+    /// Devuelve <c>null</c> si esa respuesta ya estaba asentada.
     /// </summary>
     /// <remarks>
     /// <para>
+    /// <b>No paga EXP general</b> (ajuste del 16/10/2026): la EXP de la trivia es propia de la
+    /// trivia, vive en la fila de la respuesta (<c>TriviaRespuesta.Exp</c>) y la decide
+    /// <c>TriviaPartidas</c>. El asiento va en cero y existe por su clave: el indice unico del
+    /// libro impide que la misma respuesta avance las pistas dos veces. Los escalones que
+    /// complete desbloquean su recompensa con cero de EXP (<see cref="ExperienceScale.ForTier"/>).
+    /// Lo que la trivia acredito al libro antes del ajuste queda: el libro no resta.
+    /// </para>
+    /// <para>
     /// <b>Sin tope diario</b>, por decision del usuario del 07/10/2026. Lo que decide si la
-    /// respuesta esta bien, cuanto paga y si llego a 10 seguidas es <c>TriviaPartidas</c>;
-    /// aca solo se asienta.
+    /// respuesta esta bien y si llego a 10 seguidas es <c>TriviaPartidas</c>.
     /// </para>
     /// <para>
     /// <paramref name="categoriasCompletas"/> es cuantas categorias del banco de hoy tienen 10
@@ -257,7 +263,6 @@ public sealed class ProgressionRecorder(AppDbContext db)
     public async Task<ContributionEarnings?> RecordTriviaCorrectAsync(
         Guid driverId,
         Guid respuestaId,
-        int exp,
         bool rachaDeDiez,
         int categoriasCompletas,
         DateTimeOffset when,
@@ -289,21 +294,21 @@ public sealed class ProgressionRecorder(AppDbContext db)
             increments[TrackCatalog.TriviaCategories] = categoriasCompletas - categoriasAntes;
         }
 
-        db.LedgerEntries.Add(Entry(driverId, when, LedgerReason.TriviaCorrect, exp, sourceKey));
+        db.LedgerEntries.Add(Entry(driverId, when, LedgerReason.TriviaCorrect, 0, sourceKey));
 
         var outcome = Apply(driverId, when, countsBefore, increments, rows);
 
         await db.SaveChangesAsync(ct);
 
         return new ContributionEarnings(
-            exp,
-            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            0,
+            TierExperience(outcome),
             outcome.CompletedTiers);
     }
 
     /// <summary>
-    /// Cuenta una partida de trivia terminada. Terminar no paga EXP por si mismo, solo
-    /// avanza la pista de partidas y sus escalones.
+    /// Cuenta una partida de trivia terminada. No paga EXP: avanza la pista de partidas, y sus
+    /// escalones desbloquean su recompensa con cero de EXP (16/10/2026).
     /// </summary>
     /// <remarks>
     /// No hay asiento propio, asi que la guardia contra contar dos veces no esta aca: es
@@ -328,7 +333,7 @@ public sealed class ProgressionRecorder(AppDbContext db)
 
         return new ContributionEarnings(
             0,
-            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            TierExperience(outcome),
             outcome.CompletedTiers);
     }
 
@@ -360,7 +365,7 @@ public sealed class ProgressionRecorder(AppDbContext db)
                 driverId,
                 when,
                 LedgerReason.TierCompleted,
-                ExperienceScale.PerTier,
+                ExperienceScale.ForTier(tier.TrackCode),
                 $"{tier.TrackCode}:{tier.Tier}"));
 
             // El desbloqueo va en la misma operacion que el escalon: si fueran dos
@@ -389,6 +394,10 @@ public sealed class ProgressionRecorder(AppDbContext db)
 
         return outcome;
     }
+
+    /// <summary>Lo que pagaron los escalones completados: los de la trivia no pagan (16/10/2026).</summary>
+    private static int TierExperience(ProgressionOutcome outcome) =>
+        outcome.CompletedTiers.Sum(tier => ExperienceScale.ForTier(tier.TrackCode));
 
     private Task<double> TotalCreditedMetersAsync(Guid driverId, CancellationToken ct) =>
         db.Trips

@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using TruckNavigator.Domain.Juegos;
-using TruckNavigator.Domain.Progression;
 using TruckNavigator.Infrastructure.Persistence;
 
 namespace TruckNavigator.Infrastructure.Juegos;
@@ -13,8 +12,10 @@ public sealed record TriviaHoy(int Correctas, int Exp);
 /// </summary>
 /// <remarks>
 /// <para>
-/// Suma la EXP de las respuestas correctas, sin los escalones: un escalon
-/// no es saber mas. La semana va de lunes a domingo en hora argentina.
+/// Suma la EXP de la trivia, que es propia de la trivia (16/10/2026): la de cada respuesta,
+/// guardada en su fila (<see cref="TriviaRespuesta.Exp"/>), por la fecha en que se contesto.
+/// No lee el libro general: ni los escalones (que no pagan; un escalon no es saber mas) ni
+/// los asientos de trivia de antes del ajuste. La semana va de lunes a domingo en hora argentina.
 /// </para>
 /// <para>
 /// Agrupa en la base y trae solo (camionero, EXP); el orden, los empates y el
@@ -78,29 +79,24 @@ public sealed class TriviaRankingReader(AppDbContext db)
         return new TriviaHoy(correctas, await ExpDesdeAsync(driverId, desde, ct));
     }
 
-    /// <summary>
-    /// La EXP de la trivia: las correctas y los escalones de sus pistas, que son las
-    /// que empiezan con "trivia-".
-    /// </summary>
+    /// <summary>La EXP de la trivia desde ese momento: la de sus respuestas, y nada mas.</summary>
     private Task<int> ExpDesdeAsync(Guid driverId, DateTimeOffset desde, CancellationToken ct) =>
-        db.LedgerEntries
-            .Where(e => e.DriverId == driverId && e.OccurredAt >= desde)
-            .Where(e => e.Reason == LedgerReason.TriviaCorrect
-                || (e.Reason == LedgerReason.TierCompleted && e.SourceKey.StartsWith("trivia-")))
-            .SumAsync(e => e.Amount, ct);
+        db.TriviaRespuestas
+            .Where(r => r.DriverId == driverId && r.RespondidaAt >= desde)
+            .SumAsync(r => r.Exp, ct);
 
     private Task<List<Conteo>> ConteosAsync(DateTimeOffset? desde, CancellationToken ct)
     {
-        var asientos = db.LedgerEntries.Where(e => e.Reason == LedgerReason.TriviaCorrect);
+        var respuestas = db.TriviaRespuestas.Where(r => r.Exp > 0);
 
         if (desde is { } d)
         {
-            asientos = asientos.Where(e => e.OccurredAt >= d);
+            respuestas = respuestas.Where(r => r.RespondidaAt >= d);
         }
 
-        return asientos
-            .GroupBy(e => e.DriverId)
-            .Select(g => new Conteo(g.Key, g.Sum(e => (long)e.Amount)))
+        return respuestas
+            .GroupBy(r => r.DriverId)
+            .Select(g => new Conteo(g.Key, g.Sum(r => (long)r.Exp)))
             .ToListAsync(ct);
     }
 

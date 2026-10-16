@@ -260,16 +260,22 @@ y sume variantes.
   | Intermedio | 3 | **6** |
   | Difícil | 4 | **8** |
 
-  Constantes con nombre en el dominio, fijadas por test. Sin tope, como en la v1. Va al libro con
-  el motivo `TriviaCorrect` y la respuesta como clave: una respuesta nunca paga dos veces. La
-  otorga `ProgressionRecorder`.
-- **La respuesta guarda su nivel y la EXP que pagó**, porque el banco cambia y el ranking no puede
-  depender de cómo esté el banco el día que se lee.
-- **El ranking es uno, y suma la EXP de la trivia**: sólo la de las respuestas, no los 100 de los
-  escalones de metas. Las mismas dos vistas, esta semana y de siempre, el podio y tu puesto. Las
-  respuestas de la v1 cuentan con lo que pagaron (2).
-- **El sello de la respuesta** dice la EXP de verdad (+2, +4, +6, +8), más el escalón si lo
-  completa, como en la v1.
+  Constantes con nombre en el dominio, fijadas por test. Sin tope, como en la v1.
+- **La EXP de la trivia es propia de la trivia** (ajuste del usuario del 16/10/2026, AD-58): vive
+  en la fila de la respuesta (`TriviaRespuesta.Exp`), **no suma a la EXP ni al nivel del
+  camionero** (perfil y GPS) y el libro general no recibe montos de ella. Una respuesta paga una
+  sola vez porque la fila se contesta una vez (`RespondidaAt` y `OpcionesAt`); el asiento
+  `TriviaCorrect` queda en cero, por su clave, para que las pistas no avancen dos veces. Lo que la
+  trivia acreditó al libro antes del ajuste no se descuenta.
+- **La respuesta guarda su nivel y la EXP que pagó**, sólo la de la respuesta, porque el banco
+  cambia y el ranking no puede depender de cómo esté el banco el día que se lee.
+- **El ranking es uno, y suma la EXP de la trivia**: la de las filas de las respuestas. Las mismas
+  dos vistas, esta semana y de siempre, el podio y tu puesto. El final de la partida, la EXP de la
+  semana y la de hoy suman lo mismo. Las respuestas de la v1 cuentan con lo que pagaron (2).
+- **El sello de la respuesta** dice la EXP de verdad (+2, +4, +6, +8).
+- **Las metas de la trivia desbloquean logros y skins para el avatar, y no pagan EXP**: un escalón
+  de sus cuatro pistas paga 0 (las del GPS, los lugares y los reportes siguen en 100). Las
+  pantallas dicen SKIN donde decían +100 EXP.
 - **Tres pistas de metas siguen igual** (correctas, partidas, rachas). **La de categorías
   (`trivia-categorias`) pasa a depender del banco**, porque el banco nuevo va a traer **menos
   categorías** que las diez de hoy:
@@ -277,7 +283,7 @@ y sume variantes.
     dejan de contar;
   - **sus escalones salen de cuántas categorías hay**: de a 2 hasta el total, y el último es el
     total (con 7: 2 · 4 · 6 · 7; con 10, los de hoy: 2 · 4 · 6 · 8 · 10);
-  - **un escalón ya alcanzado no se pierde**, con su EXP y su recompensa, aunque el banco nuevo
+  - **un escalón ya alcanzado no se pierde**, con su recompensa, aunque el banco nuevo
     achique la pista.
 
 ## 8. El banco

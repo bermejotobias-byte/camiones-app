@@ -194,7 +194,7 @@ public sealed class TriviaEleccionTests : IAsyncLifetime
         Assert.Equal("Dificil", pregunta.Nivel);
         Assert.Equal(4, resultado!.Exp);
         Assert.Equal(4, (await _db.TriviaPartidas.AsNoTracking().SingleAsync()).ExpRespuestas);
-        Assert.Equal(4, await _db.LedgerEntries.Where(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount));
+        Assert.Equal(4, (await _db.TriviaRespuestas.AsNoTracking().SingleAsync(r => r.Id == pregunta.Id)).Exp);
     }
 
     /// <remarks>
@@ -218,7 +218,7 @@ public sealed class TriviaEleccionTests : IAsyncLifetime
 
         Assert.True(resultado!.Correcta);
         Assert.Equal(2, resultado.Exp);
-        Assert.Equal(2, await _db.LedgerEntries.Where(e => e.DriverId == yo && e.Reason == LedgerReason.TriviaCorrect).SumAsync(e => e.Amount));
+        Assert.Equal(2, (await _db.TriviaRespuestas.AsNoTracking().SingleAsync(r => r.Id == dada.Id)).Exp);
     }
 
     /// <remarks>Cambiar el banco con una partida abierta: la pregunta que ya no esta se anula, sin pinchar.</remarks>

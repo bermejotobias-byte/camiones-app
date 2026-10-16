@@ -3635,7 +3635,8 @@ banco de preguntas en `docs/diseno/prototipo-trivia/`.
 
 El usuario pidió la mecánica de Preguntados con el lenguaje de la app, la batería como cinco
 ruedas que vuelven a las 24 horas de pincharse, cada una con su reloj, EXP calibrada con la del
-GPS **sin tope**, metas propias, y dos rankings (el global va en otra spec). Aprobó 194 preguntas
+GPS **sin tope** *(superado el 16/10/2026: la EXP de la trivia es propia de la trivia y no suma al
+nivel general, AD-58)*, metas propias, y dos rankings (el global va en otra spec). Aprobó 194 preguntas
 en diez categorías. A diferencia de la Viborita y de Cruzá, Mono, acá hay EXP, hay una batería
 y hay un ranking: por eso nada de lo que vale puntos puede decidirse en el teléfono.
 
@@ -3665,7 +3666,8 @@ y hay un ranking: por eso nada de lo que vale puntos puede decidirse en el telé
 - **El ranking cuenta correctas, no EXP**, y los empates comparten puesto. *(Cambiado el 15/10/2026,
   trivia v2: el ranking suma la EXP de los asientos `TriviaCorrect` del libro, sin los escalones,
   para que las dificiles y las escritas pesen mas; las respuestas de la v1 cuentan con los 2 que
-  pagaron. Los empates siguen compartiendo puesto.)*
+  pagaron. Los empates siguen compartiendo puesto. Desde el 16/10/2026 suma la EXP de las filas
+  de las respuestas, no el libro: AD-58, ajustes.)*
 - **El reloj de las ruedas es el del servidor**, también en el dibujo.
 
 ### Lo que cambió respecto del plan
@@ -3838,7 +3840,8 @@ Lo de AD-57 sigue, y se le suman tres cosas:
   no se gasta dos veces— y `(DriverId, Dia, OrdenDelDia)` —un día no tiene una cuarta—. Un pedido
   que pierde la carrera vuelve a mirar.
 - **El ranking suma el libro** (`TriviaCorrect`); la partida guarda `ExpRespuestas` para el puesto
-  de antes. Las respuestas de la v1 cuentan con los 2 que pagaron.
+  de antes. Las respuestas de la v1 cuentan con los 2 que pagaron. *(Superado por los ajustes del
+  16/10/2026: suma `TriviaRespuestas.Exp`.)*
 - **La meta de categorías cuenta las del banco de hoy, y nunca baja.** Sus escalones salen de
   cuántas categorías trae el banco (de a dos hasta el total): `TrackCatalog.UsarCategoriasDeLaTrivia`
   al arrancar.
@@ -3891,6 +3894,7 @@ escrito se guarda para sumar variantes.
   spec de las ligas.
 - **Dos cifras de "EXP de la semana"**: el final de la partida suma también las metas (+100) y el
   ranking sólo las respuestas. Es lo que manda el plan; falta decidir si deben coincidir.
+  *(Resuelto el 16/10/2026: las metas no pagan EXP y las dos cifras salen de las respuestas.)*
 - **El invitado con cuenta no puede entrar desde la hoja de Juegos** (`go('acceso')` no es una ruta)
   y su JUGAR lo saca de Juegos al mapa. Ya estaba en `main` (AD-51): va aparte.
 
@@ -3911,3 +3915,10 @@ escrito se guarda para sumar variantes.
 - **Se fueron los caminos de "esta va con opciones"**: en el servidor (`ComprobarModo`, `PedirOpcionesAsync`, la vista) y en la web (la fila "Esta va con opciones" y la `escribible` como condición del casillero).
 - **Pistas y opciones se excluyen.** Con una pista dada, pedir las opciones es un 400 (`TriviaRechazo` con `motivo: "con-pista"` en el cuerpo, para que la web no lo muestre como tiempo vencido: vuelve a pedir la pregunta como está) y la web apaga OPCIONES; con las opciones a la vista, la pista devuelve 200 con el motivo `con-opciones` sin gastar cupo, la web apaga PISTA y el mono dice *"Con las opciones a la vista, no te doy pistas."*
 - **La carrera entre pista y opciones la resuelve un UPDATE condicional, atómico también en PostgreSQL**, sobre una columna nueva, `TriviaRespuestas.PistasPedidas` (migración `TriviaPistasPedidas`, que cuenta las pistas ya dadas). La pista hace `PistasPedidas = PistasPedidas + 1 WHERE OpcionesAt IS NULL AND RespondidaAt IS NULL` en la misma transacción que guarda la `TriviaPista`; las opciones, `SET OpcionesAt, VenceAt WHERE OpcionesAt IS NULL AND RespondidaAt IS NULL AND PistasPedidas = 0`. El que toca cero filas recarga y decide. La primera versión (guardar las opciones, mirar y deshacer) dejaba una ventana en la que otro pedido veía las opciones con una pista dada; la encontró la revisión. El cupo diario sigue en los índices únicos de `TriviaPista`. Los tests de carrera cubren los dos órdenes y un gancho justo después de guardar. La web además no pide una mientras viaja la otra.
+- **La EXP de la trivia es propia de la trivia y sale sólo de las respuestas** (decisión del usuario: "si no, el ranking no sería justo"). Una correcta sigue pagando lo mismo (2/3/4, el doble escrita), pero en su fila, `TriviaRespuesta.Exp`, y **no suma a la EXP ni al nivel del camionero** (perfil y GPS).
+- **El libro general deja de recibir montos de la trivia**: `RecordTriviaCorrectAsync` ya no recibe la EXP y asienta en cero; el asiento queda por su clave, para que el índice único siga impidiendo que una respuesta avance las pistas dos veces. Que la respuesta pague una sola vez lo siguen garantizando `RespondidaAt` y `OpcionesAt` sobre la fila, y los tests de carrera ahora miran la fila y la partida.
+- **Las cuatro metas de la trivia desbloquean sus logros y skins con cero de EXP** (`ExperienceScale.ForTier`, `TrackCatalog.EsDeLaTrivia`); el asiento del escalón queda en cero. Las del GPS, los lugares y los reportes siguen en 100.
+- **El ranking, el final de la partida, la EXP de la semana y la de hoy suman `TriviaRespuestas.Exp`** por la fecha de respuesta, con la misma semana de lunes a domingo. Se cierra la duda aparcada de las dos cifras.
+- **La migración `TriviaExpPropia` corrige las filas viejas** con los números literales: correcta → 2/3/4 por su `Nivel`, el doble si tiene `Escrito`; incorrecta → 0. La partida queda con la suma de sus respuestas en `Exp` y `ExpRespuestas`. Sólo datos; no se deshace.
+- **Lo que la trivia ya acreditó al libro general antes de hoy no se descuenta**: los asientos `TriviaCorrect` y los escalones de trivia de antes quedan en el total del camionero; el ranking ya no los lee.
+- **La web**: las metas dicen SKIN donde decían +100 EXP, y el final, *SKIN AL LLEGAR*. El perfil sigue leyendo el total del libro, así que no suma nada de la trivia nueva.

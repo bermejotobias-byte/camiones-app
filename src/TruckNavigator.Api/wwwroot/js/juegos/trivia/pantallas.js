@@ -342,7 +342,7 @@ export function pantallaFin({ fin, meta, quieto, ahoraMs }) {
 
   const metaTarjeta = meta ? `
     <div class="tv-meta-fin">
-      <div class="tv-meta-fin-arriba"><span>${e(meta.titulo)}</span><span class="tv-chip-exp">+100 EXP AL LLEGAR</span></div>
+      <div class="tv-meta-fin-arriba"><span>${e(meta.titulo)}</span><span class="tv-chip-exp">SKIN AL LLEGAR</span></div>
       <div class="tv-barra-meta"><i style="width:${Math.round(meta.fraccion * 100)}%"></i><span>${meta.hecho} / ${meta.total} · te faltan ${meta.total - meta.hecho}</span></div>
     </div>` : '';
 
@@ -422,7 +422,7 @@ export function pantallaMetas({ pistas }) {
       <div class="tv-meta-titulo">${e(m.titulo)}</div>
       <div class="tv-meta-abajo">
         <div class="tv-barra-meta tv-barra-violeta"><i style="width:${Math.round(m.fraccion * 100)}%"></i><span>${m.hecho} / ${m.total}</span></div>
-        <span class="tv-chip-exp">+100 EXP</span>
+        <span class="tv-chip-exp">SKIN</span>
       </div>
     </div>`).join('');
 
@@ -433,7 +433,7 @@ export function pantallaMetas({ pistas }) {
           <button type="button" class="tv-volver" data-accion="volver" aria-label="Volver">${VOLVER}</button>
           <h1>Metas de la trivia</h1>
         </div>
-        <div class="tv-metas-bajada"><p>Son aparte de las del GPS. Cada escalón paga 100 de EXP.</p>${mascota('trivia', { escala: 2, clase: 'tv-mono' })}</div>
+        <div class="tv-metas-bajada"><p>Son aparte de las del GPS. Cada escalón desbloquea una skin para tu avatar.</p>${mascota('trivia', { escala: 2, clase: 'tv-mono' })}</div>
       </div>
       <div class="tv-metas-lista">${tarjetas}</div>
     </div>`;

@@ -101,4 +101,28 @@ public class ExperienceScaleTests
         Assert.True(ExperienceScale.ReportValidated > ExperienceScale.TripBase);
         Assert.True(ExperienceScale.PerTier > ExperienceScale.ReportValidated);
     }
+
+    /// <remarks>
+    /// Ajuste del 16/10/2026: la EXP de la trivia es propia de la trivia y sale solo de las
+    /// respuestas. Sus cuatro metas desbloquean logros y skins, pero un escalon de ellas paga
+    /// cero; las del GPS, los lugares y los reportes siguen pagando los 100.
+    /// </remarks>
+    [Fact]
+    public void A_trivia_tier_pays_nothing_and_every_other_tier_pays_the_usual()
+    {
+        foreach (var codigo in new[] { TrackCatalog.TriviaCorrect, TrackCatalog.TriviaGames, TrackCatalog.TriviaStreaks, TrackCatalog.TriviaCategories })
+        {
+            Assert.True(TrackCatalog.EsDeLaTrivia(codigo), codigo);
+            Assert.Equal(0, ExperienceScale.ForTier(codigo));
+        }
+
+        var otras = TrackCatalog.All.Where(t => !t.Code.StartsWith("trivia-", StringComparison.Ordinal)).ToList();
+        Assert.Equal(TrackCatalog.All.Count - 4, otras.Count);
+
+        foreach (var track in otras)
+        {
+            Assert.False(TrackCatalog.EsDeLaTrivia(track.Code), track.Code);
+            Assert.Equal(ExperienceScale.PerTier, ExperienceScale.ForTier(track.Code));
+        }
+    }
 }

@@ -41,6 +41,13 @@ public static class TrackCatalog
     /// <summary>Codigo de la pista de las categorias con 10 correctas o mas.</summary>
     public const string TriviaCategories = "trivia-categorias";
 
+    /// <summary>
+    /// Si la pista es una de las cuatro de la trivia. Sus escalones desbloquean su recompensa
+    /// pero no pagan EXP (ajuste del 16/10/2026, ver <see cref="ExperienceScale.ForTier"/>).
+    /// </summary>
+    public static bool EsDeLaTrivia(string code) =>
+        code is TriviaCorrect or TriviaGames or TriviaStreaks or TriviaCategories;
+
     /// <summary>Las del banco de la v1. Al arrancar se cambian por las del banco que se cargo.</summary>
     private const int CategoriasDeFabrica = 10;
 
@@ -112,7 +119,8 @@ public static class TrackCatalog
             // Las cuatro de la trivia, aparte de las del GPS (decision del usuario del
             // 07/10/2026). Las correctas arrancan en 10 porque una partida da diez o mas;
             // partidas y rachas usan la escalera de viajes; categorias termina en todas las del banco.
-            // Por estar en el catalogo, /api/progress/tracks las lista solas.
+            // Por estar en el catalogo, /api/progress/tracks las lista solas. Desde el 16/10/2026
+            // sus escalones desbloquean su recompensa sin pagar EXP (ExperienceScale.ForTier).
             Make(TriviaCorrect,    [10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000]),
             Make(TriviaGames,      [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
             Make(TriviaStreaks,    [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),

@@ -21,7 +21,7 @@ public sealed class TriviaPartida
 
     public int MejorRacha { get; set; }
 
-    /// <summary>La EXP que dejo la partida: las correctas y los escalones.</summary>
+    /// <summary>La EXP de la trivia que dejo la partida: la de sus respuestas. Los escalones no pagan (16/10/2026).</summary>
     public int Exp { get; set; }
 
     /// <summary>Si al terminar mejoro el record de racha. Lo unico del final que no se puede recalcular.</summary>
@@ -34,8 +34,8 @@ public sealed class TriviaPartida
     public string? Categorias { get; set; }
 
     /// <summary>
-    /// La EXP que pagaron sus respuestas, sin los escalones de las metas. Es lo que suma el
-    /// ranking, y con ella se sabe el puesto de antes de jugarla.
+    /// La EXP que pagaron sus respuestas: con ella se sabe el puesto de antes de jugarla. Desde
+    /// el 16/10/2026 los escalones no pagan y vale lo mismo que <see cref="Exp"/>.
     /// </summary>
     public int ExpRespuestas { get; set; }
 }
@@ -78,7 +78,11 @@ public sealed class TriviaRespuesta
 
     public bool PorTiempo { get; set; }
 
-    /// <summary>La EXP que pago esta respuesta: los 2 y el escalon que haya completado.</summary>
+    /// <summary>
+    /// La EXP de la trivia que pago esta respuesta, y solo la de la respuesta (nivel y si se
+    /// escribio). Desde el 16/10/2026 es la fuente del ranking, del final y de lo de hoy, y no entra
+    /// al libro general; las filas de antes, que sumaban el escalon, las corrigio la migracion.
+    /// </summary>
     public int Exp { get; set; }
 
     /// <summary>El nivel de la pregunta cuando se dio: es el que paga, aunque el banco cambie.</summary>

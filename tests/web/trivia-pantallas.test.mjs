@@ -195,6 +195,17 @@ test('el final: estrellas, título, EXP de la semana, récord y puesto', () => {
   assert.match(html, /tv-confeti/);
 });
 
+test('la meta del final desbloquea una skin y no promete EXP (16/10/2026)', () => {
+  const fin = { correctas: 1, respondidas: 1, estrellas: 3, exp: 2, expSemanaAntes: 0, expSemanaDespues: 2, mejorRacha: 1, nuevoRecord: false, record: 1, puestoAntes: null, puestoDespues: 1, ruedas: infladas(5), proximaRuedaAt: null, ahora: iso(AHORA) };
+  const html = P.pantallaFin({ fin, meta: P.metaMasCerca(PISTAS), quieto: true, ahoraMs: AHORA });
+  const meta = html.slice(html.indexOf('tv-meta-fin'));
+  assert.match(meta, /SKIN AL LLEGAR/);
+  assert.doesNotMatch(meta, /EXP/);
+  assert.doesNotMatch(html, /\+100/);
+  // la EXP del final es la de las respuestas: la que manda el servidor, sola
+  assert.match(html, /\+2 <small>EXP<\/small>/);
+});
+
 test('con reducir movimiento el final no tira confeti', () => {
   const fin = { correctas: 1, respondidas: 1, estrellas: 3, exp: 2, expSemanaAntes: 0, expSemanaDespues: 2, mejorRacha: 1, nuevoRecord: false, record: 4, puestoAntes: null, puestoDespues: 7, ruedas: infladas(5), proximaRuedaAt: null, ahora: iso(AHORA) };
   const html = P.pantallaFin({ fin, meta: null, quieto: true, ahoraMs: AHORA });
@@ -288,6 +299,13 @@ test('las metas: las cuatro, con su escalón y su barra', () => {
   assert.equal((html.match(/class="tv-meta-tarjeta"/g) || []).length, 4);
   assert.match(html, /74 \/ 100/);
   assert.match(html, /ESCALÓN 4 DE 5/);
+});
+
+test('las metas desbloquean logros y skins: ningún escalón promete EXP (16/10/2026)', () => {
+  const html = P.pantallaMetas({ pistas: PISTAS });
+  assert.doesNotMatch(html, /EXP/);
+  assert.equal((html.match(/class="tv-chip-exp">SKIN</g) || []).length, 4);
+  assert.match(html, /desbloquea una skin para tu avatar/);
 });
 
 test('el momento de la trivia es el mono de las cartas', async () => {

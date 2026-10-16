@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using TruckNavigator.Domain.Juegos;
+using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Juegos;
@@ -88,10 +89,47 @@ public sealed class TriviaPartidasFinTests : IAsyncLifetime
         Assert.Equal(3, fin!.Correctas);
         Assert.Equal(4, fin.Respondidas);
         Assert.Equal(4, fin.Ruedas.Count(r => r.Inflada));
-        Assert.Equal(3 * 2 + 100, fin.Exp);   // tres correctas y el primer escalon de partidas
+        Assert.Equal(3 * 2, fin.Exp);         // solo las tres correctas: el escalon de partidas no paga EXP (16/10/2026)
         Assert.Equal(2, fin.Estrellas);       // 3 de 4 = 75 %: dos estrellas
         Assert.Equal(3, fin.MejorRacha);
         Assert.True(fin.NuevoRecord);
+    }
+
+    /// <remarks>
+    /// Ajuste del 16/10/2026: la EXP de la trivia es propia de la trivia. Las correctas pagan en
+    /// su fila y no en el libro general, asi que el total del perfil no se mueve; el escalon de
+    /// partidas desbloquea su recompensa igual, con cero de EXP. El final y la semana suman solo
+    /// las respuestas: un asiento viejo de trivia en el libro (de antes del ajuste) no entra.
+    /// </remarks>
+    [Fact]
+    public async Task The_trivia_exp_lives_in_the_answers_and_never_reaches_the_general_total()
+    {
+        var yo = await CrearCamioneroAsync("vos");
+        _db.LedgerEntries.Add(new LedgerEntry
+        {
+            Id = Guid.NewGuid(), DriverId = yo, OccurredAt = T0, Denomination = Denomination.Experience,
+            Amount = 50, Reason = LedgerReason.TriviaCorrect, SourceKey = $"trivia:{Guid.NewGuid()}"
+        });
+        await _db.SaveChangesAsync();
+        var (partida, t) = await JugarAsync(yo, bien: 3, T0);
+
+        var fin = await _partidas.TerminarAsync(yo, partida, t.AddSeconds(2));
+
+        Assert.Equal(6, fin!.Exp);
+        Assert.Equal(0, fin.ExpSemanaAntes);
+        Assert.Equal(6, fin.ExpSemanaDespues);
+        Assert.Equal(6, await _db.TriviaRespuestas.Where(r => r.DriverId == yo).SumAsync(r => r.Exp));
+        Assert.All(await _db.TriviaRespuestas.Where(r => r.Correcta).ToListAsync(), r => Assert.Equal(2, r.Exp));
+
+        // El libro general no recibio nada de esta partida: sigue en los 50 de antes.
+        var progreso = await new ProgressionReader(_db).GetProgressAsync(yo);
+        Assert.Equal(50, progreso.Experience);
+
+        // El escalon de partidas se gano: su recompensa esta, y su asiento no paga.
+        Assert.True(await _db.Rewards.AnyAsync(r => r.DriverId == yo && r.RewardCode == "trivia-partidas-01"));
+        var escalon = await _db.LedgerEntries.SingleAsync(e => e.DriverId == yo && e.Reason == LedgerReason.TierCompleted);
+        Assert.Equal("trivia-partidas:1", escalon.SourceKey);
+        Assert.Equal(0, escalon.Amount);
     }
 
     [Fact]
@@ -185,7 +223,7 @@ public sealed class TriviaPartidasFinTests : IAsyncLifetime
 
         Assert.Equal(4, estado.Infladas);
         Assert.Equal(5, estado.Hoy.Correctas);
-        Assert.Equal(5 * 2 + 100, estado.Hoy.Exp);
+        Assert.Equal(5 * 2, estado.Hoy.Exp);   // solo las respuestas, sin el escalon de partidas
         Assert.Equal(5, estado.MejorRacha);
         Assert.Null(estado.PartidaAbierta);
         Assert.Equal(54, estado.Preguntas);
