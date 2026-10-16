@@ -1,5 +1,9 @@
 # La Trivia del camionero — spec
 
+> **Nota (15/10/2026):** la v2 (`2026-10-15-juegos-y-trivia-v2-design.md`, AD-58) cambió el reloj
+> (30 s), la EXP (por nivel y forma), el ranking (suma la EXP) y el inicio (ya no existe: lo absorbe
+> su tarjeta en Juegos). Donde esta spec lo contradiga, manda la v2.
+
 **Fecha:** 07/10/2026 · **Estado:** construida en la rama `trivia-del-camionero` (AD-57), verificada de punta a punta en el navegador; falta el teléfono. Plan en `docs/superpowers/plans/2026-10-07-trivia-del-camionero.md`.
 **Prototipo:** `docs/diseno/prototipo-trivia/` (lienzo aprobado y banco de preguntas). **Antecedentes:**
 la Viborita (AD-55) y Cruzá, Mono (AD-56), de los que toma el récord en el servidor; el motor de

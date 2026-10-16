@@ -3643,7 +3643,7 @@ y hay un ranking: por eso nada de lo que vale puntos puede decidirse en el telé
 
 - **El servidor manda.** Con EXP sin tope y ranking, la correcta no puede estar en el teléfono:
   el servidor elige la pregunta, guarda el orden de las opciones (una permutación de "0123"),
-  mide el tiempo con su reloj (20 s + 3 de gracia), decide, paga por `ProgressionRecorder` y
+  mide el tiempo con su reloj (20 s + 3 de gracia; desde la v2: 30 s, AD-58), decide, paga por `ProgressionRecorder` y
   pincha. Un test fija los campos de una pregunta serializada: ninguno dice dónde está la correcta;
   y otro recorre el banco real y exige que ninguna palabra de la correcta viaje fuera de las opciones.
 - **Una pregunta sin contestar vence** y se resuelve como tiempo agotado en el próximo pedido,
@@ -3719,7 +3719,7 @@ Cada cambio salió de una revisión, no de una preferencia, y todos tienen su te
   guardar la pregunta nueva después de cerrar la partida, y al vencer pinchaba una rueda. Hoy se
   marca respondida por tiempo, sin efecto: no paga, no pincha y no cuenta en `Respondidas`.
 - **`JUGAR` reanuda la partida intacta sólo si a su pregunta le queda tiempo.** Entre los 20 s
-  y el fin de la gracia la pregunta todavía no se resolvió sola, y reanudarla daba un reloj en
+  (desde la v2: 30 s, AD-58) y el fin de la gracia la pregunta todavía no se resolvió sola, y reanudarla daba un reloj en
   cero: ahora se cierra como las demás.
 - **Con el aviso de "no llegó" las opciones quedan apagadas**: sólo REINTENTAR. Antes se podía
   tocar otra y pintarla como incorrecta mientras el reintento mandaba la primera.
@@ -3803,7 +3803,7 @@ silueta): necesita contornos con licencia y no se consiguieron. Ver `docs/data-s
 ### Qué se decidió
 
 - **Juegos son cuatro tarjetas**: CAMIONCITO (la Viborita, sólo cambia el nombre de su tarjeta),
-  CRUZÁ, MONO, TRIVIA DEL CAMIONERO y ¿DÓNDE ESTOY? (con PRONTO). Tocar abre, tocar la abierta
+  «CRUZÁ, MONO», TRIVIA DEL CAMIONERO y ¿DÓNDE ESTOY? (con PRONTO). Tocar abre, tocar la abierta
   entra. La de la trivia absorbe su inicio, que desaparece. El invitado ve las tarjetas; cada
   juego le pide la cuenta al entrar.
 - **Los fondos de CAMIONCITO y CRUZÁ son sus motores jugándose solos** (`js/juegos/demos/`), sin

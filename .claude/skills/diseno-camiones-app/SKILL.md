@@ -1128,6 +1128,8 @@ líneas, y lo que se pasó al caché se comparó píxel por píxel contra el dib
 
 ## 20. LA TRIVIA DEL CAMIONERO — Preguntados con el lenguaje de la app — 07/10/2026
 
+*(El inicio de esta sección desapareció en la v2: su tarjeta de Juegos lo absorbió. Ver §21.)*
+
 **La regla: acá NO vale la estética de la propuesta, vale la de la app.** Es lo contrario de la
 Viborita y de Cruzá (§18 y §19), que adentro son arcade. La trivia se queda en **Nunito, la paleta
 fría y los botones con reborde**, porque su ritmo no es de reflejos sino de leer y tocar, y porque
@@ -1188,7 +1190,7 @@ revisar a mano lo que falta. Las tablas de clases del plan eran una guía, y man
 
 Spec en `docs/superpowers/specs/2026-10-15-juegos-y-trivia-v2-design.md`, prototipo aprobado en
 `docs/diseno/prototipo-juegos-v2/` (el lienzo `lienzo/`, valor por valor: es la medida) y la
-decisión en AD-58. La pantalla Juegos son **cuatro tarjetas**: CAMIONCITO, CRUZÁ, MONO, TRIVIA DEL
+decisión en AD-58. La pantalla Juegos son **cuatro tarjetas**: CAMIONCITO, «CRUZÁ, MONO», TRIVIA DEL
 CAMIONERO y ¿DÓNDE ESTOY? (con PRONTO). Tocar abre, tocar la abierta entra.
 
 **La regla de la tarjeta:**
@@ -1228,4 +1230,3 @@ escrito tachado y debajo *"ERA: Rawson"*.
 cierra el teclado de Android y pierde lo escrito. La pista cambia sólo **su lugar y su botón**, y
 tocar PISTA no le saca el foco al casillero (`document.activeElement` sigue siendo `tv-texto`, con
 lo escrito adentro). Cualquier pieza nueva que se sume a esa pantalla tiene que pasar por ahí.
-Pendiente de mirar en el teléfono.

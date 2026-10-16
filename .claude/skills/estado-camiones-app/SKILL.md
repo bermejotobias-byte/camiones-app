@@ -365,7 +365,7 @@ después del PR):
   `demo@camiones.test` quedó con las ruedas infladas de nuevo (se le devolvieron con un UPDATE de `PinchadaAt`);
 - 4 fotos (V10, V13, V19, V20) con parches o emblemas apenas visibles con zoom.
 - dos menores de comportamiento de la partida (tarea 9): con dos partidas abiertas sin respuestas se
-  reanuda una y la otra se cierra pinchando; una pregunta pendiente de entre 20 y 23 s se devuelve con
+  reanuda una y la otra se cierra pinchando; una pregunta pendiente de entre 20 y 23 s (desde la v2: 30 y 33 s) se devuelve con
   `VenceAt` ya pasado.
 
 **Para el usuario, fuera de la trivia:** el alto máximo legal de un camión de carga es **4,30 m
@@ -1494,6 +1494,8 @@ verificación en el navegador encontró lo que veinte tareas revisadas no: un `o
 que impedía arrancar la trivia a una cuenta nueva.
 
 ### 0. LA TRIVIA DEL CAMIONERO (07–11/10/2026) — rama `trivia-del-camionero`, sin PR
+
+*(Superado en parte por la v2, ver arriba: la EXP ya no es "2 por correcta" sino por nivel y forma, el nivel lo elige el camionero en vez de subir por racha, el reloj es de 30 s, y la trivia ya no tiene pantalla de inicio.)*
 
 El tercer juego de la Fase 6 y el primero que paga EXP, con la decisión en AD-57. **Lo que está**:
 - el dominio (`Domain/Juegos/Trivia*.cs`): EXP (2 por correcta, sin tope), ruedas (5, cada una con
