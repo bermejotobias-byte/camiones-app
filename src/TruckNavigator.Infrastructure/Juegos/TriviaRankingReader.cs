@@ -82,12 +82,12 @@ public sealed class TriviaRankingReader(AppDbContext db)
     /// <summary>La EXP de la trivia desde ese momento: la de sus respuestas, y nada mas.</summary>
     private Task<int> ExpDesdeAsync(Guid driverId, DateTimeOffset desde, CancellationToken ct) =>
         db.TriviaRespuestas
-            .Where(r => r.DriverId == driverId && r.RespondidaAt >= desde)
+            .Where(r => r.DriverId == driverId && r.Correcta && r.RespondidaAt >= desde)
             .SumAsync(r => r.Exp, ct);
 
     private Task<List<Conteo>> ConteosAsync(DateTimeOffset? desde, CancellationToken ct)
     {
-        var respuestas = db.TriviaRespuestas.Where(r => r.Exp > 0);
+        var respuestas = db.TriviaRespuestas.Where(r => r.Correcta && r.Exp > 0);
 
         if (desde is { } d)
         {

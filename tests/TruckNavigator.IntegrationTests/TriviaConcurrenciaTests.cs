@@ -120,6 +120,58 @@ public sealed class TriviaConcurrenciaTests : IAsyncLifetime
         Assert.Equal(1, fin.Correctas);
     }
 
+    /// <remarks>
+    /// Fix ronda 1 del ajuste B (16/10/2026): el registrador guarda la respuesta contestada, y su
+    /// EXP tiene que salir en esa misma escritura. Si saliera en una segunda, un proceso que muere
+    /// en el medio deja la correcta pagando 0 para siempre, y un reintento entre las dos lee 0.
+    /// Se mira lo guardado despues de CADA escritura: la primera que deja la fila contestada ya
+    /// la deja con su EXP, y a la partida tambien.
+    /// </remarks>
+    [Fact]
+    public async Task The_exp_is_saved_in_the_same_write_that_answers()
+    {
+        var yo = await CrearCamioneroAsync();
+        var arranque = await _a.EmpezarAsync(yo, Facil, T0);
+        var pregunta = arranque.Pregunta!;
+        var bien = await CorrectaDeAsync(pregunta.Id);
+        await _a.PedirOpcionesAsync(yo, pregunta.Id, T0.AddSeconds(2));
+
+        (int Fila, int Partida, int Respuestas)? alContestar = null;
+        var mirar = new AlGuardarMirar(async () =>
+        {
+            if (alContestar is not null)
+            {
+                return;
+            }
+
+            await using var db = Fresco();
+            var fila = await db.TriviaRespuestas.SingleAsync(r => r.Id == pregunta.Id);
+
+            if (fila.RespondidaAt is not null)
+            {
+                var partida = await db.TriviaPartidas.SingleAsync(p => p.Id == arranque.PartidaId);
+                alContestar = (fila.Exp, partida.Exp, partida.ExpRespuestas);
+            }
+        });
+        await using var dbC = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).AddInterceptors(mirar).Options);
+
+        var resultado = await Partidas(dbC, 13).ResponderAsync(yo, pregunta.Id, bien, T0.AddSeconds(4));
+
+        Assert.True(resultado!.Correcta);
+        Assert.Equal((2, 2, 2), alContestar);
+    }
+
+    /// <summary>Corre una mirada despues de cada guardado de su contexto.</summary>
+    private sealed class AlGuardarMirar(Func<Task> mirar) : SaveChangesInterceptor
+    {
+        public override async ValueTask<int> SavedChangesAsync(
+            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
+        {
+            await mirar();
+            return result;
+        }
+    }
+
     [Fact]
     public async Task Two_different_answers_at_the_same_time_count_the_one_that_was_saved_first()
     {

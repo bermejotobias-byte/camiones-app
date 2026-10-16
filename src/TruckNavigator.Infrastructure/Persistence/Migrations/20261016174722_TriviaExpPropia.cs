@@ -24,7 +24,7 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(
-                "UPDATE \"TriviaRespuestas\" SET \"Exp\" = CASE WHEN \"Correcta\" = 1 THEN " +
+                "UPDATE \"TriviaRespuestas\" SET \"Exp\" = CASE WHEN \"Correcta\" THEN " +
                 "(CASE \"Nivel\" WHEN 'Facil' THEN 2 WHEN 'Media' THEN 3 WHEN 'Dificil' THEN 4 ELSE 0 END) * " +
                 "(CASE WHEN \"Escrito\" IS NOT NULL THEN 2 ELSE 1 END) " +
                 "ELSE 0 END;");

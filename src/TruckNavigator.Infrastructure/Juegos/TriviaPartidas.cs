@@ -811,7 +811,17 @@ public sealed class TriviaPartidas(
             partida.Racha++;
             partida.MejorRacha = Math.Max(partida.MejorRacha, partida.Racha);
 
+            // La EXP de la trivia es propia de la trivia (16/10/2026): vive aca, en la fila de
+            // la respuesta, y no en el libro general. Es solo la de la respuesta: los escalones
+            // que haya completado desbloquean su recompensa sin EXP.
+            //
+            // Va ANTES del registrador, que guarda: asi sale en la misma escritura que
+            // RespondidaAt y el asiento. En una segunda, un proceso que muere en el medio dejaria
+            // la correcta pagando 0 para siempre, y un reintento entre las dos leeria 0.
             var exp = Trivia.ExpPorCorrecta(dada.Nivel, escrita);
+            dada.Exp = exp;
+            partida.Exp += exp;
+            partida.ExpRespuestas += exp;
 
             var asentada = await recorder.RecordTriviaCorrectAsync(
                 dada.DriverId,
@@ -821,12 +831,13 @@ public sealed class TriviaPartidas(
                 momento,
                 ct);
 
-            // La EXP de la trivia es propia de la trivia (16/10/2026): vive aca, en la fila de
-            // la respuesta, y no en el libro general. Es solo la de la respuesta: los escalones
-            // que haya completado desbloquean su recompensa sin EXP.
-            dada.Exp = asentada is null ? 0 : exp;
-            partida.Exp += dada.Exp;
-            partida.ExpRespuestas += dada.Exp;
+            // Ya asentada (el registrador no guardo nada): no paga, y se deshace antes de guardar.
+            if (asentada is null)
+            {
+                dada.Exp = 0;
+                partida.Exp -= exp;
+                partida.ExpRespuestas -= exp;
+            }
         }
         else
         {
