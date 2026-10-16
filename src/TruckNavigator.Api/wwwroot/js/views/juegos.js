@@ -1,59 +1,177 @@
 /**
- * Juegos: la pestaña existe antes que los juegos.
+ * Juegos (spec 2026-10-15-juegos-y-trivia-v2 §3): cuatro tarjetas que se despliegan. Tocar
+ * abre; tocar la abierta entra. La de la trivia elige la dificultad (en un globo) y las
+ * categorías (en una hoja) y absorbe el inicio que la trivia tenía.
  *
- * Decision del usuario del 12/09/2026: el zocalo tiene cuatro accesos desde el
- * primer dia, y JUEGOS abre esta pantalla. Una pestaña apagada se lee como rota,
- * y una que falta cambia la forma del zocalo cuando aparece.
- *
- * La trivia va primero (producto, v2 y v3). Arriba, la mascota en el momento
- * "juegos" —el mono con el joystick—; si la pose faltara, el hueco del mismo
- * tamaño, y nada depende de que este.
+ * El marcado es puro (juegos/tarjetas.js); acá van los datos, los toques y los fondos. Sólo
+ * anima la tarjeta abierta, y se para fuera de pantalla, en segundo plano y con "reducir
+ * movimiento" (ahí queda el cuadro quieto).
  */
 
-import { html, raw, icon, wire, render } from '../ui.js';
-import { mascota } from '../mascota.js';
+import { api } from '../api.js';
+import { pantallaJuegos, tocar } from '../juegos/tarjetas.js';
+import { alternarCategoria, faltaTexto } from '../juegos/trivia/reglas.js';
+import { guardarEleccion, tomarAbrir } from '../juegos/trivia/eleccion.js';
+import { crearFondo } from '../juegos/demos/fondos.js';
 
-export function juegosView(host, { go, openDrawer }) {
-  host.className = 'screen';
+export function juegosView(host, { go, puede }) {
+  host.className = 'juegos';
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // El invitado ve las tarjetas (spec §3); al tocar JUGAR, app.js le pide la cuenta con el motivo.
+  const conCuenta = puede ? puede().perfil : true;
 
-  render(host, html`
-    <div class="topbar">
-      <button class="fab" id="menu" aria-label="Menú">${raw(icon('menu', 20))}</button>
-      <h2>Juegos</h2>
-    </div>
+  let abierta = tomarAbrir();     // al volver del final de la trivia, su tarjeta abierta
+  let globo = null;               // null | 'dificultad' | 'primera'
+  let hoja = null;                // null | 'categorias'
+  let trivia = null;              // { estado, tabla, pistas } cuando llega
+  let records = [];
+  let eleccion = { dificultad: 'Azar', categorias: [] };
+  let vivo = true;
+  const fondos = [];
+  let observador = null;
 
-    <div class="scroll">
-      ${raw(mascota('juegos', { escala: 2.5 }))}
+  function pararFondos() {
+    for (const f of fondos) f.parar();
+    fondos.length = 0;
+    observador?.disconnect();
+  }
 
-      <button class="card stack juego-fila" id="to-trivia" type="button">
-        <h2>Trivia del camionero</h2>
-        <p class="muted">Preguntas del oficio y de cultura general: rutas, señales, mecánica, marcas, historia y fútbol. Cada acierto da EXP; cada error pincha una rueda.</p>
-        <span class="btn btn-primary btn-duo">JUGAR</span>
-      </button>
+  function montarFondos() {
+    observador = 'IntersectionObserver' in window
+      ? new IntersectionObserver((entradas) => {
+        for (const entrada of entradas) {
+          const fondo = entrada.target.fondo;
+          if (!fondo) continue;
+          if (entrada.isIntersecting && !document.hidden) fondo.iniciar();
+          else fondo.parar();
+        }
+      })
+      : null;
 
-      <button class="card stack juego-fila" id="to-viborita" type="button">
-        <h2>Viborita TBF</h2>
-        <p class="muted">El Snake del 1100, con tu camión: cada caja es un acoplado más. No te enganches la cola.</p>
-        <span class="btn btn-primary btn-duo">JUGAR</span>
-      </button>
+    for (const canvas of host.querySelectorAll('canvas[data-fondo]')) {
+      const fondo = crearFondo(canvas, canvas.dataset.fondo);
+      canvas.fondo = fondo;
+      fondos.push(fondo);
+      if (canvas.hasAttribute('data-anima') && !quieto) {
+        if (observador) observador.observe(canvas);
+        else fondo.iniciar();
+      } else {
+        fondo.quieto();
+      }
+    }
+  }
 
-      <button class="card stack juego-fila" id="to-cruza" type="button">
-        <h2>Cruzá, Mono</h2>
-        <p class="muted">Cruzá calles y el Riachuelo con el mono: esquivá el tránsito, subite a los troncos y juntá cajas TBF.</p>
-        <span class="btn btn-primary btn-duo">JUGAR</span>
-      </button>
+  function dibujar() {
+    if (!vivo) return;
+    const lista = host.querySelector('.jg-lista');
+    const scroll = lista?.scrollTop ?? 0;
+    pararFondos();
+    host.innerHTML = pantallaJuegos({ abierta, trivia, records, globo, hoja, eleccion, ahoraMs: Date.now(), conCuenta });
+    const nueva = host.querySelector('.jg-lista');
+    if (nueva) nueva.scrollTop = scroll;
+    montarFondos();
+  }
 
-      <button class="btn btn-outline btn-duo btn-block" id="to-perfil">
-        Ver mi progreso
-      </button>
-    </div>
-  `);
+  function mostrarLaAbierta() {
+    host.querySelector('.jg-tarjeta.es-abierta')?.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
+  }
 
-  wire(host, {
-    '#menu': openDrawer,
-    '#to-trivia': () => go('trivia'),
-    '#to-viborita': () => go('viborita'),
-    '#to-cruza': () => go('cruza'),
-    '#to-perfil': () => go('perfil')
-  });
+  async function cargar() {
+    // Sin cuenta no hay trivia ni récords que pedir: serían 401.
+    if (!conCuenta) return;
+    const [estado, tabla, pistas, recs] = await Promise.all([
+      api.trivia().catch(() => null),
+      api.triviaRanking('semana').catch(() => null),
+      api.progressTracks().catch(() => []),
+      api.progressRecords().catch(() => [])
+    ]);
+    if (!vivo) return;
+    records = recs ?? [];
+    if (estado) {
+      trivia = { estado, tabla, pistas };
+      if (estado.eleccion) eleccion = { dificultad: estado.eleccion.dificultad, categorias: [...estado.eleccion.categorias] };
+    }
+    dibujar();
+  }
+
+  function entrar(ruta, yaEligio = false) {
+    if (ruta === 'trivia') {
+      // La primera vez se elige la dificultad antes de arrancar (spec §4.2).
+      if (!yaEligio && trivia && !trivia.estado.eleccion) {
+        globo = 'primera';
+        dibujar();
+        return;
+      }
+      guardarEleccion(eleccion);
+    }
+    go(ruta);
+  }
+
+  function alTocar(ev) {
+    // Los controles primero: adentro de la tarjeta abierta hacen lo suyo y no entran (spec §3).
+    // El globo de la dificultad entero es un control: tocarlo fuera de un nivel no hace nada.
+    const control = ev.target.closest('[data-accion], .jg-globo');
+    if (control) return accionar(control);
+
+    // Lo demás de la tarjeta abierta es el segundo toque, en cualquier lugar; una cerrada abre.
+    const id = ev.target.closest('[data-tocar]')?.dataset.tocar
+      ?? (ev.target.closest('.jg-tarjeta.es-abierta') ? abierta : null);
+    if (!id) return;
+    const r = tocar(abierta, id);
+    if (r.entrar) return entrar(r.entrar);
+    if (r.abierta !== abierta) {
+      abierta = r.abierta;
+      globo = null;
+      dibujar();
+      mostrarLaAbierta();
+    }
+  }
+
+  function accionar(boton) {
+    const accion = boton.dataset.accion;
+    if (!accion || boton.disabled) return;
+
+    if (accion === 'cerrar') { abierta = null; globo = null; dibujar(); }
+    else if (accion === 'dificultad') { globo = globo ? null : 'dificultad'; dibujar(); }
+    else if (accion === 'elegir-dificultad') {
+      eleccion = { ...eleccion, dificultad: boton.dataset.valor };
+      if (globo !== 'primera') globo = null;
+      dibujar();
+    } else if (accion === 'categorias') { hoja = 'categorias'; globo = null; dibujar(); }
+    else if (accion === 'elegir-categoria') {
+      eleccion = { ...eleccion, categorias: alternarCategoria(eleccion.categorias, boton.dataset.valor) };
+      dibujar();
+    } else if (accion === 'cerrar-hoja') { hoja = null; dibujar(); }
+    else if (accion === 'arrancar') entrar('trivia', true);
+    else if (accion === 'ranking') go('trivia-ranking');
+    else if (accion === 'metas') go('trivia-metas');
+    else if (accion === 'progreso') go('perfil');
+  }
+
+  /** En segundo plano no se anima nada; al volver, sólo lo que se ve. */
+  function alCambiarVisibilidad() {
+    if (document.hidden) for (const f of fondos) f.parar();
+    else dibujar();
+  }
+
+  /** El reloj de la rueda que vuelve, una vez por segundo. */
+  const reloj = setInterval(() => {
+    for (const nodo of host.querySelectorAll('[data-falta]')) {
+      nodo.textContent = faltaTexto(Date.parse(nodo.dataset.falta) - Date.now());
+    }
+  }, 1000);
+
+  host.addEventListener('click', alTocar);
+  document.addEventListener('visibilitychange', alCambiarVisibilidad);
+
+  dibujar();
+  cargar();
+
+  return () => {
+    vivo = false;
+    clearInterval(reloj);
+    pararFondos();
+    host.removeEventListener('click', alTocar);
+    document.removeEventListener('visibilitychange', alCambiarVisibilidad);
+  };
 }

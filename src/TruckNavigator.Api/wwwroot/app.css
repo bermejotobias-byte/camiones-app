@@ -4505,7 +4505,6 @@ button { font-family: inherit; font-size: inherit; }
 .trivia h1, .trivia p { margin: 0; }
 
 /* Las pantallas largas scrollean por dentro: el aire de abajo es del zocalo. */
-.tv-inicio,
 .tv-sin,
 .tv-cargando {
   position: relative;
@@ -4544,132 +4543,11 @@ button { font-family: inherit; font-size: inherit; }
   cursor: pointer;
 }
 
-/* La chapa del puesto: la de la liga, en naranja. El escudo es un dibujo propio. */
-.tv-chapa {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 8px;
-  border-radius: 99px;
-  border: 1px solid rgba(245, 132, 58, .45);
-  background: rgba(245, 132, 58, .10);
-  color: #ffb078;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: .04em;
-  cursor: pointer;
-}
-
-.tv-chapa::before {
-  content: "";
-  width: 20px;
-  height: 22px;
-  flex: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M16 2l13 5v10c0 9-6 15-13 17C9 32 3 26 3 17V7z' fill='%23f5843a'/%3E%3Cpath d='M16 2l13 5v10c0 9-6 15-13 17z' fill='%23a8501c'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-/* --- el inicio ------------------------------------------------------------ */
-.tv-cielo {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 430px;
-  background:
-    radial-gradient(60% 55% at 70% 32%, rgba(169, 123, 240, .42), transparent 70%),
-    radial-gradient(45% 40% at 18% 70%, rgba(53, 184, 232, .16), transparent 70%),
-    linear-gradient(180deg, #15132b 0%, #0f1424 55%, #0b1116 100%);
-}
-
-/* La ruta que se va y las estrellas, del mismo prototipo. */
-.tv-cielo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: .5;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='430' viewBox='0 0 390 430'%3E%3Cpath d='M150 430 L188 150 M240 430 L202 150' stroke='%232a3150' stroke-width='2' fill='none'/%3E%3Cpath d='M195 410 L195 380 M195 350 L195 330 M195 305 L195 292 M195 272 L195 264 M195 248 L195 243' stroke='%234a4f7a' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='60' cy='70' r='1.4' fill='%23c9a8ff'/%3E%3Ccircle cx='330' cy='54' r='1.2' fill='%238fdcf7'/%3E%3Ccircle cx='300' cy='120' r='1' fill='%23ffffff'/%3E%3Ccircle cx='110' cy='130' r='1.1' fill='%23ffffff'/%3E%3Ccircle cx='355' cy='190' r='1.3' fill='%23c9a8ff'/%3E%3Ccircle cx='30' cy='200' r='1' fill='%238fdcf7'/%3E%3C/svg%3E") center top / auto 430px no-repeat;
-}
-
-.tv-titulo {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 8px;
-}
-
-.tv-titulo-chico {
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: .32em;
-  color: #c9a8ff;
-}
-
-.tv-titulo-cromo {
-  font-size: 46px;
-  line-height: 1;
-  font-weight: 900;
-  letter-spacing: -.02em;
-  background: linear-gradient(180deg, #ffffff 0%, #d4f3ff 38%, #8fdcf7 55%, #35b8e8 78%, #bdeeff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 0 #3d1f7a);
-}
-
-.tv-escenario {
-  position: relative;
-  flex: none;
-  height: 214px;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-}
-
-.tv-sombra {
-  position: absolute;
-  bottom: 14px;
-  width: 210px;
-  height: 34px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(169, 123, 240, .55), transparent);
-}
-
 /* El mono es la mascota de siempre; aca va con la sombra del prototipo. */
 .tv-mono { position: relative; flex: none; }
 .tv-mono img { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .5)); }
 
-.tv-cuerpo {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  padding: 4px 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* Las ruedas del inicio son de 38 (el dibujo las pide de 32 en la partida). */
-.tv-ruedas-tarjeta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02));
-  border: 1px solid rgba(255, 255, 255, .10);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
-}
-
 .tv-ruedas { display: flex; gap: 6px; }
-.tv-ruedas-tarjeta .tv-ruedas svg { width: 38px; height: 38px; }
-
-.tv-vuelve {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.tv-vuelve span { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #6f8794; }
-.tv-vuelve b { font-size: 16px; font-weight: 900; }
 
 /* JUGAR: hundible, con el reborde de abajo. */
 .tv-jugar {
@@ -4802,17 +4680,6 @@ button { font-family: inherit; font-size: inherit; }
   background: #35b8e8;
   box-shadow: 0 0 0 2px #0b1116;
 }
-
-.tv-categorias {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.tv-franja-10 { display: flex; height: 6px; border-radius: 99px; overflow: hidden; }
-.tv-franja-10 span { flex: 1; }
-.tv-categorias > span { font-size: 12px; font-weight: 800; color: #6f8794; text-align: center; }
 
 /* --- sin ruedas (y sin conexion, que es hermana) -------------------------- */
 .tv-sin {
@@ -5903,4 +5770,201 @@ button { font-family: inherit; font-size: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .trivia .tv-pista, .trivia .tv-pista-mono, .trivia .tv-franja > .tv-mas15 { animation: none; }
+}
+
+/* =========================================================================
+   JUEGOS (spec 2026-10-15-juegos-y-trivia-v2 §3): cuatro tarjetas que se
+   despliegan. El aspecto es el del prototipo aprobado (Main.dc.html), valor
+   por valor. La raiz llena #view; el zocalo es su hermano.
+   ========================================================================= */
+.juegos { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #0b1116; color: #eaf1f5; font-family: 'Nunito', sans-serif; line-height: 1.25; }
+.juegos .jg { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.juegos .jg-lista { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.juegos .jg-lista::-webkit-scrollbar { display: none; }
+
+.juegos .jg-cabecera { position: relative; height: 176px; overflow: hidden; }
+.juegos .jg-luz { position: absolute; inset: 0; background: radial-gradient(55% 70% at 78% 40%, rgba(169, 123, 240, .40), transparent 70%), radial-gradient(40% 60% at 10% 90%, rgba(53, 184, 232, .14), transparent 70%), linear-gradient(180deg, #15132b 0%, #0f1424 60%, #0b1116 100%); }
+.juegos .jg-titulo { position: absolute; left: 18px; top: 26px; display: flex; flex-direction: column; gap: 4px; }
+.juegos .jg-titulo small { font-size: 12px; font-weight: 900; letter-spacing: .28em; color: #c9a8ff; }
+.juegos .jg-titulo h1 { margin: 0; font-size: 36px; line-height: 1; font-weight: 900; }
+.juegos .jg-globo-mono { position: absolute; left: 18px; top: 98px; max-width: 196px; margin: 0; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: #f5843a; border-bottom: 3px solid #b85a1c; color: #2b1406; font-size: 15px; font-weight: 800; line-height: 1.25; }
+.juegos .jg-mono { position: absolute; right: 2px; bottom: -6px; width: 168px; height: 168px; }
+.juegos .jg-mono-sombra { position: absolute; left: 24px; right: 24px; bottom: 10px; height: 22px; border-radius: 50%; background: radial-gradient(closest-side, rgba(169, 123, 240, .5), transparent); }
+.juegos .jg-mono-joystick { position: relative; margin: 0; width: 168px; height: 168px; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .5)); }
+.juegos .jg-mono-joystick img { width: 100%; height: 100%; object-fit: contain; }
+
+.juegos .jg-tarjetas { padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.juegos .jg-tarjeta { position: relative; display: block; width: 100%; border-radius: 20px; overflow: hidden; font-family: inherit; color: inherit; text-align: left; }
+.juegos .jg-tarjeta.es-cerrada { height: 96px; padding: 0; border: 2px solid rgba(255, 255, 255, .08); border-bottom: 5px solid #0d1d36; background: #111a21; cursor: pointer; }
+.juegos .jg-tarjeta.es-abierta { border-radius: 22px; background: #111a21; border: 2px solid var(--jg-luz, #35b8e8); box-shadow: 0 0 0 4px var(--jg-halo, rgba(53, 184, 232, .16)), 0 16px 40px rgba(0, 0, 0, .45); }
+.juegos .jg-de-camioncito { --jg-luz: #4f8fe0; --jg-halo: rgba(79, 143, 224, .16); }
+.juegos .jg-de-cruza { --jg-luz: #35b8e8; --jg-halo: rgba(53, 184, 232, .16); }
+.juegos .jg-de-trivia { --jg-luz: #a97bf0; --jg-halo: rgba(169, 123, 240, .16); }
+.juegos .jg-de-donde { --jg-luz: #2a6f94; --jg-halo: transparent; }
+.juegos .jg-de-cruza.es-cerrada { border-bottom-color: #000000; background: #000000; }
+.juegos .jg-de-trivia.es-cerrada { border-bottom-color: #241a3a; background: linear-gradient(180deg, #2a1f4f 0%, #171433 100%); }
+.juegos .jg-de-donde.es-cerrada { border-bottom-color: #0a2433; background: linear-gradient(180deg, #123a52 0%, #0d2231 100%); }
+
+.juegos .jg-fondo { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.juegos .jg-velo { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 14, 22, .92) 0%, rgba(8, 14, 22, .55) 55%, rgba(8, 14, 22, .05) 100%); }
+.juegos .jg-velo-abierta { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 14, 22, .75) 0%, rgba(8, 14, 22, 0) 34%, rgba(8, 14, 22, 0) 62%, #111a21 100%); }
+.juegos .jg-nombre { position: absolute; left: 18px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-size: 27px; font-weight: 900; color: #ffffff; letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0, 0, 0, .45); }
+.juegos .jg-nombre small { font-size: 11px; letter-spacing: .16em; color: #8fdcf7; text-shadow: none; }
+.juegos .jg-de-camioncito .jg-nombre small { color: #b8d27a; }
+.juegos .jg-escena .jg-nombre { top: 14px; bottom: auto; }
+.juegos .jg-chevron { position: absolute; right: 16px; top: 33px; color: #ffffff; }
+.juegos .jg-escena .jg-chevron, .juegos .jg-elegir .jg-chevron { position: static; }
+
+.juegos .jg-de-trivia .jg-nombre small { font-size: 13px; letter-spacing: .26em; color: #c9a8ff; }
+.juegos .jg-cromo { font-size: 31px; line-height: 1.05; background: linear-gradient(180deg, #ffffff 0%, #d4f3ff 38%, #8fdcf7 55%, #35b8e8 78%, #bdeeff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #3d1f7a); text-shadow: none; }
+.juegos .jg-cielo { position: absolute; inset: 0; background: radial-gradient(50% 90% at 82% 40%, rgba(169, 123, 240, .55), transparent 70%); }
+.juegos .jg-mono-cartas { position: absolute; right: 8px; top: 2px; margin: 0; width: 104px; height: 104px; }
+.juegos .jg-mono-cartas img { width: 100%; height: 100%; object-fit: contain; }
+.juegos .jg-escena .jg-mono-cartas { right: -6px; top: auto; bottom: 6px; width: 132px; height: 132px; }
+.juegos .jg-franja { display: flex; overflow: hidden; }
+.juegos .es-cerrada .jg-franja { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; }
+.juegos .jg-franja i { flex: 1; }
+
+.juegos .jg-chip-pronto { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: rgba(53, 184, 232, .18); border: 1px solid rgba(53, 184, 232, .5); font-size: 11px; letter-spacing: .14em; color: #8fdcf7; text-shadow: none; }
+.juegos .jg-panorama { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #123a52 0%, #0d2231 100%); }
+.juegos .jg-panorama .jg-calle { position: absolute; left: 0; top: 0; }
+.juegos .jg-panorama:not(.es-quieto) .jg-calle { animation: jg-pan 16s linear infinite alternate; }
+.juegos .jg-panorama.es-quieto .jg-calle { left: auto; right: -150px; }
+.juegos .jg-mapita { position: absolute; right: 14px; bottom: 18px; width: 140px; height: 96px; border-radius: 12px; background: #dfe9ee; border: 3px solid #ffffff; box-shadow: 0 8px 20px rgba(0, 0, 0, .45); overflow: hidden; }
+.juegos .jg-mapita > svg { position: absolute; inset: 0; }
+.juegos .jg-mapita-linea { stroke-dashoffset: 60; animation: jg-linea 5s infinite; }
+.juegos .jg-pin { position: absolute; left: 60px; top: 24px; animation: jg-pin 5s infinite; }
+
+.juegos .jg-escena { position: relative; display: block; width: 100%; height: 300px; padding: 0; border: 0; background: #0b1116; cursor: pointer; font-family: inherit; text-align: left; color: inherit; }
+.juegos .jg-de-trivia .jg-escena { height: 232px; background: linear-gradient(180deg, #2a1f4f 0%, #171433 100%); overflow: hidden; }
+.juegos .jg-de-donde .jg-escena { height: 260px; cursor: default; }
+.juegos .jg-cerrar { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 14px; border: 0; background: rgba(8, 14, 22, .55); color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+.juegos .jg-demo-trivia { position: absolute; left: 18px; top: 84px; width: 218px; display: flex; flex-direction: column; gap: 8px; }
+.juegos .jg-demo-pregunta { border-radius: 12px; overflow: hidden; box-shadow: 0 8px 18px rgba(0, 0, 0, .4); }
+.juegos .jg-demo-pregunta span { display: flex; justify-content: space-between; padding: 5px 10px; background: #158b8b; color: #ffffff; font-size: 11px; letter-spacing: .14em; }
+.juegos .jg-demo-pregunta p { margin: 0; padding: 10px; background: #ffffff; color: #13202a; font-size: 15px; font-weight: 900; text-align: center; }
+.juegos .jg-demo-casillero { position: relative; height: 40px; box-sizing: border-box; border-radius: 12px; border: 2px solid #cfd8de; background: #ffffff; display: flex; align-items: center; padding: 0 12px; animation: jg-caja 6s infinite; }
+.juegos .jg-demo-tipeo { display: inline-block; overflow: hidden; white-space: nowrap; font: 900 17px/1 ui-monospace, monospace; color: #13202a; width: 6ch; animation: jg-tipeo 6s steps(6) infinite; }
+.juegos .jg-demo-cursor { width: 2px; height: 20px; margin-left: 2px; background: #35b8e8; animation: jg-cursor 1s steps(1) infinite; }
+.juegos .jg-demo-sello { position: absolute; left: 50%; top: -16px; padding: 3px 10px; border-radius: 8px; background: #43c98b; border-bottom: 3px solid #2a9a68; color: #06301d; font-size: 15px; font-weight: 900; animation: jg-sello 6s infinite; }
+.juegos .jg-demo-exp { align-self: flex-start; padding: 4px 10px; border-radius: 99px; background: #241a3a; color: #c9a8ff; font-size: 14px; font-weight: 900; animation: jg-exp 6s infinite; }
+
+.juegos .jg-cuerpo { position: relative; padding: 4px 18px 18px; display: flex; flex-direction: column; gap: 14px; }
+.juegos .jg-de-trivia .jg-cuerpo { padding: 14px 16px 18px; }
+.juegos .jg-descripcion { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.4; color: #c8d6de; }
+.juegos .jg-descripcion b { color: #ffffff; }
+.juegos .jg-nota { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; color: #8fa3b0; }
+.juegos .jg-fichas { display: flex; gap: 10px; }
+.juegos .jg-ficha { flex: 1; padding: 10px 12px; border-radius: 14px; border: 2px solid #2b3a46; display: flex; flex-direction: column; gap: 2px; }
+.juegos .jg-ficha.es-brillo { border-color: var(--jg-luz); box-shadow: 0 0 14px var(--jg-halo); }
+.juegos .jg-ficha span { font-size: 11px; font-weight: 900; letter-spacing: .12em; color: #8fa3b0; }
+.juegos .jg-ficha b { font-size: 22px; font-weight: 900; }
+.juegos .jg-ficha small { font-size: 14px; color: #8fa3b0; }
+.juegos .jg-jugar { min-height: 58px; border-radius: 18px; border: 0; border-bottom: 5px solid #176e91; background: linear-gradient(180deg, #7fd6f7 0%, #35b8e8 48%, #2aa3d3 100%); color: #04222f; font-family: inherit; font-size: 19px; font-weight: 900; letter-spacing: .14em; cursor: pointer; }
+.juegos .jg-pronto { min-height: 58px; border-radius: 18px; border: 2px solid #2a6f94; background: transparent; color: #8fdcf7; font-family: inherit; font-size: 19px; font-weight: 900; letter-spacing: .14em; }
+.juegos .jg-cargando { height: 120px; border-radius: 16px; background: linear-gradient(90deg, #131b21 0%, #1a242c 50%, #131b21 100%); }
+
+.juegos .jg-ruedas { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); }
+.juegos .jg-ruedas .tv-ruedas { display: flex; gap: 4px; }
+.juegos .jg-vuelve { display: flex; flex-direction: column; align-items: flex-end; }
+.juegos .jg-vuelve small { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #8fa3b0; }
+.juegos .jg-vuelve b { font-size: 15px; font-weight: 900; }
+
+.juegos .jg-eleccion { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.juegos .jg-elegir { min-height: 64px; border-radius: 16px; border: 2px solid #2b3a46; border-bottom-width: 4px; background: #131b21; color: #eaf1f5; font-family: inherit; text-align: left; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.juegos .jg-elegir.es-dificultad { border-color: #3a3360; background: #1a1730; }
+.juegos .jg-elegir small { font-size: 11px; font-weight: 900; letter-spacing: .14em; color: #8fdcf7; }
+.juegos .jg-elegir.es-dificultad small { color: #c9a8ff; }
+.juegos .jg-elegir > span { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 900; }
+.juegos .jg-elegir > span svg:last-child { margin-left: auto; color: #8fa3b0; }
+.juegos .jg-elegir .jg-franja { width: 22px; height: 16px; border-radius: 4px; flex: none; }
+.juegos .jg-barras { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.juegos .jg-barras i { width: 4px; border-radius: 2px; background: #3a3360; }
+.juegos .jg-barras i:nth-child(1) { height: 7px; }
+.juegos .jg-barras i:nth-child(2) { height: 11px; }
+.juegos .jg-barras i:nth-child(3) { height: 16px; }
+.juegos .jg-barras i.es-llena { background: #c9a8ff; }
+.juegos .jg-dado { display: flex; color: #c9a8ff; }
+
+.juegos .jg-globo { position: absolute; left: -2px; right: -2px; top: 74px; z-index: 5; padding: 14px; border-radius: 20px; background: #1d1a36; border: 2px solid #a97bf0; box-shadow: 0 0 0 4px rgba(169, 123, 240, .18), 0 24px 50px rgba(0, 0, 0, .6); display: flex; flex-direction: column; gap: 8px; }
+.juegos .jg-globo-cola { position: absolute; left: 54px; top: -10px; width: 16px; height: 16px; background: #1d1a36; border-left: 2px solid #a97bf0; border-top: 2px solid #a97bf0; transform: rotate(45deg); }
+.juegos .jg-globo-titulo { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 6px; }
+.juegos .jg-globo-titulo b { font-size: 19px; font-weight: 900; }
+.juegos .jg-globo-titulo span { font-size: 14px; font-weight: 700; color: #a8bcc7; }
+.juegos .jg-nivel { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; border-radius: 14px; border: 2px solid #2f2a52; background: rgba(36, 32, 65, .5); color: #eaf1f5; font-family: inherit; text-align: left; cursor: pointer; }
+.juegos .jg-nivel.es-elegido { border-color: #35b8e8; background: rgba(53, 184, 232, .12); box-shadow: 0 0 14px rgba(53, 184, 232, .35); }
+.juegos .jg-nivel-icono { width: 34px; height: 34px; border-radius: 10px; background: #2a2550; display: flex; align-items: center; justify-content: center; flex: none; }
+.juegos .jg-nivel-icono .jg-barras { height: 20px; gap: 3px; }
+.juegos .jg-nivel-icono .jg-barras i { width: 5px; }
+.juegos .jg-nivel-icono .jg-barras i:nth-child(1) { height: 8px; }
+.juegos .jg-nivel-icono .jg-barras i:nth-child(2) { height: 14px; }
+.juegos .jg-nivel-icono .jg-barras i:nth-child(3) { height: 20px; }
+.juegos .jg-nivel-textos { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.juegos .jg-nivel-textos b { font-size: 17px; font-weight: 900; letter-spacing: .04em; }
+.juegos .jg-nivel-textos i { font-size: 14px; font-weight: 700; color: #a8bcc7; }
+.juegos .jg-nivel-exp { font-size: 12px; font-weight: 900; color: #c9a8ff; text-align: right; line-height: 1.25; }
+
+.juegos .jg-pistas { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: rgba(245, 132, 58, .08); border: 1px solid rgba(245, 132, 58, .3); }
+.juegos .jg-pistas-mono { margin: 0; width: 40px; height: 40px; }
+.juegos .jg-pistas-mono img { width: 100%; height: 100%; object-fit: contain; }
+.juegos .jg-pistas > span:first-of-type { flex: 1; font-size: 14px; font-weight: 800; color: #ffd2b0; }
+.juegos .jg-luces { display: flex; gap: 4px; }
+.juegos .jg-luces i { width: 14px; height: 14px; border-radius: 50%; background: #3a2a1d; }
+.juegos .jg-luces i.es-prendida { background: #f5843a; box-shadow: 0 0 8px rgba(245, 132, 58, .7); }
+.juegos .jg-pistas b { font-size: 16px; font-weight: 900; }
+
+.juegos .jg-hoy { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .08); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.juegos .jg-hoy > div { display: flex; flex-direction: column; align-items: center; }
+.juegos .jg-hoy > div + div { border-left: 1px solid rgba(255, 255, 255, .08); }
+.juegos .jg-hoy b { font-size: 22px; font-weight: 900; }
+.juegos .jg-hoy b.es-correctas { color: #8fdcf7; }
+.juegos .jg-hoy b.es-exp { color: #c9a8ff; }
+.juegos .jg-hoy b.es-racha { color: #f5c04a; }
+.juegos .jg-hoy span { font-size: 11px; font-weight: 800; letter-spacing: .1em; color: #8fa3b0; }
+.juegos .jg-enlaces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.juegos .jg-enlace { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #131b21; border: 1px solid #222e36; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.juegos .jg-enlace > span { flex: 1; display: flex; flex-direction: column; }
+.juegos .jg-enlace small { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #8fa3b0; }
+.juegos .jg-enlace b { font-size: 15px; font-weight: 900; }
+.juegos .jg-enlace svg { color: #8fa3b0; }
+.juegos .jg-progreso { margin-top: 6px; min-height: 54px; border-radius: 16px; border: 2px solid #2b3a46; border-bottom-width: 4px; background: transparent; color: #eaf1f5; font-family: inherit; font-size: 16px; font-weight: 900; letter-spacing: .1em; cursor: pointer; }
+
+.juegos .jg-hoja-fondo { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end; }
+.juegos .jg-hoja-afuera { position: absolute; inset: 0; border: 0; background: rgba(4, 8, 12, .66); }
+.juegos .jg-hoja { position: relative; max-height: 92%; overflow-y: auto; border-radius: 26px 26px 0 0; background: #141c23; border-top: 1px solid rgba(255, 255, 255, .1); padding: 10px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.juegos .jg-hoja-manija { align-self: center; width: 40px; height: 5px; border-radius: 99px; background: #33434f; }
+.juegos .jg-hoja-cabeza { display: flex; align-items: center; gap: 10px; }
+.juegos .jg-hoja-mono { margin: 0; width: 54px; height: 54px; }
+.juegos .jg-hoja-mono img { width: 100%; height: 100%; object-fit: contain; }
+.juegos .jg-hoja-cabeza div { display: flex; flex-direction: column; }
+.juegos .jg-hoja-cabeza b { font-size: 20px; font-weight: 900; }
+.juegos .jg-hoja-cabeza span { font-size: 14px; font-weight: 700; color: #a8bcc7; }
+.juegos .jg-azar { position: relative; min-height: 60px; border-radius: 16px; border: 2px solid #3a3360; border-bottom-width: 5px; background: #1a1730; color: #ffffff; font-family: inherit; display: flex; align-items: center; gap: 12px; padding: 0 14px; overflow: hidden; cursor: pointer; text-align: left; }
+.juegos .jg-azar.es-elegida { border-color: #c9a8ff; background: linear-gradient(90deg, #4a2f8f 0%, #7f55d1 100%); }
+.juegos .jg-azar > span { flex: 1; display: flex; flex-direction: column; }
+.juegos .jg-azar b { font-size: 18px; font-weight: 900; letter-spacing: .06em; }
+.juegos .jg-azar i { font-size: 13px; font-weight: 700; font-style: normal; opacity: .85; }
+.juegos .jg-azar .jg-franja { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
+.juegos .jg-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.juegos .jg-cat { min-height: 52px; border-radius: 14px; border: 2px solid var(--cat); border-bottom: 4px solid var(--cat-sombra); background: #10171d; color: #d6e1e7; font-family: inherit; display: flex; align-items: center; gap: 8px; padding: 0 10px; cursor: pointer; text-align: left; }
+.juegos .jg-cat svg:first-child { color: var(--cat); flex: none; }
+.juegos .jg-cat span { flex: 1; font-size: 14px; font-weight: 900; letter-spacing: .04em; }
+.juegos .jg-cat.es-elegida { background: var(--cat); color: #ffffff; }
+.juegos .jg-cat.es-elegida svg:first-child { color: #ffffff; }
+.juegos .jg-tilde { flex: none; }
+.juegos .jg-listo { min-height: 56px; border-radius: 16px; border: 0; border-bottom: 5px solid #176e91; background: #35b8e8; color: #04222f; font-family: inherit; font-size: 18px; font-weight: 900; letter-spacing: .14em; cursor: pointer; }
+
+@keyframes jg-tipeo { 0%, 8% { width: 0; } 34%, 100% { width: 6ch; } }
+@keyframes jg-sello { 0%, 40% { opacity: 0; transform: translate(-50%, 0) scale(1.6) rotate(-8deg); } 46%, 88% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(-8deg); } 96%, 100% { opacity: 0; transform: translate(-50%, 0) scale(1) rotate(-8deg); } }
+@keyframes jg-exp { 0%, 46% { opacity: 0; transform: translateY(8px); } 54% { opacity: 1; transform: translateY(0); } 86% { opacity: 1; transform: translateY(-10px); } 96%, 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes jg-caja { 0%, 40% { background: #ffffff; border-color: #cfd8de; } 46%, 92% { background: #e3f8ee; border-color: #43c98b; } 100% { background: #ffffff; border-color: #cfd8de; } }
+@keyframes jg-cursor { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes jg-pan { from { transform: translateX(0); } to { transform: translateX(-520px); } }
+@keyframes jg-pin { 0%, 30% { transform: translate(-50%, -40px); opacity: 0; } 38% { transform: translate(-50%, 0); opacity: 1; } 42% { transform: translate(-50%, -6px); } 46%, 88% { transform: translate(-50%, 0); opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 0); } }
+@keyframes jg-linea { 0%, 46% { stroke-dashoffset: 60; } 60%, 88% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .juegos * { animation: none !important; }
 }

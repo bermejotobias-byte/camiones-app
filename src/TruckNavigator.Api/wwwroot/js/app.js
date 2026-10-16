@@ -129,12 +129,14 @@ const ROUTES = {
  *
  * El S.O.S. NO esta en esta lista y no puede estarlo: nada de las cuentas ni
  * de la gamificacion puede estorbar un pedido de auxilio.
+ *
+ * Juegos no esta: el invitado ve las tarjetas (spec 2026-10-15 §3), y cada juego
+ * le pide la cuenta al entrar.
  */
 const NECESITAN_CUENTA = {
   perfil: 'perfil',
   carnet: 'perfil',
   camiones: 'perfil',
-  juegos: 'juegos',
   viborita: 'juegos',
   cruza: 'juegos',
   trivia: 'juegos',

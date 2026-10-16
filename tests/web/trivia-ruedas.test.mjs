@@ -65,9 +65,3 @@ test('la fila de la partida: infladas, y la recién pinchada al lado', () => {
   assert.doesNotMatch(dibujos[4], /rueda-temblar|rueda-latir/);
   assert.match(fila, /tv-menos/);
 });
-
-test('la fila del inicio dibuja el anillo de lo que vuelve', () => {
-  const fila = filaDeRuedas([{ inflada: true, vuelveAt: null }, { inflada: false, vuelveAt: new Date(AHORA + 6 * H).toISOString() }], AHORA, { anillo: true, tam: 40 });
-  assert.match(fila, /rueda-latir/);
-  assert.match(fila, /width="40"/);
-});
