@@ -1,0 +1,295 @@
+/**
+ * La pantalla Juegos (spec 2026-10-15-juegos-y-trivia-v2 §3 y §4): cuatro tarjetas que se
+ * despliegan de a una. Cerrada, el nombre sobre la imagen del juego; abierta, la animación de
+ * cómo se juega de fondo, la explicación y lo de ese juego; tocarla otra vez entra.
+ *
+ * Marcado puro, como texto: se prueba en node y la vista (views/juegos.js) lo pone y escucha
+ * un solo click. El aspecto es el del prototipo (docs/diseno/prototipo-juegos-v2/lienzo/) y
+ * vive en la sección .juegos de app.css.
+ *
+ * La tarjeta de la trivia absorbe el inicio que la trivia tenía: las ruedas, la dificultad,
+ * las categorías, las pistas de hoy, lo de hoy, el ranking y la meta.
+ */
+
+import { escapeHtml as e } from '../ui.js';
+import { mascota } from '../mascota.js';
+import { DIFICULTADES, dificultad, resumenDeCategorias, faltaTexto, ordinalDeRueda } from './trivia/reglas.js';
+import { filaDeRuedas } from './trivia/ruedas.js';
+import { metaMasCerca } from './trivia/pantallas.js';
+
+/** Los cuatro juegos, en el orden en que los nombró el usuario el 15/10/2026. */
+export const JUEGOS = [
+  {
+    id: 'camioncito', nombre: 'CAMIONCITO', bajada: 'EL SNAKE DEL 1100', ruta: 'viborita', record: 'viborita', unidad: 'puntos',
+    descripcion: 'El Snake del Nokia 1100, con tu camión: cada caja que levantás es un acoplado más. No te enganches la cola.'
+  },
+  {
+    id: 'cruza', nombre: 'CRUZÁ, MONO', bajada: 'ARCADE PORTEÑO', ruta: 'cruza', record: 'cruza', unidad: '',
+    descripcion: 'Cruzá calles, avenidas y el Riachuelo con el mono. Esquivá el tránsito, subite a los troncos y juntá cajas TBF.'
+  },
+  {
+    id: 'trivia', nombre: 'TRIVIA DEL CAMIONERO', bajada: 'TRIVIA DEL', ruta: 'trivia', record: null,
+    descripcion: 'Preguntas del camino y de la Argentina. <b>Escribí la respuesta y ganás el doble</b>; si no, pedí las opciones. Si te trabás, el mono te tira una pista.'
+  },
+  {
+    id: 'donde', nombre: '¿DÓNDE ESTOY?', bajada: 'PRONTO', ruta: null, record: null, pronto: true,
+    descripcion: 'Te mostramos la foto de una calle de verdad y tenés que marcar en el mapa dónde fue sacada. Cuanto más cerca, más puntos.',
+    nota: 'Lo estamos preparando: necesitamos fotos de las calles que se puedan usar.'
+  }
+];
+
+const ABAJO = '<svg class="jg-chevron" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
+const ARRIBA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>';
+const DERECHA = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
+const TILDE = '<svg class="jg-tilde" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ffffff"></circle><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#13202a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+const DADO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><circle cx="9" cy="9" r="1.3" fill="currentColor"></circle><circle cx="15" cy="15" r="1.3" fill="currentColor"></circle><circle cx="15" cy="9" r="1.3" fill="currentColor"></circle><circle cx="9" cy="15" r="1.3" fill="currentColor"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor"></circle></svg>';
+
+/** Qué pasa al tocar una tarjeta: cerrada, se abre; abierta, se entra (si el juego ya existe). */
+export function tocar(abierta, id) {
+  const juego = JUEGOS.find((j) => j.id === id);
+  if (!juego) return { abierta, entrar: null };
+  if (abierta !== id) return { abierta: id, entrar: null };
+  return { abierta: id, entrar: juego.ruta };
+}
+
+/* ------------------------------------------------------------------ fondos */
+
+/** La calle de ¿DÓNDE ESTOY?: ilustrada hasta que exista el juego (no hay fotos todavía). */
+function calle(ancho, alto, conLetrero) {
+  return `<svg class="jg-calle" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">
+    <path d="M0 ${alto}V${alto * 0.46}h60v-20h40v20h50v${alto * 0.54}zM160 ${alto}V${alto * 0.31}l40-20 40 20v${alto * 0.69}zM250 ${alto}V${alto * 0.5}h70v${alto * 0.5}zM330 ${alto}V${alto * 0.35}h30v-14h40v14h30v${alto * 0.65}zM440 ${alto}V${alto * 0.42}l50-30 50 30v${alto * 0.58}zM550 ${alto}V${alto * 0.54}h60v${alto * 0.46}zM620 ${alto}V${alto * 0.27}h40v-12h30v12h40v${alto * 0.73}zM740 ${alto}V${alto * 0.46}h70v${alto * 0.54}zM820 ${alto}V${alto * 0.37}l46-24 46 24v${alto * 0.63}zM920 ${alto}V${alto * 0.5}h120v${alto * 0.5}z" fill="#1d5677"></path>
+    <path d="M0 ${alto - 24}h${ancho}" stroke="#2a6f94" stroke-width="4"></path>
+    <path d="M0 ${alto - 10}h${ancho}" stroke="#f5c04a" stroke-width="3" stroke-dasharray="26 22" opacity=".6"></path>
+    ${conLetrero ? `<rect x="290" y="${alto - 94}" width="62" height="20" rx="3" fill="#0f5e8c"></rect><path d="M321 ${alto - 74}v50" stroke="#8fa3b0" stroke-width="3"></path><text x="321" y="${alto - 79}" text-anchor="middle" font-family="Nunito, sans-serif" font-size="11" font-weight="900" fill="#ffffff">AV. ???</text>` : ''}
+  </svg>`;
+}
+
+const PIN = '<svg class="jg-pin" width="22" height="28" viewBox="0 0 22 28" aria-hidden="true"><path d="M11 1C5.5 1 1 5.5 1 11c0 7.5 10 16 10 16s10-8.5 10-16C21 5.5 16.5 1 11 1z" fill="#f5843a" stroke="#ffffff" stroke-width="2"></path><circle cx="11" cy="11" r="3.5" fill="#ffffff"></circle></svg>';
+
+const MAPITA = `<div class="jg-mapita" aria-hidden="true">
+  <svg width="140" height="96" viewBox="0 0 140 96"><path d="M0 30h140M0 64h140M34 0v96M88 0v96M0 90L140 10" stroke="#ffffff" stroke-width="6"></path><path d="M0 30h140M0 64h140M34 0v96M88 0v96" stroke="#c7d3da" stroke-width="1"></path><path class="jg-mapita-linea" d="M60 50L98 26" stroke="#f5843a" stroke-width="3" stroke-dasharray="5 4"></path><circle cx="98" cy="26" r="5" fill="#43c98b" stroke="#ffffff" stroke-width="2"></circle></svg>
+  ${PIN}
+</div>`;
+
+/** La pregunta que se contesta sola: el casillero se escribe, sale ¡CORRECTO! y la EXP. */
+const DEMO_TRIVIA = `<div class="jg-demo-trivia" aria-hidden="true">
+  <div class="jg-demo-pregunta"><span><b>GEOGRAFÍA</b><b>24”</b></span><p>¿Cuál es la capital de Chubut?</p></div>
+  <div class="jg-demo-casillero"><span class="jg-demo-tipeo">Rawson</span><i class="jg-demo-cursor"></i><span class="jg-demo-sello">¡CORRECTO!</span></div>
+  <span class="jg-demo-exp">+6 EXP · ×2 ESCRIBIENDO</span>
+</div>`;
+
+const FRANJA_TRIVIA = (colores) =>
+  `<span class="jg-franja" aria-hidden="true">${colores.map((c) => `<i style="background:${e(c)}"></i>`).join('')}</span>`;
+
+function nombre(j) {
+  if (j.id === 'trivia') return '<span class="jg-nombre"><small>TRIVIA DEL</small><span class="jg-cromo">CAMIONERO</span></span>';
+  if (j.pronto) return `<span class="jg-nombre"><span class="jg-chip-pronto">PRONTO</span>${e(j.nombre)}</span>`;
+  return `<span class="jg-nombre"><small>${e(j.bajada)}</small>${e(j.nombre)}</span>`;
+}
+
+function fondo(j, { abierta, colores }) {
+  if (j.id === 'camioncito' || j.id === 'cruza') {
+    return `<canvas class="jg-fondo" data-fondo="${j.id}"${abierta ? ' data-anima' : ''} aria-hidden="true"></canvas>`;
+  }
+  if (j.id === 'trivia') {
+    return `<span class="jg-cielo" aria-hidden="true"></span>${mascota('trivia', { escala: abierta ? 2.1 : 1.6, clase: 'jg-mono-cartas' })}${abierta ? DEMO_TRIVIA : FRANJA_TRIVIA(colores)}`;
+  }
+  return abierta
+    ? `<span class="jg-panorama" aria-hidden="true">${calle(1040, 260, true)}</span>${MAPITA}`
+    : `<span class="jg-panorama es-quieto" aria-hidden="true">${calle(1040, 96, false)}</span>`;
+}
+
+/* ------------------------------------------------------------------ las tarjetas */
+
+function cerrada(j, colores) {
+  return `
+    <button type="button" class="jg-tarjeta es-cerrada jg-de-${j.id}" data-tocar="${j.id}" aria-expanded="false">
+      ${fondo(j, { abierta: false, colores })}
+      <span class="jg-velo" aria-hidden="true"></span>
+      ${nombre(j)}
+      ${ABAJO}
+    </button>`;
+}
+
+function ficha(etiqueta, valor, { brillo = false } = {}) {
+  return `<div class="jg-ficha ${brillo ? 'es-brillo' : ''}"><span>${etiqueta}</span><b>${valor}</b></div>`;
+}
+
+function abiertaDeUnJuego(j, records) {
+  const record = records.find((r) => r.code === j.record);
+  const valor = record ? `${Number(record.value).toLocaleString('es-AR')}${j.unidad ? ` <small>${j.unidad}</small>` : ''}` : 'Todavía sin récord';
+  const fichas = j.id === 'camioncito'
+    ? ficha('TU RÉCORD', valor, { brillo: Boolean(record) }) + ficha('SE JUEGA CON', 'la cruceta')
+    : ficha(j.id === 'cruza' ? 'TU HI-SCORE' : 'TU RÉCORD', valor, { brillo: Boolean(record) });
+  return `
+    <div class="jg-tarjeta es-abierta jg-de-${j.id}">
+      <button type="button" class="jg-escena" data-tocar="${j.id}" aria-label="Entrar a ${e(j.nombre)}">
+        ${fondo(j, { abierta: true })}
+        <span class="jg-velo-abierta" aria-hidden="true"></span>
+        ${nombre(j)}
+      </button>
+      <button type="button" class="jg-cerrar" data-accion="cerrar" aria-label="Cerrar la tarjeta">${ARRIBA}</button>
+      <div class="jg-cuerpo">
+        <p class="jg-descripcion">${j.descripcion}</p>
+        <div class="jg-fichas">${fichas}</div>
+        <button type="button" class="jg-jugar" data-tocar="${j.id}">JUGAR</button>
+      </div>
+    </div>`;
+}
+
+function abiertaDonde(j) {
+  return `
+    <div class="jg-tarjeta es-abierta jg-de-donde">
+      <div class="jg-escena es-pronto">
+        ${fondo(j, { abierta: true })}
+        <span class="jg-velo-abierta" aria-hidden="true"></span>
+        ${nombre(j)}
+      </div>
+      <button type="button" class="jg-cerrar" data-accion="cerrar" aria-label="Cerrar la tarjeta">${ARRIBA}</button>
+      <div class="jg-cuerpo">
+        <p class="jg-descripcion">${j.descripcion}</p>
+        <p class="jg-nota">${j.nota}</p>
+        <button type="button" class="jg-pronto" disabled>PRONTO</button>
+      </div>
+    </div>`;
+}
+
+function iconoDeNivel(d) {
+  if (d.barras === 0) return `<span class="jg-dado">${DADO}</span>`;
+  return `<span class="jg-barras">${[1, 2, 3].map((n) => `<i class="${n <= d.barras ? 'es-llena' : ''}"></i>`).join('')}</span>`;
+}
+
+/** El globo de la dificultad (spec §4.2): la primera vez pregunta y trae ARRANCAR. */
+function globoDificultad(elegida, primera) {
+  const niveles = DIFICULTADES.map((d) => `
+    <button type="button" class="jg-nivel ${d.id === elegida ? 'es-elegido' : ''}" data-accion="elegir-dificultad" data-valor="${d.id}" aria-pressed="${d.id === elegida}">
+      <span class="jg-nivel-icono">${iconoDeNivel(d)}</span>
+      <span class="jg-nivel-textos"><b>${d.nombre}</b><i>${d.frase}</i></span>
+      <span class="jg-nivel-exp">${d.exp ? `+${d.exp[0]} EXP<br>+${d.exp[1]} escribiendo` : 'La EXP de<br>la que toque'}</span>
+    </button>`).join('');
+  return `
+    <div class="jg-globo" role="dialog" aria-label="Dificultad">
+      <span class="jg-globo-cola" aria-hidden="true"></span>
+      ${primera ? '<div class="jg-globo-titulo"><b>¿Cómo la querés?</b><span>Elegila antes de arrancar. Después la cambiás cuando quieras.</span></div>' : ''}
+      ${niveles}
+      ${primera ? '<button type="button" class="jg-jugar" data-accion="arrancar">ARRANCAR</button>' : ''}
+    </div>`;
+}
+
+function abiertaTrivia(j, { trivia, globo, eleccion, ahoraMs, conCuenta }) {
+  const escena = `
+      <button type="button" class="jg-escena" data-tocar="trivia" aria-label="Arrancar la trivia">
+        ${fondo(j, { abierta: true })}
+        ${nombre(j)}
+      </button>
+      <button type="button" class="jg-cerrar" data-accion="cerrar" aria-label="Cerrar la tarjeta">${ARRIBA}</button>`;
+
+  if (!trivia) {
+    return `
+      <div class="jg-tarjeta es-abierta jg-de-trivia">${escena}
+        <div class="jg-cuerpo">
+          <p class="jg-descripcion">${j.descripcion}</p>
+          ${conCuenta
+            ? '<div class="jg-cargando" aria-busy="true"></div>'
+            : '<p class="jg-nota">Con una cuenta, la trivia guarda tu EXP, tus ruedas y tu puesto en el ranking.</p>'}
+          <button type="button" class="jg-jugar" data-tocar="trivia">JUGAR</button>
+        </div>
+      </div>`;
+  }
+
+  const { estado, tabla, pistas } = trivia;
+  const nivel = dificultad(eleccion.dificultad);
+  const resumen = resumenDeCategorias(eleccion.categorias, estado.categorias);
+  const proxima = estado.proximaRuedaAt;
+  const vuelve = proxima
+    ? `<span class="jg-vuelve"><small>${ordinalDeRueda(estado.infladas + 1)} VUELVE</small><b data-falta="${e(new Date(Date.parse(proxima)).toISOString())}">${faltaTexto(Date.parse(proxima) - ahoraMs)}</b></span>`
+    : '<span class="jg-vuelve"><small>LAS CINCO</small><b>Infladas</b></span>';
+  const puesto = tabla?.yo?.puesto ?? null;
+  const meta = metaMasCerca(pistas);
+  const luces = [1, 2, 3].map((n) => `<i class="${n <= estado.pistasHoy ? 'es-prendida' : ''}"></i>`).join('');
+
+  return `
+    <div class="jg-tarjeta es-abierta jg-de-trivia">${escena}
+      <div class="jg-cuerpo">
+        <p class="jg-descripcion">${j.descripcion}</p>
+        <div class="jg-ruedas"><span class="tv-ruedas" aria-label="${estado.infladas} ruedas de 5">${filaDeRuedas(estado.ruedas, ahoraMs, { tam: 28 })}</span>${vuelve}</div>
+        <div class="jg-eleccion">
+          <button type="button" class="jg-elegir es-dificultad" data-accion="dificultad" aria-haspopup="dialog">
+            <small>DIFICULTAD</small>
+            <span>${iconoDeNivel(nivel)}${nivel.nombre}${ABAJO}</span>
+          </button>
+          <button type="button" class="jg-elegir es-categorias" data-accion="categorias" aria-haspopup="dialog">
+            <small>CATEGORÍAS</small>
+            <span>${FRANJA_TRIVIA(resumen.colores.slice(0, 10))}${e(resumen.texto)}${DERECHA}</span>
+          </button>
+          ${globo ? globoDificultad(eleccion.dificultad, globo === 'primera') : ''}
+        </div>
+        <div class="jg-pistas">${mascota('alerta', { escala: 0.65, clase: 'jg-pistas-mono' })}<span>Pistas del mono para hoy</span><span class="jg-luces" aria-hidden="true">${luces}</span><b>${estado.pistasHoy}/3</b></div>
+        <div class="jg-hoy">
+          <div><b class="es-correctas">${estado.hoy.correctas}</b><span>CORRECTAS HOY</span></div>
+          <div><b class="es-exp">+${estado.hoy.exp}</b><span>EXP HOY</span></div>
+          <div><b class="es-racha">${estado.mejorRacha ?? 0}</b><span>MEJOR RACHA</span></div>
+        </div>
+        <div class="jg-enlaces">
+          <button type="button" class="jg-enlace" data-accion="ranking"><span><small>RANKING</small><b>${puesto ? `Vas ${puesto}.º` : 'Todavía sin puesto'}</b></span>${DERECHA}</button>
+          <button type="button" class="jg-enlace" data-accion="metas"><span><small>PRÓXIMA META</small><b>${meta ? `${meta.hecho}/${meta.total} ${e(meta.etiqueta.toLowerCase())}` : 'Todas completas'}</b></span>${DERECHA}</button>
+        </div>
+        <button type="button" class="jg-jugar" data-tocar="trivia">JUGAR</button>
+      </div>
+    </div>`;
+}
+
+/** La hoja de las categorías (spec §4.3): AZAR arriba y a todo el ancho; las demás en dos columnas. */
+function hojaCategorias(categorias, elegidas) {
+  const esAzar = elegidas.length === 0;
+  const fichas = categorias.map((c) => {
+    const marcada = !esAzar && elegidas.includes(c.id);
+    return `<button type="button" class="jg-cat ${marcada ? 'es-elegida' : ''}" data-accion="elegir-categoria" data-valor="${e(c.id)}" aria-pressed="${marcada}" style="--cat:${e(c.color)};--cat-sombra:${e(c.sombra)}">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${e(c.icono)}"></path></svg>
+      <span>${e(c.nombre)}</span>${marcada ? TILDE : ''}
+    </button>`;
+  }).join('');
+  return `
+    <div class="jg-hoja-fondo">
+      <button type="button" class="jg-hoja-afuera" data-accion="cerrar-hoja" aria-label="Cerrar"></button>
+      <div class="jg-hoja" role="dialog" aria-label="Categorías">
+        <span class="jg-hoja-manija" aria-hidden="true"></span>
+        <div class="jg-hoja-cabeza">${mascota('trivia', { escala: 0.85, clase: 'jg-hoja-mono' })}<div><b>¿De qué te pregunto?</b><span>Una, varias, o AZAR para todas mezcladas.</span></div></div>
+        <button type="button" class="jg-azar ${esAzar ? 'es-elegida' : ''}" data-accion="elegir-categoria" data-valor="azar" aria-pressed="${esAzar}">
+          ${DADO}<span><b>AZAR</b><i>Todas las categorías, mezcladas</i></span>${esAzar ? TILDE : ''}
+          ${FRANJA_TRIVIA(categorias.map((c) => c.color))}
+        </button>
+        <div class="jg-cats">${fichas}</div>
+        <button type="button" class="jg-listo" data-accion="cerrar-hoja">LISTO</button>
+      </div>
+    </div>`;
+}
+
+/* ------------------------------------------------------------------ la pantalla */
+
+export function pantallaJuegos({ abierta = null, trivia = null, records = [], globo = null, hoja = null, eleccion, ahoraMs, conCuenta = true }) {
+  const colores = (trivia?.estado?.categorias ?? []).map((c) => c.color);
+  const tarjetas = JUEGOS.map((j) => {
+    if (j.id !== abierta) return cerrada(j, colores);
+    if (j.id === 'trivia') return abiertaTrivia(j, { trivia, globo, eleccion, ahoraMs, conCuenta });
+    if (j.pronto) return abiertaDonde(j);
+    return abiertaDeUnJuego(j, records);
+  }).join('');
+
+  return `
+    <div class="jg">
+      <div class="jg-lista">
+        <header class="jg-cabecera">
+          <span class="jg-luz" aria-hidden="true"></span>
+          <div class="jg-titulo"><small>MIENTRAS DESCANSÁS</small><h1>Juegos</h1></div>
+          <p class="jg-globo-mono">¡Tocá uno para ver de qué se trata!</p>
+          <div class="jg-mono"><span class="jg-mono-sombra" aria-hidden="true"></span>${mascota('juegos', { escala: 2.6, clase: 'jg-mono-joystick' })}</div>
+        </header>
+        <div class="jg-tarjetas">
+          ${tarjetas}
+          <button type="button" class="jg-progreso" data-accion="progreso">VER MI PROGRESO</button>
+        </div>
+      </div>
+      ${hoja === 'categorias' && trivia ? hojaCategorias(trivia.estado.categorias ?? [], eleccion.categorias) : ''}
+    </div>`;
+}
