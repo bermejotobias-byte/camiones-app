@@ -1183,3 +1183,49 @@ es"* a *"reconocé el logo"*, y cuatro fotos escribían la marca de la única op
 **La lección: el candado de CSS.** `trivia-css.test.mjs` recorre todas las clases `tv-` del
 marcado y exige que estén definidas en `app.css`: portar un prototipo clase por clase sin
 revisar a mano lo que falta. Las tablas de clases del plan eran una guía, y mandó el test.
+
+## 21. Juegos: las tarjetas — la pantalla de las cuatro, la trivia v2 — 15/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-15-juegos-y-trivia-v2-design.md`, prototipo aprobado en
+`docs/diseno/prototipo-juegos-v2/` (el lienzo `lienzo/`, valor por valor: es la medida) y la
+decisión en AD-58. La pantalla Juegos son **cuatro tarjetas**: CAMIONCITO, CRUZÁ, MONO, TRIVIA DEL
+CAMIONERO y ¿DÓNDE ESTOY? (con PRONTO). Tocar abre, tocar la abierta entra.
+
+**La regla de la tarjeta:**
+
+- **Cerrada: el nombre sobre su imagen**, de 96 px de alto, con un velo para que se lea y la imagen
+  quieta (sin animación).
+- **Abierta: la animación del juego de fondo con un velo**, de 232 a 300 px, la explicación y la
+  información de ese juego, JUGAR abajo y la flecha para cerrarla arriba a la derecha. Los fondos de
+  CAMIONCITO y CRUZÁ son **los motores de los juegos jugándose solos** (`js/juegos/demos/`), no un
+  dibujo aparte; sólo anima la abierta. Con *reducir movimiento*, nada se mueve.
+- **Un neón por pantalla, el de la abierta, en el color del juego** (el neón de §16): el borde se
+  enciende y lleva su halo. CAMIONCITO `#4f8fe0`, CRUZÁ `#35b8e8`, la trivia `#a97bf0` y ¿DÓNDE
+  ESTOY? `#2a6f94`, sin halo. Al abrir una, la otra se cierra.
+
+**El globo de la dificultad** cuelga de su botón en la tarjeta de la trivia. Cada nivel lleva
+**barras (1, 2 o 3) o un dado si es AZAR**, **su frase y la EXP que paga**. La primera vez lleva el
+título *¿Cómo la querés?* y ARRANCAR. Un toque afuera lo cierra y no entra, y la tarjeta abierta de
+la trivia es la única que no recorta (`overflow: visible`): con el recorte, el globo salía cortado
+y una cuenta nueva no podía tocar ARRANCAR.
+
+**La hoja de categorías** sube dentro de la pantalla Juegos: **AZAR arriba, a todo el ancho, con la
+franja de los diez colores**; las demás en dos columnas, la elegida rellena con su color; LISTO.
+Marcar una categoría apaga AZAR, y desmarcar la última lo vuelve a prender. **Ninguna categoría se
+pinta con el verde o el rojo del veredicto** (`#43c98b`, `#f0736a`): lo exige el validador del banco.
+
+**El globo naranja del mono** da cada pista (naranja es su voz, §16), con **la pose de su escalón**
+—1 sutil: *binoculares*; 2 orientativa: *mapa*; 3 evidente: *radar*— y tres puntos que dicen cuál
+es. Sin pistas en la pregunta dice *esta no tiene*; sin cupo, *se acabaron las de hoy, vuelven a
+las 0 h*, y el botón PISTA se ve apagado pero se toca (un botón `disabled` no puede hablar).
+
+**La pregunta con el casillero** lleva ENVIAR, OPCIONES +15” y PISTA con cuántas quedan hoy, y la
+línea *Escribiendo +6 EXP · Con opciones +3*. Se diseñó con el teclado del teléfono abierto.
+Bien escrita con un error: *"Se escribe Rawson: un error de tipeo se perdona"*; mal escrita, lo
+escrito tachado y debajo *"ERA: Rawson"*.
+
+**La lección del teclado: el casillero no se redibuja mientras se escribe.** Una redibujada entera
+cierra el teclado de Android y pierde lo escrito. La pista cambia sólo **su lugar y su botón**, y
+tocar PISTA no le saca el foco al casillero (`document.activeElement` sigue siendo `tv-texto`, con
+lo escrito adentro). Cualquier pieza nueva que se sume a esa pantalla tiene que pasar por ahí.
+Pendiente de mirar en el teléfono.

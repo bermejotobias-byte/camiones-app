@@ -36,6 +36,15 @@ mostrar los 386 archivos— y **no se borra**: es el único lugar con los 181
 commits uno por uno, cuyos mensajes cargan buena parte del porqué
 (`git log cuentas-de-usuario`).
 
+**Punta al 16/10/2026: Juegos y la trivia v2, construida en la rama `juegos-y-trivia-v2`**
+(AD-58), **sin push ni PR**: la rama se armó encima de `trivia-del-camionero` (la v1, todavía sin
+fusionar), así que cuando la v1 entre a `main` hay que rebasar esta sobre `main`. La punta del
+código es `b14b298` (más el commit de la documentación). Las cuatro tarjetas de Juegos, la trivia
+que se contesta escribiendo (paga el doble), la dificultad y las categorías elegidas y las pistas
+del mono. Tests al cierre: **562 unitarios, 416 de integración (401 pasan, 15 contra GraphHopper
+omitidos si no está) y 1311 web**, 978 en .NET. Las tareas 1 a 18 (el código y la verificación en el navegador) están hechas y revisadas;
+falta **el teléfono**. Ver §8.0 y §4.
+
 **Punta al 14/10/2026: la Trivia del camionero, construida en la rama `trivia-del-camionero`**
 (AD-57), **sin push ni PR**: el usuario pidió explícitamente no pushear hasta probarla en el
 teléfono. La punta del código es `81155fa` (más el commit de esta skill). La spec, el banco y el
@@ -270,6 +279,44 @@ modificado en cada `git status`; **no commitearlo**.
 
 **Distinción crítica.** Mucho está probado a fondo; una franja específica no se
 pudo probar y hay que decirlo cada vez.
+
+### Juegos y la trivia v2 — 15/10/2026
+
+**Verificado**: 562 tests unitarios, 401 de integración (más 15 omitidos sin GraphHopper) y 1311
+web, todos en verde; y la **tarea 18, de punta a punta en el navegador** (360 × 800 y 390 × 844,
+cuenta demo, una cuenta nueva y el invitado), con un banco de prueba al que se le sumaron a mano
+aceptadas y pistas en tres preguntas (G1, G2, G6; el JSON se devolvió después). Lo que se vio: las
+cuatro tarjetas cerradas quietas (`canvas[data-anima]` = 0), la abierta animándose sola
+(CAMIONCITO y CRUZÁ con el motor real), el globo de la dificultad y la hoja de categorías con AZAR,
+la partida escribiendo, **el teclado** (escribir "Raw", tocar PISTA y que el foco y lo escrito sigan
+ahí, en las tres pistas), el casillero corrigiendo "  la rawsóm! " con +4 EXP · ×2, pedir las
+opciones (el reloj suma 15 y se paga sin el ×2), tiempo agotado con el casillero, la cruz, el
+ranking en EXP, la primera vez de una cuenta nueva y el invitado (las tarjetas se ven, JUGAR pide la
+cuenta, ningún pedido a `/api/juegos`).
+
+**Lo que encontró esa verificación y los tests no veían**: la tarjeta abierta de la trivia
+**recortaba el globo de la dificultad** (`overflow: hidden`), y una cuenta nueva no podía tocar
+ARRANCAR; y **el botón PISTA sin cupo estaba `disabled`, así que el mono nunca podía decir que
+vuelven a las 0 h** (arreglado: se ve apagado pero se toca). Las decisiones que salieron de las
+revisiones están en AD-58.
+
+**NO verificado: el teléfono.** Sobre todo **el teclado de Android** con el casillero y la pista
+(en el navegador el foco se mantiene; en el WebView de Android una redibujada cierra el teclado),
+la fluidez de los fondos animados y los tamaños reales. Tampoco se probó con el banco nuevo: el de
+hoy no trae aceptadas ni pistas, así que el casillero y las pistas sólo se vieron con el banco de
+prueba.
+
+**Aparcado, para decidir**: el final de la partida suma las metas (+100) a la "EXP de la semana" y
+el ranking sólo las respuestas (124 contra 24 en la misma pantalla); el invitado con cuenta no
+puede entrar desde la hoja de Juegos (`go('acceso')` no es una ruta, ya estaba en `main`); PISTA
+sin cupo hace un POST por toque y no tiene `aria-disabled`; el ejemplo animado de la tarjeta de la
+trivia dice +6 EXP en una de Fácil (viene del prototipo aprobado). El archivo del que salió cada
+decisión: `.superpowers/sdd/2026-10-15-juegos-y-trivia-v2/` (`progress.md`, un reporte por tarea);
+no está en el repo.
+
+**Una nota del entorno del navegador**: con el panel integrado oculto, `requestAnimationFrame` no
+corre (0 cuadros en 1 s) y no avanzan ni el scroll suave ni los fondos; cada captura fuerza
+cuadros. No es de la app.
 
 ### La Trivia del camionero — 07 a 11/10/2026
 
@@ -1415,6 +1462,36 @@ lo correcto.
 ---
 
 ## 8. Lo que sigue
+
+### 0. JUEGOS Y LA TRIVIA V2 (15/10/2026) — rama `juegos-y-trivia-v2`, sin PR
+
+La decisión está en AD-58; la spec, en `docs/superpowers/specs/2026-10-15-juegos-y-trivia-v2-design.md`.
+**Lo que está**:
+- Juegos son cuatro tarjetas (CAMIONCITO, CRUZÁ, MONO, TRIVIA DEL CAMIONERO y ¿DÓNDE ESTOY? con
+  PRONTO): `js/juegos/tarjetas.js` y los fondos de `js/juegos/demos/`, que son los motores de la
+  Viborita y de Cruzá jugándose solos, sin tocar su código. La trivia ya no tiene inicio;
+- la trivia se contesta escribiendo (el doble) o con opciones a pedido, con 30 s más 3 de gracia
+  y +15 al pedir las opciones; la dificultad y las categorías las elige el camionero; el mono da
+  hasta 3 pistas por pregunta y 3 por día;
+- el dominio nuevo (`TriviaCorrector`, `TriviaEleccion`), la tabla `TriviaPistas` con sus dos
+  índices únicos, `OpcionesAt` como token de concurrencia, y el ranking que suma la EXP;
+- el banco como dato: categorías, tipo, aceptadas y pistas, con el formato en
+  `docs/diseno/prototipo-trivia/formato-del-banco.md`.
+
+**Lo que falta**:
+1. **El teléfono** —sobre todo el teclado de Android—, y recién después el push y el PR. Antes, la
+   v1 tiene que haber entrado a `main` y esta rama rebasarse sobre `main`.
+2. **El banco nuevo**, con las aceptadas y las pistas (hoy todo va por opciones).
+3. **¿DÓNDE ESTOY?**, que necesita fotos a nivel de calle con licencia (la candidata es Mapillary)
+   y va en su propia spec.
+4. **Los aparcados de AD-58**: las dos cifras de EXP de la semana, el invitado con cuenta, el abuso
+   de la escrita difícil (8 EXP, sin tope por decisión del usuario).
+
+**Qué enseñó construirla**: el casillero **no se redibuja mientras se escribe** (una redibujada
+cierra el teclado de Android y pierde lo escrito); y **un piloto automático sobre el motor real
+es la mejor animación de un juego**, porque no hay un dibujo aparte que mantener. Y, otra vez, la
+verificación en el navegador encontró lo que veinte tareas revisadas no: un `overflow: hidden`
+que impedía arrancar la trivia a una cuenta nueva.
 
 ### 0. LA TRIVIA DEL CAMIONERO (07–11/10/2026) — rama `trivia-del-camionero`, sin PR
 

@@ -592,7 +592,12 @@ radares, zonas— más el aviso para lo que quede afuera de eso.
 
 **Archivo:** `src/TruckNavigator.Infrastructure/Data/trivia-preguntas.json`, embebido en el
 ensamblado y leído una vez al arrancar por `TriviaBanco` (AD-57). Es dato, no código: se amplía
-sin tocar el sistema. Las fotos de *¿Cuál es?* están en `src/TruckNavigator.Api/wwwroot/img/trivia/`.
+sin tocar el sistema. Desde la v2 (AD-58) el banco trae también **sus categorías, el tipo de cada
+pregunta (se escribe o va con opciones), las respuestas aceptadas y las pistas**; el formato está en
+`docs/diseno/prototipo-trivia/formato-del-banco.md`. **Las pistas también son datos ciertos con
+fuente**, como la pregunta: se leen contra la página, no de memoria. El banco de hoy se convirtió
+a ese formato **sin aceptadas ni pistas**, así que todas sus preguntas van por opciones y espera
+al banco nuevo. Las fotos de *¿Cuál es?* están en `src/TruckNavigator.Api/wwwroot/img/trivia/`.
 La spec es `docs/superpowers/specs/2026-10-07-trivia-del-camionero-design.md`; el borrador
 aprobado, con el estado de cada dato, `docs/diseno/prototipo-trivia/banco-de-preguntas.md`.
 

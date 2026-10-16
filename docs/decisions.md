@@ -3794,3 +3794,109 @@ silueta): necesita contornos con licencia y no se consiguieron. Ver `docs/data-s
   tamaños reales. Dos cosas para mirar ahí: el sello *+N EXP*, que a -20 px invade la opción de
   arriba (sin pisar texto, a 3 px), y los 25 a 35 px de scroll que hacen el inicio y *sin ruedas*
   a 360 × 800.
+
+## AD-58 · Juegos y la trivia v2: escribir paga el doble, y lo que no se pidió no viaja
+
+**Fecha:** 15/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-15-juegos-y-trivia-v2-design.md` ·
+**Prototipo:** `docs/diseno/prototipo-juegos-v2/`
+
+### Qué se decidió
+
+- **Juegos son cuatro tarjetas**: CAMIONCITO (la Viborita, sólo cambia el nombre de su tarjeta),
+  CRUZÁ, MONO, TRIVIA DEL CAMIONERO y ¿DÓNDE ESTOY? (con PRONTO). Tocar abre, tocar la abierta
+  entra. La de la trivia absorbe su inicio, que desaparece. El invitado ve las tarjetas; cada
+  juego le pide la cuenta al entrar.
+- **Los fondos de CAMIONCITO y CRUZÁ son sus motores jugándose solos** (`js/juegos/demos/`), sin
+  tocar el código de los juegos. Sólo anima la tarjeta abierta.
+- **La trivia se contesta escribiendo, y escribir paga el doble.** La EXP es por el nivel real de
+  la pregunta: Fácil 2, Intermedio 3, Difícil 4, el doble escrita. El ranking suma esa EXP.
+- **El reloj es de 30 segundos (más 3 de gracia para la red), y pedir las opciones suma 15**, una
+  sola vez.
+- **La dificultad la elige el camionero** (Fácil, Intermedio, Difícil o Azar); se va la subida por
+  racha. **Las categorías también**, con AZAR para todas.
+- **El mono da hasta 3 pistas por pregunta**, de la más sutil a la más evidente, con un cupo de 3
+  por día de Buenos Aires.
+- **Las categorías, el tipo de pregunta, las aceptadas y las pistas son dato del banco.** El banco
+  nuevo se carga cambiando el JSON; el formato está en `docs/diseno/prototipo-trivia/formato-del-banco.md`.
+
+### Lo que no viaja antes de tiempo
+
+Lo de AD-57 sigue, y se le suman tres cosas:
+
+- **Las opciones de una pregunta que se escribe no viajan hasta que se piden.** Con ellas en el
+  tráfico se podía leer la correcta y escribirla para cobrar el doble. `TriviaPreguntaVista.Opciones`
+  viaja nula y el test de los campos lo fija.
+- **Las aceptadas no viajan nunca**, y **cada pista viaja recién cuando se pide**. El candado de
+  fuga recorre una pregunta escrita y exige que ninguna palabra de sus aceptadas ni de sus pistas
+  salga con ella.
+- **Una escrita que llega después de pedir las opciones no cobra el doble ni por carrera**:
+  `OpcionesAt` es token de concurrencia, como `RespondidaAt`. Gane quien gane, la otra se rechaza.
+
+### Las garantías en la base
+
+- **El cupo de pistas** lo garantizan dos índices únicos: `(RespuestaId, Numero)` —la misma pista
+  no se gasta dos veces— y `(DriverId, Dia, OrdenDelDia)` —un día no tiene una cuarta—. Un pedido
+  que pierde la carrera vuelve a mirar.
+- **El ranking suma el libro** (`TriviaCorrect`); la partida guarda `ExpRespuestas` para el puesto
+  de antes. Las respuestas de la v1 cuentan con los 2 que pagaron.
+- **La meta de categorías cuenta las del banco de hoy, y nunca baja.** Sus escalones salen de
+  cuántas categorías trae el banco (de a dos hasta el total): `TrackCatalog.UsarCategoriasDeLaTrivia`
+  al arrancar.
+
+### El corrector
+
+Minúsculas, sin tildes ni signos ni el artículo del principio; **un error de tipeo perdonado,
+también en las respuestas cortas** (decisión del usuario, sabiendo que en una palabra de cuatro
+letras una letra puede ser otra palabra); los dígitos exactos; las variantes las pone el banco. Lo
+que protege a las cortas es el validador: **ninguna incorrecta puede pasar el corrector**. Lo
+escrito se guarda para sumar variantes.
+
+### Lo que salió de las revisiones
+
+- **Salir con la cruz, el -1 o una vencida no fallan si en el medio se pidieron las opciones**: sin
+  texto se decide de nuevo; con texto es un 400.
+- **Lo escrito se corrige recortado**, y más de 64 caracteres es un rechazo ya en el dominio, además
+  del 400 del pedido.
+- **Una rueda que vuelve estando en "sin ruedas" no arranca la partida sola**: vuelve a Juegos con
+  la tarjeta de la trivia abierta, porque la tarjeta es la única que elige y arrancar pincha una
+  rueda.
+- **Con un globo abierto en la tarjeta de la trivia, tocar afuera lo cierra y no entra** (entrar
+  arranca el reloj); **mientras carga, JUGAR no entra**.
+- **Sin cupo, PISTA se ve apagado pero se toca**: un botón `disabled` no puede hablar, y el mono
+  dice que se acabaron las de hoy y que vuelven a las 0 h. Con las tres pistas dadas o la pregunta
+  vencida sí queda `disabled`.
+- **El validador del banco rechaza una categoría pintada con el verde o el rojo del veredicto**
+  (`#43c98b`, `#f0736a`): esos dos colores dicen "bien" y "mal" y no pueden ser de una categoría.
+- **La tarjeta abierta de la trivia no recorta el globo de la dificultad**: `overflow: visible` sólo
+  en esa, y su escena lleva sus esquinas. Con `overflow: hidden` una cuenta nueva no podía tocar
+  ARRANCAR (lo encontró la verificación de punta a punta, no un test).
+- **La v2 se armó encima de la rama de la v1, que todavía no está fusionada** (`trivia-del-camionero`,
+  AD-57): se rebasa sobre `main` cuando la v1 entre.
+
+### Lo que se aprendió
+
+- **El casillero no se redibuja mientras se escribe.** Una redibujada entera cierra el teclado de
+  Android y pierde lo escrito: la pista cambia sólo su lugar y su botón, y tocar PISTA no le saca el
+  foco al casillero.
+- **Un piloto automático sobre el motor real es la mejor animación de un juego**: el prototipo lo
+  generó en node (`fondos/`) y la app lo corre igual, sin un dibujo aparte que mantener.
+
+### Lo aparcado
+
+- **¿DÓNDE ESTOY?** necesita fotos a nivel de calle con licencia (la candidata es Mapillary) y va en
+  su propia spec.
+- **Sumar pistas o ruedas** con un video o una compra: las dos están preparadas (es gastar menos o
+  borrar un `PinchadaAt`).
+- **El abuso**: una correcta difícil escrita paga 8. Sin tope, por decisión del usuario; va a la
+  spec de las ligas.
+- **Dos cifras de "EXP de la semana"**: el final de la partida suma también las metas (+100) y el
+  ranking sólo las respuestas. Es lo que manda el plan; falta decidir si deben coincidir.
+- **El invitado con cuenta no puede entrar desde la hoja de Juegos** (`go('acceso')` no es una ruta)
+  y su JUGAR lo saca de Juegos al mapa. Ya estaba en `main` (AD-51): va aparte.
+
+### Consecuencias
+
+- **Los tests pasan de 839 a 978** en .NET (562 unitarios y 416 de integración, 15 de ellos contra
+  GraphHopper y omitidos si no está) y de 855 a 1311 en la web.
+- **Falta el teléfono**: sobre todo el teclado de Android con el casillero y la pista. El banco de
+  hoy se convirtió sin aceptadas ni pistas, así que todo va por opciones hasta que llegue el nuevo.

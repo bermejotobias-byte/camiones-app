@@ -1,9 +1,8 @@
 # Juegos y la Trivia, segunda versión — spec
 
-**Fecha:** 15/10/2026 · **Estado:** aprobada por el usuario el 15/10/2026, con el prototipo aprobado en
-`docs/diseno/prototipo-juegos-v2/`. Plan en `docs/superpowers/plans/2026-10-15-juegos-y-trivia-v2.md`;
-sin construir. Después va el
-prototipo y el plan.
+**Fecha:** 15/10/2026 · **Estado:** construida en la rama `juegos-y-trivia-v2` (AD-58); falta el teléfono. Aprobada por el
+usuario el 15/10/2026, con el prototipo aprobado en `docs/diseno/prototipo-juegos-v2/`. Plan en
+`docs/superpowers/plans/2026-10-15-juegos-y-trivia-v2.md`.
 **Rama:** `juegos-y-trivia-v2`, desde `main`. **Depende de la trivia v1** (rama
 `trivia-del-camionero`, AD-57): antes de escribir código, esa rama se prueba en el teléfono, se
 fusiona en `main` y esta se pone al día con `main`.
