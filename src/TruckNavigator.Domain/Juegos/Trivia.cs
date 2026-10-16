@@ -57,8 +57,6 @@ public static class Trivia
     /// </summary>
     public static readonly TimeSpan Gracia = TimeSpan.FromSeconds(3);
 
-    public static TimeSpan Limite => TiempoParaResponder + Gracia;
-
     public const int Opciones = 4;
 
     /// <summary>EXP de una correcta facil con opciones. Las otras salen de esta tabla (spec §7).</summary>

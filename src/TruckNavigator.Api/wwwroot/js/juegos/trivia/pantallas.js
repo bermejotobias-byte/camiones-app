@@ -200,7 +200,7 @@ export function pantallaPartida({
     } else if (i === elegida) {
       clase = 'es-tocada';
     }
-    const exp = respondida && resultado.correcta && i === resultado.correctaEn ? `<span class="tv-exp-chip">+${resultado.exp} EXP</span>` : '';
+    const exp = respondida && resultado.correcta && i === resultado.correctaEn ? `<span class="tv-exp-chip">+${expPorCorrecta(pregunta.nivel, false)} EXP</span>` : '';
     // Con el aviso de que no llegó, sólo REINTENTAR: tocar otra la pintaría como incorrecta.
     return `<button type="button" data-opcion="${i}" class="tv-opcion ${clase}" ${respondida || apagado ? 'disabled' : ''}>${marca}${e(textoDeOpcion)}${exp}</button>`;
   }).join('');
@@ -259,7 +259,7 @@ export function pantallaPartida({
     juego = `
       <div class="tv-escrito ${resultado.correcta ? 'es-bien' : 'es-mal'}">
         <span class="tv-escrito-texto">${e(texto)}</span>${resultado.correcta ? TILDE : EQUIS}
-        ${resultado.correcta ? `<span class="tv-exp-chip">+${resultado.exp} EXP · ×2</span>` : ''}
+        ${resultado.correcta ? `<span class="tv-exp-chip">+${expPorCorrecta(pregunta.nivel, true)} EXP · ×2</span>` : ''}
       </div>
       ${resultado.correcta ? '' : era}
       ${tipeo ? `<p class="tv-tipeo">Se escribe <b>${e(resultado.respuesta)}</b>: un error de tipeo se perdona.</p>` : ''}`;

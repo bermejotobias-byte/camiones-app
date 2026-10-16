@@ -17,7 +17,6 @@ public class TriviaTests
         Assert.Equal(TimeSpan.FromSeconds(30), Trivia.TiempoParaResponder);
         Assert.Equal(TimeSpan.FromSeconds(15), Trivia.TiempoExtraConOpciones);
         Assert.Equal(TimeSpan.FromSeconds(3), Trivia.Gracia);
-        Assert.Equal(TimeSpan.FromSeconds(33), Trivia.Limite);
         Assert.Equal(3, Trivia.PistasPorPregunta);
         Assert.Equal(3, Trivia.PistasPorDia);
         Assert.Equal(4, Trivia.Opciones);

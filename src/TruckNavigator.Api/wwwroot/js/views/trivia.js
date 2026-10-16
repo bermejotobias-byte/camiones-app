@@ -1,7 +1,8 @@
 /**
  * La Trivia del camionero (spec 2026-10-07 y su v2, 2026-10-15): la partida, el final y
  * "sin ruedas". No hay inicio: la tarjeta de Juegos elige la dificultad y las categorías y
- * entra, y esta vista arranca la partida con esa elección (o con la última del servidor).
+ * entra, y esta vista arranca la partida con esa elección. Sin ella (atrás del navegador,
+ * recargar) no arranca nunca: vuelve a Juegos.
  *
  * El servidor manda: esta vista pide la pregunta, muestra el reloj, manda lo escrito o la
  * opción tocada y dibuja lo que vuelve. Una pregunta que se escribe llega sin opciones; se
@@ -25,7 +26,6 @@ import {
 import { tomarEleccion, abrirAlVolver } from '../juegos/trivia/eleccion.js';
 
 const CARGANDO = '<div class="tv-cargando" aria-busy="true"></div>';
-const DE_FABRICA = { dificultad: 'Azar', categorias: [] };
 
 export function triviaView(host, { go }) {
   host.className = 'trivia';
@@ -36,7 +36,7 @@ export function triviaView(host, { go }) {
   let pistas = [];                // /api/progress/tracks, para la meta del final
   let ruedas = [];
   let proxima = null;             // ms de la próxima rueda, para recargar cuando vuelve
-  let eleccion = tomarEleccion(); // la que mandó la tarjeta de Juegos, si la hay
+  const eleccion = tomarEleccion(); // la que mandó la tarjeta de Juegos: sin ella no hubo toque
   let partidaId = null;
   let pregunta = null;
   let racha = 0;
@@ -116,9 +116,11 @@ export function triviaView(host, { go }) {
       ruedas = estado.ruedas;
       ahora = relojDelServidor(estado.ahora);
       proxima = estado.proximaRuedaAt ? Date.parse(estado.proximaRuedaAt) : null;
-      eleccion ??= estado.eleccion ?? DE_FABRICA;
       if (estado.infladas > 0) {
-        jugar();
+        // Sólo se arranca con la elección de la tarjeta de Juegos: ahí hubo un toque. Sin ella
+        // (atrás del navegador, recargar, un enlace) el reloj correría sin nadie mirando.
+        if (eleccion) jugar();
+        else volverAJuegos();
         return;
       }
       pantalla = 'sin-ruedas';
@@ -229,10 +231,13 @@ export function triviaView(host, { go }) {
       pregunta = { ...pregunta, opciones: r.opciones, venceAt: r.venceAt };
       ahora = relojDelServidor(r.ahora);
     } catch (error) {
-      aviso = 'No llegaron las opciones. Revisá la conexión.';
+      // Un 400 es que el servidor contestó: la pregunta ya se cerró. Culpar a la red mandaría a
+      // revisar una conexión que está bien.
+      const cerrada = error?.status === 400;
+      aviso = cerrada ? 'Se terminó el tiempo de esta pregunta.' : 'No llegaron las opciones. Revisá la conexión.';
       reintentar = () => {
         aviso = null;
-        if (error?.status === 400) siguiente();
+        if (cerrada) siguiente();
         else pedirOpciones();
       };
     } finally {

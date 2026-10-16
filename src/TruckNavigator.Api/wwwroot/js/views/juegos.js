@@ -103,17 +103,15 @@ export function juegosView(host, { go, puede }) {
       // Mientras carga no se entra: se arrancaría sin el globo de la primera vez, o con AZAR
       // pisando lo que el camionero eligió la última vez.
       if (cargando) return;
-      // Sin el estado (la carga falló, o es el invitado) no hay elección que pasar: la trivia
-      // dice que no hay conexión, o app.js le pide la cuenta.
-      if (trivia) {
-        // La primera vez se elige la dificultad antes de arrancar (spec §4.2).
-        if (!yaEligio && !trivia.estado.eleccion) {
-          globo = 'primera';
-          dibujar();
-          return;
-        }
-        guardarEleccion(eleccion);
+      // La primera vez se elige la dificultad antes de arrancar (spec §4.2).
+      if (trivia && !yaEligio && !trivia.estado.eleccion) {
+        globo = 'primera';
+        dibujar();
+        return;
       }
+      // Sin el estado (la carga falló, o es el invitado) va la elección de fábrica: la trivia
+      // sólo arranca con una elección, que es lo que dice que hubo un toque.
+      guardarEleccion(eleccion);
     }
     go(ruta);
   }

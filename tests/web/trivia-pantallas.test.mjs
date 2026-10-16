@@ -95,7 +95,7 @@ test('correcta: verde, el sello en el borde y la EXP', () => {
   const sellosStart = html.indexOf('tv-sello-lugar');
   assert.ok(sellosStart > tarjetaClose, 'sello está después de cerrar la tarjeta');
   assert.match(html, /data-opcion="1"[^>]*class="[^"]*es-correcta/);
-  assert.match(html, /\+2 EXP/);
+  assert.match(html, /\+3 EXP/);   // la pregunta es Media: 3 con opciones (antes se leía resultado.exp)
   assert.match(html, /data-accion="siguiente"/);
   assert.equal((html.match(/disabled/g) || []).length, 4);
 });
@@ -399,6 +399,19 @@ test('escrita bien con un error: lo escrito en verde, el sello, ×2 y cómo se e
   assert.match(html, /Se escribe <b>Rawson<\/b>: un error de tipeo se perdona/);
   assert.doesNotMatch(html, /tv-texto/);
   assert.match(html, /data-accion="siguiente"/);
+});
+
+test('el chip de la EXP muestra la de la respuesta, no la del resultado con el escalón de una meta', () => {
+  // La décima correcta de una categoría suma el escalón: resultado.exp trae 104, la respuesta vale 6.
+  const escritaConMeta = { correcta: true, correctaEn: 1, respuesta: 'Rawson', escrita: true, porTiempo: false, exp: 104, racha: 5, ruedas: infladas(5), fin: null };
+  const html = escrita({ resultado: escritaConMeta, texto: 'Rawson' });
+  assert.match(html, /\+6 EXP · ×2/);
+  assert.doesNotMatch(html, /\+104 EXP/);
+
+  const conOpcionesYMeta = { correcta: true, correctaEn: 1, porTiempo: false, exp: 53, racha: 6, ruedas: infladas(5), fin: null };
+  const htmlOp = P.pantallaPartida({ categoria: MECANICA, pregunta: PREGUNTA, ruedas: infladas(5), racha: 6, resultado: conOpcionesYMeta, elegida: 1, segundos: 9, ahoraMs: AHORA });
+  assert.match(htmlOp, /tv-exp-chip">\+3 EXP</);
+  assert.doesNotMatch(htmlOp, /\+53 EXP/);
 });
 
 test('escrita bien con una forma aceptada: no dice nada del tipeo', () => {

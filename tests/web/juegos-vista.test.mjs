@@ -268,12 +268,12 @@ test('mientras carga la trivia, JUGAR no entra; cuando llega, entra con la elecc
   assert.deepEqual(tomarEleccion(), { dificultad: 'Dificil', categorias: ['Rutas'] }, 'juega lo que eligió, no AZAR');
 });
 
-test('si la carga de la trivia falló, JUGAR entra sin guardar elección (la trivia dice que no hay conexión)', async (t) => {
+test('si la carga de la trivia falló, JUGAR entra con la elección de fábrica: el toque tiene que dejar su elección', async (t) => {
   const { host, idas, abrir } = await montar(t, { trivia: async () => { throw new Error('sin red'); } });
   abrir('trivia');
   host.tocar(host.buscar('.es-abierta .jg-jugar'));
   assert.deepEqual(idas, ['trivia']);
-  assert.equal(tomarEleccion(), null, 'no pisa la elección guardada en el servidor con AZAR');
+  assert.deepEqual(tomarEleccion(), { dificultad: 'Azar', categorias: [] }, 'sin ella la trivia lo devolvería a Juegos');
 });
 
 test('la primera vez, JUGAR abre el globo para elegir, y ARRANCAR entra con lo elegido', async (t) => {
