@@ -48,3 +48,12 @@ test('las animaciones de las tarjetas están, y "reducir movimiento" las apaga',
   }
   assert.match(css, /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.juegos \*/);
 });
+
+// Medido en el navegador el 16/10/2026: el globo de la dificultad (absoluto, debajo de DIFICULTAD)
+// sale por abajo de la tarjeta, y con la tarjeta recortando quedaban AZAR y ARRANCAR invisibles:
+// el toque caía en ¿DÓNDE ESTOY? y sólo cerraba el globo. La primera vez no se podía arrancar.
+// Como en el prototipo, la abierta de la trivia no recorta; la que redondea es su escena.
+test('la tarjeta abierta de la trivia no recorta el globo, y su escena lleva las esquinas', () => {
+  assert.match(css, /\.juegos \.jg-de-trivia\.es-abierta\s*\{[^}]*overflow:\s*visible/);
+  assert.match(css, /\.juegos \.jg-de-trivia \.jg-escena\s*\{[^}]*border-radius:\s*20px 20px 0 0/);
+});

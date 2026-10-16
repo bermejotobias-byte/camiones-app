@@ -5798,6 +5798,8 @@ button { font-family: inherit; font-size: inherit; }
 .juegos .jg-tarjeta { position: relative; display: block; width: 100%; border-radius: 20px; overflow: hidden; font-family: inherit; color: inherit; text-align: left; }
 .juegos .jg-tarjeta.es-cerrada { height: 96px; padding: 0; border: 2px solid rgba(255, 255, 255, .08); border-bottom: 5px solid #0d1d36; background: #111a21; cursor: pointer; }
 .juegos .jg-tarjeta.es-abierta { border-radius: 22px; background: #111a21; border: 2px solid var(--jg-luz, #35b8e8); box-shadow: 0 0 0 4px var(--jg-halo, rgba(53, 184, 232, .16)), 0 16px 40px rgba(0, 0, 0, .45); }
+/* El globo de la dificultad sale por abajo de la tarjeta: recortada, AZAR y ARRANCAR no se veían ni se tocaban. */
+.juegos .jg-de-trivia.es-abierta { overflow: visible; }
 .juegos .jg-de-camioncito { --jg-luz: #4f8fe0; --jg-halo: rgba(79, 143, 224, .16); }
 .juegos .jg-de-cruza { --jg-luz: #35b8e8; --jg-halo: rgba(53, 184, 232, .16); }
 .juegos .jg-de-trivia { --jg-luz: #a97bf0; --jg-halo: rgba(169, 123, 240, .16); }
@@ -5837,7 +5839,7 @@ button { font-family: inherit; font-size: inherit; }
 .juegos .jg-pin { position: absolute; left: 60px; top: 24px; animation: jg-pin 5s infinite; }
 
 .juegos .jg-escena { position: relative; display: block; width: 100%; height: 300px; padding: 0; border: 0; background: #0b1116; cursor: pointer; font-family: inherit; text-align: left; color: inherit; }
-.juegos .jg-de-trivia .jg-escena { height: 232px; background: linear-gradient(180deg, #2a1f4f 0%, #171433 100%); overflow: hidden; }
+.juegos .jg-de-trivia .jg-escena { height: 232px; background: linear-gradient(180deg, #2a1f4f 0%, #171433 100%); overflow: hidden; border-radius: 20px 20px 0 0; }
 .juegos .jg-de-donde .jg-escena { height: 260px; cursor: default; }
 .juegos .jg-cerrar { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 14px; border: 0; background: rgba(8, 14, 22, .55); color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 
