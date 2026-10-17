@@ -1,0 +1,241 @@
+using Microsoft.EntityFrameworkCore;
+using TruckNavigator.Domain.Juegos;
+using TruckNavigator.Infrastructure.Persistence;
+
+namespace TruckNavigator.Infrastructure.Juegos;
+
+/// <summary>Como le fue en una foto del dia: si la contesto, si acerto y cuanto pago.</summary>
+public sealed record DondeFotoEstado(int Orden, bool Contestada, bool? Acerto, int? Exp);
+
+/// <summary>
+/// El dia de ¿DONDE ESTOY? para un camionero: las fotos, cual sigue, la EXP y el puesto de hoy,
+/// y cuando vuelven las nuevas (la proxima medianoche de Buenos Aires).
+/// </summary>
+public sealed record DondeEstadoVista(
+    DateOnly Dia, bool HayFotos, IReadOnlyList<DondeFotoEstado> Fotos, int? Siguiente,
+    int ExpHoy, int? PuestoHoy, DateTimeOffset VuelvenAt, DateTimeOffset Ahora);
+
+/// <summary>
+/// Lo que viaja de una foto ANTES de contestarla (spec §5): su numero del dia, la provincia, la
+/// imagen por una url que no dice nada y como arranca el visor. Nada mas: ni la ruta, ni el
+/// punto, ni el lugar, ni el credito, ni el codigo ni el archivo.
+/// </summary>
+public sealed record DondeFotoVista(int Orden, string Provincia, string ProvinciaNombre, string Imagen, DondeVista Vista);
+
+/// <summary>
+/// Lo que viaja DESPUES de contestar: la ruta que eligio y las correctas, si acerto, la distancia
+/// entre el pin pegado y el punto real, la EXP, el lugar, el parador y el credito de la foto.
+/// </summary>
+public sealed record DondeResultado(
+    int Orden, string RutaElegida, IReadOnlyList<string> Rutas, bool Acerto, double DistanciaMetros, int Exp,
+    DondePunto Punto, DondePunto PinPegado, string Lugar, string? Parador, DondeCredito Credito, DondeFotoVista Foto);
+
+/// <summary>Una respuesta que no se acepta (fuera de orden, de otro dia, lejos de toda ruta): un 400.</summary>
+public sealed class DondeRechazo(string mensaje) : Exception(mensaje);
+
+/// <summary>
+/// El dia de juego: el de Buenos Aires de <c>ahora</c>, salvo que la configuracion lo fije
+/// (<c>Donde:Hoy</c>, solo en Development, para probar las fotos de otro dia).
+/// </summary>
+public sealed class DondeDia(Func<DateOnly?>? fijo = null)
+{
+    public DateOnly De(DateTimeOffset ahora) => fijo?.Invoke() ?? Donde.DiaDe(ahora);
+}
+
+/// <summary>
+/// El juego de ¿DONDE ESTOY? (spec §3 a §7): el estado del dia, la foto y su imagen, contestar
+/// y el resultado.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>Solo se sirven las fotos de hoy, y en orden</b>: la foto n (su vista, su imagen y su
+/// resultado) existe para el camionero si ya la contesto o si es la siguiente. Una de otro dia o
+/// fuera de orden es <c>null</c>, igual que una que no existe: no se distingue, para no dar pistas.
+/// </para>
+/// <para>
+/// <b>El servidor decide</b>: el telefono manda la latitud y la longitud del pin; aca se pega con
+/// <see cref="DondeMapa.Pegar"/> a la ruta mas cercana de la provincia, se acierta solo si esa ruta
+/// esta en las de la foto (las <see cref="DondeRuta.OtrasRefs"/> no dan aciertos) y la EXP sale de
+/// la curva con la distancia de gran circulo entre el pin pegado y el punto real.
+/// </para>
+/// <para>
+/// <b>Una foto se contesta una vez</b>: la garantia es el indice unico (camionero, codigo). Si
+/// ya esta contestada, o si otro pedido la contesto en el medio, se devuelve lo guardado y no se
+/// paga de nuevo. La EXP vive en la fila de la respuesta: no entra al libro general ni al nivel.
+/// </para>
+/// </remarks>
+public sealed class DondeJuego(
+    AppDbContext db, DondeBanco banco, DondeMapaArchivo mapa, DondeDia dia, DondeRankingReader ranking)
+{
+    /// <summary>
+    /// Hasta cuantos metros del toque se busca una ruta. El telefono ya manda el pin pegado, asi que
+    /// mas lejos no es un toque del mapa: es un pedido armado a mano o de otra provincia.
+    /// </summary>
+    public const double DistanciaMaximaAlToque = 2000;
+
+    public async Task<DondeEstadoVista> EstadoAsync(Guid driverId, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        var hoy = dia.De(ahora);
+        var fotos = banco.Del(hoy);
+        var respuestas = await RespuestasAsync(driverId, fotos, ct);
+
+        var estados = fotos
+            .Select(f => respuestas.TryGetValue(f.Codigo, out var r)
+                ? new DondeFotoEstado(f.Orden, true, r.Acerto, r.Exp)
+                : new DondeFotoEstado(f.Orden, false, null, null))
+            .ToList();
+
+        var expHoy = respuestas.Values.Sum(r => r.Exp);
+        var puestoHoy = expHoy > 0 ? (await ranking.HoyAsync(driverId, ahora, ct)).Yo?.Puesto : null;
+
+        return new DondeEstadoVista(
+            hoy,
+            fotos.Count > 0,
+            estados,
+            estados.FirstOrDefault(e => !e.Contestada)?.Orden,
+            expHoy,
+            puestoHoy,
+            Trivia.InicioDelDia(ahora).AddDays(1),
+            ahora);
+    }
+
+    public async Task<DondeFotoVista?> FotoAsync(Guid driverId, int orden, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        var buscada = await BuscarAsync(driverId, orden, ahora, ct);
+        return buscada is { } b && (b.Respuesta is not null || b.EsLaSiguiente) ? Vista(b.Foto) : null;
+    }
+
+    /// <summary>La ruta absoluta del JPEG, con las mismas condiciones que <see cref="FotoAsync"/>.</summary>
+    public async Task<string?> ImagenAsync(Guid driverId, int orden, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        var buscada = await BuscarAsync(driverId, orden, ahora, ct);
+        return buscada is { } b && (b.Respuesta is not null || b.EsLaSiguiente)
+            ? Path.GetFullPath(Path.Combine(banco.CarpetaImagenes, b.Foto.Archivo))
+            : null;
+    }
+
+    public async Task<DondeResultado?> ResultadoAsync(Guid driverId, int orden, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        var buscada = await BuscarAsync(driverId, orden, ahora, ct);
+        return buscada is { Respuesta: { } r } b ? Resultado(b.Foto, r) : null;
+    }
+
+    public async Task<DondeResultado> ContestarAsync(
+        Guid driverId, int orden, double lat, double lon, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        var buscada = await BuscarAsync(driverId, orden, ahora, ct)
+            ?? throw new DondeRechazo("Esa foto no es de hoy.");
+
+        var foto = buscada.Foto;
+        if (buscada.Respuesta is { } guardada)
+        {
+            return Resultado(foto, guardada);
+        }
+
+        if (!buscada.EsLaSiguiente)
+        {
+            throw new DondeRechazo("Primero va la foto anterior.");
+        }
+
+        // El banco se valida contra el mapa al arrancar: una provincia que falta aca es un error nuestro.
+        var provincia = mapa.Provincia(foto.Provincia)
+            ?? throw new InvalidOperationException($"La provincia {foto.Provincia} de {foto.Codigo} no esta en el mapa.");
+
+        var pegado = DondeMapa.Pegar(provincia, new DondePunto(lat, lon));
+        if (pegado is null || !(pegado.DistanciaMetros <= DistanciaMaximaAlToque))
+        {
+            throw new DondeRechazo("Ahi no hay ninguna ruta: toca sobre una.");
+        }
+
+        var acerto = foto.Rutas.Contains(pegado.Ref, StringComparer.Ordinal);
+        var distancia = Donde.Distancia(pegado.Punto.Lat, pegado.Punto.Lon, foto.Punto.Lat, foto.Punto.Lon);
+
+        var respuesta = new DondeRespuesta
+        {
+            Id = Guid.NewGuid(),
+            DriverId = driverId,
+            Dia = foto.Dia,
+            Codigo = foto.Codigo,
+            Orden = foto.Orden,
+            Lat = pegado.Punto.Lat,
+            Lon = pegado.Punto.Lon,
+            RutaElegida = pegado.Ref,
+            Acerto = acerto,
+            DistanciaMetros = distancia,
+            Exp = acerto ? Donde.Exp(distancia, provincia.DiagonalMetros) : 0,
+            RespondidaAt = ahora
+        };
+
+        db.DondeRespuestas.Add(respuesta);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // Otro pedido la contesto en el medio (el doble toque): vale lo que guardo ese.
+            db.Entry(respuesta).State = EntityState.Detached;
+            var otra = await db.DondeRespuestas.AsNoTracking()
+                .SingleOrDefaultAsync(r => r.DriverId == driverId && r.Codigo == foto.Codigo, ct);
+            if (otra is null)
+            {
+                throw;
+            }
+
+            return Resultado(foto, otra);
+        }
+
+        return Resultado(foto, respuesta);
+    }
+
+    /// <summary>Borra las respuestas del camionero en ese dia. Solo para el endpoint de desarrollo.</summary>
+    public Task<int> BorrarDelDiaAsync(Guid driverId, DateOnly diaABorrar, CancellationToken ct = default) =>
+        db.DondeRespuestas
+            .Where(r => r.DriverId == driverId && r.Dia == diaABorrar)
+            .ExecuteDeleteAsync(ct);
+
+    /// <summary>
+    /// La foto de hoy con ese orden, su respuesta si la hay y si es la siguiente sin contestar.
+    /// <c>null</c> si hoy no hay foto con ese orden.
+    /// </summary>
+    private async Task<(DondeFotoBanco Foto, DondeRespuesta? Respuesta, bool EsLaSiguiente)?> BuscarAsync(
+        Guid driverId, int orden, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var fotos = banco.Del(dia.De(ahora));
+        var foto = fotos.FirstOrDefault(f => f.Orden == orden);
+        if (foto is null)
+        {
+            return null;
+        }
+
+        var respuestas = await RespuestasAsync(driverId, fotos, ct);
+        var siguiente = fotos.FirstOrDefault(f => !respuestas.ContainsKey(f.Codigo));
+        return (foto, respuestas.GetValueOrDefault(foto.Codigo), ReferenceEquals(siguiente, foto));
+    }
+
+    /// <summary>Las respuestas del camionero a esas fotos, por codigo.</summary>
+    private async Task<Dictionary<string, DondeRespuesta>> RespuestasAsync(
+        Guid driverId, IReadOnlyList<DondeFotoBanco> fotos, CancellationToken ct)
+    {
+        if (fotos.Count == 0)
+        {
+            return [];
+        }
+
+        var codigos = fotos.Select(f => f.Codigo).ToList();
+        return await db.DondeRespuestas.AsNoTracking()
+            .Where(r => r.DriverId == driverId && codigos.Contains(r.Codigo))
+            .ToDictionaryAsync(r => r.Codigo, StringComparer.Ordinal, ct);
+    }
+
+    private DondeFotoVista Vista(DondeFotoBanco foto) => new(
+        foto.Orden,
+        foto.Provincia,
+        mapa.Provincia(foto.Provincia)?.Nombre ?? foto.Provincia,
+        $"/api/juegos/donde/fotos/{foto.Orden}/imagen",
+        foto.Vista);
+
+    private DondeResultado Resultado(DondeFotoBanco foto, DondeRespuesta r) => new(
+        foto.Orden, r.RutaElegida, foto.Rutas, r.Acerto, r.DistanciaMetros, r.Exp,
+        foto.Punto, new DondePunto(r.Lat, r.Lon), foto.Lugar, foto.Parador, foto.Credito, Vista(foto));
+}
