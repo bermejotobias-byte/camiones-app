@@ -5,8 +5,11 @@ Lo aprobó el usuario después de cuatro vueltas, en el lienzo privado *Trivia d
 (https://claude.ai/artifact/42CUi9hNGuQi539oZv1xWi). Es un prototipo, no código de la app: lo que
 se construye se mide contra esto.
 
-- `banco-de-preguntas.md` — las 194 preguntas aprobadas, en diez categorías, con nivel y el estado
-  de su fuente. **Ninguna entra al juego sin fuente** (regla del proyecto: no inventar datos).
+- `banco-de-preguntas.md` — el banco cargado en la app. Desde el 16/10/2026 son las 101 preguntas
+  de los Word del usuario, en cuatro categorías (Rutas, Autos de culto, Apodos y mitos, TV y cine),
+  con lo que quedó afuera y por qué; reemplazó a las 194 de la primera versión, en diez categorías.
+  **Ninguna entra al juego sin fuente** (regla del proyecto: no inventar datos). Las diez
+  categorías del lienzo son las de la primera versión.
 - `lienzo/` — las doce pantallas del lienzo, una por archivo `.dc.html`, y su índice
   `canvas.json`. Las imágenes del mono aparecen como `/_blob/…`: son las poses `cartas`,
   `festejo` y `rueda` de `wwwroot/img/mascota/`, subidas al lienzo. Fuera del lienzo no se ven.

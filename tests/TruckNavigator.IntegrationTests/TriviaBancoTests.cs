@@ -54,15 +54,16 @@ public class TriviaBancoTests
         Assert.All(Banco.Preguntas, p => Assert.Contains(p.Categoria, ids));
     }
 
-    /// <remarks>Las diez de la v1 pasan al banco tal cual: mismos ids y mismos colores.</remarks>
+    /// <remarks>
+    /// El banco del 16/10/2026 reemplazó al de la v1 por decisión del usuario: las cuatro secciones
+    /// de sus Word. Rutas conserva su id y su color, porque las respuestas guardadas lo nombran.
+    /// </remarks>
     [Fact]
-    public void The_shipped_bank_brings_the_ten_categories_of_the_first_version()
+    public void The_shipped_bank_brings_the_four_categories_of_the_word_bank()
     {
-        Assert.Equal(
-            ["Rutas", "Senales", "Mecanica", "Marcas", "Geografia", "Futbol", "Argentina", "Historia", "Oficio", "CualEs"],
-            Banco.Categorias.Select(c => c.Id));
+        Assert.Equal(["Rutas", "Culto", "Apodos", "Cine"], Banco.Categorias.Select(c => c.Id));
         Assert.Equal("#1f86ad", Banco.Categoria("Rutas")!.Color);
-        Assert.Equal("¿CUÁL ES?", Banco.Categoria("CualEs")!.Nombre);
+        Assert.Equal("TV Y CINE", Banco.Categoria("Cine")!.Nombre);
     }
 
     [Fact]
@@ -312,7 +313,10 @@ public class TriviaBancoTests
         Assert.Contains(Validar(mal), p => p.Contains("V8") && p.Contains("Dodge D-100"));
     }
 
-    /// <remarks>Sin la aceptada a mano, V8 carga: el modelo sin la marca se omite solo.</remarks>
+    /// <remarks>
+    /// Sin la aceptada a mano, V8 carga: el modelo sin la marca se omite solo. V8 ya no está en el
+    /// banco desde el 16/10/2026, así que se arma acá.
+    /// </remarks>
     [Fact]
     public void The_bank_v8_loads_without_its_model_without_brand()
     {
@@ -321,7 +325,7 @@ public class TriviaBancoTests
             ["Chevrolet C-10", "Dodge D-100", "IKA Estanciera"], null, foto, TriviaTipo.CualEs);
 
         Assert.Empty(Validar(v8));
-        Assert.Equal(["Ford F-100"], Banco.Buscar("V8")!.FormasAceptadas);
+        Assert.Equal(["Ford F-100"], v8.FormasAceptadas);
     }
 
     [Fact]
