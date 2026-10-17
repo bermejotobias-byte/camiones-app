@@ -79,10 +79,11 @@ public sealed class DondeContractsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         using var json = await Leer(r);
         Assert.Equal(
-            ["dia", "hayFotos", "fotos", "siguiente", "expHoy", "puestoHoy", "vuelvenAt", "ahora"],
+            ["dia", "hayFotos", "hayFotosManana", "fotos", "siguiente", "expHoy", "puestoHoy", "vuelvenAt", "ahora"],
             json.RootElement.EnumerateObject().Select(p => p.Name));
         Assert.Equal("2026-10-20", json.RootElement.GetProperty("dia").GetString());
         Assert.True(json.RootElement.GetProperty("hayFotos").GetBoolean());
+        Assert.False(json.RootElement.GetProperty("hayFotosManana").GetBoolean()); // el banco de este servidor tiene un solo dia
         Assert.Equal(5, json.RootElement.GetProperty("fotos").GetArrayLength());
         Assert.Equal(1, json.RootElement.GetProperty("siguiente").GetInt32());
         Assert.Equal(

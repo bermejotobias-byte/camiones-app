@@ -97,6 +97,18 @@ public sealed class DondeJuegoTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task HayFotosManana_es_true_el_primer_dia_del_banco_y_false_el_ultimo()
+    {
+        var yo = await CrearCamioneroAsync();
+
+        Assert.True((await _juego.EstadoAsync(yo, Ahora)).HayFotosManana);
+
+        var ultimo = await Juego(_db, _banco, new DondeDia(() => Manana)).EstadoAsync(yo, Ahora);
+        Assert.True(ultimo.HayFotos);
+        Assert.False(ultimo.HayFotosManana);
+    }
+
+    [Fact]
     public async Task Sin_fotos_hoy_HayFotos_es_false_y_no_rompe()
     {
         var yo = await CrearCamioneroAsync();

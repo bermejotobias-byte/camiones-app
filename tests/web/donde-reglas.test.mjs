@@ -136,6 +136,13 @@ test('los miles de la EXP van con punto', () => {
   assert.equal(conMiles(1234567), '1.234.567');
 });
 
+test('algo que no es un número no se vuelve NaN', () => {
+  for (const malo of [undefined, null, NaN, Infinity, 'x', {}]) {
+    assert.equal(kmOm(malo), '');
+    assert.equal(conMiles(malo), '');
+  }
+});
+
 test('cuánto falta para las fotos de mañana', () => {
   const ahora = Date.parse('2026-10-16T20:48:00Z');
   const H = 3_600_000, M = 60_000;

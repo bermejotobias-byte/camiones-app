@@ -108,15 +108,18 @@ export const licenciaLegible = (licencia) =>
 
 /* ------------------------------------------------------------------ números y tiempos */
 
-/** "3,1 km" desde el kilómetro, "420 m" por debajo. */
+const esNumero = (n) => typeof n === 'number' && Number.isFinite(n);
+
+/** "3,1 km" desde el kilómetro, "420 m" por debajo; algo que no es un número, cadena vacía. */
 export function kmOm(metros) {
+  if (!esNumero(metros)) return '';
   const m = Math.round(metros);
   if (m < 1000) return `${m} m`;
   return `${(metros / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
-/** 4212 → "4.212". A mano: no depende del idioma que traiga el WebView. */
-export const conMiles = (n) => String(Math.round(n ?? 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+/** 4212 → "4.212"; algo que no es un número, cadena vacía. A mano: no depende del idioma que traiga el WebView. */
+export const conMiles = (n) => (esNumero(n) ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
 
 const enMs = (v) => (typeof v === 'number' ? v : Date.parse(v));
 

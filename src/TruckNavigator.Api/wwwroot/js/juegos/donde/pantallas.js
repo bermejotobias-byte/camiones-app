@@ -185,7 +185,7 @@ function filaDelRanking(f) {
  * crédito de cada una. Las miniaturas se llenan desde la vista (`[data-miniatura]`): la imagen
  * pide cuenta y no se puede poner a mano en el marcado.
  */
-export function pantallaFinDelDia({ estado, resultados, ranking, periodo, ahora }) {
+export function pantallaFinDelDia({ estado, resultados, ranking, periodo }) {
   const fotos = estado?.fotos ?? [];
   const aciertos = fotos.filter((f) => f.acerto).length;
   const minis = fotos.map((f) => `
@@ -204,10 +204,14 @@ export function pantallaFinDelDia({ estado, resultados, ranking, periodo, ahora 
   const pestana = (id, texto) =>
     `<button type="button" data-accion="periodo" data-periodo="${id}" class="${periodo === id ? 'es-activa' : ''}">${texto}</button>`;
 
-  const falta = faltaParaMañana(estado?.vuelvenAt, ahora);
-  const cuando = falta === 'ya'
-    ? 'Las fotos nuevas ya están'
-    : `Mañana hay ${fotos.length} fotos nuevas · en <b>${e(falta)}</b>`;
+  // La cuenta regresiva usa el reloj del servidor (estado.ahora), nunca el del teléfono.
+  const hayReloj = Boolean(estado?.vuelvenAt) && Boolean(estado?.ahora);
+  const falta = hayReloj ? faltaParaMañana(estado.vuelvenAt, estado.ahora) : null;
+  const cuando = !estado?.hayFotosManana
+    ? 'Por ahora no hay fotos nuevas. Volvé pronto.'
+    : falta === null ? 'Mañana hay fotos nuevas'
+      : falta === 'ya' ? 'Las fotos nuevas ya están'
+        : `Mañana hay fotos nuevas · en <b>${e(falta)}</b>`;
 
   const creditos = (resultados ?? [])
     .map((r) => `<div>${lineaDeCredito(r.credito, `Foto ${r.orden}`)}</div>`)

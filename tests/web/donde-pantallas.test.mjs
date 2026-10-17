@@ -28,7 +28,7 @@ const FOTO = {
 };
 
 const ESTADO = {
-  dia: '2026-10-16', hayFotos: true, siguiente: 2, expHoy: 3480, puestoHoy: 7,
+  dia: '2026-10-16', hayFotos: true, hayFotosManana: true, siguiente: 2, expHoy: 3480, puestoHoy: 7,
   fotos: [
     { orden: 1, contestada: true, acerto: true, exp: 3480 },
     { orden: 2, contestada: false, acerto: null, exp: null },
@@ -232,8 +232,7 @@ const FIN = {
     ],
     yo: { puesto: 7, alias: 'vos_mismo', exp: 15391, soyYo: true }
   },
-  periodo: 'hoy',
-  ahora: iso(AHORA)
+  periodo: 'hoy'
 };
 
 test('el final resume el día: aciertos, EXP y las cinco fotos', () => {
@@ -274,8 +273,26 @@ test('el final tiene las pestañas HOY y SEMANA y marca la del período', () => 
   assert.match(semana, /data-periodo="hoy" class=""/);
 });
 
-test('el final dice cuándo vuelven las fotos', () => {
-  assert.match(pantallaFinDelDia(FIN), /Mañana hay 5 fotos nuevas · en <b>7 h 12 min<\/b>/);
+test('el final dice cuándo vuelven las fotos, con el reloj del servidor y sin cantidad', () => {
+  assert.match(pantallaFinDelDia(FIN), /Mañana hay fotos nuevas · en <b>7 h 12 min<\/b>/);
+  assert.doesNotMatch(pantallaFinDelDia(FIN), /Mañana hay \d+ fotos/);
+});
+
+test('la cuenta regresiva sale de estado.ahora, no de un ahora de la vista', () => {
+  const html = pantallaFinDelDia({ ...FIN, ahora: iso(AHORA + 6 * H) });
+  assert.match(html, /en <b>7 h 12 min<\/b>/);
+});
+
+test('sin el reloj del servidor no hay cuenta regresiva pero sí la promesa', () => {
+  const html = pantallaFinDelDia({ ...FIN, estado: { ...FIN.estado, ahora: undefined } });
+  assert.match(html, /Mañana hay fotos nuevas/);
+  assert.doesNotMatch(html, /en <b>|en \d/);
+});
+
+test('si mañana no hay fotos el final no promete ni cuenta', () => {
+  const html = pantallaFinDelDia({ ...FIN, estado: { ...FIN.estado, hayFotosManana: false } });
+  assert.match(html, /Por ahora no hay fotos nuevas\. Volvé pronto\./);
+  assert.doesNotMatch(html, /Mañana hay|7 h 12/);
 });
 
 test('el final trae el crédito de las cinco fotos y el botón de volver', () => {

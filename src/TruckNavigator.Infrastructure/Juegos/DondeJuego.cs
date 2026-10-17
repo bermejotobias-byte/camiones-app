@@ -10,10 +10,11 @@ public sealed record DondeFotoEstado(int Orden, bool Contestada, bool? Acerto, i
 
 /// <summary>
 /// El dia de ¿DONDE ESTOY? para un camionero: las fotos, cual sigue, la EXP y el puesto de hoy,
-/// y cuando vuelven las nuevas (la proxima medianoche de Buenos Aires).
+/// y cuando vuelven las nuevas (la proxima medianoche de Buenos Aires). <c>HayFotosManana</c> dice
+/// si el banco tiene fotos para el dia siguiente: el final del dia no promete lo que no hay.
 /// </summary>
 public sealed record DondeEstadoVista(
-    DateOnly Dia, bool HayFotos, IReadOnlyList<DondeFotoEstado> Fotos, int? Siguiente,
+    DateOnly Dia, bool HayFotos, bool HayFotosManana, IReadOnlyList<DondeFotoEstado> Fotos, int? Siguiente,
     int ExpHoy, int? PuestoHoy, DateTimeOffset VuelvenAt, DateTimeOffset Ahora);
 
 /// <summary>
@@ -96,6 +97,7 @@ public sealed class DondeJuego(
         return new DondeEstadoVista(
             hoy,
             fotos.Count > 0,
+            banco.Del(hoy.AddDays(1)).Count > 0,
             estados,
             estados.FirstOrDefault(e => !e.Contestada)?.Orden,
             expHoy,
