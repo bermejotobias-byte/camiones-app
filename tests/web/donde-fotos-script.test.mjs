@@ -239,6 +239,24 @@ test('paginaDeRevision: cada candidata con su ruta y su casillero, Pannellum 2.5
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 });
 
+test('paginaDeRevision precarga lo que la candidata ya trae: aprobada, rutas, lugar, parador y vista', () => {
+  const [c] = candidatasDe([item('cerca', alEste(-27.0, 10), -27.0)], RUTAS, 'AR-T');
+  const html = paginaDeRevision([{ ...c, aprobar: true, rutas: ['RN 34'], lugar: 'Potrerillos "alto"', parador: 'La Posta',
+    vista: { yaw: 12, pitch: 3, minPitch: -15 } }]);
+
+  assert.match(html, /data-aprobar checked/);
+  assert.match(html, /data-rutas value="RN 34"/);
+  assert.ok(html.includes('data-lugar size="32" value="Potrerillos &quot;alto&quot;"'));
+  assert.ok(html.includes('value="La Posta"'));
+  assert.match(html, /data-yaw type="number" step="1" value="12"/);
+  assert.match(html, /data-pitch type="number" step="1" value="3"/);
+  assert.match(html, /data-minpitch type="number" step="1" value="-15"/);
+
+  const vacia = paginaDeRevision([c]);
+  assert.doesNotMatch(vacia, /data-aprobar checked/);
+  assert.match(vacia, /data-minpitch type="number" step="1" value="-30"/);
+});
+
 test('entradaDelBanco lleva el azimut del centro de la panoramica a vista.azimut, normalizado a 0..360', () => {
   const base = {
     id: 'x', provincia: 'AR-X', punto: { lat: -31, lon: -64 }, rutas: ['RN 38'], lugar: 'Algún lado',

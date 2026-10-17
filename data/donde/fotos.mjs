@@ -311,13 +311,13 @@ export function paginaDeRevision(candidatas) {
     ${escapar(c.autor)} · ${escapar(c.licencia)} · <a href="${escapar(c.enlace)}" target="_blank" rel="noopener">Panoramax</a>
     <div class="campos">
       <button type="button" data-ver>Ver en 360</button>
-      <label><input type="checkbox" data-aprobar> Aprobar</label>
-      <label>Rutas <input data-rutas value="${escapar([c.ruta, ...(c.refs ?? [])].join(', '))}"></label>
-      <label>Lugar <input data-lugar size="32"></label>
-      <label>Parador <input data-parador size="18"></label>
-      <label>Rumbo <input data-yaw type="number" step="1" value="0"></label>
-      <label>Cabeceo <input data-pitch type="number" step="1" value="0"></label>
-      <label>Mínimo <input data-minpitch type="number" step="1" value="-30"></label>
+      <label><input type="checkbox" data-aprobar${c.aprobar ? ' checked' : ''}> Aprobar</label>
+      <label>Rutas <input data-rutas value="${escapar((c.rutas ?? [c.ruta, ...(c.refs ?? [])]).join(', '))}"></label>
+      <label>Lugar <input data-lugar size="32" value="${escapar(c.lugar)}"></label>
+      <label>Parador <input data-parador size="18" value="${escapar(c.parador)}"></label>
+      <label>Rumbo <input data-yaw type="number" step="1" value="${escapar(c.vista?.yaw ?? 0)}"></label>
+      <label>Cabeceo <input data-pitch type="number" step="1" value="${escapar(c.vista?.pitch ?? 0)}"></label>
+      <label>Mínimo <input data-minpitch type="number" step="1" value="${escapar(c.vista?.minPitch ?? -30)}"></label>
       <button type="button" data-vista>Usar esta vista</button>
       <button type="button" data-minimo>Mínimo = cabeceo actual</button>
     </div>
