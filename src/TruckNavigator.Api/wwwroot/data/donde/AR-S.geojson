@@ -251,6 +251,8 @@
 {"type":"Feature","properties":{"tipo":"ruta","ref":"RP 300S","nacional":false},"geometry":{"type":"MultiLineString","coordinates":[[[-60.44566,-33.3479],[-60.45963,-33.33757]]]}},
 {"type":"Feature","properties":{"tipo":"ruta","ref":"RP 353S","nacional":false},"geometry":{"type":"MultiLineString","coordinates":[[[-60.52885,-29.2373],[-60.42499,-29.25203],[-60.42379,-29.25229],[-60.42187,-29.25298]]]}},
 {"type":"Feature","properties":{"tipo":"ruta","ref":"RP 355S","nacional":false},"geometry":{"type":"MultiLineString","coordinates":[[[-60.42317,-29.19367],[-60.28407,-29.20493]]]}},
+{"type":"Feature","properties":{"tipo":"ruta","ref":"RP S101","nacional":false},"geometry":{"type":"MultiLineString","coordinates":[[[-61.90718,-32.69577],[-61.90715,-32.69566]]]}},
+{"type":"Feature","properties":{"tipo":"ruta","ref":"RP S509","nacional":false},"geometry":{"type":"MultiLineString","coordinates":[[[-62.219,-31.79555],[-62.21886,-31.79557]]]}},
 {"type":"Feature","properties":{"tipo":"ciudad","nombre":"Rosario","ciudad":true},"geometry":{"type":"Point","coordinates":[-60.6617,-32.95936]}},
 {"type":"Feature","properties":{"tipo":"ciudad","nombre":"Santa Fe","ciudad":true},"geometry":{"type":"Point","coordinates":[-60.70196,-31.6187]}},
 {"type":"Feature","properties":{"tipo":"ciudad","nombre":"Rafaela","ciudad":true},"geometry":{"type":"Point","coordinates":[-61.49168,-31.25269]}},

@@ -657,7 +657,7 @@ por cada una de las 23 provincias (CABA no: no tiene rutas que adivinar) y `prov
 rectángulo y su diagonal, en `src/TruckNavigator.Api/wwwroot/data/donde/`. Fuente **OpenStreetMap,
 ODbL** ("© colaboradores de OpenStreetMap"); se versiona. Regenerar: `node data/donde/mapa.mjs`
 (o sólo algunas: `node data/donde/mapa.mjs AR-X AR-V`; `--crudo <carpeta>` guarda y reusa las
-respuestas de Overpass). Generado el 16-17/10/2026: 15 MB las 23, de 172 KB (Chaco) a 1,47 MB
-(Santa Cruz). El teléfono lo dibuja y el servidor pega el pin con la misma geometría, así que
+respuestas de Overpass). Generado el 16-17/10/2026: 15 MB las 23, de 172 KB (Chaco) a 1,39 MB
+(Buenos Aires y Santa Cruz). El teléfono lo dibuja y el servidor pega el pin con la misma geometría, así que
 **la simplificación a 10 m es contrato**; las reglas (refs, variantes, agua, Tierra del Fuego, qué
 se saca si un archivo pasa de 1,5 MB) están en el comentario del script.

@@ -22,15 +22,21 @@
  *
  * Reglas que el script resuelve y que no hay que relajar:
  *
- * - El `ref` se normaliza: "RN9", "RN 9", "R.N. 9", "Ruta Nacional 9" → "RN 9".
- *   De "a;b" la ruta es la primera y las demás van a `refs`; el tramo se dibuja
- *   UNA vez, bajo la primera.
- * - Las VARIANTES y los ACCESOS quedan afuera: "RN 1V09" (variante), "RN A012"
- *   (acceso) y los de sufijo V, A o C ("RN 22A", "RP 5C"). Son ramales de la
- *   ruta madre, no la ruta que un camionero nombra; dibujarlos con el nombre de
- *   la madre la haría aparecer donde no pasa. También quedan afuera las
- *   provinciales con letra adelante (las "E-55" o "S-271" de Córdoba): no son
- *   del formato que la partida acepta (`^R[NP] \d+[A-Z]?$`).
+ * - El `ref` se normaliza al formato de la partida, `^R[NP] [A-Z]?\d+[A-Z]?$`:
+ *   "RN9", "RN 9", "R.N. 9", "Ruta Nacional N° 9" → "RN 9"; "RPE53", "RP E-53"
+ *   → "RP E53"; "RP 73a" → "RP 73A". De "a;b" la ruta es la primera y las demás
+ *   van a `refs`; el tramo se dibuja UNA vez, bajo la primera.
+ * - "RP133-01", "109-07", "RPT70-9" (número, guion, número) quedan afuera: el
+ *   primer número es el código del PARTIDO (Buenos Aires: "Camino Secundario
+ *   109-07") o del departamento (las T de Córdoba), no una ruta madre. Quitar el
+ *   guion inventaba la "RP 13301"; quedarse con lo de antes, la "RP 133", que
+ *   tampoco existe. Lo mismo "098-CR-11".
+ * - Las provinciales con letra son rutas reales que los camioneros nombran (las
+ *   "E-53" y "S-271" de Córdoba, la "9C" de San Luis): entran.
+ * - En las NACIONALES, las variantes y los accesos quedan afuera: "RN 1V09"
+ *   (variante), "RN A019" (acceso) y los de sufijo V, A o C ("RN 22A"). Son
+ *   ramales de la ruta madre, no la ruta que un camionero nombra; dibujarlos con
+ *   el nombre de la madre la haría aparecer donde no pasa.
  * - Si un archivo pasa de 1,5 MB, se vuelve a armar sin las provinciales de
  *   categoría `tertiary`, nunca subiendo la tolerancia: la tolerancia es
  *   contrato. Si con eso no alcanza, sube el área mínima del agua (2, 5, 10, 15,
@@ -59,8 +65,8 @@
  */
 
 import { writeFileSync, readFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const SALIDA = join(RAIZ, 'src/TruckNavigator.Api/wwwroot/data/donde');
@@ -73,7 +79,9 @@ const PROVINCIAS = [
 ];
 
 const TOLERANCIA_M = 10;
-const PESO_MAXIMO = 1_500_000;
+// El contrato es 1,5 MB; el script apunta a 1,45 para dejar margen: con core.autocrlf un
+// checkout en Windows suma un byte por línea, y Buenos Aires llegó a quedar a 215 bytes del borde.
+const PESO_MAXIMO = 1_450_000;
 const PAUSA_MS = 5000;
 const INTENTOS = 3;
 const ESPERAS_MS = [30_000, 90_000];
@@ -139,22 +147,27 @@ async function pedir(codigo, crudo) {
 
 // ---------------------------------------------------------------- ref
 
-/** "RN9", "R.N. 9", "Ruta Nacional N° 9" → "RN 9"; null si no es una ruta del formato. */
-function normalizarUnRef(crudo) {
+/**
+ * "RN9", "R.N. 9", "Ruta Nacional N° 9" → "RN 9"; "RPE53" → "RP E53"; null si no es una ruta
+ * del formato, si es un camino de partido ("RP133-01") o una variante o un acceso nacional.
+ */
+export function normalizarUnRef(crudo) {
   const t = crudo.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()
     .replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
-  const m = /^(?:RUTA\s+)?(NACIONAL|PROVINCIAL|R\s?N|R\s?P)\s*(?:N\s?[°ºO]?\s*|N°|Nº|#)?\s*-?\s*(\S+)$/.exec(t);
+  const m = /^(?:RUTA\s+)?(NACIONAL|PROVINCIAL|R\s?N|R\s?P)\s*(?:N\s?[°º]|NRO|#)?\s*(.+)$/.exec(t);
   if (!m) return null;
   const tipo = m[1].startsWith('N') || m[1].replace(/\s/g, '') === 'RN' ? 'RN' : 'RP';
-  const resto = m[2].replace(/-/g, '');
-  const n = /^0*(\d+)([A-Z]?)$/.exec(resto);
-  if (!n) return null;                      // "A012" (acceso), "1V09" (variante), "E55"
-  if (['V', 'A', 'C'].includes(n[2])) return null;  // sufijo de variante o acceso
-  return `${tipo} ${Number(n[1])}${n[2]}`;
+  let resto = m[2].replace(/\s/g, '').replace(/^-/, '');
+  if (/^[A-Z]?\d+-\d+$/.test(resto)) return null;   // "133-01": camino del partido 133, no una ruta
+  resto = resto.replace(/-/g, '');
+  const n = /^([A-Z]?)0*(\d+)([A-Z]?)$/.exec(resto);
+  if (!n) return null;                              // "1V09" (variante), "E-57-RPE57"
+  if (tipo === 'RN' && (n[1] || ['V', 'A', 'C'].includes(n[3]))) return null;  // "A019" (acceso), "22A"
+  return `${tipo} ${n[1]}${Number(n[2])}${n[3]}`;
 }
 
 /** "RN 7;RP 5" → { ref: "RN 7", refs: ["RP 5"] }; null si ninguna parte sirve. */
-function normalizarRef(crudo) {
+export function normalizarRef(crudo) {
   const partes = crudo.split(';').map((p) => normalizarUnRef(p.trim())).filter(Boolean);
   if (!partes.length) return null;
   const [ref, ...otras] = [...new Set(partes)];
@@ -454,4 +467,6 @@ async function main() {
   }
 }
 
-await main();
+// Se corre sólo si se ejecuta directo: el test importa las funciones puras sin pedirle nada a Overpass.
+const directo = process.argv[1] && pathToFileURL(resolve(process.argv[1])).href.toLowerCase() === import.meta.url.toLowerCase();
+if (directo) await main();

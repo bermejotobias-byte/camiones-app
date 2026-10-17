@@ -14,6 +14,8 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { normalizarRef } from '../../data/donde/mapa.mjs';
+
 const CARPETA = join(dirname(fileURLToPath(import.meta.url)), '../../src/TruckNavigator.Api/wwwroot/data/donde');
 
 // Las 23 provincias por su código ISO 3166-2. CABA (AR-C) no: no tiene rutas que adivinar.
@@ -22,7 +24,9 @@ const CODIGOS = [
   'AR-P', 'AR-Q', 'AR-R', 'AR-S', 'AR-T', 'AR-U', 'AR-V', 'AR-W', 'AR-X', 'AR-Y', 'AR-Z'
 ];
 const PESO_MAXIMO = 1_500_000;
-const REF = /^R[NP] \d+[A-Z]?$/;
+// Las provinciales con letra ("RP E53", "RP 9C") son rutas reales: entran. Las variantes y
+// los accesos se descartan sólo en las nacionales.
+const REF = /^R[NP] [A-Z]?\d+[A-Z]?$/;
 
 function diagonal([oeste, sur, este, norte]) {
   const rad = Math.PI / 180;
@@ -52,6 +56,20 @@ const poligonosDe = (geometria) => geometria.type === 'Polygon' ? [geometria.coo
 function leer(codigo) {
   return JSON.parse(readFileSync(join(CARPETA, `${codigo}.geojson`), 'utf8'));
 }
+
+test('normalizarRef: la forma de OSM pasa a "RN 9" / "RP E53"; variantes y accesos nacionales, afuera', () => {
+  const casos = [
+    ['RN9', 'RN 9'], ['Ruta Nacional N° 9', 'RN 9'],
+    ['RP E53', 'RP E53'], ['RPE53', 'RP E53'], ['RP 9C', 'RP 9C'], ['RP 73a', 'RP 73A']
+  ];
+  for (const [crudo, ref] of casos) assert.deepEqual(normalizarRef(crudo), { ref, refs: [] }, crudo);
+  assert.equal(normalizarRef('RN 1V09'), null);
+  // Camino del partido 133 (o 098), no una ruta 133: el número es el código del partido.
+  assert.equal(normalizarRef('RP133-01'), null);
+  assert.equal(normalizarRef('098-CR-11'), null);
+  assert.equal(normalizarRef('RNA019'), null);
+  assert.deepEqual(normalizarRef('RN 8;RN 35'), { ref: 'RN 8', refs: ['RN 35'] });
+});
 
 test('hay un archivo por cada una de las 23 provincias, y ninguno de CABA', () => {
   assert.equal(CODIGOS.length, 23);
