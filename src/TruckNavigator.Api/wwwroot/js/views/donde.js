@@ -21,7 +21,7 @@ import { vibrate } from '../platform.js';
 import { escapeHtml as e } from '../ui.js';
 import { cargarImagen, crearVisor } from '../juegos/donde/visor.js';
 import { crearMapa, mostrarResultado } from '../juegos/donde/mapa.js';
-import { pantallaFoto, chromeDelMapa, hojaResultado, pantallaFinDelDia, tiraDeLaBrujula } from '../juegos/donde/pantallas.js';
+import { pantallaFoto, chromeDelMapa, hojaResultado, pantallaFinDelDia, tiraDeLaBrujula, AYUDA_MS } from '../juegos/donde/pantallas.js';
 import { abrirAlVolver } from '../juegos/trivia/eleccion.js';
 
 const CARGANDO = '<div class="dd-cargando" aria-busy="true"></div>';
@@ -79,6 +79,7 @@ export function dondeView(host, { go }) {
   let aviso = null;
   let enviando = false;
   let descarga = null;            // el AbortController de la imagen que está bajando
+  let ayuda = null;               // el temporizador que esconde "Arrastrá para mirar alrededor"
   let turno = 0;                  // uno por foto (o por el final): descarta lo que llega tarde
   let falla = null;               // { texto, reintentar }
   let recargas = 0;               // las veces seguidas que un 404 de la foto volvió a pedir el día
@@ -156,8 +157,26 @@ export function dondeView(host, { go }) {
 
   /* -------------------------------------------------------------- la foto */
 
+  /** "Arrastrá para mirar alrededor" se va a los AYUDA_MS o al primer giro; cada foto la vuelve a mostrar. */
+  function esconderAyuda() {
+    cancelarAyuda();
+    host.querySelector('.dd-ayuda')?.classList.add('es-apagada');
+  }
+
+  function programarAyuda() {
+    cancelarAyuda();
+    ayuda = setTimeout(esconderAyuda, AYUDA_MS);
+  }
+
+  function cancelarAyuda() {
+    if (ayuda === null) return;
+    clearTimeout(ayuda);
+    ayuda = null;
+  }
+
   /** Suelta la foto en pantalla: la descarga, el visor y el mapa. */
   function soltarFoto() {
+    cancelarAyuda();
     descarga?.abort();
     descarga = null;
     visor?.destruir();
@@ -224,9 +243,15 @@ export function dondeView(host, { go }) {
     pantalla = 'foto';
     marco();
     const tira = host.querySelector('[data-tira]');
+    programarAyuda();
+    let avisos = 0;
     try {
       visor = crearVisor(host.querySelector('[data-visor]'), blob, foto.vista, {
-        alRumbo: (grados) => { if (tira) tira.innerHTML = tiraDeLaBrujula(grados); }
+        alRumbo: (grados) => {
+          if (tira) tira.innerHTML = tiraDeLaBrujula(grados);
+          // El primer aviso es el rumbo de partida; los que siguen son un giro del usuario.
+          if (avisos++ > 0) esconderAyuda();
+        }
       });
     } catch (error) {
       // crearVisor ya liberó el blob.

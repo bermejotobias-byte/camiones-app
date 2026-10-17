@@ -40,6 +40,13 @@ const FUENTE = 'provincia';
 const ATRIBUCION = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© colaboradores de OpenStreetMap</a>';
 const NINGUNA = { type: 'FeatureCollection', features: [] };
 
+/**
+ * MapLibre abre la atribución compacta hasta la primera interacción. A los ATRIBUCION_MS de cargar
+ * el mapa se pliega sola (como cuando se mueve el mapa): la "i" queda y al tocarla se abre, así que
+ * el crédito de la ODbL sigue a un toque.
+ */
+export const ATRIBUCION_MS = 4000;
+
 /** Un toque suave: el pin no se pudo poner. Es lo mismo que sentir "no hay nada ahí". */
 const VIBRACION_SUAVE = [15];
 
@@ -473,7 +480,14 @@ export function crearMapa(contenedor, geojson, {
     if (cargado) fn();
     else cola.push(fn);
   };
+  // Se pliega con lo mismo que usa MapLibre al mover el mapa: quitar `maplibregl-compact-show`.
+  // El atributo `open` no se toca: el control lo deja puesto al plegarse y lo saca al abrirse.
+  let plegar = null;
   mapa.on('load', () => {
+    plegar = setTimeout(() => {
+      plegar = null;
+      mapa.getContainer?.()?.querySelector?.('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+    }, ATRIBUCION_MS);
     cargado = true;
     while (cola.length) cola.shift()();
   });
@@ -536,6 +550,8 @@ export function crearMapa(contenedor, geojson, {
     destruir() {
       if (destruido) return;
       destruido = true;
+      clearTimeout(plegar);
+      plegar = null;
       cola.length = 0;
       mapa.remove();
     },

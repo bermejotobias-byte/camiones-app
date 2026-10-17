@@ -1276,5 +1276,11 @@ queda afuera del top), los créditos de las cinco, y abajo *Mañana hay fotos nu
 *Las fotos nuevas ya están*, o *Por ahora no hay fotos nuevas. Volvé pronto.* si el banco no tiene
 (la cuenta regresiva usa el reloj del servidor, no el del teléfono). VOLVER A JUEGOS.
 
+**Ajustes tras probar en el teléfono (17/10/2026):** en vertical el visor ajusta el `hfov` para ver 90° de alto
+(`CAMPO_VERTICAL`) y deja ver 20° más abajo del `minPitch` del banco (`AUTO_VISIBLE`: el techo del auto
+queda detrás de ¿QUÉ RUTA ES?), porque con `hfov` 90 un teléfono parado mostraba sólo cielo; y tanto la ayuda
+*Arrastrá para mirar alrededor* (a los 4 s o al primer giro, `AYUDA_MS`) como la leyenda de OpenStreetMap
+(a los 4 s de cargar el mapa, `ATRIBUCION_MS`) se pliegan solas, con la "i" a un toque.
+
 **Lo que enseñó:** una pantalla con un mapa **no se mira con `zoom`** en el navegador del panel (manda
 toques reales y pone pines); y con *reducir movimiento* no se anima nada de esta sección.

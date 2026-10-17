@@ -344,6 +344,73 @@ test('monta y abre la foto que sigue, con su imagen bajada con la sesión y la b
   assert.match(host.querySelector('[data-tira]').innerHTML, /style="left:50\.0%">E<\/span>/);
 });
 
+// --- "Arrastrá para mirar alrededor" se va sola ------------------------------------------------
+
+const ayuda = (host) => host.querySelector('.dd-ayuda');
+const apagada = (host) => ayuda(host).classList.contains('es-apagada');
+
+test('la ayuda "Arrastrá para mirar alrededor" está a la vista al abrir la foto y se esconde a los 4 s', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { host } = await montar(t);
+
+  assert.equal(P.AYUDA_MS, 4000);
+  assert.match(ayuda(host).textContent, /Arrastrá para mirar alrededor/);
+  assert.equal(apagada(host), false);
+
+  t.mock.timers.tick(P.AYUDA_MS - 1);
+  assert.equal(apagada(host), false, 'a los 3,999 s sigue');
+  t.mock.timers.tick(1);
+  assert.equal(apagada(host), true, 'a los 4 s se fue');
+});
+
+test('la ayuda se esconde antes si el usuario gira el visor (el primer aviso es el rumbo de partida, no un giro)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { host } = await montar(t);
+
+  cuadro();   // el rumbo inicial: todavía no arrastró
+  assert.equal(apagada(host), false);
+
+  visores[0].yaw = 40;
+  cuadro();   // giró
+  assert.equal(apagada(host), true);
+});
+
+test('cada foto nueva vuelve a mostrar la ayuda, y el temporizador de la anterior no la esconde', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { host } = await montar(t, { contestadas: 1 });
+
+  t.mock.timers.tick(2000);   // la foto 2 lleva 2 s
+  await elegirLaRN38(host);
+  host.accion('confirmar');
+  await vaciar();
+  host.accion('siguiente');
+  await vaciar();
+
+  assert.match(host.textContent, /FOTO 3 DE 5/);
+  assert.equal(apagada(host), false, 'la foto nueva vuelve a mostrarla');
+  t.mock.timers.tick(2000);   // si el temporizador de la 2 siguiera vivo, se cumpliría ahora
+  assert.equal(apagada(host), false, 'el reloj de la foto vieja no corre sobre la nueva');
+  t.mock.timers.tick(2000);
+  assert.equal(apagada(host), true, 'la nueva se esconde a sus propios 4 s');
+});
+
+test('desmontar limpia el temporizador de la ayuda: no toca un nodo viejo', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { host, desmontar } = await montar(t);
+  const nodo = ayuda(host);
+
+  desmontar();
+  t.mock.timers.tick(P.AYUDA_MS * 2);
+  assert.equal(nodo.classList.contains('es-apagada'), false);
+});
+
+test('la ayuda se esconde con un fundido (y sin animación con "reducir movimiento")', () => {
+  assert.match(css, /\.donde \.dd-ayuda\s*\{[^}]*transition:\s*opacity/);
+  assert.match(css, /\.donde \.dd-ayuda\.es-apagada\s*\{[^}]*opacity:\s*0/);
+  // El mismo bloque que apaga las transiciones de toda la sección: ver el último test del archivo.
+  assert.match(css, /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.donde \*[^}]*transition:\s*none/);
+});
+
 test('la cruz sale sin preguntar y vuelve a Juegos con la tarjeta abierta', async (t) => {
   const { host, idas } = await montar(t);
   host.accion('salir');

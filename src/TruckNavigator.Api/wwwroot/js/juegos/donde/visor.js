@@ -6,7 +6,9 @@
  *  - La imagen PIDE CUENTA (Bearer) y Pannellum la carga por url, sin cabeceras. Por eso se baja
  *    acá con la sesión, contra la base del backend (en la app Android la web corre en otro origen
  *    que la API), y a Pannellum se le da un blob url que `destruir()` libera.
- *  - `minPitch` sale del banco: más abajo de eso se ve el auto de la cámara.
+ *  - `minPitch` sale del banco: más abajo de eso se ve el auto de la cámara. En vertical se deja
+ *    ver 20° más (`AUTO_VISIBLE`: el techo queda detrás del botón) y el campo se ajusta a 90° de
+ *    alto (`CAMPO_VERTICAL`), porque con hfov 90 un teléfono parado mostraba sólo cielo.
  *
  * Con *reducir movimiento* nada se mueve solo: Pannellum no anima nada si no se lo pedís
  * (autoRotate 0), y la inercia al soltar se apaga con friction 1. Arrastrar sigue andando.
@@ -69,17 +71,32 @@ export async function cargarImagen(url, {
   return URL.createObjectURL(cuerpo);
 }
 
-/** Lo que se le pasa a `pannellum.viewer`, sin la imagen (la agrega `crearVisor`). */
-export function configuracionDelVisor(vista, { reducirMovimiento = false } = {}) {
+/** En vertical, el campo se ajusta para ver estos grados de alto (con hfov 90 el vertical era ~130 y se veía sólo cielo). */
+export const CAMPO_VERTICAL = 90;
+/** En vertical se deja ver hasta estos grados por debajo del mínimo del banco: el techo del auto, que tapa el botón ¿QUÉ RUTA ES?. */
+export const AUTO_VISIBLE = 20;
+
+const aGrados = (radianes) => (radianes * 180) / Math.PI;
+
+/**
+ * Lo que se le pasa a `pannellum.viewer`, sin la imagen (la agrega `crearVisor`). Con el tamaño del
+ * contenedor (`ancho`, `alto`) y en vertical, el hfov es el que da `CAMPO_VERTICAL` de alto y el
+ * centro baja hasta el horizonte; en horizontal o sin tamaño queda el hfov 90 de siempre.
+ */
+export function configuracionDelVisor(vista, { reducirMovimiento = false, ancho, alto } = {}) {
+  const vertical = ancho > 0 && alto > ancho;
+  const hfov = vertical ? aGrados(2 * Math.atan(ancho / alto)) : 90;
+  const minPitch = vertical ? vista.minPitch - AUTO_VISIBLE : vista.minPitch;
+
   const config = {
     type: 'equirectangular',
     autoLoad: true,
     yaw: vista.yaw,
-    pitch: vista.pitch,
-    minPitch: vista.minPitch,
-    minHfov: 50,
+    pitch: vertical ? Math.max(vista.pitch, minPitch + CAMPO_VERTICAL / 2) : vista.pitch,
+    minPitch,
+    minHfov: vertical ? Math.min(50, Math.floor(hfov) - 10) : 50,
     maxHfov: 100,
-    hfov: 90,
+    hfov,
     showControls: false,
     compass: false,
     autoRotate: 0,
@@ -119,7 +136,9 @@ export function crearVisor(contenedor, urlImagen, vista, {
 
   try {
     visor = pannellum.viewer(contenedor, {
-      ...configuracionDelVisor(vista, { reducirMovimiento }),
+      ...configuracionDelVisor(vista, {
+        reducirMovimiento, ancho: contenedor.clientWidth, alto: contenedor.clientHeight
+      }),
       panorama: urlImagen
     });
   } catch (error) {

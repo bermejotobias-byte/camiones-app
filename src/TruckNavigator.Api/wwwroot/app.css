@@ -6028,7 +6028,8 @@ button { font-family: inherit; font-size: inherit; }
 .donde .dd-exp-hoy { position: absolute; top: calc(120px + var(--safe-top, 0px)); right: 14px; padding: 8px 12px; border-radius: 12px; text-align: right; pointer-events: none; }
 .donde .dd-exp-hoy .dd-etiqueta { font-size: 9px; }
 .donde .dd-exp-valor { font-weight: 900; font-size: 18px; color: #c9a8ff; }
-.donde .dd-ayuda { position: absolute; left: 50%; bottom: calc(118px + var(--safe-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, .45); font-weight: 800; font-size: 13px; white-space: nowrap; pointer-events: none; }
+.donde .dd-ayuda { position: absolute; left: 50%; bottom: calc(118px + var(--safe-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, .45); font-weight: 800; font-size: 13px; white-space: nowrap; pointer-events: none; transition: opacity .5s ease; }
+.donde .dd-ayuda.es-apagada { opacity: 0; }
 .donde .dd-foto .dd-donde { position: absolute; left: 16px; right: 16px; bottom: calc(28px + var(--safe-bottom, 0px)); }
 
 /* --- 2 · el mapa --- */

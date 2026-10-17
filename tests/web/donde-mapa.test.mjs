@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   COLOR_MAPA, estiloDelMapa, filtroDeRefs, prepararPartes, rutasEnVentana, IMAGENES,
-  dibujarImagen, crearMapa, mostrarResultado
+  dibujarImagen, crearMapa, mostrarResultado, ATRIBUCION_MS
 } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/mapa.js';
 import { PEGAR_PX, pegarARuta } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/reglas.js';
 import { COLOR } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/pantallas.js';
@@ -267,6 +267,12 @@ function maplibreFalso({ cargado = true } = {}) {
       this.touchZoomRotate = { disableRotation: () => this.llamadas.push(['disableRotation']) };
       this.keyboard = { disableRotation: () => {} };
       this.cargado = cargado;
+      // La atribución compacta de MapLibre: nace abierta, con 'maplibregl-compact-show'.
+      const clases = new Set(['maplibregl-ctrl', 'maplibregl-ctrl-attrib', 'maplibregl-compact', 'maplibregl-compact-show']);
+      this.atribucion = {
+        clases,
+        classList: { contains: (c) => clases.has(c), add: (c) => clases.add(c), remove: (c) => clases.delete(c) }
+      };
       instancias.push(this);
     }
     on(evento, a, b) {
@@ -279,6 +285,7 @@ function maplibreFalso({ cargado = true } = {}) {
     once(evento, fn) { return this.on(evento, fn); }
     off() {}
     isStyleLoaded() { return this.cargado; }
+    getContainer() { return { querySelector: (sel) => (sel === '.maplibregl-ctrl-attrib' ? this.atribucion : null) }; }
     getSource(id) { return this.fuentes[id]; }
     getLayer(id) { return this.estilo.layers.find((c) => c.id === id); }
     setFilter(id, filtro) { this.filtros[id] = filtro; }
@@ -549,4 +556,55 @@ test('en pausa (mientras viaja CONFIRMAR) un toque no mueve el pin ni avisa; al 
   control.reanudar();
   mapa.emitir('click', toqueEn(-64, -31.5));
   assert.deepEqual(tocados, ['RP 5']);
+});
+
+test('la leyenda de OpenStreetMap se pliega sola a los 4 s de cargar el mapa, y la "i" sigue ahí', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const ml = maplibreFalso();
+  crearMapa({}, CHICO, { maplibre: ml });
+  const { atribucion } = ml.instancias[0];
+
+  assert.equal(ATRIBUCION_MS, 4000);
+  assert.ok(atribucion.classList.contains('maplibregl-compact-show'), 'nace abierta');
+
+  t.mock.timers.tick(ATRIBUCION_MS - 1);
+  assert.ok(atribucion.classList.contains('maplibregl-compact-show'), 'a los 3,999 s sigue abierta');
+
+  t.mock.timers.tick(1);
+  assert.ok(!atribucion.classList.contains('maplibregl-compact-show'), 'a los 4 s se plegó');
+  assert.ok(atribucion.classList.contains('maplibregl-compact'), 'sigue compacta: la "i" queda para abrirla (ODbL)');
+  assert.ok(atribucion.classList.contains('maplibregl-ctrl-attrib'));
+});
+
+test('la leyenda cuenta los 4 s desde que carga el mapa, no desde que se lo crea', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const ml = maplibreFalso({ cargado: false });
+  crearMapa({}, CHICO, { maplibre: ml });
+  const { atribucion } = ml.instancias[0];
+
+  t.mock.timers.tick(ATRIBUCION_MS * 3);
+  assert.ok(atribucion.classList.contains('maplibregl-compact-show'), 'sin load no se pliega');
+
+  ml.instancias[0].emitir('load');
+  t.mock.timers.tick(ATRIBUCION_MS);
+  assert.ok(!atribucion.classList.contains('maplibregl-compact-show'));
+});
+
+test('destruir antes de los 4 s no toca la leyenda ni deja el temporizador', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const ml = maplibreFalso();
+  const control = crearMapa({}, CHICO, { maplibre: ml });
+  const { atribucion } = ml.instancias[0];
+
+  control.destruir();
+  t.mock.timers.tick(ATRIBUCION_MS * 2);
+  assert.ok(atribucion.classList.contains('maplibregl-compact-show'), 'nadie la tocó');
+});
+
+test('si el mapa no ofrece su contenedor o la leyenda no está, plegar no revienta', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const ml = maplibreFalso();
+  ml.Map.prototype.getContainer = function () { return { querySelector: () => null }; };
+  crearMapa({}, CHICO, { maplibre: ml });
+  t.mock.timers.tick(ATRIBUCION_MS);
 });

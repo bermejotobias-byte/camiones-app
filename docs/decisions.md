@@ -4009,6 +4009,13 @@ Punilla 52; Iguazú 41; Humahuaca 94 y ninguna a menos de 15 m de una ruta. Suma
 licencia y su API piden más trámite; **sólo Panoramax**, con licencias abiertas (CC BY-SA 4.0, CC BY
 4.0, CC0) y crédito por foto en el resultado. Ver `docs/data-sources.md`, §10.
 
+### Ajustes tras probar en el teléfono (17/10/2026)
+
+En vertical el visor ajusta el `hfov` para ver 90° de alto y deja ver 20° debajo del `minPitch` del banco
+(el techo del auto queda detrás del botón): con `hfov` 90 el campo vertical era ~130° y se veía sólo
+cielo. La ayuda *Arrastrá para mirar alrededor* y la leyenda de OpenStreetMap se pliegan solas a los 4 s
+(la ayuda, también al primer giro); la "i" sigue ahí, así que el crédito de la ODbL sigue a un toque.
+
 ### Consecuencias
 
 - **El banco son 10 fotos de Panoramax, todas de Bastian Greshake Tzovaras, para el 17 y el
@@ -4018,7 +4025,7 @@ licencia y su API piden más trámite; **sólo Panoramax**, con licencias abiert
   tarjeta lo dice (*Por ahora no hay fotos nuevas*).
 - **El banco se arma con `node data/donde/fotos.mjs buscar|revisar|importar`** y el usuario aprueba
   cada candidata en la página de revisión; no se agrega una foto sin que la haya mirado.
-- **Los tests son 1169 en .NET (596 unitarios y 573 de integración) y 1598 en
+- **Los tests son 1169 en .NET (596 unitarios y 573 de integración) y 1612 en
   la web.**
 - **Falta el teléfono**: el giro con el dedo, el capó del auto, pellizcar el mapa, el pin pegado y
   los datos móviles.

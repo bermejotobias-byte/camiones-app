@@ -12,7 +12,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  configuracionDelVisor, rumboVerdadero, cargarImagen, crearVisor, ErrorDeImagen
+  configuracionDelVisor, rumboVerdadero, cargarImagen, crearVisor, ErrorDeImagen,
+  CAMPO_VERTICAL, AUTO_VISIBLE
 } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/visor.js';
 
 const VISTA = { yaw: 10, pitch: 5, minPitch: -20, azimut: 45 };
@@ -69,6 +70,52 @@ test('configuracionDelVisor: sin opciones se comporta como movimiento normal', (
   const c = configuracionDelVisor(VISTA, undefined);
   assert.equal(c.autoRotate, 0);
   assert.ok(c.friction === undefined || c.friction < 1);
+});
+
+// --- la vista en vertical: se ve el horizonte, no sólo el cielo ----------------------------------
+
+const BANCO = { yaw: 10, pitch: 10, minPitch: -15, azimut: 45 };
+
+test('las constantes de la vista vertical tienen nombre: 90 grados de alto y 20 de auto', () => {
+  assert.equal(CAMPO_VERTICAL, 90);
+  assert.equal(AUTO_VISIBLE, 20);
+});
+
+test('configuracionDelVisor en vertical (390 x 844): el campo se ajusta a 90 grados de alto y se deja ver el techo del auto', () => {
+  const c = configuracionDelVisor(BANCO, { ancho: 390, alto: 844 });
+
+  assert.ok(Math.abs(c.hfov - 49.6) < 0.1, `hfov ${c.hfov}`);
+  assert.equal(c.minPitch, -35, '20 grados por debajo del mínimo del banco: el techo del auto, detrás del botón');
+  assert.equal(c.pitch, 10, 'el centro queda a mitad del campo sobre el piso: se ve el horizonte');
+  assert.ok(c.minHfov < c.hfov, 'pellizcar sigue acercando');
+  assert.ok(c.maxHfov > c.hfov);
+  assert.equal(c.northOffset, 45);
+});
+
+test('configuracionDelVisor en vertical: la vista del banco manda si mira más arriba que el piso del campo', () => {
+  assert.equal(configuracionDelVisor({ ...BANCO, pitch: 30 }, { ancho: 390, alto: 844 }).pitch, 30);
+});
+
+test('configuracionDelVisor en horizontal (844 x 390) o sin tamaño: queda como antes', () => {
+  for (const tam of [{ ancho: 844, alto: 390 }, { ancho: 500, alto: 500 }, {}, { ancho: 0, alto: 0 }, { ancho: undefined, alto: undefined }]) {
+    const c = configuracionDelVisor(BANCO, tam);
+    assert.equal(c.hfov, 90, JSON.stringify(tam));
+    assert.equal(c.minPitch, -15);
+    assert.equal(c.pitch, 10);
+    assert.equal(c.minHfov, 50);
+  }
+});
+
+test('crearVisor le pasa a la configuración el tamaño del contenedor', () => {
+  const montajes = [];
+  const pannellum = { viewer: (el, cfg) => { montajes.push(cfg); return { getYaw: () => 0, destroy() {} }; } };
+
+  crearVisor({ clientWidth: 390, clientHeight: 844 }, BLOB_URL, BANCO, {
+    pannellum, raf: () => 1, cancelRaf: () => {}, liberar: () => {}
+  });
+
+  assert.ok(Math.abs(montajes[0].hfov - 49.6) < 0.1);
+  assert.equal(montajes[0].minPitch, -35);
 });
 
 // --- la imagen pide cuenta ---------------------------------------------------

@@ -39,7 +39,10 @@ const PUNTOS_CARDINALES = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 /** La brújula muestra 90° a cada lado del rumbo: mirando al norte, de O a E, como el prototipo. */
 const MEDIA_VENTANA = 90;
 
-const esHttp = (url) => /^https?:\/\//i.test(url ?? '');
+/** A los cuántos ms de mostrarse la foto se va sola la ayuda "Arrastrá para mirar alrededor" (o antes, si arrastra). */
+export const AYUDA_MS = 4000;
+
+const esHttp =(url) => /^https?:\/\//i.test(url ?? '');
 const nombreDeRanking = (alias) => alias ?? 'anónimo';
 
 /** El escudo de la ruta: blanco y con punta para una nacional, una chapa para una provincial. */
