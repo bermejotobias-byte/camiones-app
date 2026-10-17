@@ -3251,6 +3251,31 @@ propios. Se partieron, y este es el primero. Spec:
   servidor y el cliente no puede declararlos, que es lo que evita que se
   falsifiquen.
 
+### Apéndice del 17/10/2026: el invitado no podía entrar con su cuenta
+
+Encontrado el 16/10 al verificar otra rama en el navegador: un invitado que
+quería entrar con la cuenta que ya tenía tocaba *Más → Crear mi cuenta → Ya
+tengo cuenta* y **volvía al mapa**, sin error y sin forma de entrar salvo borrar
+`invitadoDesde` de `tn.prefs` a mano. El alta llamaba `go('acceso')`, y `acceso`
+era un **paso** de la entrada, no una ruta: al usuario nuevo lo atajaba la
+entrada antes de mirar el router; el invitado ya no tiene pasos que le falten,
+así que caía en `ROUTES[name] ?? navigateView`, que es el mapa. Ese respaldo está
+a propósito —un enlace roto no puede dejar la pantalla en blanco— y por eso el
+hueco no avisaba.
+
+- **`acceso` es ruta**, con la misma pantalla del paso 4, sin zócalo como el
+  alta. Para quien sigue en la entrada (`nueva`) no es excepción: lo monta su
+  paso, así un `#acceso` escrito a mano no saltea las condiciones.
+- **Entrar no borra nada**: el camión, el idioma y las condiciones siguen en las
+  preferencias, y el sello del invitado queda, como ya preveía `estadoDeSesion`.
+- **El sello se pone una vez** (`selloDeInvitado`). Al invitado el botón le dice
+  *Seguir sin cuenta* y no *Probar*; si sellara de nuevo, ir y volver al acceso
+  sería un día de prueba sin fin.
+- **Un test lee el código** (`tests/web/router.test.mjs`): cada `go('...')` de la
+  interfaz y cada fila del menú MÁS tienen que ser una pantalla que `app.js`
+  monta. Lee las fuentes y no una lista propia, que pasaría en verde con el
+  mismo hueco.
+
 ## AD-52 · El viaje se puede dejar siempre, el mapa gira, y Detalles es la revisión obligatoria
 
 **Fecha:** 03/10/2026

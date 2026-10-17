@@ -74,6 +74,17 @@ export function invitadoVencido(prefs, ahora) {
 }
 
 /**
+ * El sello del invitado: el que ya tenia, o este momento si no tenia ninguno.
+ *
+ * Se pone UNA vez. El invitado puede volver a la pantalla del acceso para
+ * entrar con su cuenta (desde el 17/10/2026), y si "Seguir sin cuenta" lo
+ * sellara de nuevo, ir y volver le daria un dia de prueba sin fin.
+ */
+export function selloDeInvitado(prefs, ahora) {
+  return prefs?.invitadoDesde || ahora.toISOString();
+}
+
+/**
  * El estado de la app.
  *
  * `pasoQueFalta` es lo unico que app.js necesita para decidir: si no es nulo,

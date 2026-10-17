@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { DIAS_DE_PRUEBA, estadoDeSesion, permisos, invitadoVencido } from '../../src/TruckNavigator.Api/wwwroot/js/sesion.js';
+import { DIAS_DE_PRUEBA, estadoDeSesion, permisos, invitadoVencido, selloDeInvitado } from '../../src/TruckNavigator.Api/wwwroot/js/sesion.js';
 
 const HOY = new Date('2026-09-30T15:00:00-03:00');
 const nuevo = {};
@@ -91,6 +91,21 @@ test('quien entra con cuenta despues de haber sido invitado deja de ser invitado
 
   assert.equal(estado.tipo, 'cuenta');
   assert.equal(estado.invitadoVencido, false);
+});
+
+test('el sello del invitado se pone una vez: volver al acceso no renueva el día de prueba', () => {
+  // Desde el 17/10/2026 el invitado puede volver a la pantalla del acceso para
+  // entrar con su cuenta. Si "Seguir sin cuenta" lo sellara de nuevo, ir y
+  // volver seria un dia de prueba infinito.
+  const sellado = { ...listo, invitadoDesde: '2026-09-28T10:00:00-03:00', invitadoCamionId: 'plantilla-1' };
+
+  assert.equal(selloDeInvitado(sellado, HOY), '2026-09-28T10:00:00-03:00');
+  assert.equal(invitadoVencido({ invitadoDesde: selloDeInvitado(sellado, HOY) }, HOY), true);
+});
+
+test('el primer sello del invitado es el momento en que eligió probar', () => {
+  assert.equal(selloDeInvitado(listo, HOY), HOY.toISOString());
+  assert.equal(selloDeInvitado({ ...listo, invitadoDesde: null }, HOY), HOY.toISOString());
 });
 
 test('la cuenta puede todo', () => {

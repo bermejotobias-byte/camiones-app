@@ -17,10 +17,16 @@
 import { html, raw, render, wire, toastOk, toastError, withBusy } from '../ui.js';
 import { mascota } from '../mascota.js';
 import { api } from '../api.js';
-import { savePrefs } from '../store.js';
+import { prefs, savePrefs } from '../store.js';
+import { selloDeInvitado } from '../sesion.js';
 import { mensajeDeIngreso } from '../views/auth.js';
 
-export function accesoView(host, { onEntro, onCrearCuenta, onInvitado }) {
+/**
+ * `yaEsInvitado` es para quien vuelve aca despues de haber probado: desde el
+ * 17/10/2026 el invitado llega por la ruta `acceso` para entrar con su cuenta.
+ * A el no se le ofrece probar, que ya lo hizo, sino seguir como estaba.
+ */
+export function accesoView(host, { onEntro, onCrearCuenta, onInvitado, yaEsInvitado = false }) {
   host.className = 'screen';
 
   render(host, html`
@@ -65,7 +71,7 @@ export function accesoView(host, { onEntro, onCrearCuenta, onInvitado }) {
           <button class="enlace hint" id="olvide">¿Olvidaste la contraseña?</button>
         </div>
 
-        <button class="btn btn-outline btn-duo btn-block" id="invitado">Probar sin cuenta</button>
+        <button class="btn btn-outline btn-duo btn-block" id="invitado">${yaEsInvitado ? 'Seguir sin cuenta' : 'Probar sin cuenta'}</button>
       </div>
     </div>
   `);
@@ -123,9 +129,10 @@ export function accesoView(host, { onEntro, onCrearCuenta, onInvitado }) {
       toastOk('Si esa cuenta existe, le llegó un enlace para cambiar la clave.');
     },
 
-    // El invitado queda sellado aca: desde este momento corre su dia.
+    // El invitado queda sellado aca: desde este momento corre su dia. Una sola
+    // vez: quien vuelve despues de haber probado sigue con el sello que tenia.
     '#invitado': () => {
-      savePrefs({ invitadoDesde: new Date().toISOString() });
+      savePrefs({ invitadoDesde: selloDeInvitado(prefs, new Date()) });
       onInvitado();
     }
   });

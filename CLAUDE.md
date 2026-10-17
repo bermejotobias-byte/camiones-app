@@ -48,7 +48,7 @@ cd routing; .\run-graphhopper.ps1              # motor de ruteo en :8989 (1ª ve
 .\data\cortar-mascota.ps1                      # Corta las hojas de la mascota en un PNG por pose
 dotnet run --project src/TruckNavigator.Api    # backend + web en :5080, migra y siembra al arrancar
 dotnet test                                    # 710 tests (.NET)
-node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa que no se rompe** (el agua, el reintento de tiles, el respaldo), avisos de ruta, el estilo del mapa, **la Red** (el cromo, el destello, los nombres, el contraste medido desde app.css), piezas, pantalla del viaje (banda, hoja, globos, aviso, vista general, reanudar, el cierre), tarjetas, lista y detalles de ruta, busqueda, lugares (capa, ficha, voto y aportar), reportes (catalogo, edad, sentido, pines, hojas, avisos, vibracion, freno de la red, la lista en vivo), hoja de capas, flecha de maniobra, agenda, mascota e insignias, **la entrada** (estado de sesion, pasos, idiomas, terminos, camion del invitado, hojas de cuenta), **la Viborita TBF** (motor, dibujos, pantallas), **Cruzá, Mono** (reglas, el mundo sin fin y sus garantías, motor, sprites, vehículos, escenario, pantallas), el vocabulario y los iconos
+node --test "tests/web/*.test.mjs"             # 494 tests: guiado, **el mapa que no se rompe** (el agua, el reintento de tiles, el respaldo), avisos de ruta, el estilo del mapa, **la Red** (el cromo, el destello, los nombres, el contraste medido desde app.css), piezas, pantalla del viaje (banda, hoja, globos, aviso, vista general, reanudar, el cierre), tarjetas, lista y detalles de ruta, busqueda, lugares (capa, ficha, voto y aportar), reportes (catalogo, edad, sentido, pines, hojas, avisos, vibracion, freno de la red, la lista en vivo), hoja de capas, flecha de maniobra, agenda, mascota e insignias, **la entrada** (estado de sesion, pasos, idiomas, terminos, camion del invitado, hojas de cuenta, **que todo `go()` vaya a una pantalla que existe**), **la Viborita TBF** (motor, dibujos, pantallas), **Cruzá, Mono** (reglas, el mundo sin fin y sus garantías, motor, sprites, vehículos, escenario, pantallas), el vocabulario y los iconos
 .\build-apk.ps1 -Push                          # APK de Release + copia a Descargas por adb
 .\demo-up.ps1                                  # GraphHopper + API + túnel Cloudflare (HTTPS público)
 .\demo-down.ps1                                # baja todo lo anterior
@@ -84,7 +84,12 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
   —no se importa, porque `app.js` ya importa las vistas y al revés sería un ciclo—.
   **Ninguna acción bloqueada devuelve un 401**: el mono lo dice antes, con el motivo
   de esa acción (`js/cuenta.js`). Y el **911 funciona en los cuatro estados**, con un
-  test que los recorre.
+  test que los recorre. **Un paso de la entrada no es una ruta**: `go('acceso')`
+  andaba para el usuario nuevo porque la entrada lo atajaba, y al invitado lo
+  mandaba al mapa —`mount()` cae en el mapa con un nombre que no conoce, sin
+  avisar—, así que no podía entrar con su cuenta (apéndice de AD-51, 17/10/2026).
+  Hoy `acceso` es ruta, y `tests/web/router.test.mjs` cruza cada `go()` con el
+  router.
 - **El viaje tiene DOS salidas y las dos hay que cubrir**: `closeTrip` (el botón de
   salir) y `arrive()` (llegar a destino). Cubrir una sola dejaba el viaje del
   invitado abierto en memoria con la pantalla de vuelta en el mapa: el estado decía

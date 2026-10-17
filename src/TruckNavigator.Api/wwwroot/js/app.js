@@ -18,6 +18,7 @@ import {
 import { fuentesView } from './views/fuentes.js';
 import { estadoDeSesion, permisos } from './sesion.js';
 import { entradaView } from './entrada/entrada.js';
+import { accesoView } from './entrada/acceso.js';
 import { hojaDeCuenta } from './cuenta.js';
 import { icono } from './iconos.js';
 import { idiomaView } from './entrada/idioma.js';
@@ -105,6 +106,18 @@ const ROUTES = {
     onVolverAEntrar: () => go('acceso')
   }),
 
+  // El ingreso, como pantalla. Al que todavia esta en la entrada lo monta
+  // entradaView como paso 4; esta ruta es la del INVITADO que quiere entrar con
+  // su cuenta, que ya no tiene pasos que le falten y sin ella volvia al mapa
+  // desde "Ya tengo cuenta" (hasta el 17/10/2026). Entrar no le borra nada: el
+  // camion, el idioma y las condiciones siguen en las preferencias.
+  acceso: (host, { go }) => accesoView(host, {
+    yaEsInvitado: estado.tipo === 'invitado',
+    onEntro: () => boot().then(() => go('mapa')),
+    onCrearCuenta: () => go('cuenta-nueva'),
+    onInvitado: () => go('mapa')
+  }),
+
   // De donde salen los datos. Hasta el 30/09/2026 era la puerta de la app.
   fuentes: (host) => fuentesView(host, { alVolver: () => history.back() }),
 
@@ -169,8 +182,11 @@ function mount() {
 
   // UNA sola puerta: si falta un paso de la entrada, se monta ese paso. Las
   // fuentes y el alta son las dos excepciones, porque se llega a ellas DESDE
-  // la entrada y tienen que poder abrirse sin haberla terminado.
-  const desdeLaEntrada = name === 'fuentes' || name === 'cuenta-nueva';
+  // la entrada y tienen que poder abrirse sin haberla terminado. El acceso es
+  // pantalla de la entrada pero NO excepcion para quien sigue en ella: ahi lo
+  // monta su paso, y un `#acceso` escrito a mano no saltea las condiciones.
+  const desdeLaEntrada = name === 'fuentes' || name === 'cuenta-nueva'
+    || (name === 'acceso' && estado.tipo !== 'nueva');
 
   if (estado.pasoQueFalta && !desdeLaEntrada) {
     dock.setPermitido(false);
