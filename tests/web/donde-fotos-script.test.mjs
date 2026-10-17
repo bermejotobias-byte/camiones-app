@@ -79,6 +79,16 @@ test('quitarMetadatos también saca un APPn que venga entre dos barridos (JPEG p
   assert.deepEqual(quitarMetadatos(progresivo), Buffer.concat([SOI, APP0, SOF0, DHT, SOS, DATOS, DHT, sos2, DATOS, EOI]));
 });
 
+test('quitarMetadatos: relleno, un EXIF con su miniatura JPEG adentro y basura después del EOI, fuera', () => {
+  // La miniatura del EXIF es un JPEG entero (FFD8 … FFDA … FFD9) dentro del APP1: no se lee como marcadores.
+  const miniatura = Buffer.concat([SOI, SOF0, SOS, Buffer.from([0x01, 0x02]), EOI]);
+  const exifConMiniatura = segmento(0xE1, Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), miniatura]));
+  const relleno = Buffer.from([0xFF, 0xFF]);
+  const entrada = Buffer.concat([SOI, APP0, relleno, exifConMiniatura, SOF0, SOS, DATOS, relleno, Buffer.from([0xD9]), Buffer.from('basura')]);
+
+  assert.deepEqual(quitarMetadatos(entrada), Buffer.concat([SOI, APP0, SOF0, SOS, DATOS, EOI]));
+});
+
 test('quitarMetadatos de algo que no es un JPEG corta', () => {
   assert.throws(() => quitarMetadatos(Buffer.from('<html>')), /JPEG/);
 });

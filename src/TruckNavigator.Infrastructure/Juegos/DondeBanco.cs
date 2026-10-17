@@ -124,18 +124,27 @@ public sealed partial class DondeBanco
             }
         }
 
-        foreach (var repetido in fotos.GroupBy(f => f.Codigo).Where(g => g.Count() > 1))
+        foreach (var repetido in fotos.Where(f => f.Codigo is not null).GroupBy(f => f.Codigo).Where(g => g.Count() > 1))
         {
             problemas.Add($"{repetido.Key}: codigo repetido.");
         }
 
-        foreach (var repetido in fotos.GroupBy(f => f.Archivo, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        foreach (var repetido in fotos.Where(f => f.Archivo is not null)
+                     .GroupBy(f => f.Archivo, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
         {
             problemas.Add($"El archivo {repetido.Key} esta repetido ({string.Join(", ", repetido.Select(f => f.Codigo))}).");
         }
 
         foreach (var f in fotos)
         {
+            // Una entrada a la que le falta un campo (el JSON no lo trae) se reporta y no se sigue mirando.
+            var faltan = Faltantes(f).ToList();
+            if (faltan.Count > 0)
+            {
+                problemas.Add($"{f.Codigo ?? "(sin codigo)"}: le falta {string.Join(", ", faltan)}.");
+                continue;
+            }
+
             if (f.Orden is < 1 or > Donde.FotosPorDia)
             {
                 problemas.Add($"{f.Codigo}: el orden {f.Orden} no va; va de 1 a {Donde.FotosPorDia}.");
@@ -161,6 +170,18 @@ public sealed partial class DondeBanco
         }
 
         return problemas;
+    }
+
+    // Los records no admiten null, pero un JSON sin el campo los deja en null.
+    private static IEnumerable<string> Faltantes(DondeFotoBanco f)
+    {
+        if (f.Codigo is null) yield return "el codigo";
+        if (f.Provincia is null) yield return "la provincia";
+        if (f.Rutas is null) yield return "las rutas";
+        if (f.Punto is null) yield return "el punto";
+        if (f.Archivo is null) yield return "el archivo";
+        if (f.Vista is null) yield return "la vista";
+        if (f.Credito is null) yield return "el credito";
     }
 
     private static IEnumerable<string> ValidarArchivo(DondeFotoBanco f, string carpetaImagenes)
@@ -191,14 +212,9 @@ public sealed partial class DondeBanco
             yield return $"{f.Archivo} mide {jpeg.Ancho} x {jpeg.Alto}: una equirectangular es 2:1.";
         }
 
-        if (jpeg.Exif)
+        if (jpeg.Metadatos.Count > 0)
         {
-            yield return $"{f.Archivo} tiene EXIF (puede llevar el GPS): pasarla por fotos.mjs importar.";
-        }
-
-        if (jpeg.Xmp)
-        {
-            yield return $"{f.Archivo} tiene XMP (puede llevar el GPS): pasarla por fotos.mjs importar.";
+            yield return $"{f.Archivo} tiene metadatos ({string.Join(", ", jpeg.Metadatos)}; el EXIF puede llevar el GPS): pasarla por fotos.mjs importar.";
         }
     }
 
@@ -219,6 +235,7 @@ public sealed partial class DondeBanco
         if (f.Rutas.Count == 0)
         {
             yield return "no declara ninguna ruta.";
+            yield break;
         }
 
         foreach (var nombre in f.Rutas)
@@ -237,9 +254,21 @@ public sealed partial class DondeBanco
                 yield return $"el punto esta a {distancia:0.0} m de la {nombre}: tiene que estar a menos de {Donde.ToleranciaPuntoRuta:0} m.";
             }
         }
+
+        // Se acierta solo si la ruta pegada esta en Rutas (las OtrasRefs no dan aciertos): en un tramo
+        // compartido el pin se pega a la dibujada, y en un cruce a la mas cercana. Si esa no esta
+        // declarada, la foto no se puede acertar ni tocando su punto exacto.
+        var pegado = DondeMapa.Pegar(provincia, f.Punto);
+        if (pegado is null || !f.Rutas.Contains(pegado.Ref))
+        {
+            yield return $"tocar el punto exacto de la foto tiene que ser acierto, y ahi se pega la {pegado?.Ref ?? "(ninguna)"}, que no esta en sus rutas.";
+        }
     }
 
-    /// <summary>Lo que importa de un JPEG: su tamano y si trae EXIF o XMP. <c>null</c> si no es un JPEG.</summary>
+    /// <summary>
+    /// Lo que importa de un JPEG: su tamano y los segmentos de metadatos (APP1 a APP15 y COM),
+    /// en todo el archivo, saltando los datos de cada barrido. <c>null</c> si no es un JPEG.
+    /// </summary>
     internal static InfoJpeg? LeerJpeg(byte[] b)
     {
         if (b.Length < 4 || b[0] != 0xFF || b[1] != 0xD8)
@@ -248,10 +277,10 @@ public sealed partial class DondeBanco
         }
 
         int ancho = 0, alto = 0;
-        bool exif = false, xmp = false;
+        var metadatos = new List<string>();
         var i = 2;
 
-        while (i + 3 < b.Length)
+        while (i + 1 < b.Length)
         {
             if (b[i] != 0xFF)
             {
@@ -271,9 +300,14 @@ public sealed partial class DondeBanco
                 continue;
             }
 
-            if (marcador is 0xDA or 0xD9)
+            if (marcador == 0xD9)
             {
-                break;             // empiezan los datos de la imagen: los metadatos van antes
+                break;             // fin de la imagen
+            }
+
+            if (i + 3 >= b.Length)
+            {
+                return null;
             }
 
             var largo = (b[i + 2] << 8) | b[i + 3];
@@ -287,19 +321,37 @@ public sealed partial class DondeBanco
 
             if (marcador == 0xE1)
             {
-                exif |= Empieza(b, datos, cuantos, CabeceraExif);
-                xmp |= Empieza(b, datos, cuantos, CabeceraXmp);
+                metadatos.Add(Empieza(b, datos, cuantos, CabeceraExif) ? "EXIF"
+                    : Empieza(b, datos, cuantos, CabeceraXmp) ? "XMP"
+                    : "APP1");
             }
-            else if (marcador is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC && cuantos >= 5)
+            else if (marcador is >= 0xE2 and <= 0xEF)
+            {
+                metadatos.Add($"APP{marcador - 0xE0}");
+            }
+            else if (marcador == 0xFE)
+            {
+                metadatos.Add("COM");
+            }
+            else if (marcador is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC && cuantos >= 5 && ancho == 0)
             {
                 alto = (b[datos + 1] << 8) | b[datos + 2];
                 ancho = (b[datos + 3] << 8) | b[datos + 4];
             }
 
             i += 2 + largo;
+
+            if (marcador == 0xDA)
+            {
+                // Los datos del barrido: hasta el proximo marcador que no sea un 0xFF escapado ni un reinicio.
+                while (i + 1 < b.Length && !(b[i] == 0xFF && b[i + 1] != 0x00 && b[i + 1] is not (>= 0xD0 and <= 0xD7)))
+                {
+                    i++;
+                }
+            }
         }
 
-        return ancho > 0 && alto > 0 ? new InfoJpeg(ancho, alto, exif, xmp) : null;
+        return ancho > 0 && alto > 0 ? new InfoJpeg(ancho, alto, metadatos) : null;
     }
 
     private static bool Empieza(byte[] b, int desde, int cuantos, string cabecera)
@@ -308,7 +360,7 @@ public sealed partial class DondeBanco
         return cuantos >= bytes.Length && b.AsSpan(desde, bytes.Length).SequenceEqual(bytes);
     }
 
-    internal sealed record InfoJpeg(int Ancho, int Alto, bool Exif, bool Xmp);
+    internal sealed record InfoJpeg(int Ancho, int Alto, IReadOnlyList<string> Metadatos);
 
     private sealed record ArchivoDelBanco(List<DondeFotoBanco>? Fotos);
 

@@ -14,7 +14,9 @@ public sealed record DondeRuta(string Ref, IReadOnlyList<IReadOnlyList<DondePunt
     /// <remarks>
     /// El mapa las junta por ruta, no por tramo: si la RN 38 comparte un pedazo con la
     /// RN 65, la RN 38 entera las lleva. Quien las use sabe que dicen "en algun lado de
-    /// esta ruta tambien pasa la RN 65", no "en este punto".
+    /// esta ruta tambien pasa la RN 65", no "en este punto". Por eso no dan aciertos: se
+    /// acierta solo si el <see cref="DondePegado.Ref"/> esta en las rutas de la foto, y la foto
+    /// de un tramo compartido declara todas sus rutas (el banco lo exige).
     /// </remarks>
     public IReadOnlyList<string> OtrasRefs { get; init; } = [];
 }

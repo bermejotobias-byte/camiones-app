@@ -179,6 +179,59 @@ public sealed class DondeBancoTests : IDisposable
     }
 
     [Fact]
+    public void En_un_tramo_compartido_declarar_solo_la_de_refs_es_un_problema()
+    {
+        // El pin pegado sobre el tramo da la RN 9 (la dibujada): con solo "RN 34" la foto no se acierta nunca.
+        var fotos = DiaCompleto();
+        fotos[4] = fotos[4] with { Rutas = ["RN 34"] };
+
+        Assert.Contains(Validar(fotos), p => p.StartsWith("D5:") && p.Contains("tocar el punto exacto de la foto tiene que ser acierto"));
+    }
+
+    [Fact]
+    public void Un_jpeg_con_exif_despues_del_primer_barrido_es_un_problema()
+    {
+        var limpio = Jpeg(2048, 1024);
+        var fin = limpio.Length - 2;
+        byte[] segundoBarrido = [0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00, 0x9A, 0xBC];
+        byte[] progresivo = [.. limpio[..fin], .. App1("Exif\0\0"), .. segundoBarrido, 0xFF, 0xD9];
+        File.WriteAllBytes(Path.Combine(_imagenes, "d05.jpg"), progresivo);
+
+        Assert.Contains(Validar(DiaCompleto()), p => p.StartsWith("D5:") && p.Contains("EXIF"));
+    }
+
+    [Theory]
+    [InlineData(0xFE, "COM")]
+    [InlineData(0xED, "APP13")]
+    [InlineData(0xE2, "APP2")]
+    public void Un_jpeg_con_otro_segmento_de_metadatos_es_un_problema(int marcador, string cual)
+    {
+        var datos = Encoding.ASCII.GetBytes("Ruta Nacional 9");
+        byte[] segmento = [0xFF, (byte)marcador, 0x00, (byte)(datos.Length + 2), .. datos];
+        File.WriteAllBytes(Path.Combine(_imagenes, "d05.jpg"), Jpeg(2048, 1024, segmento));
+
+        Assert.Contains(Validar(DiaCompleto()), p => p.StartsWith("D5:") && p.Contains(cual));
+    }
+
+    [Fact]
+    public void Una_entrada_sin_rutas_punto_o_credito_es_un_problema_y_no_revienta()
+    {
+        using var json = new MemoryStream(Encoding.UTF8.GetBytes("""
+            {"fotos":[
+              {"codigo":"D1","dia":"2026-10-20","orden":1,"provincia":"AR-T","lugar":"x","archivo":"d01.jpg",
+               "vista":{"yaw":0,"pitch":0,"minPitch":-20}},
+              {"dia":"2026-10-20","orden":2}
+            ]}
+            """));
+        var fotos = DondeBanco.Leer(json);
+
+        var problemas = Validar(fotos);
+
+        Assert.Contains(problemas, p => p.StartsWith("D1:") && p.Contains("las rutas") && p.Contains("el punto") && p.Contains("el credito"));
+        Assert.Contains(problemas, p => p.StartsWith("(sin codigo):") && p.Contains("el codigo"));
+    }
+
+    [Fact]
     public void Una_ruta_que_no_esta_en_el_mapa_es_un_problema()
     {
         var fotos = DiaCompleto();
