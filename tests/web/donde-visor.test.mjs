@@ -1,0 +1,180 @@
+/**
+ * ¿DÓNDE ESTOY?: el visor 360 (spec 2026-10-16-donde-estoy-design). Lo que se fija acá es lo que
+ * no se ve hasta jugar: que el visor no se pueda inclinar más abajo de lo que el banco permite
+ * (ahí se ve el auto de la cámara), que no tenga controles ni autorotación, que con *reducir
+ * movimiento* no quede inercia, y que la imagen —que pide cuenta— se baje con la sesión, contra la
+ * base correcta, sin dejar un blob colgado cuando falla.
+ *
+ * Correr con:  node --test tests/web/donde-visor.test.mjs
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  configuracionDelVisor, cargarImagen, crearVisor, ErrorDeImagen
+} from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/visor.js';
+
+const VISTA = { yaw: 10, pitch: 5, minPitch: -20 };
+const BLOB_URL = 'blob:http://localhost/abc';
+
+test('configuracionDelVisor: equirectangular, con la vista y el piso del banco', () => {
+  const c = configuracionDelVisor(VISTA, { reducirMovimiento: false });
+
+  assert.equal(c.type, 'equirectangular');
+  assert.equal(c.autoLoad, true);
+  assert.equal(c.yaw, 10);
+  assert.equal(c.pitch, 5);
+  assert.equal(c.minPitch, -20, 'el piso sale del banco, no se inventa');
+  assert.equal(c.minHfov, 50);
+  assert.equal(c.maxHfov, 100);
+  assert.equal(c.hfov, 90);
+});
+
+test('configuracionDelVisor: sin controles, sin brújula de Pannellum y sin autorotación', () => {
+  const c = configuracionDelVisor(VISTA, { reducirMovimiento: false });
+
+  assert.equal(c.showControls, false);
+  assert.equal(c.compass, false);
+  assert.equal(c.autoRotate, 0);
+});
+
+test('configuracionDelVisor: con reducir movimiento no queda inercia y sigue sin autorotación', () => {
+  const quieto = configuracionDelVisor(VISTA, { reducirMovimiento: true });
+  const normal = configuracionDelVisor(VISTA, { reducirMovimiento: false });
+
+  assert.equal(quieto.autoRotate, 0);
+  assert.equal(quieto.friction, 1, 'friccion 1: el visor se frena apenas se suelta');
+  assert.ok(normal.friction === undefined || normal.friction < 1);
+  // arrastrar sigue andando
+  assert.notEqual(quieto.draggable, false);
+});
+
+test('configuracionDelVisor: sin opciones se comporta como movimiento normal', () => {
+  const c = configuracionDelVisor(VISTA, undefined);
+  assert.equal(c.autoRotate, 0);
+  assert.ok(c.friction === undefined || c.friction < 1);
+});
+
+// --- la imagen pide cuenta ---------------------------------------------------
+
+function fetchFalso(respuesta) {
+  const llamadas = [];
+  const fn = async (url, init) => {
+    llamadas.push({ url, init });
+    return respuesta;
+  };
+  fn.llamadas = llamadas;
+  return fn;
+}
+
+test('cargarImagen: pide con el Bearer y contra la base del backend, y devuelve un blob url', async () => {
+  const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+  const fetchFn = fetchFalso(new Response(bytes, { status: 200, headers: { 'Content-Type': 'image/jpeg' } }));
+
+  const url = await cargarImagen('/api/juegos/donde/fotos/2026-10-16/2/imagen', {
+    fetchFn, sesion: { accessToken: 'tok-123' }, base: 'http://192.168.1.5:5080'
+  });
+
+  assert.equal(fetchFn.llamadas.length, 1);
+  assert.equal(fetchFn.llamadas[0].url, 'http://192.168.1.5:5080/api/juegos/donde/fotos/2026-10-16/2/imagen');
+  assert.equal(fetchFn.llamadas[0].init.headers.Authorization, 'Bearer tok-123');
+  assert.match(url, /^blob:/);
+
+  URL.revokeObjectURL(url);
+});
+
+test('cargarImagen: con la base vacía (mismo origen) pide la ruta tal cual', async () => {
+  const fetchFn = fetchFalso(new Response(new Uint8Array([1]), { status: 200 }));
+  const url = await cargarImagen('/api/x/imagen', { fetchFn, sesion: { accessToken: 't' }, base: '' });
+
+  assert.equal(fetchFn.llamadas[0].url, '/api/x/imagen');
+  URL.revokeObjectURL(url);
+});
+
+test('cargarImagen: sin sesión no manda cabecera de autorización', async () => {
+  const fetchFn = fetchFalso(new Response(new Uint8Array([1]), { status: 200 }));
+  const url = await cargarImagen('/api/x/imagen', { fetchFn, sesion: null, base: '' });
+
+  assert.equal(fetchFn.llamadas[0].init.headers.Authorization, undefined);
+  URL.revokeObjectURL(url);
+});
+
+test('cargarImagen: ante un 404 rechaza con un error propio y no deja ningún blob', async () => {
+  const creados = [];
+  const crear = URL.createObjectURL;
+  URL.createObjectURL = (b) => { creados.push(b); return crear.call(URL, b); };
+
+  try {
+    const fetchFn = fetchFalso(new Response('no', { status: 404 }));
+
+    await assert.rejects(
+      cargarImagen('/api/x/imagen', { fetchFn, sesion: { accessToken: 't' }, base: '' }),
+      (e) => e instanceof ErrorDeImagen && e.status === 404
+    );
+    assert.equal(creados.length, 0, 'no se crea el blob si la respuesta no es buena');
+  } finally {
+    URL.createObjectURL = crear;
+  }
+});
+
+test('cargarImagen: si no se puede contactar al servidor, rechaza con el mismo error propio (status 0)', async () => {
+  const fetchFn = async () => { throw new TypeError('Failed to fetch'); };
+
+  await assert.rejects(
+    cargarImagen('/api/x/imagen', { fetchFn, sesion: null, base: '' }),
+    (e) => e instanceof ErrorDeImagen && e.status === 0
+  );
+});
+
+// --- crearVisor: lo que se puede probar sin DOM ------------------------------
+
+test('crearVisor: monta pannellum con la configuración, avisa el rumbo y destruir libera todo', () => {
+  const montajes = [];
+  let destruido = 0;
+  let yaw = 10;
+  const visorFalso = { getYaw: () => yaw, destroy: () => { destruido += 1; } };
+  const pannellum = { viewer: (el, cfg) => { montajes.push({ el, cfg }); return visorFalso; } };
+
+  const pendientes = [];
+  const raf = (fn) => { pendientes.push(fn); return pendientes.length; };
+  const cancelRaf = () => { pendientes.length = 0; };
+
+  const liberados = [];
+  const rumbos = [];
+  const contenedor = { id: 'contenedor' };
+
+  const visor = crearVisor(contenedor, BLOB_URL, VISTA, {
+    alRumbo: (g) => rumbos.push(g),
+    reducirMovimiento: false,
+    pannellum, raf, cancelRaf, liberar: (u) => liberados.push(u)
+  });
+
+  assert.equal(montajes.length, 1);
+  assert.equal(montajes[0].el, contenedor);
+  assert.equal(montajes[0].cfg.panorama, BLOB_URL);
+  assert.equal(montajes[0].cfg.minPitch, -20);
+
+  // el primer latido informa el rumbo inicial
+  pendientes.shift()();
+  assert.deepEqual(rumbos, [10]);
+
+  // un latido sin giro no vuelve a avisar
+  pendientes.shift()();
+  assert.deepEqual(rumbos, [10]);
+
+  // al girar avisa, normalizado a 0..360
+  yaw = -90;
+  pendientes.shift()();
+  assert.deepEqual(rumbos, [10, 270]);
+
+  visor.destruir();
+  assert.equal(destruido, 1);
+  assert.deepEqual(liberados, [BLOB_URL]);
+  assert.equal(pendientes.length, 0, 'no quedan latidos pendientes');
+
+  // destruir dos veces no rompe ni libera dos veces
+  visor.destruir();
+  assert.equal(destruido, 1);
+  assert.deepEqual(liberados, [BLOB_URL]);
+});
