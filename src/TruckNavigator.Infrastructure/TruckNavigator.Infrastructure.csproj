@@ -9,6 +9,13 @@
          versionados, no configuracion editable en el servidor. -->
     <EmbeddedResource Include="Data\pois-*.json" />
     <EmbeddedResource Include="Data\trivia-*.json" />
+    <EmbeddedResource Include="Data\donde-fotos.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Las fotos de ¿DONDE ESTOY? van FUERA de wwwroot: las sirve una ruta de la API que
+         solo entrega las de hoy y en orden. Se copian a la salida con su carpeta. -->
+    <Content Include="Data\donde\*.jpg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

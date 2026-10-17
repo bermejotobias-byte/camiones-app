@@ -1,0 +1,317 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using TruckNavigator.Domain.Juegos;
+
+namespace TruckNavigator.Infrastructure.Juegos;
+
+/// <summary>Una foto del banco de ¿DONDE ESTOY? (spec §6).</summary>
+/// <param name="Codigo">D1, D2...</param>
+/// <param name="Dia">La fecha de Buenos Aires en que sale.</param>
+/// <param name="Orden">1 a 5 dentro del dia.</param>
+/// <param name="Provincia">El codigo ISO (AR-X).</param>
+/// <param name="Rutas">La ruta o las rutas del tramo: cualquiera vale.</param>
+/// <param name="Punto">Donde se saco la foto.</param>
+/// <param name="Lugar">Lo que se lee en el resultado.</param>
+/// <param name="Parador">El nombre del parador emblematico, si es uno.</param>
+/// <param name="Archivo">El JPEG, con nombre neutro (d01.jpg).</param>
+/// <param name="Vista">Como arranca el visor.</param>
+/// <param name="Credito">Autor, licencia y de donde vino: viaja recien en el resultado.</param>
+public sealed record DondeFotoBanco(
+    string Codigo, DateOnly Dia, int Orden, string Provincia, IReadOnlyList<string> Rutas, DondePunto Punto,
+    string Lugar, string? Parador, string Archivo, DondeVista Vista, DondeCredito Credito);
+
+/// <summary>Rumbo y cabeceo iniciales del visor, y el cabeceo minimo (para no mirar el capo).</summary>
+public sealed record DondeVista(double Yaw, double Pitch, double MinPitch);
+
+/// <summary>El credito de la foto: autor, licencia SPDX, enlace, fuente (Panoramax) y su id ahi.</summary>
+public sealed record DondeCredito(string Autor, string Licencia, string Enlace, string Fuente, string IdEnFuente);
+
+/// <summary>
+/// El banco de fotos de ¿DONDE ESTOY?: un JSON embebido y los JPEG en una carpeta fuera
+/// de <c>wwwroot</c>, que se copia a la salida.
+/// </summary>
+/// <remarks>
+/// Es dato, como el banco de la trivia. Se carga una vez al arrancar y la carga corta
+/// con la lista de problemas: es preferible a servir una foto que no se puede adivinar
+/// o que lleva el GPS adentro.
+/// </remarks>
+public sealed partial class DondeBanco
+{
+    private const string Recurso = "TruckNavigator.Infrastructure.Data.donde-fotos.json";
+
+    /// <summary>Las licencias que entran: CC BY-SA o mas libre (spec §6), en SPDX como las da Panoramax.</summary>
+    public static readonly IReadOnlyList<string> Licencias = ["CC-BY-SA-4.0", "CC-BY-4.0", "CC0"];
+
+    private const string CabeceraExif = "Exif\0";
+    private const string CabeceraXmp = "http://ns.adobe.com/xap/1.0/";
+
+    private readonly Dictionary<string, DondeFotoBanco> _porCodigo;
+    private readonly Dictionary<DateOnly, List<DondeFotoBanco>> _porDia;
+
+    public DondeBanco(IEnumerable<DondeFotoBanco> fotos, string carpetaImagenes)
+    {
+        Fotos = [.. fotos];
+        CarpetaImagenes = carpetaImagenes;
+        _porCodigo = Fotos
+            .GroupBy(f => f.Codigo, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        _porDia = Fotos
+            .GroupBy(f => f.Dia)
+            .ToDictionary(g => g.Key, g => g.OrderBy(f => f.Orden).ToList());
+    }
+
+    public IReadOnlyList<DondeFotoBanco> Fotos { get; }
+
+    /// <summary>La carpeta de los JPEG: <c>Path.Combine(CarpetaImagenes, foto.Archivo)</c> es el archivo.</summary>
+    public string CarpetaImagenes { get; }
+
+    /// <summary>Las fotos del dia, por orden. Vacio si ese dia no hay.</summary>
+    public IReadOnlyList<DondeFotoBanco> Del(DateOnly dia) => _porDia.TryGetValue(dia, out var fotos) ? fotos : [];
+
+    public DondeFotoBanco? Buscar(string codigo) => _porCodigo.GetValueOrDefault(codigo);
+
+    public static DondeBanco Cargar(DondeMapaArchivo mapa, string carpetaImagenes)
+    {
+        using var stream = typeof(DondeBanco).Assembly.GetManifestResourceStream(Recurso)
+            ?? throw new InvalidOperationException($"No se encontro el recurso {Recurso}.");
+
+        var fotos = Leer(stream);
+        var problemas = Validar(fotos, mapa, carpetaImagenes);
+
+        if (problemas.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "El banco de ¿DONDE ESTOY? tiene problemas:" + Environment.NewLine + string.Join(Environment.NewLine, problemas));
+        }
+
+        return new DondeBanco(fotos, carpetaImagenes);
+    }
+
+    /// <summary>
+    /// Lee el archivo del banco (<c>{"fotos":[...]}</c>), el mismo que escribe
+    /// <c>data/donde/fotos.mjs importar</c>. No valida: eso es <see cref="Validar"/>.
+    /// </summary>
+    public static IReadOnlyList<DondeFotoBanco> Leer(Stream json)
+    {
+        try
+        {
+            var archivo = JsonSerializer.Deserialize<ArchivoDelBanco>(json, JsonSerializerOptions.Web);
+            return archivo?.Fotos ?? [];
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidOperationException("El banco de ¿DONDE ESTOY? no es JSON valido.", ex);
+        }
+    }
+
+    /// <summary>Lo que esta mal en el banco, una linea por problema. Vacio si esta bien.</summary>
+    public static IReadOnlyList<string> Validar(IReadOnlyList<DondeFotoBanco> fotos, DondeMapaArchivo mapa, string carpetaImagenes)
+    {
+        var problemas = new List<string>();
+
+        foreach (var dia in fotos.GroupBy(f => f.Dia).OrderBy(g => g.Key))
+        {
+            var fecha = dia.Key.ToString("yyyy-MM-dd");
+            if (dia.Count() != Donde.FotosPorDia)
+            {
+                problemas.Add($"El dia {fecha} tiene {dia.Count()} fotos: van {Donde.FotosPorDia}.");
+            }
+
+            foreach (var orden in dia.GroupBy(f => f.Orden).Where(g => g.Count() > 1))
+            {
+                problemas.Add($"El dia {fecha}: el orden {orden.Key} esta repetido ({string.Join(", ", orden.Select(f => f.Codigo))}).");
+            }
+        }
+
+        foreach (var repetido in fotos.GroupBy(f => f.Codigo).Where(g => g.Count() > 1))
+        {
+            problemas.Add($"{repetido.Key}: codigo repetido.");
+        }
+
+        foreach (var repetido in fotos.GroupBy(f => f.Archivo, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            problemas.Add($"El archivo {repetido.Key} esta repetido ({string.Join(", ", repetido.Select(f => f.Codigo))}).");
+        }
+
+        foreach (var f in fotos)
+        {
+            if (f.Orden is < 1 or > Donde.FotosPorDia)
+            {
+                problemas.Add($"{f.Codigo}: el orden {f.Orden} no va; va de 1 a {Donde.FotosPorDia}.");
+            }
+
+            problemas.AddRange(ValidarArchivo(f, carpetaImagenes).Select(p => $"{f.Codigo}: {p}"));
+            problemas.AddRange(ValidarLugar(f, mapa).Select(p => $"{f.Codigo}: {p}"));
+
+            if (!Licencias.Contains(f.Credito.Licencia, StringComparer.Ordinal))
+            {
+                problemas.Add($"{f.Codigo}: la licencia '{f.Credito.Licencia}' no entra (van {string.Join(", ", Licencias)}).");
+            }
+
+            if (string.IsNullOrWhiteSpace(f.Credito.Autor))
+            {
+                problemas.Add($"{f.Codigo}: le falta el autor.");
+            }
+
+            if (string.IsNullOrWhiteSpace(f.Credito.Enlace))
+            {
+                problemas.Add($"{f.Codigo}: le falta el enlace a la foto.");
+            }
+        }
+
+        return problemas;
+    }
+
+    private static IEnumerable<string> ValidarArchivo(DondeFotoBanco f, string carpetaImagenes)
+    {
+        // El nombre llega al telefono en la url de la imagen: no puede decir nada del lugar.
+        if (!ArchivoNeutro().IsMatch(f.Archivo))
+        {
+            yield return $"el archivo '{f.Archivo}' tiene que llamarse dNN.jpg.";
+            yield break;
+        }
+
+        var ruta = Path.Combine(carpetaImagenes, f.Archivo);
+        if (!File.Exists(ruta))
+        {
+            yield return $"el archivo {f.Archivo} no existe en {carpetaImagenes}.";
+            yield break;
+        }
+
+        var jpeg = LeerJpeg(File.ReadAllBytes(ruta));
+        if (jpeg is null)
+        {
+            yield return $"{f.Archivo} no es un JPEG.";
+            yield break;
+        }
+
+        if (jpeg.Ancho != 2 * jpeg.Alto)
+        {
+            yield return $"{f.Archivo} mide {jpeg.Ancho} x {jpeg.Alto}: una equirectangular es 2:1.";
+        }
+
+        if (jpeg.Exif)
+        {
+            yield return $"{f.Archivo} tiene EXIF (puede llevar el GPS): pasarla por fotos.mjs importar.";
+        }
+
+        if (jpeg.Xmp)
+        {
+            yield return $"{f.Archivo} tiene XMP (puede llevar el GPS): pasarla por fotos.mjs importar.";
+        }
+    }
+
+    private static IEnumerable<string> ValidarLugar(DondeFotoBanco f, DondeMapaArchivo mapa)
+    {
+        var provincia = mapa.Provincia(f.Provincia);
+        if (provincia is null)
+        {
+            yield return $"la provincia {f.Provincia} no esta en el mapa.";
+            yield break;
+        }
+
+        if (!mapa.Contiene(f.Provincia, f.Punto))
+        {
+            yield return $"el punto ({f.Punto.Lat}, {f.Punto.Lon}) cae fuera de {f.Provincia}.";
+        }
+
+        if (f.Rutas.Count == 0)
+        {
+            yield return "no declara ninguna ruta.";
+        }
+
+        foreach (var nombre in f.Rutas)
+        {
+            // La ruta puede estar dibujada con su nombre o, en un tramo compartido, bajo otra con ella en refs.
+            var candidatas = provincia.Rutas.Where(r => r.Ref == nombre || r.OtrasRefs.Contains(nombre)).ToList();
+            if (candidatas.Count == 0)
+            {
+                yield return $"la ruta {nombre} no esta en el mapa de {f.Provincia}: no se puede adivinar.";
+                continue;
+            }
+
+            var distancia = candidatas.Min(r => DondeMapa.DistanciaARuta(r, f.Punto));
+            if (!(distancia < Donde.ToleranciaPuntoRuta))
+            {
+                yield return $"el punto esta a {distancia:0.0} m de la {nombre}: tiene que estar a menos de {Donde.ToleranciaPuntoRuta:0} m.";
+            }
+        }
+    }
+
+    /// <summary>Lo que importa de un JPEG: su tamano y si trae EXIF o XMP. <c>null</c> si no es un JPEG.</summary>
+    internal static InfoJpeg? LeerJpeg(byte[] b)
+    {
+        if (b.Length < 4 || b[0] != 0xFF || b[1] != 0xD8)
+        {
+            return null;
+        }
+
+        int ancho = 0, alto = 0;
+        bool exif = false, xmp = false;
+        var i = 2;
+
+        while (i + 3 < b.Length)
+        {
+            if (b[i] != 0xFF)
+            {
+                return null;
+            }
+
+            var marcador = b[i + 1];
+            if (marcador == 0xFF)
+            {
+                i++;               // relleno
+                continue;
+            }
+
+            if (marcador is 0x01 or >= 0xD0 and <= 0xD7)
+            {
+                i += 2;            // sin largo
+                continue;
+            }
+
+            if (marcador is 0xDA or 0xD9)
+            {
+                break;             // empiezan los datos de la imagen: los metadatos van antes
+            }
+
+            var largo = (b[i + 2] << 8) | b[i + 3];
+            if (largo < 2 || i + 2 + largo > b.Length)
+            {
+                return null;
+            }
+
+            var datos = i + 4;
+            var cuantos = largo - 2;
+
+            if (marcador == 0xE1)
+            {
+                exif |= Empieza(b, datos, cuantos, CabeceraExif);
+                xmp |= Empieza(b, datos, cuantos, CabeceraXmp);
+            }
+            else if (marcador is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC && cuantos >= 5)
+            {
+                alto = (b[datos + 1] << 8) | b[datos + 2];
+                ancho = (b[datos + 3] << 8) | b[datos + 4];
+            }
+
+            i += 2 + largo;
+        }
+
+        return ancho > 0 && alto > 0 ? new InfoJpeg(ancho, alto, exif, xmp) : null;
+    }
+
+    private static bool Empieza(byte[] b, int desde, int cuantos, string cabecera)
+    {
+        var bytes = Encoding.ASCII.GetBytes(cabecera);
+        return cuantos >= bytes.Length && b.AsSpan(desde, bytes.Length).SequenceEqual(bytes);
+    }
+
+    internal sealed record InfoJpeg(int Ancho, int Alto, bool Exif, bool Xmp);
+
+    private sealed record ArchivoDelBanco(List<DondeFotoBanco>? Fotos);
+
+    [GeneratedRegex(@"^d\d{2,}\.jpg$")]
+    private static partial Regex ArchivoNeutro();
+}

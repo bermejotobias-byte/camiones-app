@@ -123,6 +123,15 @@ builder.Services.AddSingleton(bancoDeLaTrivia);
 builder.Services.AddScoped<TriviaRankingReader>();
 builder.Services.AddScoped<TriviaPartidas>();
 
+// ¿DONDE ESTOY?: el servidor lee el mismo mapa que dibuja el telefono (wwwroot/data/donde)
+// para pegar el pin con la misma geometria, y el banco valida sus fotos contra ese mapa.
+// Las fotos van fuera de wwwroot (Infrastructure/Data/donde, copiadas a la salida). Un
+// banco con problemas no arranca, como el de la trivia.
+var mapaDeDonde = DondeMapaArchivo.Cargar(Path.Combine(
+    builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot"), "data", "donde"));
+builder.Services.AddSingleton(mapaDeDonde);
+builder.Services.AddSingleton(DondeBanco.Cargar(mapaDeDonde, Path.Combine(AppContext.BaseDirectory, "Data", "donde")));
+
 // Los cierres y galibos validados por la comunidad entran a cada calculo de
 // ruta como areas del custom model; sin esta linea el calculador no los ve.
 builder.Services.AddScoped<IRouteBlockadeSource, RouteBlockades>();

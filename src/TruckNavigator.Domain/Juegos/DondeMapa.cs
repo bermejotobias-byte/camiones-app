@@ -4,7 +4,20 @@ namespace TruckNavigator.Domain.Juegos;
 public sealed record DondePunto(double Lat, double Lon);
 
 /// <summary>Una ruta con su nombre (RN 9) y sus tramos, cada uno una polilinea.</summary>
-public sealed record DondeRuta(string Ref, IReadOnlyList<IReadOnlyList<DondePunto>> Tramos);
+public sealed record DondeRuta(string Ref, IReadOnlyList<IReadOnlyList<DondePunto>> Tramos)
+{
+    /// <summary>
+    /// Las otras rutas que comparten algun tramo con esta (el <c>refs</c> del GeoJSON).
+    /// Un tramo compartido se dibuja UNA vez, bajo <see cref="Ref"/>: pegar el pin ahi
+    /// devuelve <see cref="Ref"/>, y estas son las otras rutas de ese asfalto.
+    /// </summary>
+    /// <remarks>
+    /// El mapa las junta por ruta, no por tramo: si la RN 38 comparte un pedazo con la
+    /// RN 65, la RN 38 entera las lleva. Quien las use sabe que dicen "en algun lado de
+    /// esta ruta tambien pasa la RN 65", no "en este punto".
+    /// </remarks>
+    public IReadOnlyList<string> OtrasRefs { get; init; } = [];
+}
 
 /// <summary>Una provincia: su rectangulo (la diagonal, en metros) y sus rutas.</summary>
 public sealed record DondeProvincia(string Codigo, string Nombre, double DiagonalMetros, IReadOnlyList<DondeRuta> Rutas);

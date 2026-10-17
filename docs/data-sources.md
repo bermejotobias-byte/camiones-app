@@ -661,3 +661,24 @@ respuestas de Overpass). Generado el 16-17/10/2026: 15 MB las 23, de 172 KB (Cha
 (Buenos Aires y Santa Cruz). El teléfono lo dibuja y el servidor pega el pin con la misma geometría, así que
 **la simplificación a 10 m es contrato**; las reglas (refs, variantes, agua, Tierra del Fuego, qué
 se saca si un archivo pasa de 1,5 MB) están en el comentario del script.
+
+El servidor lee esos mismos archivos al arrancar (`DondeMapaArchivo`): el límite para saber si un
+punto está en la provincia y las rutas para pegar el pin. Un tramo con dos rutas viene una vez, bajo
+la primera, con las demás en `refs`; el servidor las guarda **por ruta** (`DondeRuta.OtrasRefs`), no
+por tramo, porque el GeoJSON no dice qué tramo es el compartido. Una provincia con diagonal cero
+corta el arranque.
+
+## 10. Las fotos de ¿DÓNDE ESTOY? — Panoramax
+
+Las fotos 360 salen de **Panoramax** (API pública `https://api.panoramax.xyz/api/search`, sin
+token), cada una con su licencia: entran sólo **CC-BY-SA-4.0, CC-BY-4.0 y CC0**, con autor y enlace,
+y el crédito se muestra recién en el resultado. `data/donde/fotos.mjs` (User-Agent
+`TruckNavigator-dev/1.0`, sin datos personales) tiene tres comandos: `buscar` (360 a menos de 15 m
+de una ruta del GeoJSON de la provincia, una cada 300 m), `revisar` (una página suelta con cada
+candidata en Pannellum para aprobarla) e `importar` (baja la versión `sd`, 2048 × 1024, **le saca
+todo segmento APP1 a APP15 y COM** —el EXIF de Panoramax trae el GPS— y la guarda como `dNN.jpg`).
+Las candidatas y la página van al scratchpad, nunca al repo: llevan el id de Panoramax, y con él la
+API devuelve la posición. El banco es `src/TruckNavigator.Infrastructure/Data/donde-fotos.json`
+(embebido) y las imágenes `src/TruckNavigator.Infrastructure/Data/donde/`, **fuera de `wwwroot`**;
+`DondeBanco` lo valida al arrancar (5 por día, JPEG 2:1 sin EXIF ni XMP, el punto en la provincia y
+a menos de 30 m de cada ruta declarada).

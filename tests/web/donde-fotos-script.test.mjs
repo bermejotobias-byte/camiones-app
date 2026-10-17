@@ -1,0 +1,229 @@
+/**
+ * ¿DÓNDE ESTOY?: lo puro de data/donde/fotos.mjs, el script que busca candidatas en
+ * Panoramax, arma la página de revisión e importa las aprobadas al banco.
+ *
+ * Lo que importa: la foto que entra al banco no lleva NINGÚN metadato (el EXIF de
+ * Panoramax trae el GPS; el XMP, la cámara y la posición) y conserva la imagen
+ * byte a byte; la entrada que escribe es la que lee el servidor (el mismo fixture
+ * que DondeBancoTests).
+ *
+ * Correr con:  node --test tests/web/donde-fotos-script.test.mjs
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  quitarMetadatos, dimensionesJpeg, normalizarRef, candidatasDe, ralear,
+  entradaDelBanco, asignarDias, paginaDeRevision, TOLERANCIA_CANDIDATA_M
+} from '../../data/donde/fotos.mjs';
+
+const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../fixtures');
+
+// ---------------------------------------------------------------- un JPEG de prueba
+
+const segmento = (marcador, datos) => {
+  const largo = Buffer.alloc(2);
+  largo.writeUInt16BE(datos.length + 2);
+  return Buffer.concat([Buffer.from([0xFF, marcador]), largo, Buffer.from(datos)]);
+};
+
+const APP0 = segmento(0xE0, Buffer.from('JFIF\0\x01\x01\0\0\x01\0\x01\0\0', 'latin1'));
+const EXIF = segmento(0xE1, Buffer.from('Exif\0\0GPS -31.24 -64.48', 'latin1'));
+const XMP = segmento(0xE1, Buffer.from('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta GPano/>', 'latin1'));
+const ICC = segmento(0xE2, Buffer.from('ICC_PROFILE\0\x01\x01perfil', 'latin1'));
+const IPTC = segmento(0xED, Buffer.from('Photoshop 3.0\0lugar', 'latin1'));
+const COM = segmento(0xFE, Buffer.from('Ruta Nacional 38', 'latin1'));
+const DQT = segmento(0xDB, Buffer.from([0x00, ...Array(64).fill(1)]));
+const SOF0 = segmento(0xC0, Buffer.from([0x08, 0x04, 0x00, 0x08, 0x00, 0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01]));
+const DHT = segmento(0xC4, Buffer.from([0x00, ...Array(16).fill(0), 0x00]));
+const SOS = segmento(0xDA, Buffer.from([0x03, 0x01, 0x00, 0x02, 0x11, 0x03, 0x11, 0x00, 0x3F, 0x00]));
+// Datos de la imagen con un 0xFF escapado y un reinicio: no son marcadores.
+const DATOS = Buffer.from([0x12, 0xFF, 0x00, 0x34, 0xFF, 0xD0, 0x56, 0x78]);
+const EOI = Buffer.from([0xFF, 0xD9]);
+const SOI = Buffer.from([0xFF, 0xD8]);
+
+const conMetadatos = Buffer.concat([SOI, APP0, EXIF, XMP, ICC, DQT, IPTC, COM, SOF0, DHT, SOS, DATOS, EOI]);
+const limpio = Buffer.concat([SOI, APP0, DQT, SOF0, DHT, SOS, DATOS, EOI]);
+
+const marcadoresAntesDeLosDatos = (b) => {
+  const vistos = [];
+  let i = 2;
+  while (i < b.length && b[i + 1] !== 0xDA) {
+    vistos.push(b[i + 1]);
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  return vistos;
+};
+
+test('quitarMetadatos saca EXIF, XMP, ICC, IPTC y comentarios, y deja la imagen byte a byte', () => {
+  const salida = quitarMetadatos(conMetadatos);
+
+  assert.deepEqual(salida, limpio);
+  const marcadores = marcadoresAntesDeLosDatos(salida);
+  assert.ok(marcadores.every((m) => !(m >= 0xE1 && m <= 0xEF) && m !== 0xFE), marcadores.map((m) => m.toString(16)).join(' '));
+  assert.ok(marcadores.includes(0xE0), 'APP0 JFIF queda');
+  assert.equal(salida.includes(Buffer.from('Exif')), false);
+  assert.equal(salida.includes(Buffer.from('ns.adobe.com')), false);
+  assert.equal(salida.includes(Buffer.from('Ruta Nacional')), false);
+  assert.deepEqual(dimensionesJpeg(salida), { ancho: 2048, alto: 1024 });
+});
+
+test('quitarMetadatos también saca un APPn que venga entre dos barridos (JPEG progresivo)', () => {
+  const sos2 = segmento(0xDA, Buffer.from([0x01, 0x01, 0x00, 0x00, 0x3F, 0x00]));
+  const progresivo = Buffer.concat([SOI, APP0, SOF0, DHT, SOS, DATOS, EXIF, DHT, sos2, DATOS, EOI]);
+
+  assert.deepEqual(quitarMetadatos(progresivo), Buffer.concat([SOI, APP0, SOF0, DHT, SOS, DATOS, DHT, sos2, DATOS, EOI]));
+});
+
+test('quitarMetadatos de algo que no es un JPEG corta', () => {
+  assert.throws(() => quitarMetadatos(Buffer.from('<html>')), /JPEG/);
+});
+
+// ---------------------------------------------------------------- ref
+
+test('normalizarRef, el de mapa.mjs: los casos de la Task 2', () => {
+  const casos = [
+    ['RN9', 'RN 9'], ['Ruta Nacional N° 9', 'RN 9'],
+    ['RP E53', 'RP E53'], ['RPE53', 'RP E53'], ['RP 9C', 'RP 9C'], ['RP 73a', 'RP 73A']
+  ];
+  for (const [crudo, ref] of casos) assert.deepEqual(normalizarRef(crudo), { ref, refs: [] }, crudo);
+  assert.equal(normalizarRef('RN 1V09'), null);
+  assert.equal(normalizarRef('RP133-01'), null);
+  assert.equal(normalizarRef('098-CR-11'), null);
+  assert.equal(normalizarRef('RNA019'), null);
+  assert.deepEqual(normalizarRef('RN 8;RN 35'), { ref: 'RN 8', refs: ['RN 35'] });
+});
+
+// ---------------------------------------------------------------- candidatas
+
+// La RN 9 por el meridiano -65 (comparte tramo con la RN 34); la RP 1 por el paralelo -27,2.
+const RUTAS = [
+  { type: 'Feature', properties: { tipo: 'ruta', ref: 'RN 9', nacional: true, refs: ['RN 34'] },
+    geometry: { type: 'MultiLineString', coordinates: [[[-65.0, -27.4], [-65.0, -26.6]]] } },
+  { type: 'Feature', properties: { tipo: 'ruta', ref: 'RP 1', nacional: false },
+    geometry: { type: 'MultiLineString', coordinates: [[[-65.4, -27.2], [-65.1, -27.2]]] } }
+];
+
+const alEste = (lat, metros) => -65.0 + metros / (6371008.8 * Math.PI / 180 * Math.cos(lat * Math.PI / 180));
+
+const item = (id, lon, lat, { fov = 360, sd = true } = {}) => ({
+  id,
+  type: 'Feature',
+  geometry: { type: 'Point', coordinates: [lon, lat] },
+  providers: [{ name: 'Alguien', roles: ['producer'] }],
+  properties: {
+    license: 'CC-BY-SA-4.0',
+    datetime: '2025-03-07T16:13:36+00:00',
+    'view:azimuth': 338,
+    'geovisio:producer': 'Alguien',
+    'pers:interior_orientation': { field_of_view: fov }
+  },
+  assets: sd ? {
+    sd: { href: `https://panoramax.example/derivatives/${id}/sd.jpg` },
+    thumb: { href: `https://panoramax.example/derivatives/${id}/thumb.jpg` }
+  } : {}
+});
+
+test(`candidatasDe: sólo 360 a menos de ${TOLERANCIA_CANDIDATA_M} m de una ruta, con su ruta y las del tramo`, () => {
+  assert.equal(TOLERANCIA_CANDIDATA_M, 15);
+  const items = [
+    item('cerca', alEste(-27.0, 10), -27.0),
+    item('lejos', alEste(-27.0, 16), -27.0),
+    item('plana', alEste(-27.0, 5), -27.0, { fov: 120 }),
+    item('sin-sd', alEste(-27.0, 5), -27.0, { sd: false }),
+    item('provincial', -65.3, -27.2001)
+  ];
+
+  const candidatas = candidatasDe(items, RUTAS, 'AR-T');
+
+  assert.deepEqual(candidatas.map((c) => c.id), ['cerca', 'provincial']);
+  const [c, p] = candidatas;
+  assert.equal(c.ruta, 'RN 9');
+  assert.deepEqual(c.refs, ['RN 34']);
+  assert.ok(Math.abs(c.distancia - 10) < 0.2, String(c.distancia));
+  assert.equal(c.provincia, 'AR-T');
+  assert.deepEqual(c.punto, { lat: -27.0, lon: alEste(-27.0, 10) });
+  assert.equal(c.autor, 'Alguien');
+  assert.equal(c.licencia, 'CC-BY-SA-4.0');
+  assert.equal(c.fecha, '2025-03-07T16:13:36+00:00');
+  assert.equal(c.sd, 'https://panoramax.example/derivatives/cerca/sd.jpg');
+  assert.equal(c.enlace, 'https://api.panoramax.xyz/#focus=pic&pic=cerca');
+  assert.equal(c.azimut, 338);
+  assert.equal(p.ruta, 'RP 1');
+  assert.deepEqual(p.refs, []);
+});
+
+test('ralear deja una candidata cada tantos metros: una secuencia no llena la hoja con el mismo lugar', () => {
+  const seguidas = [0, 5, 10, 400, 405].map((m, i) => ({ id: `f${i}`, punto: { lat: -27.0 + m / 111_195, lon: -65.0 } }));
+
+  assert.deepEqual(ralear(seguidas, 300).map((c) => c.id), ['f0', 'f3']);
+});
+
+// ---------------------------------------------------------------- importar
+
+test('entradaDelBanco escribe lo que lee el servidor (el fixture de DondeBancoTests)', () => {
+  const fixture = JSON.parse(readFileSync(join(FIXTURES, 'donde-banco-entrada.json'), 'utf8'));
+  const aprobada = {
+    id: '7c4b1015-40a3-43b1-af44-1b99ea28260c',
+    provincia: 'AR-X',
+    punto: { lat: -31.24372, lon: -64.4843 },
+    ruta: 'RN 38',
+    refs: [],
+    rutas: ['RN38'],
+    lugar: '  Valle de Punilla, cerca de Cosquin ',
+    parador: '',
+    vista: { yaw: 338, pitch: -5, minPitch: -20 },
+    autor: 'Bastian Greshake Tzovaras',
+    licencia: 'CC-BY-SA-4.0',
+    enlace: 'https://api.panoramax.xyz/#focus=pic&pic=7c4b1015-40a3-43b1-af44-1b99ea28260c',
+    sd: 'https://panoramax.example/sd.jpg'
+  };
+
+  const entrada = entradaDelBanco(aprobada, { codigo: 'D1', dia: '2026-10-20', orden: 1, archivo: 'd01.jpg' });
+
+  assert.deepEqual(entrada, fixture.fotos[0]);
+  assert.deepEqual(Object.keys(entrada), Object.keys(fixture.fotos[0]));
+});
+
+test('entradaDelBanco corta con una ruta que no es del formato o una licencia que no entra', () => {
+  const base = {
+    id: 'x', provincia: 'AR-X', punto: { lat: -31, lon: -64 }, rutas: ['RN 38'], lugar: 'Algún lado',
+    vista: { yaw: 0, pitch: 0, minPitch: -20 }, autor: 'A', licencia: 'CC-BY-SA-4.0', enlace: 'https://e'
+  };
+  const lugar = { codigo: 'D1', dia: '2026-10-20', orden: 1, archivo: 'd01.jpg' };
+
+  assert.throws(() => entradaDelBanco({ ...base, rutas: ['Camino viejo'] }, lugar), /ruta/);
+  assert.throws(() => entradaDelBanco({ ...base, rutas: [] }, lugar), /ruta/);
+  assert.throws(() => entradaDelBanco({ ...base, licencia: 'CC-BY-NC-4.0' }, lugar), /licencia/);
+  assert.throws(() => entradaDelBanco({ ...base, lugar: ' ' }, lugar), /lugar/);
+  assert.throws(() => entradaDelBanco({ ...base, vista: { yaw: 0, pitch: 0 } }, lugar), /vista/);
+});
+
+test('asignarDias: las cinco primeras al primer día con orden 1 a 5, las siguientes al segundo', () => {
+  const lugares = asignarDias(10, ['2026-10-20', '2026-10-21']);
+
+  assert.deepEqual(lugares.slice(0, 5), [1, 2, 3, 4, 5].map((orden) => ({ dia: '2026-10-20', orden })));
+  assert.deepEqual(lugares.slice(5), [1, 2, 3, 4, 5].map((orden) => ({ dia: '2026-10-21', orden })));
+  assert.throws(() => asignarDias(11, ['2026-10-20', '2026-10-21']), /5/);
+  assert.throws(() => asignarDias(5, ['20/10/2026']), /fecha/);
+});
+
+// ---------------------------------------------------------------- revisar
+
+test('paginaDeRevision: cada candidata con su ruta y su casillero, Pannellum 2.5.6 y todo escapado', () => {
+  const [c] = candidatasDe([item('cerca', alEste(-27.0, 10), -27.0)], RUTAS, 'AR-T');
+  const html = paginaDeRevision([{ ...c, autor: '<script>alert(1)</script>' }]);
+
+  assert.match(html, /^<!doctype html>/i);
+  assert.match(html, /pannellum@2\.5\.6/);
+  assert.ok(html.includes('data-id="cerca"'));
+  assert.ok(html.includes('RN 9'));
+  assert.ok(html.includes('RN 34'));
+  assert.match(html, /type="checkbox"/);
+  assert.equal(html.includes('<script>alert(1)</script>'), false);
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+});
