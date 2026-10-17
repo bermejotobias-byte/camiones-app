@@ -280,6 +280,20 @@ modificado en cada `git status`; **no commitearlo**.
 **Distinción crítica.** Mucho está probado a fondo; una franja específica no se
 pudo probar y hay que decirlo cada vez.
 
+### ¿DÓNDE ESTOY? — 17/10/2026
+
+**Construido en la rama `donde-estoy`** (AD-59), **apilada sobre `juegos-y-trivia-v2`, que está
+sobre `trivia-del-camionero`**: ninguna de las tres tiene PR. El GeoGuessr de rutas argentinas, cuarto
+juego de la pestaña Juegos: cinco fotos 360 de Panoramax por día, el mapa de la provincia sin tiles,
+la curva de EXP propia del juego y el ranking de hoy y de la semana. **Verificado**: 596 tests
+unitarios, 573 de integración y 1598 web, en verde; y de punta a punta en el navegador (360 × 800 y
+390 × 844, cuenta demo con `Donde:Hoy` fijado, la red sin ningún valor de la respuesta antes de
+contestar, la imagen de la foto 2 en 404 hasta contestar la 1, el borrado de desarrollo, la consola
+sin errores y *reducir movimiento*). **El banco llega hasta el 18/10/2026** (10 fotos, 2 días);
+después la tarjeta dice que no hay fotos nuevas. **Falta la prueba en el teléfono** (el giro con el
+dedo, el capó, pellizcar el mapa, el pin pegado y los datos móviles); sin PR hasta entonces. Lo
+decidido y por qué: AD-59. Las trampas: CLAUDE.md. La skill de diseño tiene su §22.
+
 ### Juegos y la trivia v2 — 15/10/2026
 
 **Verificado**: 562 tests unitarios, 401 de integración (más 15 omitidos sin GraphHopper) y 1311

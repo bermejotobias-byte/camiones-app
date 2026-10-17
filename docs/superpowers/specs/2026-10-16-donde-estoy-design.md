@@ -66,7 +66,7 @@ camina, sólo se gira), ni una prueba de geografía general (se adivina la **rut
    **EXP**, y el crédito de la foto. **SIGUIENTE FOTO**.
 5. **El final del día** (pantalla 4). Las cinco fotos en miniatura con su acierto, *4 de 5 rutas
    acertadas*, la EXP del día, el ranking con las pestañas **HOY** y **SEMANA** (la fila propia
-   resaltada) y *Mañana hay 5 fotos nuevas · en 7 h 12 min*. **VOLVER A JUEGOS**.
+   resaltada) y *Mañana hay fotos nuevas · en 7 h 12 min* (o *Por ahora no hay fotos nuevas* si el banco no tiene). **VOLVER A JUEGOS**.
 
 **Salir a mitad del día no pierde nada**: no hay reloj ni ruedas. La foto que quedó sin contestar se
 retoma al volver, en el mismo punto. A la medianoche de Buenos Aires el día cierra: lo que no se

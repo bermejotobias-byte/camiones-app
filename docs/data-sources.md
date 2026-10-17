@@ -686,3 +686,25 @@ API devuelve la posición. El banco es `src/TruckNavigator.Infrastructure/Data/d
 todo el archivo; el punto en la provincia y a menos de 30 m de cada ruta declarada; y **tocar el punto
 exacto de la foto tiene que ser acierto** (la ruta donde se pega está entre las declaradas: ataja el
 tramo compartido que declara sólo la de `refs` y el cruce donde la más cercana es otra).
+
+### Licencias y crédito
+
+- **Las fotos**: **CC BY-SA 4.0** (las 10 del primer banco, todas de Bastian Greshake Tzovaras, en
+  Panoramax). Se aceptan además CC BY 4.0 y CC0, nunca una foto sin licencia declarada. La
+  atribución (autor, fuente, licencia y enlace a la foto) se muestra **por foto, después de
+  contestar**, en la hoja del resultado y otra vez en el final del día. A la imagen sólo se le sacan los
+  metadatos.
+- **El mapa de las provincias**: **OpenStreetMap, ODbL**. El mapa de la partida lleva «© colaboradores
+  de OpenStreetMap» con enlace a su copyright.
+
+### Mapillary se midió y no se usa (17/10/2026)
+
+Se miró Mapillary como segunda fuente de 360 sobre ruta. Suma poco: **0 imágenes** en Mendoza,
+Rosario, la RP E66, Neuquén, Chascomús/Atalaya (Ruta 2), Salta y Ushuaia; Bariloche ~2300, pero
+junto a la ruta y de un solo autor; Punilla 52; Iguazú 41; Humahuaca 94, **ninguna a menos de 15 m
+de una ruta**. Se decidió **sólo Panoramax**.
+
+**Lo que esto deja abierto**: ningún parador emblemático tiene 360 en Panoramax ni en Mapillary
+(Atalaya, sobre la Ruta 2, entre ellos), así que el primer banco no tiene ninguna foto con parador
+y el campo existe en el banco sin usarse. Y el banco son **10 fotos para dos días**: después del
+18/10/2026 el juego no tiene fotos que dar hasta que se aprueben más.

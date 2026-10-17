@@ -1230,3 +1230,51 @@ escrito tachado y debajo *"ERA: Rawson"*.
 cierra el teclado de Android y pierde lo escrito. La pista cambia sólo **su lugar y su botón**, y
 tocar PISTA no le saca el foco al casillero (`document.activeElement` sigue siendo `tv-texto`, con
 lo escrito adentro). Cualquier pieza nueva que se sume a esa pantalla tiene que pasar por ahí.
+
+---
+
+## 22. ¿DÓNDE ESTOY? — la foto 360 y el mapa de la provincia — 17/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-16-donde-estoy-design.md`, prototipo aprobado en
+`docs/diseno/prototipo-donde-estoy/partida.html` (las cuatro pantallas, con el mapa real de
+Córdoba y una foto 360 real) y la decisión en AD-59. El marcado está en
+`js/juegos/donde/pantallas.js`, el aspecto en la sección `.donde` de `app.css` (clases `dd-*`).
+Son **cuatro pantallas a pantalla completa, sin reloj, sobre vidrio**: el mismo vidrio de §16
+(`rgba(9,15,19,.62)`, desenfoque de 8 px, borde blanco al 14 %).
+
+**Los dos botones que mandan** son de 58 px de alto, radio 16, con borde inferior grueso: **celeste**
+(`#35b8e8`, degradado desde `#7fd6f7`) para CONFIRMAR, SIGUIENTE FOTO y VOLVER A JUEGOS, apagado
+en pizarra cuando no hay ruta elegida; y **azul ¿DÓNDE ESTOY?** (`#2a6f94`, es el color de la
+tarjeta) para ¿QUÉ RUTA ES?. Estado de la foto: verde `#43c98b` acierto, rojo `#f0736a` error,
+blanco `#eaf1f5` la actual, apagado las que faltan. El celeste `#35b8e8` también es la ruta que
+elegiste en el mapa.
+
+**1 · La foto.** La panorámica ocupa la pantalla (Pannellum, `hfov` 90) y se gira arrastrando.
+Arriba, en vidrio: la cruz de salir, *FOTO n DE 5* con cinco puntos y la provincia con su silueta.
+Debajo, una **brújula** de 210 px que muestra 90° a cada lado y marca el **norte verdadero** (el
+azimut de la foto, no el centro de la imagen); el chip *EXP HOY* en violeta `#c9a8ff`; la ayuda
+*Arrastrá para mirar alrededor*; y ¿QUÉ RUTA ES? abajo. Antes de contestar la pantalla **no dice
+nada de la ruta ni del lugar**. El visor esconde el auto de la cámara con `minPitch`.
+
+**2 · El mapa, a pantalla completa.** Sólo el GeoJSON de la provincia sobre negro, **sin tiles**: el
+límite en `#2a6f94`, rutas nacionales blancas con su escudo, provinciales finas, ciudades en puntos
+blancos y lagos. Arriba, FOTO (volver, gratis) y la pregunta *¿Qué ruta es?*; + y − a un lado; la
+leyenda NACIONAL / PROVINCIAL; abajo una tarjeta de vidrio con la ruta elegida y CONFIRMAR. **Tocar
+pega el pin a la ruta más cercana si está a 40 px o menos** y la enciende en celeste; más lejos, el
+aviso, sin pin. Vacío dice *Tocá una ruta · El pin se pega a la más cercana*. La atribución ODbL
+va con enlace.
+
+**3 · El resultado.** El mapa se acerca al lugar: la ruta correcta en verde, el pin del camionero, la
+foto en su punto y una línea punteada. Abajo, una hoja: el escudo (verde si acertó, rojo si no),
+**¡Es la Ruta 38!** o *Era la …*, el lugar, el parador si hay (ámbar `#f5c04a`) y *Elegiste la …* si
+erró; dos fichas, **DISTANCIA** y **EXP**, y el crédito de la foto con su enlace. Es la primera vez
+que aparece algo de lo que la foto escondía. SIGUIENTE FOTO, o VER EL FINAL DEL DÍA en la quinta.
+
+**4 · El final del día.** Las cinco fotos en miniatura con tilde o cruz, *4 de 5 rutas acertadas*, la
+EXP del día, el ranking con las pestañas **HOY** y **SEMANA** (la fila propia resaltada, con "…" si
+queda afuera del top), los créditos de las cinco, y abajo *Mañana hay fotos nuevas · en 7 h 12 min*,
+*Las fotos nuevas ya están*, o *Por ahora no hay fotos nuevas. Volvé pronto.* si el banco no tiene
+(la cuenta regresiva usa el reloj del servidor, no el del teléfono). VOLVER A JUEGOS.
+
+**Lo que enseñó:** una pantalla con un mapa **no se mira con `zoom`** en el navegador del panel (manda
+toques reales y pone pines); y con *reducir movimiento* no se anima nada de esta sección.

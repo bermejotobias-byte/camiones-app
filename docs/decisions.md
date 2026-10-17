@@ -3922,3 +3922,103 @@ escrito se guarda para sumar variantes.
 - **La migración `TriviaExpPropia` corrige las filas viejas** con los números literales: correcta → 2/3/4 por su `Nivel`, el doble si tiene `Escrito`; incorrecta → 0. La partida queda con la suma de sus respuestas en `Exp` y `ExpRespuestas`. Sólo datos; no se deshace.
 - **Lo que la trivia ya acreditó al libro general antes de hoy no se descuenta**: los asientos `TriviaCorrect` y los escalones de trivia de antes quedan en el total del camionero; el ranking ya no los lee.
 - **La web**: las metas dicen SKIN donde decían +100 EXP, y el final, *SKIN AL LLEGAR*. El perfil sigue leyendo el total del libro, así que no suma nada de la trivia nueva.
+
+---
+
+## AD-59 · ¿DÓNDE ESTOY?: la foto 360 no dice nada hasta que se contesta
+
+**Fecha:** 17/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-16-donde-estoy-design.md` ·
+**Prototipo:** `docs/diseno/prototipo-donde-estoy/` · **Rama:** `donde-estoy`, apilada sobre
+`juegos-y-trivia-v2` (que está sobre `trivia-del-camionero`)
+
+### Qué se decidió
+
+El cuarto juego de la pestaña Juegos, el que era la tarjeta con PRONTO. Un GeoGuessr de rutas
+argentinas: una foto 360 tomada sobre una ruta, y hay que decir **qué ruta es** pegando un pin en
+el mapa de su provincia. **Cinco fotos por día, las mismas para todos, sin reloj.** Se gana
+acertando la ruta; entre las que aciertan, cuanto más cerca del punto de la foto, más EXP. Ranking
+del día y de la semana. Endpoints bajo `/api/juegos/donde`.
+
+### Lo que no viaja antes de contestar
+
+La lección de AD-57 y AD-58, otra vez: **la fuga está en los valores**. Antes de contestar la foto
+n, al teléfono le llegan el número del día, la provincia, la url de la imagen, el rumbo inicial y lo
+que ya contestó ese día. **No viaja** la ruta, el punto, el lugar, el parador, el autor, el enlace ni
+el identificador de Panoramax (con él la API pública devuelve la posición). Todo eso viaja en el
+resultado, ya contestada.
+
+- **Las imágenes se copian y no se enlazan.** La url de un derivado de Panoramax contiene el
+  identificador de la foto. Se bajan, **se les borra todo segmento APP1 a APP15 y COM** (el EXIF de
+  Panoramax trae el GPS y la cámara) y se guardan con nombre neutro, `d01.jpg` a `d10.jpg`. Un test
+  del banco recorre cada archivo y exige que no quede ninguno.
+- **Viven FUERA de `wwwroot`**, en `Infrastructure/Data/donde/`, copiadas al directorio de salida.
+  Como los tiles y los GeoJSON, `wwwroot` se sirve tal cual y sin sesión; una foto ahí la podría
+  bajar cualquiera, y la de mañana también. Las sirve la API, con sesión.
+- **Sólo se sirven las de hoy, y en orden.** `GET /fotos/{dia}/{orden}/imagen` lleva el día en la
+  url (con cache privada de 24 h, así que ese día no se pierde) y da **404** para otro día y para
+  la foto n+1 mientras la n no esté contestada. Las fotos de Panoramax son públicas y se buscan en
+  su mapa: con la de mañana en la mano alguien llegaría con ventaja al ranking.
+- **Contestar lleva el día** (`{dia, lat, lon}`): una pestaña abierta antes de medianoche no puede
+  contestar con el banco de otro día. Los rechazos 400 llevan `codigo` en el `ProblemDetails`
+  (`lejos`, `otro-dia`, `fuera-de-orden`, `no-existe`) para que la web no tenga que leer el texto.
+- **Una foto se contesta una sola vez**, y el pin se pega a la ruta a 40 px (cliente, `PEGAR_PX`);
+  el servidor rechaza un toque a más de 2000 m de toda ruta de la provincia.
+
+### La curva
+
+`EXP = 5000` si `d ≤ 25 m`; si no `round(5000 · e^(−10 · d / D))`, con `D` la **diagonal del
+rectángulo de la provincia**. Es la curva de GeoGuessr, leída en su código con REA, con el tamaño
+del mapa de cada provincia en lugar del del mundo: errarle por 50 km pesa más en Tucumán que en
+Buenos Aires. **Ruta equivocada: cero.** Una foto en un tramo compartido declara todas sus rutas
+y se acierta con cualquiera; el banco exige que el punto esté a menos de 30 m de cada una y que
+**tocar el punto exacto de la foto sea acierto**. Los números son constantes con nombre en el
+dominio (`Donde`), fijadas por test.
+
+### Pannellum, y no otro visor
+
+**Pannellum 2.5.6, vendorizado** en `wwwroot/vendor/pannellum/` (MIT, sin npm: ver AD-21). Dos
+cosas que el visor trae de fábrica no servían y se configuraron: `minPitch` (del banco) esconde el
+auto de la cámara, que se ve si se mira hacia abajo, y `northOffset` con el `view:azimuth` de
+Panoramax hace que la brújula marque el **norte verdadero** y no el centro de la foto. La imagen se
+baja con `fetch` autenticado a un blob (el visor no manda la sesión) y el visor cancela la
+descarga y libera el blob si no llega a montarse.
+
+### El mapa, por provincia y sin tiles
+
+Un GeoJSON por provincia (23; CABA no: no tiene rutas que adivinar) con sus rutas nacionales y
+provinciales de OpenStreetMap, dibujado con MapLibre **sin tiles**: ni mapa base ni red, sólo el
+límite, las rutas, ciudades y agua. Un mapa de calles diría la ruta en cada esquina. Se versiona
+(`wwwroot/data/donde/`, ~15 MB) y lo lee también el servidor al arrancar (`DondeMapaArchivo`), para
+saber si un punto cae dentro de la provincia y pegar el pin con **la misma geometría** que el
+teléfono. Por eso la simplificación a 10 m es contrato. **Esos 15 MB no entran al APK**
+(`Exclude` del `MauiAsset`): el teléfono los pide al backend con `currentApiBase()`. Atribución
+ODbL con enlace sobre el mapa.
+
+### La EXP es propia del juego
+
+Como la de la trivia desde el 16/10/2026: vive en `DondeRespuesta`, de ahí la suman el ranking, el
+final del día y lo de hoy, y **no entra al libro general ni al nivel**. El ranking reusa
+`TriviaRanking.Armar` (top 30 y tu fila). La razón es la de la trivia: si una foto que vale 5000
+sumara al nivel, el nivel dejaría de querer decir algo.
+
+### Panoramax, y no Mapillary
+
+Se midió Mapillary el 17/10/2026 en nueve zonas: 0 imágenes en Mendoza, Rosario, la E66, Neuquén,
+Chascomús/Atalaya, Salta y Ushuaia; Bariloche ~2300 pero junto a una ruta y de un solo autor;
+Punilla 52; Iguazú 41; Humahuaca 94 y ninguna a menos de 15 m de una ruta. Suma poco y su
+licencia y su API piden más trámite; **sólo Panoramax**, con licencias abiertas (CC BY-SA 4.0, CC BY
+4.0, CC0) y crédito por foto en el resultado. Ver `docs/data-sources.md`, §10.
+
+### Consecuencias
+
+- **El banco son 10 fotos de Panoramax, todas de Bastian Greshake Tzovaras, para el 17 y el
+  18/10/2026**: RN 7 Potrerillos (Mendoza), RN 40 al sur de Bariloche (Río Negro), RN 38 Villa
+  Giardino (Córdoba), RN 33 Zavalla (Santa Fe) y RP E66 La Paz, Totoral (Córdoba). **Ninguna con
+  parador**: no hay 360 de ninguno en Panoramax ni en Mapillary. Después del 18/10 no hay fotos y la
+  tarjeta lo dice (*Por ahora no hay fotos nuevas*).
+- **El banco se arma con `node data/donde/fotos.mjs buscar|revisar|importar`** y el usuario aprueba
+  cada candidata en la página de revisión; no se agrega una foto sin que la haya mirado.
+- **Los tests son 1169 en .NET (596 unitarios y 573 de integración) y 1598 en
+  la web.**
+- **Falta el teléfono**: el giro con el dedo, el capó del auto, pellizcar el mapa, el pin pegado y
+  los datos móviles.
