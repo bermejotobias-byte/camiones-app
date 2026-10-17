@@ -1,0 +1,134 @@
+{
+ "descripcion": "Provincia de juguete con tres rutas y diez toques. ref y punto pegado esperados (+-1 m). Pares [lat, lon]. Lo leen DondeMapaTests (.NET) y el test web de pegar.",
+ "provincia": {
+  "codigo": "X",
+  "nombre": "Juguete",
+  "diagonalMetros": 60000,
+  "rutas": [
+   {
+    "ref": "RN9",
+    "tramos": [
+     [
+      [-31.4, -64.3],
+      [-31.4, -64.2]
+     ],
+     [
+      [-31.4, -64.19],
+      [-31.41, -64.1]
+     ]
+    ]
+   },
+   {
+    "ref": "RN19",
+    "tramos": [
+     [
+      [-31.3, -64.2],
+      [-31.5, -64.2]
+     ]
+    ]
+   },
+   {
+    "ref": "RP5",
+    "tramos": [
+     [
+      [-31.45, -64.3],
+      [-31.38, -64.22],
+      [-31.3, -64.1]
+     ]
+    ]
+   }
+  ]
+ },
+ "toques": [
+  {
+   "nombre": "sobre RN9 en el medio del primer tramo",
+   "lat": -31.4,
+   "lon": -64.25,
+   "ref": "RN9",
+   "puntoLat": -31.4,
+   "puntoLon": -64.25,
+   "distanciaMetros": 0
+  },
+  {
+   "nombre": "al norte de RN9, cerca",
+   "lat": -31.399,
+   "lon": -64.26,
+   "ref": "RN9",
+   "puntoLat": -31.4,
+   "puntoLon": -64.26,
+   "distanciaMetros": 111.2
+  },
+  {
+   "nombre": "antes del inicio del segundo tramo de RN9 (extremo)",
+   "lat": -31.4005,
+   "lon": -64.1905,
+   "ref": "RN9",
+   "puntoLat": -31.4,
+   "puntoLon": -64.19,
+   "distanciaMetros": 73.1
+  },
+  {
+   "nombre": "en el hueco entre los dos tramos de RN9",
+   "lat": -31.3995,
+   "lon": -64.192,
+   "ref": "RN9",
+   "puntoLat": -31.4,
+   "puntoLon": -64.19,
+   "distanciaMetros": 197.8
+  },
+  {
+   "nombre": "al noreste de RN9, mas cerca de RP5",
+   "lat": -31.35,
+   "lon": -64.19,
+   "ref": "RP5",
+   "puntoLat": -31.3562135,
+   "puntoLon": -64.1843203,
+   "distanciaMetros": 876.5
+  },
+  {
+   "nombre": "al sur de RN9 sobre el segundo tramo",
+   "lat": -31.415,
+   "lon": -64.14,
+   "ref": "RN9",
+   "puntoLat": -31.405713,
+   "puntoLon": -64.1385832,
+   "distanciaMetros": 1041.4
+  },
+  {
+   "nombre": "cerca del cruce de RN9 y RN19",
+   "lat": -31.4008,
+   "lon": -64.2004,
+   "ref": "RN19",
+   "puntoLat": -31.4008,
+   "puntoLon": -64.2,
+   "distanciaMetros": 38
+  },
+  {
+   "nombre": "sobre RP5 entre sus dos vertices",
+   "lat": -31.42,
+   "lon": -64.26,
+   "ref": "RP5",
+   "puntoLat": -31.4175626,
+   "puntoLon": -64.2629286,
+   "distanciaMetros": 388.2
+  },
+  {
+   "nombre": "pasado el extremo sur de RN19",
+   "lat": -31.51,
+   "lon": -64.201,
+   "ref": "RN19",
+   "puntoLat": -31.5,
+   "puntoLon": -64.2,
+   "distanciaMetros": 1116
+  },
+  {
+   "nombre": "lejos de todo, al noreste",
+   "lat": -31.25,
+   "lon": -64.05,
+   "ref": "RP5",
+   "puntoLat": -31.3,
+   "puntoLon": -64.1,
+   "distanciaMetros": 7314.6
+  }
+ ]
+}
