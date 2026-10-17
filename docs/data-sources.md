@@ -649,3 +649,15 @@ incorrectas resultaron ciertas (ciudades que sí están sobre la RN 3), por lo q
   24.449 art. 53, que sí es texto.
 - **El largo máximo de los camiones** no tiene pregunta: se actualizó en julio de 2026 y no se
   pudo confirmar. La licencia profesional tampoco (la LiNTI se eliminó en 2025).
+
+## 9. El mapa de las provincias de ¿DÓNDE ESTOY?
+
+`data/donde/mapa.mjs` arma desde Overpass, **un pedido por provincia con 5 s de pausa**, un GeoJSON
+por cada una de las 23 provincias (CABA no: no tiene rutas que adivinar) y `provincias.json` con el
+rectángulo y su diagonal, en `src/TruckNavigator.Api/wwwroot/data/donde/`. Fuente **OpenStreetMap,
+ODbL** ("© colaboradores de OpenStreetMap"); se versiona. Regenerar: `node data/donde/mapa.mjs`
+(o sólo algunas: `node data/donde/mapa.mjs AR-X AR-V`; `--crudo <carpeta>` guarda y reusa las
+respuestas de Overpass). Generado el 16-17/10/2026: 15 MB las 23, de 172 KB (Chaco) a 1,47 MB
+(Santa Cruz). El teléfono lo dibuja y el servidor pega el pin con la misma geometría, así que
+**la simplificación a 10 m es contrato**; las reglas (refs, variantes, agua, Tierra del Fuego, qué
+se saca si un archivo pasa de 1,5 MB) están en el comentario del script.
