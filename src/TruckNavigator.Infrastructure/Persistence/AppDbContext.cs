@@ -67,6 +67,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<TriviaPista> TriviaPistas => Set<TriviaPista>();
 
+    public DbSet<DondeRespuesta> DondeRespuestas => Set<DondeRespuesta>();
+
     /// <summary>
     /// Guarda un instante como ticks UTC en lugar de texto.
     /// </summary>
@@ -87,6 +89,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     private static readonly ValueConverter<DateTimeOffset?, long?> NullableUtcTicks = new(
         moment => moment!.Value.UtcTicks,
         ticks => new DateTimeOffset(ticks!.Value, TimeSpan.Zero));
+
+    /// <summary>El dia como texto ISO (yyyy-MM-dd): ordena bien y se lee a ojo en la base.</summary>
+    private static readonly ValueConverter<DateOnly, string> DiaIso = new(
+        day => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        text => DateOnly.ParseExact(text, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -571,6 +578,27 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         triviaPista.HasOne<AppUser>()
             .WithMany()
             .HasForeignKey(p => p.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ------------------------------------------------- DONDE ESTOY (16/10/2026)
+
+        var dondeRespuesta = modelBuilder.Entity<DondeRespuesta>();
+
+        dondeRespuesta.HasKey(r => r.Id);
+        dondeRespuesta.Property(r => r.Dia).HasConversion(DiaIso).HasMaxLength(10);
+        dondeRespuesta.Property(r => r.Codigo).HasMaxLength(16);
+        dondeRespuesta.Property(r => r.RutaElegida).HasMaxLength(16);
+        dondeRespuesta.Property(r => r.RespondidaAt).HasConversion(UtcTicks);
+
+        // Una respuesta por foto y por camionero: la garantia contra el doble toque.
+        dondeRespuesta.HasIndex(r => new { r.DriverId, r.Codigo }).IsUnique();
+
+        // El ranking del dia.
+        dondeRespuesta.HasIndex(r => new { r.Dia, r.Exp });
+
+        dondeRespuesta.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.DriverId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
