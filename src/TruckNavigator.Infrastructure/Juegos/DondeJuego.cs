@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Infrastructure.Persistence;
@@ -110,12 +111,40 @@ public sealed class DondeJuego(
     }
 
     /// <summary>La ruta absoluta del JPEG, con las mismas condiciones que <see cref="FotoAsync"/>.</summary>
-    public async Task<string?> ImagenAsync(Guid driverId, int orden, DateTimeOffset ahora, CancellationToken ct = default)
+    public async Task<string?> ImagenAsync(Guid driverId, DateOnly dia, int orden, DateTimeOffset ahora, CancellationToken ct = default)
     {
+        if (!EsHoy(dia, ahora))
+        {
+            return null;
+        }
+
         var buscada = await BuscarAsync(driverId, orden, ahora, ct);
         return buscada is { } b && (b.Respuesta is not null || b.EsLaSiguiente)
-            ? Path.GetFullPath(Path.Combine(banco.CarpetaImagenes, b.Foto.Archivo))
+            ? ArchivoDentroDeLaCarpeta(b.Foto.Archivo)
             : null;
+    }
+
+    /// <summary>
+    /// La ruta del JPEG si es un nombre suelto adentro de la carpeta del banco; si no, <c>null</c>.
+    /// El banco real ya lo exige al cargar (dNN.jpg); esto es la guardia del lado que sirve archivos.
+    /// </summary>
+    private string? ArchivoDentroDeLaCarpeta(string archivo)
+    {
+        if (string.IsNullOrEmpty(archivo)
+            || archivo.IndexOfAny(['/', '\\']) >= 0
+            || Path.GetFileName(archivo) != archivo)
+        {
+            return null;
+        }
+
+        var carpeta = Path.GetFullPath(banco.CarpetaImagenes);
+        if (!Path.EndsInDirectorySeparator(carpeta))
+        {
+            carpeta += Path.DirectorySeparatorChar;
+        }
+
+        var ruta = Path.GetFullPath(Path.Combine(carpeta, archivo));
+        return ruta.StartsWith(carpeta, StringComparison.Ordinal) ? ruta : null;
     }
 
     /// <summary>
@@ -204,9 +233,11 @@ public sealed class DondeJuego(
         return Resultado(foto, respuesta);
     }
 
+    private bool EsHoy(DateOnly diaDeLaFoto, DateTimeOffset ahora) => diaDeLaFoto == dia.De(ahora);
+
     private void ExigirHoy(DateOnly diaDeLaFoto, DateTimeOffset ahora)
     {
-        if (diaDeLaFoto != dia.De(ahora))
+        if (!EsHoy(diaDeLaFoto, ahora))
         {
             throw new DondeRechazo("Esa foto ya no es de hoy.");
         }
@@ -256,7 +287,8 @@ public sealed class DondeJuego(
         foto.Orden,
         foto.Provincia,
         mapa.Provincia(foto.Provincia)?.Nombre ?? foto.Provincia,
-        $"/api/juegos/donde/fotos/{foto.Orden}/imagen",
+        // Con el dia en la url: la imagen se cachea, y la foto 1 de manana no es la de hoy.
+        $"/api/juegos/donde/fotos/{foto.Dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}/{foto.Orden}/imagen",
         foto.Vista,
         foto.Dia);
 

@@ -111,7 +111,8 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.Equal(0, estado.ExpHoy);
         Assert.Null(estado.PuestoHoy);
         Assert.Null(await _juego.FotoAsync(yo, 1, pasadoManana));
-        Assert.Null(await _juego.ImagenAsync(yo, 1, pasadoManana));
+        Assert.Null(await _juego.ImagenAsync(yo, estado.Dia, 1, pasadoManana));
+        Assert.Null(await _juego.ImagenAsync(yo, Hoy, 1, pasadoManana));
         // Con el dia de hoy (sin fotos) no hay nada; con uno de antes, es un rechazo.
         Assert.Null(await _juego.ResultadoAsync(yo, estado.Dia, 1, pasadoManana));
         await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, estado.Dia, 1, -26.99, LonRuta, pasadoManana));
@@ -126,7 +127,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var yo = await CrearCamioneroAsync();
 
         Assert.Null(await _juego.FotoAsync(yo, 2, Ahora));
-        Assert.Null(await _juego.ImagenAsync(yo, 2, Ahora));
+        Assert.Null(await _juego.ImagenAsync(yo, Hoy, 2, Ahora));
         Assert.Null(await _juego.ResultadoAsync(yo, Hoy, 1, Ahora));
         await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy, 2, -26.98, LonRuta, Ahora));
         Assert.False(await _db.DondeRespuestas.AnyAsync());
@@ -134,7 +135,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var primera = await _juego.FotoAsync(yo, 1, Ahora);
         Assert.NotNull(primera);
         Assert.Equal(1, primera.Orden);
-        var imagen = await _juego.ImagenAsync(yo, 1, Ahora);
+        var imagen = await _juego.ImagenAsync(yo, Hoy, 1, Ahora);
         Assert.NotNull(imagen);
         Assert.True(Path.IsPathRooted(imagen));
         Assert.Equal(Path.GetFullPath(Path.Combine(_banco.CarpetaImagenes, "d01.jpg")), imagen);
@@ -142,12 +143,12 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         await _juego.ContestarAsync(yo, Hoy, 1, -26.99, LonRuta, Ahora);
 
         Assert.NotNull(await _juego.FotoAsync(yo, 2, Ahora));
-        Assert.EndsWith("d02.jpg", await _juego.ImagenAsync(yo, 2, Ahora));
+        Assert.EndsWith("d02.jpg", await _juego.ImagenAsync(yo, Hoy, 2, Ahora));
         // La contestada se sigue sirviendo (el final del dia la muestra); la que sigue a la siguiente, no.
         Assert.NotNull(await _juego.FotoAsync(yo, 1, Ahora));
         Assert.NotNull(await _juego.ResultadoAsync(yo, Hoy, 1, Ahora));
         Assert.Null(await _juego.FotoAsync(yo, 3, Ahora));
-        Assert.Null(await _juego.ImagenAsync(yo, 3, Ahora));
+        Assert.Null(await _juego.ImagenAsync(yo, Hoy, 3, Ahora));
         Assert.Null(await _juego.FotoAsync(yo, 0, Ahora));
         Assert.Null(await _juego.FotoAsync(yo, 6, Ahora));
     }
@@ -167,16 +168,64 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var deManana = _banco.Del(Manana).Select(f => f.Archivo).ToList();
         for (var orden = -1; orden <= 11; orden++)
         {
-            var imagen = await _juego.ImagenAsync(yo, orden, Ahora);
+            var imagen = await _juego.ImagenAsync(yo, Hoy, orden, Ahora);
             Assert.DoesNotContain(deManana, a => imagen is not null && imagen.EndsWith(a, StringComparison.Ordinal));
 
             var foto = await _juego.FotoAsync(yo, orden, Ahora);
             Assert.Equal(orden is >= 1 and <= 5, foto is not null);
             Assert.DoesNotContain(deManana, a => foto is not null && foto.Imagen.Contains(a, StringComparison.Ordinal));
+
+            // Ni pidiendola con el dia de manana en la url.
+            Assert.Null(await _juego.ImagenAsync(yo, Manana, orden, Ahora));
         }
 
         await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy, 6, -26.94, LonRuta, Ahora));
         Assert.Equal(5, await _db.DondeRespuestas.CountAsync());
+    }
+
+    /// <remarks>
+    /// La imagen se cachea 24 h: con una url igual todos los dias, el WebView mostraria manana la
+    /// foto 1 de hoy como si fuera la nueva. Por eso la url lleva el dia, y la de ayer ya no sirve.
+    /// </remarks>
+    [Fact]
+    public async Task La_url_de_la_imagen_cambia_con_el_dia()
+    {
+        var yo = await CrearCamioneroAsync();
+        var otroDia = Ahora.AddDays(1);
+
+        Assert.Equal("/api/juegos/donde/fotos/2026-10-20/1/imagen", (await _juego.FotoAsync(yo, 1, Ahora))!.Imagen);
+        Assert.Equal("/api/juegos/donde/fotos/2026-10-21/1/imagen", (await _juego.FotoAsync(yo, 1, otroDia))!.Imagen);
+
+        Assert.EndsWith("d01.jpg", await _juego.ImagenAsync(yo, Hoy, 1, Ahora));
+        Assert.Null(await _juego.ImagenAsync(yo, Hoy, 1, otroDia));
+        Assert.EndsWith("d06.jpg", await _juego.ImagenAsync(yo, Manana, 1, otroDia));
+    }
+
+    [Theory]
+    [InlineData("../x.jpg")]
+    [InlineData("..\\x.jpg")]
+    [InlineData("otra/d01.jpg")]
+    [InlineData("..")]
+    public async Task Un_archivo_que_sale_de_la_carpeta_no_se_sirve(string archivo)
+    {
+        // El banco real lo frena al cargar (dNN.jpg); el constructor no valida, y la guardia es esta.
+        var fotos = DosDias();
+        fotos[0] = fotos[0] with { Archivo = archivo };
+        var juego = Juego(_db, new DondeBanco(fotos, _banco.CarpetaImagenes));
+        var yo = await CrearCamioneroAsync();
+
+        Assert.Null(await juego.ImagenAsync(yo, Hoy, 1, Ahora));
+    }
+
+    [Fact]
+    public async Task Un_archivo_con_ruta_absoluta_no_se_sirve()
+    {
+        var fotos = DosDias();
+        fotos[0] = fotos[0] with { Archivo = Path.Combine(Path.GetTempPath(), "d01.jpg") };
+        var juego = Juego(_db, new DondeBanco(fotos, _banco.CarpetaImagenes));
+        var yo = await CrearCamioneroAsync();
+
+        Assert.Null(await juego.ImagenAsync(yo, Hoy, 1, Ahora));
     }
 
     // ------------------------------------------------------------------ lo que no viaja
@@ -198,7 +247,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.Equal(1, vista.Orden);
         Assert.Equal("AR-T", vista.Provincia);
         Assert.Equal("Tucuman", vista.ProvinciaNombre);
-        Assert.Equal("/api/juegos/donde/fotos/1/imagen", vista.Imagen);
+        Assert.Equal("/api/juegos/donde/fotos/2026-10-20/1/imagen", vista.Imagen);
         Assert.Equal(new DondeVista(90, -5, -20), vista.Vista);
 
         // El dia no delata nada: es el dia de juego, el mismo que ya dice el estado y para las cinco.
@@ -212,7 +261,8 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         [
             .. foto.Rutas, foto.Lugar, foto.Parador!, foto.Archivo, foto.Codigo,
             foto.Credito.Autor, foto.Credito.Enlace, foto.Credito.IdEnFuente, foto.Credito.Licencia,
-            foto.Punto.Lat.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            foto.Punto.Lat.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            foto.Punto.Lon.ToString(System.Globalization.CultureInfo.InvariantCulture)
         ];
         Assert.All(secretos, s => Assert.DoesNotContain(s, json, StringComparison.OrdinalIgnoreCase));
     }
@@ -247,7 +297,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.Equal(foto.Lugar, resultado.Lugar);
         Assert.Equal(foto.Parador, resultado.Parador);
         Assert.Equal(foto.Credito, resultado.Credito);
-        Assert.Equal("/api/juegos/donde/fotos/1/imagen", resultado.Foto.Imagen);
+        Assert.Equal("/api/juegos/donde/fotos/2026-10-20/1/imagen", resultado.Foto.Imagen);
 
         var guardada = await _db.DondeRespuestas.AsNoTracking().SingleAsync();
         Assert.Equal((yo, Hoy, foto.Codigo, 1, "RN 9", true, resultado.Exp, Ahora),
@@ -416,7 +466,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.Equal(new DateTimeOffset(2026, 10, 22, 0, 0, 0, TimeSpan.FromHours(-3)), estado.VuelvenAt);
 
         Assert.Null(await _juego.FotoAsync(yo, 2, medianoche));
-        Assert.Null(await _juego.ImagenAsync(yo, 2, medianoche));
+        Assert.Null(await _juego.ImagenAsync(yo, Manana, 2, medianoche));
         await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ResultadoAsync(yo, Hoy, 1, medianoche));
         Assert.Null(await _juego.ResultadoAsync(yo, Manana, 1, medianoche));
         await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy, 2, -26.98, LonRuta, medianoche));
@@ -479,7 +529,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
 
         var estado = await juego.EstadoAsync(yo, Ahora);
         Assert.Equal(Manana, estado.Dia);
-        Assert.EndsWith("d06.jpg", await juego.ImagenAsync(yo, 1, Ahora));
+        Assert.EndsWith("d06.jpg", await juego.ImagenAsync(yo, Manana, 1, Ahora));
 
         await juego.ContestarAsync(yo, Manana, 1, -26.94, LonRuta, Ahora);
         var guardada = await _db.DondeRespuestas.AsNoTracking().SingleAsync();
