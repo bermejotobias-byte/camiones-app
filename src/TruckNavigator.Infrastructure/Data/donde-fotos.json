@@ -1,1 +1,304 @@
-{"fotos":[]}
+{
+  "fotos": [
+    {
+      "codigo": "D1",
+      "dia": "2026-10-17",
+      "orden": 1,
+      "provincia": "AR-M",
+      "rutas": [
+        "RN 7"
+      ],
+      "punto": {
+        "lat": -32.8009416,
+        "lon": -69.3133557
+      },
+      "lugar": "Potrerillos, Luján de Cuyo",
+      "parador": null,
+      "archivo": "d01.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 124
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=11f24673-e055-4e9b-a805-65134cf40b61",
+        "fuente": "Panoramax",
+        "idEnFuente": "11f24673-e055-4e9b-a805-65134cf40b61"
+      }
+    },
+    {
+      "codigo": "D2",
+      "dia": "2026-10-17",
+      "orden": 2,
+      "provincia": "AR-R",
+      "rutas": [
+        "RN 40",
+        "RP 237"
+      ],
+      "punto": {
+        "lat": -41.2293693,
+        "lon": -71.4204321
+      },
+      "lugar": "Al sur de San Carlos de Bariloche",
+      "parador": null,
+      "archivo": "d02.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 221
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=534f0c99-b0e2-4943-926c-8e315eb02bdb",
+        "fuente": "Panoramax",
+        "idEnFuente": "534f0c99-b0e2-4943-926c-8e315eb02bdb"
+      }
+    },
+    {
+      "codigo": "D3",
+      "dia": "2026-10-17",
+      "orden": 3,
+      "provincia": "AR-X",
+      "rutas": [
+        "RN 38",
+        "RP 16"
+      ],
+      "punto": {
+        "lat": -31.0290297,
+        "lon": -64.5044795
+      },
+      "lugar": "Villa Giardino, valle de Punilla",
+      "parador": null,
+      "archivo": "d03.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 338
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=c95d4848-1d9c-4e28-bd08-a27d17043ba0",
+        "fuente": "Panoramax",
+        "idEnFuente": "c95d4848-1d9c-4e28-bd08-a27d17043ba0"
+      }
+    },
+    {
+      "codigo": "D4",
+      "dia": "2026-10-17",
+      "orden": 4,
+      "provincia": "AR-S",
+      "rutas": [
+        "RN 33",
+        "RN 178",
+        "RP 14",
+        "RP 34S"
+      ],
+      "punto": {
+        "lat": -33.0181671,
+        "lon": -60.9245917
+      },
+      "lugar": "Zavalla, cerca de Rosario",
+      "parador": null,
+      "archivo": "d04.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 270
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=448a0e6c-1f2b-4767-b2d6-07501c889106",
+        "fuente": "Panoramax",
+        "idEnFuente": "448a0e6c-1f2b-4767-b2d6-07501c889106"
+      }
+    },
+    {
+      "codigo": "D5",
+      "dia": "2026-10-17",
+      "orden": 5,
+      "provincia": "AR-X",
+      "rutas": [
+        "RP E66"
+      ],
+      "punto": {
+        "lat": -30.9538958,
+        "lon": -64.2245341
+      },
+      "lugar": "La Paz, Totoral, cerca de Jesús María",
+      "parador": null,
+      "archivo": "d05.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 261
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=cc3091e4-90ee-43b9-8a76-4c02a2301488",
+        "fuente": "Panoramax",
+        "idEnFuente": "cc3091e4-90ee-43b9-8a76-4c02a2301488"
+      }
+    },
+    {
+      "codigo": "D6",
+      "dia": "2026-10-18",
+      "orden": 1,
+      "provincia": "AR-M",
+      "rutas": [
+        "RN 7"
+      ],
+      "punto": {
+        "lat": -32.7793955,
+        "lon": -69.3193953
+      },
+      "lugar": "Potrerillos, Luján de Cuyo",
+      "parador": null,
+      "archivo": "d06.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 185
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=9f1b0761-a6ad-4ceb-a41b-2c30ce82f364",
+        "fuente": "Panoramax",
+        "idEnFuente": "9f1b0761-a6ad-4ceb-a41b-2c30ce82f364"
+      }
+    },
+    {
+      "codigo": "D7",
+      "dia": "2026-10-18",
+      "orden": 2,
+      "provincia": "AR-R",
+      "rutas": [
+        "RN 40",
+        "RP 237"
+      ],
+      "punto": {
+        "lat": -41.220548,
+        "lon": -71.4119187
+      },
+      "lugar": "Al sur de San Carlos de Bariloche",
+      "parador": null,
+      "archivo": "d07.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 229
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=4ba569e5-c4fc-4fe0-b5d4-b2601c8a4bd3",
+        "fuente": "Panoramax",
+        "idEnFuente": "4ba569e5-c4fc-4fe0-b5d4-b2601c8a4bd3"
+      }
+    },
+    {
+      "codigo": "D8",
+      "dia": "2026-10-18",
+      "orden": 3,
+      "provincia": "AR-X",
+      "rutas": [
+        "RN 38",
+        "RP 16"
+      ],
+      "punto": {
+        "lat": -31.0235076,
+        "lon": -64.5049379
+      },
+      "lugar": "Villa Giardino, valle de Punilla",
+      "parador": null,
+      "archivo": "d08.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 335
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=d59aa6f5-388f-4144-9601-40ebe95af953",
+        "fuente": "Panoramax",
+        "idEnFuente": "d59aa6f5-388f-4144-9601-40ebe95af953"
+      }
+    },
+    {
+      "codigo": "D9",
+      "dia": "2026-10-18",
+      "orden": 4,
+      "provincia": "AR-S",
+      "rutas": [
+        "RN 33",
+        "RN 178",
+        "RP 14",
+        "RP 34S"
+      ],
+      "punto": {
+        "lat": -33.0183222,
+        "lon": -60.9105344
+      },
+      "lugar": "Zavalla, cerca de Rosario",
+      "parador": null,
+      "archivo": "d09.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 270
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=be194562-c5c8-46ea-88e4-ede85295fd97",
+        "fuente": "Panoramax",
+        "idEnFuente": "be194562-c5c8-46ea-88e4-ede85295fd97"
+      }
+    },
+    {
+      "codigo": "D10",
+      "dia": "2026-10-18",
+      "orden": 5,
+      "provincia": "AR-X",
+      "rutas": [
+        "RP E66"
+      ],
+      "punto": {
+        "lat": -30.9554281,
+        "lon": -64.2370892
+      },
+      "lugar": "La Paz, Totoral, cerca de Jesús María",
+      "parador": null,
+      "archivo": "d10.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -15,
+        "azimut": 291
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=80472dcc-7832-46ba-94de-2c1e24e163a6",
+        "fuente": "Panoramax",
+        "idEnFuente": "80472dcc-7832-46ba-94de-2c1e24e163a6"
+      }
+    }
+  ]
+}
