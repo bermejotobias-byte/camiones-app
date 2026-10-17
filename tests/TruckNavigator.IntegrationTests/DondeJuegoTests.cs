@@ -83,8 +83,8 @@ public sealed class DondeJuegoTests : IAsyncLifetime
     public async Task Despues_de_contestar_el_estado_dice_como_le_fue_y_su_puesto()
     {
         var yo = await CrearCamioneroAsync();
-        var bien = await _juego.ContestarAsync(yo, 1, -26.99, LonRuta, Ahora);
-        var mal = await _juego.ContestarAsync(yo, 2, LatRp1, -65.3, Ahora);
+        var bien = await _juego.ContestarAsync(yo, Hoy, 1, -26.99, LonRuta, Ahora);
+        var mal = await _juego.ContestarAsync(yo, Hoy, 2, LatRp1, -65.3, Ahora);
 
         var estado = await _juego.EstadoAsync(yo, Ahora);
 
@@ -112,8 +112,12 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.Null(estado.PuestoHoy);
         Assert.Null(await _juego.FotoAsync(yo, 1, pasadoManana));
         Assert.Null(await _juego.ImagenAsync(yo, 1, pasadoManana));
-        Assert.Null(await _juego.ResultadoAsync(yo, 1, pasadoManana));
-        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, 1, -26.99, LonRuta, pasadoManana));
+        // Con el dia de hoy (sin fotos) no hay nada; con uno de antes, es un rechazo.
+        Assert.Null(await _juego.ResultadoAsync(yo, estado.Dia, 1, pasadoManana));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, estado.Dia, 1, -26.99, LonRuta, pasadoManana));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ResultadoAsync(yo, Hoy, 1, pasadoManana));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy, 1, -26.99, LonRuta, pasadoManana));
+        Assert.False(await _db.DondeRespuestas.AnyAsync());
     }
 
     [Fact]
@@ -123,8 +127,8 @@ public sealed class DondeJuegoTests : IAsyncLifetime
 
         Assert.Null(await _juego.FotoAsync(yo, 2, Ahora));
         Assert.Null(await _juego.ImagenAsync(yo, 2, Ahora));
-        Assert.Null(await _juego.ResultadoAsync(yo, 1, Ahora));
-        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, 2, -26.98, LonRuta, Ahora));
+        Assert.Null(await _juego.ResultadoAsync(yo, Hoy, 1, Ahora));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy, 2, -26.98, LonRuta, Ahora));
         Assert.False(await _db.DondeRespuestas.AnyAsync());
 
         var primera = await _juego.FotoAsync(yo, 1, Ahora);
@@ -135,13 +139,13 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.True(Path.IsPathRooted(imagen));
         Assert.Equal(Path.GetFullPath(Path.Combine(_banco.CarpetaImagenes, "d01.jpg")), imagen);
 
-        await _juego.ContestarAsync(yo, 1, -26.99, LonRuta, Ahora);
+        await _juego.ContestarAsync(yo, Hoy, 1, -26.99, LonRuta, Ahora);
 
         Assert.NotNull(await _juego.FotoAsync(yo, 2, Ahora));
         Assert.EndsWith("d02.jpg", await _juego.ImagenAsync(yo, 2, Ahora));
         // La contestada se sigue sirviendo (el final del dia la muestra); la que sigue a la siguiente, no.
         Assert.NotNull(await _juego.FotoAsync(yo, 1, Ahora));
-        Assert.NotNull(await _juego.ResultadoAsync(yo, 1, Ahora));
+        Assert.NotNull(await _juego.ResultadoAsync(yo, Hoy, 1, Ahora));
         Assert.Null(await _juego.FotoAsync(yo, 3, Ahora));
         Assert.Null(await _juego.ImagenAsync(yo, 3, Ahora));
         Assert.Null(await _juego.FotoAsync(yo, 0, Ahora));
@@ -154,7 +158,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var yo = await CrearCamioneroAsync();
         for (var orden = 1; orden <= 5; orden++)
         {
-            await _juego.ContestarAsync(yo, orden, -27.0 + orden * 0.01, LonRuta, Ahora);
+            await _juego.ContestarAsync(yo, Hoy, orden, -27.0 + orden * 0.01, LonRuta, Ahora);
         }
 
         Assert.Null((await _juego.EstadoAsync(yo, Ahora)).Siguiente);
@@ -171,7 +175,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
             Assert.DoesNotContain(deManana, a => foto is not null && foto.Imagen.Contains(a, StringComparison.Ordinal));
         }
 
-        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, 6, -26.94, LonRuta, Ahora));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy, 6, -26.94, LonRuta, Ahora));
         Assert.Equal(5, await _db.DondeRespuestas.CountAsync());
     }
 
@@ -188,7 +192,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var json = JsonSerializer.Serialize(vista, JsonSerializerOptions.Web);
         using var doc = JsonDocument.Parse(json);
         Assert.Equal(
-            ["imagen", "orden", "provincia", "provinciaNombre", "vista"],
+            ["dia", "imagen", "orden", "provincia", "provinciaNombre", "vista"],
             doc.RootElement.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
 
         Assert.Equal(1, vista.Orden);
@@ -196,6 +200,11 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.Equal("Tucuman", vista.ProvinciaNombre);
         Assert.Equal("/api/juegos/donde/fotos/1/imagen", vista.Imagen);
         Assert.Equal(new DondeVista(90, -5, -20), vista.Vista);
+
+        // El dia no delata nada: es el dia de juego, el mismo que ya dice el estado y para las cinco.
+        Assert.Equal("2026-10-20", doc.RootElement.GetProperty("dia").GetString());
+        Assert.Equal((await _juego.EstadoAsync(yo, Ahora)).Dia, vista.Dia);
+        Assert.All(_banco.Del(Hoy), f => Assert.Equal(vista.Dia, f.Dia));
 
         // Y ningun valor de la respuesta va adentro, ni siquiera como parte de otro.
         var foto = _banco.Del(Hoy)[0];
@@ -218,7 +227,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
 
         // Unos 5,6 km al norte de la foto y 300 m al este de la ruta: el pin se pega a la RN 9.
         var toque = AlEste(foto.Punto.Lat + 0.05, 300);
-        var resultado = await _juego.ContestarAsync(yo, 1, toque.Lat, toque.Lon, Ahora);
+        var resultado = await _juego.ContestarAsync(yo, Hoy, 1, toque.Lat, toque.Lon, Ahora);
 
         Assert.True(resultado.Acerto);
         Assert.Equal("RN 9", resultado.RutaElegida);
@@ -253,7 +262,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var yo = await CrearCamioneroAsync();
         var foto = _banco.Del(Hoy)[0];
 
-        var resultado = await _juego.ContestarAsync(yo, 1, foto.Punto.Lat, foto.Punto.Lon, Ahora);
+        var resultado = await _juego.ContestarAsync(yo, Hoy, 1, foto.Punto.Lat, foto.Punto.Lon, Ahora);
 
         Assert.True(resultado.Acerto);
         Assert.Equal(Donde.MaxExp, resultado.Exp);
@@ -264,7 +273,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
     {
         var yo = await CrearCamioneroAsync();
 
-        var resultado = await _juego.ContestarAsync(yo, 1, LatRp1 + 0.001, -65.3, Ahora);
+        var resultado = await _juego.ContestarAsync(yo, Hoy, 1, LatRp1 + 0.001, -65.3, Ahora);
 
         Assert.False(resultado.Acerto);
         Assert.Equal(0, resultado.Exp);
@@ -284,16 +293,16 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.Equal(2000, DondeJuego.DistanciaMaximaAlToque);
 
         var foto = _banco.Del(Hoy)[0];
-        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, 1, foto.Punto.Lat, -64.6, Ahora));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy, 1, foto.Punto.Lat, -64.6, Ahora));
         var pasado = AlEste(foto.Punto.Lat, 2_100);
-        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, 1, pasado.Lat, pasado.Lon, Ahora));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy, 1, pasado.Lat, pasado.Lon, Ahora));
 
         Assert.False(await _db.DondeRespuestas.AnyAsync());
         Assert.Equal(1, (await _juego.EstadoAsync(yo, Ahora)).Siguiente);
 
         // A 1,9 km todavia se pega.
         var cerca = AlEste(foto.Punto.Lat, 1_900);
-        var resultado = await _juego.ContestarAsync(yo, 1, cerca.Lat, cerca.Lon, Ahora);
+        var resultado = await _juego.ContestarAsync(yo, Hoy, 1, cerca.Lat, cerca.Lon, Ahora);
         Assert.Equal("RN 9", resultado.RutaElegida);
     }
 
@@ -306,7 +315,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var juego = Juego(_db, new DondeBanco(fotos, _banco.CarpetaImagenes));
         var yo = await CrearCamioneroAsync();
 
-        var resultado = await juego.ContestarAsync(yo, 1, -26.995, LonRuta + 0.001, Ahora);
+        var resultado = await juego.ContestarAsync(yo, Hoy, 1, -26.995, LonRuta + 0.001, Ahora);
 
         Assert.True(resultado.Acerto);
         Assert.Equal("RN 9", resultado.RutaElegida);
@@ -324,7 +333,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var juego = Juego(_db, new DondeBanco(fotos, _banco.CarpetaImagenes));
         var yo = await CrearCamioneroAsync();
 
-        var resultado = await juego.ContestarAsync(yo, 1, fotos[0].Punto.Lat, fotos[0].Punto.Lon, Ahora);
+        var resultado = await juego.ContestarAsync(yo, Hoy, 1, fotos[0].Punto.Lat, fotos[0].Punto.Lon, Ahora);
 
         Assert.False(resultado.Acerto);
         Assert.Equal("RN 9", resultado.RutaElegida);
@@ -336,12 +345,12 @@ public sealed class DondeJuegoTests : IAsyncLifetime
     {
         var yo = await CrearCamioneroAsync();
 
-        var primero = await _juego.ContestarAsync(yo, 1, -26.98, LonRuta, Ahora);
+        var primero = await _juego.ContestarAsync(yo, Hoy, 1, -26.98, LonRuta, Ahora);
         // El segundo toque cae en otro lado y mas tarde: no cambia nada.
-        var segundo = await _juego.ContestarAsync(yo, 1, LatRp1, -65.3, Ahora.AddMinutes(1));
+        var segundo = await _juego.ContestarAsync(yo, Hoy, 1, LatRp1, -65.3, Ahora.AddMinutes(1));
 
         Assert.Equal(Json(primero), Json(segundo));
-        Assert.Equal(Json(primero), Json(await _juego.ResultadoAsync(yo, 1, Ahora)));
+        Assert.Equal(Json(primero), Json(await _juego.ResultadoAsync(yo, Hoy, 1, Ahora)));
         Assert.Equal(1, await _db.DondeRespuestas.CountAsync());
         Assert.Equal(primero.Exp, (await _juego.EstadoAsync(yo, Ahora)).ExpHoy);
         Assert.Equal(Ahora, (await _db.DondeRespuestas.AsNoTracking().SingleAsync()).RespondidaAt);
@@ -365,10 +374,10 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         barrera.Una = async () =>
         {
             await using var dbA = Contexto();
-            deA = await Juego(dbA, _banco).ContestarAsync(yo, 1, -26.97, LonRuta, Ahora);
+            deA = await Juego(dbA, _banco).ContestarAsync(yo, Hoy, 1, -26.97, LonRuta, Ahora);
         };
 
-        var deB = await juegoB.ContestarAsync(yo, 1, LatRp1, -65.3, Ahora.AddSeconds(1));
+        var deB = await juegoB.ContestarAsync(yo, Hoy, 1, LatRp1, -65.3, Ahora.AddSeconds(1));
 
         Assert.NotNull(deA);
         Assert.True(deA.Acerto);
@@ -391,7 +400,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var medianoche = new DateTimeOffset(2026, 10, 21, 0, 0, 0, TimeSpan.FromHours(-3));
 
         // A las 23:59:59 la foto 1 es la de hoy y se contesta; la 2 queda en pantalla.
-        var resultado = await _juego.ContestarAsync(yo, 1, -26.99, LonRuta, casiMedianoche);
+        var resultado = await _juego.ContestarAsync(yo, Hoy, 1, -26.99, LonRuta, casiMedianoche);
         Assert.True(resultado.Acerto);
         Assert.NotNull(await _juego.FotoAsync(yo, 2, casiMedianoche));
         var guardada = await _db.DondeRespuestas.AsNoTracking().SingleAsync();
@@ -408,8 +417,56 @@ public sealed class DondeJuegoTests : IAsyncLifetime
 
         Assert.Null(await _juego.FotoAsync(yo, 2, medianoche));
         Assert.Null(await _juego.ImagenAsync(yo, 2, medianoche));
-        Assert.Null(await _juego.ResultadoAsync(yo, 1, medianoche));
-        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, 2, -26.98, LonRuta, medianoche));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ResultadoAsync(yo, Hoy, 1, medianoche));
+        Assert.Null(await _juego.ResultadoAsync(yo, Manana, 1, medianoche));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy, 2, -26.98, LonRuta, medianoche));
+        Assert.Equal(1, await _db.DondeRespuestas.CountAsync());
+    }
+
+    /// <remarks>
+    /// El hueco que cerro el dia en la vista: la foto 1 de ayer en pantalla, confirmada a las 00:00:00.
+    /// Hoy tambien hay una foto 1 (otra foto, en otro lugar) y es la siguiente; con solo el orden se
+    /// habria contestado esa con un pin apuntado a la de ayer. Con el dia de la vista es un rechazo,
+    /// no se guarda nada y la foto 1 de hoy queda sin contestar.
+    /// </remarks>
+    [Fact]
+    public async Task La_foto_1_de_ayer_confirmada_a_las_00_00_00_no_contesta_la_1_de_hoy()
+    {
+        var yo = await CrearCamioneroAsync();
+        var casiMedianoche = new DateTimeOffset(2026, 10, 20, 23, 59, 59, TimeSpan.FromHours(-3));
+        var medianoche = new DateTimeOffset(2026, 10, 21, 0, 0, 0, TimeSpan.FromHours(-3));
+
+        // A las 23:59:59 la foto 1 de ayer se abre: la vista trae su dia.
+        var enPantalla = await _juego.FotoAsync(yo, 1, casiMedianoche);
+        Assert.NotNull(enPantalla);
+        Assert.Equal(Hoy, enPantalla.Dia);
+
+        // Se confirma a las 00:00:00 con lo que trajo la vista.
+        var rechazo = await Assert.ThrowsAsync<DondeRechazo>(() =>
+            _juego.ContestarAsync(yo, enPantalla.Dia, enPantalla.Orden, -26.99, LonRuta, medianoche));
+        Assert.Equal("Esa foto ya no es de hoy.", rechazo.Message);
+
+        Assert.False(await _db.DondeRespuestas.AnyAsync());
+        var estado = await _juego.EstadoAsync(yo, medianoche);
+        Assert.Equal(Manana, estado.Dia);
+        Assert.Equal(1, estado.Siguiente);
+        Assert.False(estado.Fotos[0].Contestada);
+        Assert.Equal(Manana, (await _juego.FotoAsync(yo, 1, medianoche))!.Dia);
+    }
+
+    [Fact]
+    public async Task Un_dia_que_no_llego_es_un_rechazo_aunque_la_foto_exista()
+    {
+        var yo = await CrearCamioneroAsync();
+
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Manana, 1, -26.94, LonRuta, Ahora));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ResultadoAsync(yo, Manana, 1, Ahora));
+        Assert.False(await _db.DondeRespuestas.AnyAsync());
+
+        // Ya contestada, un dia equivocado tambien es rechazo: no se devuelve lo guardado.
+        await _juego.ContestarAsync(yo, Hoy, 1, -26.99, LonRuta, Ahora);
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Manana, 1, -26.99, LonRuta, Ahora));
+        await Assert.ThrowsAsync<DondeRechazo>(() => _juego.ContestarAsync(yo, Hoy.AddDays(-1), 1, -26.99, LonRuta, Ahora));
         Assert.Equal(1, await _db.DondeRespuestas.CountAsync());
     }
 
@@ -424,7 +481,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.Equal(Manana, estado.Dia);
         Assert.EndsWith("d06.jpg", await juego.ImagenAsync(yo, 1, Ahora));
 
-        await juego.ContestarAsync(yo, 1, -26.94, LonRuta, Ahora);
+        await juego.ContestarAsync(yo, Manana, 1, -26.94, LonRuta, Ahora);
         var guardada = await _db.DondeRespuestas.AsNoTracking().SingleAsync();
         Assert.Equal(Manana, guardada.Dia);
         Assert.Equal("D6", guardada.Codigo);
@@ -438,10 +495,10 @@ public sealed class DondeJuegoTests : IAsyncLifetime
     {
         var yo = await CrearCamioneroAsync();
         var otro = await CrearCamioneroAsync();
-        await _juego.ContestarAsync(yo, 1, -26.99, LonRuta, Ahora);
-        await _juego.ContestarAsync(yo, 2, -26.98, LonRuta, Ahora);
-        await _juego.ContestarAsync(yo, 1, -26.94, LonRuta, Ahora.AddDays(1));
-        await _juego.ContestarAsync(otro, 1, -26.99, LonRuta, Ahora);
+        await _juego.ContestarAsync(yo, Hoy, 1, -26.99, LonRuta, Ahora);
+        await _juego.ContestarAsync(yo, Hoy, 2, -26.98, LonRuta, Ahora);
+        await _juego.ContestarAsync(yo, Manana, 1, -26.94, LonRuta, Ahora.AddDays(1));
+        await _juego.ContestarAsync(otro, Hoy, 1, -26.99, LonRuta, Ahora);
 
         Assert.Equal(2, await _juego.BorrarDelDiaAsync(yo, Hoy));
 
@@ -459,7 +516,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         var totalAntes = await _db.LedgerEntries.SumAsync(e => (long)e.Amount);
 
         var foto = _banco.Del(Hoy)[0];
-        var resultado = await _juego.ContestarAsync(yo, 1, foto.Punto.Lat, foto.Punto.Lon, Ahora);
+        var resultado = await _juego.ContestarAsync(yo, Hoy, 1, foto.Punto.Lat, foto.Punto.Lon, Ahora);
         Assert.Equal(Donde.MaxExp, resultado.Exp);
 
         Assert.Equal(filasAntes, await _db.LedgerEntries.CountAsync());

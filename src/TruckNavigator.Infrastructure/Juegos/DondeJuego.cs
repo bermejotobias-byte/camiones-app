@@ -17,10 +17,14 @@ public sealed record DondeEstadoVista(
 
 /// <summary>
 /// Lo que viaja de una foto ANTES de contestarla (spec §5): su numero del dia, la provincia, la
-/// imagen por una url que no dice nada y como arranca el visor. Nada mas: ni la ruta, ni el
-/// punto, ni el lugar, ni el credito, ni el codigo ni el archivo.
+/// imagen por una url que no dice nada, como arranca el visor y el dia de juego. Nada mas: ni la
+/// ruta, ni el punto, ni el lugar, ni el credito, ni el codigo ni el archivo.
 /// </summary>
-public sealed record DondeFotoVista(int Orden, string Provincia, string ProvinciaNombre, string Imagen, DondeVista Vista);
+/// <remarks>
+/// El <see cref="Dia"/> es el mismo del estado: el telefono lo devuelve al contestar, y asi una
+/// foto de ayer confirmada despues de la medianoche no se toma por la del mismo orden de hoy.
+/// </remarks>
+public sealed record DondeFotoVista(int Orden, string Provincia, string ProvinciaNombre, string Imagen, DondeVista Vista, DateOnly Dia);
 
 /// <summary>
 /// Lo que viaja DESPUES de contestar: la ruta que eligio y las correctas, si acerto, la distancia
@@ -114,17 +118,29 @@ public sealed class DondeJuego(
             : null;
     }
 
-    public async Task<DondeResultado?> ResultadoAsync(Guid driverId, int orden, DateTimeOffset ahora, CancellationToken ct = default)
+    /// <summary>
+    /// El resultado de una foto de hoy ya contestada; <c>null</c> si no lo esta. Con
+    /// <paramref name="dia"/> de otro dia, <see cref="DondeRechazo"/>, como al contestar.
+    /// </summary>
+    public async Task<DondeResultado?> ResultadoAsync(
+        Guid driverId, DateOnly dia, int orden, DateTimeOffset ahora, CancellationToken ct = default)
     {
+        ExigirHoy(dia, ahora);
         var buscada = await BuscarAsync(driverId, orden, ahora, ct);
         return buscada is { Respuesta: { } r } b ? Resultado(b.Foto, r) : null;
     }
 
+    /// <summary>
+    /// Contesta la foto <paramref name="orden"/> del <paramref name="dia"/> que el telefono recibio
+    /// con ella. Si ese dia ya no es el de juego (la medianoche paso con la foto en pantalla), es un
+    /// <see cref="DondeRechazo"/> y no se guarda nada: el mismo orden hoy es otra foto.
+    /// </summary>
     public async Task<DondeResultado> ContestarAsync(
-        Guid driverId, int orden, double lat, double lon, DateTimeOffset ahora, CancellationToken ct = default)
+        Guid driverId, DateOnly dia, int orden, double lat, double lon, DateTimeOffset ahora, CancellationToken ct = default)
     {
+        ExigirHoy(dia, ahora);
         var buscada = await BuscarAsync(driverId, orden, ahora, ct)
-            ?? throw new DondeRechazo("Esa foto no es de hoy.");
+            ?? throw new DondeRechazo("Hoy no hay una foto con ese numero.");
 
         var foto = buscada.Foto;
         if (buscada.Respuesta is { } guardada)
@@ -188,6 +204,14 @@ public sealed class DondeJuego(
         return Resultado(foto, respuesta);
     }
 
+    private void ExigirHoy(DateOnly diaDeLaFoto, DateTimeOffset ahora)
+    {
+        if (diaDeLaFoto != dia.De(ahora))
+        {
+            throw new DondeRechazo("Esa foto ya no es de hoy.");
+        }
+    }
+
     /// <summary>Borra las respuestas del camionero en ese dia. Solo para el endpoint de desarrollo.</summary>
     public Task<int> BorrarDelDiaAsync(Guid driverId, DateOnly diaABorrar, CancellationToken ct = default) =>
         db.DondeRespuestas
@@ -233,7 +257,8 @@ public sealed class DondeJuego(
         foto.Provincia,
         mapa.Provincia(foto.Provincia)?.Nombre ?? foto.Provincia,
         $"/api/juegos/donde/fotos/{foto.Orden}/imagen",
-        foto.Vista);
+        foto.Vista,
+        foto.Dia);
 
     private DondeResultado Resultado(DondeFotoBanco foto, DondeRespuesta r) => new(
         foto.Orden, r.RutaElegida, foto.Rutas, r.Acerto, r.DistanciaMetros, r.Exp,
