@@ -145,6 +145,14 @@ const ESTADO = {
   eleccion: { dificultad: 'Facil', categorias: [] }, pistasHoy: 2, ahora: iso(AHORA)
 };
 
+const DONDE = {
+  dia: '2026-10-15', hayFotos: true, hayFotosManana: true, siguiente: 1, expHoy: 0, puestoHoy: null,
+  fotos: [1, 2, 3, 4, 5].map((orden) => ({ orden, contestada: false, acerto: null, exp: null })),
+  vuelvenAt: iso(AHORA + 3_600_000), ahora: iso(AHORA)
+};
+const SIN_FOTOS = { ...DONDE, hayFotos: false, fotos: [], siguiente: null };
+let pedidosDonde = 0;
+
 api.triviaRanking = async () => ({ filas: [], yo: null });
 api.progressTracks = async () => [];
 api.progressRecords = async () => [];
@@ -155,8 +163,10 @@ const vaciar = async () => { for (let i = 0; i < 5; i++) await new Promise((r) =
  * Monta la vista; se desmonta sola al final de la prueba, falle o no (el reloj no queda vivo).
  * `trivia` es lo que contesta el estado de la trivia: un estado, o una función que devuelve la promesa.
  */
-async function montar(t, { conCuenta = true, trivia = ESTADO } = {}) {
+async function montar(t, { conCuenta = true, trivia = ESTADO, donde = DONDE } = {}) {
   api.trivia = typeof trivia === 'function' ? trivia : async () => trivia;
+  pedidosDonde = 0;
+  api.dondeEstado = typeof donde === 'function' ? donde : async () => { pedidosDonde++; return donde; };
   tomarEleccion();
   const host = anfitrion();
   const idas = [];
@@ -215,13 +225,47 @@ test('con la trivia abierta, lo de hoy entra; la dificultad, su globo, las categ
   assert.deepEqual(idas, ['trivia-ranking'], 'el enlace va a lo suyo, no a la trivia');
 });
 
-test('¿DÓNDE ESTOY? abierta: tocarla no entra a ningún lado', async (t) => {
+test('¿DÓNDE ESTOY? abierta con fotos: JUGAR, la escena o lo de hoy entran al juego', async (t) => {
   const { host, idas, abrir } = await montar(t);
   abrir('donde');
+  assert.equal(pedidosDonde, 1, 'pide el estado del día');
+  host.tocar(host.buscar('.es-abierta .jg-hoy b'));
+  host.tocar(host.buscar('.es-abierta .jg-escena'));
+  host.tocar(host.buscar('.es-abierta .jg-jugar'));
+  assert.deepEqual(idas, ['donde', 'donde', 'donde']);
+});
+
+test('un día sin fotos: ¿DÓNDE ESTOY? abierta no ofrece JUGAR y tocarla no entra (Review Focus 5)', async (t) => {
+  const { host, idas, abrir } = await montar(t, { donde: SIN_FOTOS });
+  abrir('donde');
+  assert.equal(host.buscar('.es-abierta .jg-jugar'), null);
   host.tocar(host.buscar('.es-abierta .jg-descripcion'));
   host.tocar(host.buscar('.es-abierta .jg-escena'));
+  host.tocar(host.buscar('.es-abierta .jg-nota'));
   assert.deepEqual(idas, []);
   assert.ok(host.buscar('.es-abierta.jg-de-donde'), 'sigue abierta');
+});
+
+test('mientras carga el estado de ¿DÓNDE ESTOY? no se entra; si la carga falla, JUGAR entra (la vista dice qué pasa)', async (t) => {
+  let llegar;
+  const { host, idas, abrir } = await montar(t, { donde: () => new Promise((r) => { llegar = r; }) });
+  abrir('donde');
+  host.tocar(host.buscar('.es-abierta .jg-descripcion'));
+  assert.deepEqual(idas, [], 'cargando, no entra');
+
+  llegar(null);
+  await vaciar();
+  host.tocar(host.buscar('.es-abierta .jg-jugar'));
+  assert.deepEqual(idas, ['donde']);
+});
+
+test('el invitado ve ¿DÓNDE ESTOY? y JUGAR va al juego (app.js le pide la cuenta), sin pedirle nada a la API', async (t) => {
+  const { host, idas, abrir } = await montar(t, { conCuenta: false });
+  abrir('donde');
+  assert.ok(host.buscar('.es-abierta .jg-nota'), 'le dice qué guarda la cuenta');
+  host.tocar(host.buscar('.es-abierta .jg-jugar'));
+  assert.deepEqual(idas, ['donde']);
+  assert.equal(pedidosDonde, 0, 'sin cuenta no hay estado que pedir: sería un 401');
 });
 
 test('el invitado ve las tarjetas: tocar la trivia abierta va a la trivia, que le pide la cuenta', async (t) => {

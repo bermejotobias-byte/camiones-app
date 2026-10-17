@@ -35,7 +35,9 @@ const TILDE = '✓';
 const EQUIS = '✕';
 
 const MEDALLAS = { 1: '🥇', 2: '🥈', 3: '🥉' };
-const PUNTOS_DE_LA_BRUJULA = ['O', '·', 'NO', 'N', 'NE', '·', 'E'];
+const PUNTOS_CARDINALES = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+/** La brújula muestra 90° a cada lado del rumbo: mirando al norte, de O a E, como el prototipo. */
+const MEDIA_VENTANA = 90;
 
 const esHttp = (url) => /^https?:\/\//i.test(url ?? '');
 const nombreDeRanking = (alias) => alias ?? 'anónimo';
@@ -56,9 +58,30 @@ function colorDelPunto(f, actual) {
 }
 
 /**
+ * Lo de adentro de la brújula para el rumbo `rumbo` (grados desde el norte): los puntos
+ * cardinales cada 45° y un punto cada 22,5°, ubicados por su ángulo respecto del rumbo. La vista
+ * lo vuelve a poner en `[data-tira]` cada vez que el visor avisa que giró.
+ */
+export function tiraDeLaBrujula(rumbo) {
+  const r = (((Number(rumbo) || 0) % 360) + 360) % 360;
+  const marcas = [];
+  for (let k = 0; k < 16; k++) {
+    const delta = ((k * 22.5 - r + 540) % 360) - 180;
+    if (Math.abs(delta) > MEDIA_VENTANA) continue;
+    marcas.push({ delta, texto: k % 2 === 0 ? PUNTOS_CARDINALES[k / 2] : '·' });
+  }
+  // De izquierda a derecha, como se leen.
+  return marcas
+    .sort((a, b) => a.delta - b.delta)
+    .map(({ delta, texto }) =>
+      `<span${texto === 'N' ? ' class="es-norte"' : ''} style="left:${(50 + (delta / MEDIA_VENTANA) * 44).toFixed(1)}%">${texto}</span>`)
+    .join('');
+}
+
+/**
  * La foto 360 a pantalla completa: salir, qué foto del día es (los puntos dicen cuáles
  * acertaste), la provincia, la brújula, la EXP de hoy y el botón del mapa. El visor se monta
- * en `[data-visor]` y la brújula se mueve en `[data-brujula]`.
+ * en `[data-visor]` y la brújula gira en `[data-tira]`; arranca en el rumbo de la vista.
  */
 export function pantallaFoto({ foto, estado }) {
   const fotos = estado?.fotos ?? [];
@@ -66,9 +89,7 @@ export function pantallaFoto({ foto, estado }) {
   const puntos = fotos
     .map((f) => `<i class="dd-punto" style="background:${colorDelPunto(f, foto.orden)}"></i>`)
     .join('');
-  const brujula = PUNTOS_DE_LA_BRUJULA
-    .map((p) => `<span${p === 'N' ? ' class="es-norte"' : ''}>${p}</span>`)
-    .join('');
+  const brujula = `<span class="dd-tira" data-tira>${tiraDeLaBrujula((foto.vista?.yaw ?? 0) + (foto.vista?.azimut ?? 0))}</span>`;
 
   return `
     <div class="dd-foto">

@@ -43,12 +43,12 @@ test('cuatro tarjetas, en el orden del usuario, todas cerradas', () => {
   assert.match(html, /Tocá uno para ver de qué se trata/);
 });
 
-test('tocar abre; tocar la abierta entra; ¿DÓNDE ESTOY? no entra', () => {
+test('tocar abre; tocar la abierta entra, también ¿DÓNDE ESTOY?', () => {
   assert.deepEqual(T.tocar(null, 'camioncito'), { abierta: 'camioncito', entrar: null });
   assert.deepEqual(T.tocar('camioncito', 'camioncito'), { abierta: 'camioncito', entrar: 'viborita' });
   assert.deepEqual(T.tocar('camioncito', 'cruza'), { abierta: 'cruza', entrar: null });
   assert.deepEqual(T.tocar('trivia', 'trivia'), { abierta: 'trivia', entrar: 'trivia' });
-  assert.deepEqual(T.tocar('donde', 'donde'), { abierta: 'donde', entrar: null });
+  assert.deepEqual(T.tocar('donde', 'donde'), { abierta: 'donde', entrar: 'donde' });
 });
 
 test('se despliega una por vez', () => {
@@ -147,9 +147,63 @@ test('con categorías elegidas, AZAR se apaga y el botón dice cuántas', () => 
   assert.match(html, /2 elegidas/);
 });
 
-test('¿DÓNDE ESTOY? abierta: la explicación y PRONTO, sin entrar', () => {
-  const html = pantalla({ abierta: 'donde' });
-  assert.match(html, /marcar en el mapa dónde fue sacada/);
-  assert.match(html, /<button type="button" class="jg-pronto" disabled>PRONTO<\/button>/);
-  assert.doesNotMatch(html, /data-tocar="donde"[^>]*class="jg-jugar"|class="jg-jugar" data-tocar="donde"/);
+const DONDE = {
+  dia: '2026-10-15', hayFotos: true, hayFotosManana: true, siguiente: 3, expHoy: 3480, puestoHoy: 7,
+  fotos: [
+    { orden: 1, contestada: true, acerto: true, exp: 3000 },
+    { orden: 2, contestada: true, acerto: false, exp: 480 },
+    { orden: 3, contestada: false, acerto: null, exp: null },
+    { orden: 4, contestada: false, acerto: null, exp: null },
+    { orden: 5, contestada: false, acerto: null, exp: null }
+  ],
+  vuelvenAt: iso(AHORA + 9 * 3_600_000), ahora: iso(AHORA)
+};
+
+test('¿DÓNDE ESTOY? ya no es PRONTO: cerrada, su nombre sobre su imagen quieta', () => {
+  const html = pantalla();
+  assert.doesNotMatch(html, /PRONTO/);
+  assert.match(html, /jg-de-donde[\s\S]*jg-panorama es-quieto/);
+});
+
+test('¿DÓNDE ESTOY? abierta: la explicación, las fotos que quedan, la EXP y el puesto de hoy, y JUGAR', () => {
+  const html = pantalla({ abierta: 'donde', donde: DONDE });
+  assert.match(html, /foto 360 de una ruta argentina/);
+  assert.match(html, /<b class="es-quedan">3<\/b><span>FOTOS QUEDAN<\/span>/);
+  assert.match(html, /<b class="es-exp">\+3\.480<\/b><span>EXP HOY<\/span>/);
+  assert.match(html, /<b class="es-puesto">7\.º<\/b><span>PUESTO HOY<\/span>/);
+  assert.match(html, /class="jg-jugar" data-tocar="donde"/);
+  assert.match(html, /class="jg-escena" data-tocar="donde"/);
+  assert.match(html, /jg-panorama" aria-hidden="true"[\s\S]*jg-mapita/,'la animación de la calle y el pin sigue');
+  assert.doesNotMatch(html, /PRONTO|jg-pronto/);
+});
+
+test('¿DÓNDE ESTOY? sin puesto todavía no inventa uno', () => {
+  const html = pantalla({ abierta: 'donde', donde: { ...DONDE, puestoHoy: null, expHoy: 0 } });
+  assert.match(html, /<b class="es-puesto">—<\/b>/);
+  assert.match(html, /<b class="es-exp">\+0<\/b>/);
+});
+
+test('un día sin fotos: la tarjeta lo dice y no ofrece JUGAR, ni la escena entra (Review Focus 5)', () => {
+  const html = pantalla({ abierta: 'donde', donde: { ...DONDE, hayFotos: false, fotos: [], siguiente: null, expHoy: 0, puestoHoy: null } });
+  assert.match(html, /Todavía no hay fotos nuevas\. Volvé pronto\./);
+  assert.doesNotMatch(html, /jg-jugar/);
+  assert.doesNotMatch(html, /data-tocar="donde"/);
+  assert.doesNotMatch(html, /jg-hoy/);
+});
+
+test('¿DÓNDE ESTOY? cargando: ni JUGAR ni datos inventados; si la carga falló, JUGAR (la vista dice qué pasa)', () => {
+  const cargando = pantalla({ abierta: 'donde' });
+  assert.match(cargando, /jg-cargando/);
+  assert.doesNotMatch(cargando, /jg-jugar/);
+
+  const fallo = pantalla({ abierta: 'donde', donde: null });
+  assert.doesNotMatch(fallo, /jg-cargando/);
+  assert.match(fallo, /class="jg-jugar" data-tocar="donde"/);
+});
+
+test('el invitado ve ¿DÓNDE ESTOY? abierta con la invitación, y JUGAR (que le va a pedir la cuenta)', () => {
+  const html = pantalla({ abierta: 'donde', conCuenta: false });
+  assert.match(html, /Con una cuenta, ¿DÓNDE ESTOY\? guarda tu EXP y tu puesto en el ranking\./);
+  assert.doesNotMatch(html, /jg-cargando/);
+  assert.match(html, /class="jg-jugar" data-tocar="donde"/);
 });

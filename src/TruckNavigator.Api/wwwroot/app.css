@@ -5831,7 +5831,6 @@ button { font-family: inherit; font-size: inherit; }
 .juegos .es-cerrada .jg-franja { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; }
 .juegos .jg-franja i { flex: 1; }
 
-.juegos .jg-chip-pronto { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: rgba(53, 184, 232, .18); border: 1px solid rgba(53, 184, 232, .5); font-size: 11px; letter-spacing: .14em; color: #8fdcf7; text-shadow: none; }
 .juegos .jg-panorama { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #123a52 0%, #0d2231 100%); }
 .juegos .jg-panorama .jg-calle { position: absolute; left: 0; top: 0; }
 .juegos .jg-panorama:not(.es-quieto) .jg-calle { animation: jg-pan 16s linear infinite alternate; }
@@ -5843,7 +5842,8 @@ button { font-family: inherit; font-size: inherit; }
 
 .juegos .jg-escena { position: relative; display: block; width: 100%; height: 300px; padding: 0; border: 0; background: #0b1116; cursor: pointer; font-family: inherit; text-align: left; color: inherit; }
 .juegos .jg-de-trivia .jg-escena { height: 232px; background: linear-gradient(180deg, #2a1f4f 0%, #171433 100%); overflow: hidden; border-radius: 20px 20px 0 0; }
-.juegos .jg-de-donde .jg-escena { height: 260px; cursor: default; }
+.juegos .jg-de-donde .jg-escena { height: 260px; }
+.juegos .jg-de-donde div.jg-escena { cursor: default; }
 .juegos .jg-cerrar { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 14px; border: 0; background: rgba(8, 14, 22, .55); color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 
 .juegos .jg-demo-trivia { position: absolute; left: 18px; top: 84px; width: 218px; display: flex; flex-direction: column; gap: 8px; }
@@ -5868,7 +5868,6 @@ button { font-family: inherit; font-size: inherit; }
 .juegos .jg-ficha b { font-size: 22px; font-weight: 900; }
 .juegos .jg-ficha small { font-size: 14px; color: #8fa3b0; }
 .juegos .jg-jugar { min-height: 58px; border-radius: 18px; border: 0; border-bottom: 5px solid #176e91; background: linear-gradient(180deg, #7fd6f7 0%, #35b8e8 48%, #2aa3d3 100%); color: #04222f; font-family: inherit; font-size: 19px; font-weight: 900; letter-spacing: .14em; cursor: pointer; }
-.juegos .jg-pronto { min-height: 58px; border-radius: 18px; border: 2px solid #2a6f94; background: transparent; color: #8fdcf7; font-family: inherit; font-size: 19px; font-weight: 900; letter-spacing: .14em; }
 .juegos .jg-cargando { height: 120px; border-radius: 16px; background: linear-gradient(90deg, #131b21 0%, #1a242c 50%, #131b21 100%); }
 
 .juegos .jg-ruedas { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); }
@@ -5927,6 +5926,8 @@ button { font-family: inherit; font-size: inherit; }
 .juegos .jg-hoy b.es-correctas { color: #8fdcf7; }
 .juegos .jg-hoy b.es-exp { color: #c9a8ff; }
 .juegos .jg-hoy b.es-racha { color: #f5c04a; }
+.juegos .jg-hoy b.es-quedan { color: #8fdcf7; }
+.juegos .jg-hoy b.es-puesto { color: #f5c04a; }
 .juegos .jg-hoy span { font-size: 11px; font-weight: 800; letter-spacing: .1em; color: #8fa3b0; }
 .juegos .jg-enlaces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .juegos .jg-enlace { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #131b21; border: 1px solid #222e36; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
@@ -5972,4 +5973,145 @@ button { font-family: inherit; font-size: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .juegos * { animation: none !important; }
+}
+
+/* ===========================================================================
+   ¿DÓNDE ESTOY? (spec 2026-10-16-donde-estoy-design). El aspecto es el del
+   prototipo aprobado, docs/diseno/prototipo-donde-estoy/ (scripts/html.js),
+   portado valor por valor sobre un telefono de 390 x 844. Oscuro en los dos
+   temas, como los demas juegos. Pantalla completa: el zocalo se esconde por el
+   evento pantalla-completa. Nada se mueve solo; la unica animacion, la espera,
+   se apaga con "reducir movimiento".
+=========================================================================== */
+.donde { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0d1418; color: #eaf1f5; font-family: 'Nunito', sans-serif; line-height: 1.25; }
+.donde button { font-family: inherit; color: inherit; cursor: pointer; }
+.donde button:disabled { cursor: default; }
+
+/* --- las capas: la foto abajo y el mapa encima, escondido con visibility para que MapLibre conserve su tamano --- */
+.donde .dd-capa { position: absolute; inset: 0; }
+.donde .dd-capa-foto { z-index: 0; }
+.donde .dd-capa-mapa { z-index: 1; }
+.donde .dd-capa.es-oculta { visibility: hidden; }
+.donde .dd-mapa { position: absolute; inset: 0; background: #0a1015; }
+.donde .dd-encima { position: absolute; inset: 0; pointer-events: none; }
+.donde .dd-encima > :not(.dd-mapa-chrome) { pointer-events: auto; }
+/* La atribucion de OpenStreetMap (ODbL) va arriba, debajo del + y el −: abajo la taparian la tarjeta de CONFIRMAR y la hoja del resultado. */
+.donde .maplibregl-ctrl-bottom-right { top: calc(224px + var(--safe-top, 0px)); bottom: auto; }
+
+/* --- lo comun --- */
+.donde .dd-vidrio { background: rgba(9, 15, 19, .62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .14); border-radius: 14px; color: #eaf1f5; }
+.donde .dd-btn { height: 58px; flex: none; border: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 900; font-size: 17px; letter-spacing: .06em; }
+.donde .dd-celeste { background: linear-gradient(180deg, #7fd6f7 0%, #35b8e8 48%, #2aa3d3 100%); border-bottom: 5px solid #176e91; color: #06263a; }
+.donde .dd-celeste:disabled { background: #26323a; border-bottom-color: #1a2329; color: #6f8794; }
+.donde .dd-donde { background: linear-gradient(180deg, #4d9dc6 0%, #2a6f94 55%, #245f80 100%); border-bottom: 5px solid #163f57; color: #eaf6ff; box-shadow: 0 0 22px rgba(42, 111, 148, .55); }
+.donde .dd-borde { background: transparent; border: 2px solid #2c3a44; color: #a8bcc7; }
+.donde .dd-etiqueta { font-size: 11px; font-weight: 900; letter-spacing: .16em; color: #8fa3b0; }
+.donde .dd-escudo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 30px; padding-bottom: 4px; box-sizing: border-box; background: #f4f8fb; color: #0d1418; font-weight: 900; font-size: 13px; clip-path: path('M0 0H34V16C34 23 26 27 17 30C8 27 0 23 0 16Z'); }
+.donde .dd-escudo.es-provincial { width: auto; min-width: 34px; height: 26px; padding: 0 6px; clip-path: none; border-radius: 6px; border: 1px solid #3d5a6b; background: #1e3442; color: #a8bcc7; }
+.donde .dd-escudo[style] { color: #0d1418; }
+
+/* --- 1 · la foto --- */
+.donde .dd-foto { position: absolute; inset: 0; }
+.donde .dd-visor { position: absolute; inset: 0; background: #0d1418; }
+.donde .dd-sombra { position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, .45), transparent 18%, transparent 72%, rgba(0, 0, 0, .55)); pointer-events: none; }
+.donde .dd-arriba { position: absolute; top: calc(14px + var(--safe-top, 0px)); left: 14px; right: 14px; display: flex; align-items: center; gap: 10px; }
+.donde .dd-cruz { width: 46px; height: 46px; flex: none; padding: 0; display: flex; align-items: center; justify-content: center; }
+.donde .dd-titulo { flex: 1; min-width: 0; height: 46px; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 900; font-size: 14px; letter-spacing: .08em; white-space: nowrap; }
+.donde .dd-puntos { display: flex; gap: 4px; }
+.donde .dd-punto { width: 8px; height: 8px; border-radius: 50%; }
+.donde .dd-provincia { flex: none; max-width: 42%; height: 46px; padding: 0 12px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; overflow: hidden; font-weight: 900; font-size: 12px; letter-spacing: .1em; white-space: nowrap; }
+.donde .dd-provincia svg { flex: none; }
+.donde .dd-brujula { position: absolute; top: calc(74px + var(--safe-top, 0px)); left: 50%; transform: translateX(-50%); width: 210px; height: 30px; overflow: hidden; border-radius: 10px; font-size: 11px; font-weight: 900; letter-spacing: .1em; color: #a8bcc7; pointer-events: none; }
+.donde .dd-tira span { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.donde .dd-tira .es-norte { color: #ffffff; font-size: 13px; }
+.donde .dd-brujula-marca { position: absolute; left: 50%; top: -1px; width: 2px; height: 8px; background: #35b8e8; transform: translateX(-50%); }
+.donde .dd-exp-hoy { position: absolute; top: calc(120px + var(--safe-top, 0px)); right: 14px; padding: 8px 12px; border-radius: 12px; text-align: right; pointer-events: none; }
+.donde .dd-exp-hoy .dd-etiqueta { font-size: 9px; }
+.donde .dd-exp-valor { font-weight: 900; font-size: 18px; color: #c9a8ff; }
+.donde .dd-ayuda { position: absolute; left: 50%; bottom: calc(118px + var(--safe-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, .45); font-weight: 800; font-size: 13px; white-space: nowrap; pointer-events: none; }
+.donde .dd-foto .dd-donde { position: absolute; left: 16px; right: 16px; bottom: calc(28px + var(--safe-bottom, 0px)); }
+
+/* --- 2 · el mapa --- */
+.donde .dd-mapa-chrome { position: absolute; inset: 0; pointer-events: none; }
+.donde .dd-mapa-chrome > * { pointer-events: auto; }
+.donde .dd-mapa-arriba { position: absolute; top: 0; left: 0; right: 0; height: calc(100px + var(--safe-top, 0px)); padding: calc(14px + var(--safe-top, 0px)) 14px 0; box-sizing: border-box; display: flex; gap: 12px; align-items: flex-start; background: linear-gradient(#0d1418 70%, transparent); }
+.donde .dd-volver { flex: none; height: 46px; padding: 0 14px; display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 13px; letter-spacing: .06em; }
+.donde .dd-mapa-titulo { flex: 1; min-width: 0; padding-top: 2px; }
+.donde .dd-mapa-pregunta { font-weight: 900; font-size: 20px; }
+.donde .dd-mapa-nota { font-size: 13px; font-weight: 700; color: #a8bcc7; }
+.donde .dd-zoom { position: absolute; right: 14px; top: calc(120px + var(--safe-top, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.donde .dd-zoom button { width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; }
+.donde .dd-leyenda { position: absolute; left: 14px; top: calc(112px + var(--safe-top, 0px)); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 10px; font-weight: 800; color: #a8bcc7; pointer-events: none; }
+.donde .dd-leyenda span { display: flex; align-items: center; gap: 6px; }
+.donde .dd-leyenda-nacional { width: 18px; height: 3px; border-radius: 2px; background: #d6e6ef; }
+.donde .dd-leyenda-provincial { width: 18px; height: 2px; border-radius: 2px; background: #3d5a6b; }
+.donde .dd-mapa-abajo { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 16px calc(28px + var(--safe-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; background: linear-gradient(transparent, #0d1418 26%); }
+.donde .dd-elegida { min-height: 52px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.donde .dd-elegida.es-vacia { color: #a8bcc7; }
+.donde .dd-elegida-nombre { font-weight: 900; font-size: 16px; }
+.donde .dd-elegida-nota { font-size: 12px; font-weight: 700; color: #a8bcc7; }
+.donde .dd-aviso { position: absolute; left: 16px; right: 16px; bottom: calc(190px + var(--safe-bottom, 0px)); padding: 10px 14px; border-radius: 14px; border: 1px solid #f0736a; background: #3a1d1f; color: #ffd9d5; font-weight: 800; font-size: 14px; text-align: center; }
+
+/* --- 3 · el resultado --- */
+.donde .dd-resultado-foto { position: absolute; top: calc(14px + var(--safe-top, 0px)); left: 50%; transform: translateX(-50%); padding: 8px 16px; font-weight: 900; font-size: 13px; letter-spacing: .08em; white-space: nowrap; }
+.donde .dd-hoja { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 256px - var(--safe-top, 0px)); overflow-y: auto; box-sizing: border-box; padding: 22px 18px calc(28px + var(--safe-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; border-radius: 26px 26px 0 0; background: #0d1418; box-shadow: 0 -10px 30px rgba(0, 0, 0, .5); }
+.donde .dd-hoja-cabeza { display: flex; align-items: center; gap: 12px; }
+.donde .dd-hoja-titulo { font-weight: 900; font-size: 19px; }
+.donde .dd-hoja-lugar { font-size: 13px; font-weight: 700; color: #a8bcc7; }
+.donde .dd-parador { margin-top: 2px; font-size: 12px; font-weight: 800; color: #f5c04a; }
+.donde .dd-hoja-elegiste { margin-top: 2px; font-size: 12px; font-weight: 700; color: #8fa3b0; }
+.donde .dd-fichas { display: flex; gap: 10px; }
+.donde .dd-ficha { flex: 1; min-width: 0; padding: 10px 12px; border: 2px solid #2b3a46; border-radius: 16px; }
+.donde .dd-ficha-distancia { border-color: #35b8e8; }
+.donde .dd-ficha-distancia .dd-etiqueta { color: #8fdcf7; }
+.donde .dd-ficha-exp { border-color: #a97bf0; box-shadow: 0 0 16px rgba(169, 123, 240, .35); }
+.donde .dd-ficha-exp .dd-etiqueta, .donde .dd-ficha-exp .dd-ficha-valor { color: #c9a8ff; }
+.donde .dd-ficha-valor { font-size: 24px; font-weight: 900; }
+.donde .dd-credito { font-size: 11px; font-weight: 700; color: #8fa3b0; text-decoration: none; }
+.donde a.dd-credito { text-decoration: underline; text-decoration-color: rgba(143, 163, 176, .4); }
+
+/* --- 4 · el final del dia --- */
+.donde .dd-fin { position: absolute; inset: 0; overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(26px + var(--safe-top, 0px)) 0 calc(28px + var(--safe-bottom, 0px)); background: radial-gradient(120% 60% at 50% 0%, #17405a, #0d1418 60%); }
+.donde .dd-fin-resumen { padding: 0 18px; text-align: center; }
+.donde .dd-fin-titulo { color: #8fdcf7; }
+.donde .dd-minis { margin-top: 14px; display: flex; justify-content: center; gap: 8px; }
+.donde .dd-mini { position: relative; width: 56px; height: 56px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 3px solid; border-radius: 14px; background: #13202a 50% 45% / 240px 120px no-repeat; }
+.donde .dd-mini.es-acierto { border-color: #43c98b; }
+.donde .dd-mini.es-error { border-color: #f0736a; }
+.donde .dd-mini b { font-size: 18px; font-weight: 900; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.donde .dd-mini span { position: absolute; right: -6px; bottom: -6px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #0d1418; font-weight: 900; font-size: 12px; }
+.donde .dd-mini.es-acierto span { background: #43c98b; }
+.donde .dd-mini.es-error span { background: #f0736a; }
+.donde .dd-fin-aciertos { margin-top: 18px; font-size: 40px; font-weight: 900; line-height: 1; }
+.donde .dd-fin-nota { font-size: 14px; font-weight: 700; color: #a8bcc7; }
+.donde .dd-fin-exp { display: inline-block; margin-top: 14px; padding: 10px 18px; border: 2px solid #a97bf0; border-radius: 16px; box-shadow: 0 0 16px rgba(169, 123, 240, .35); }
+.donde .dd-fin-exp .dd-etiqueta { color: #c9a8ff; }
+.donde .dd-fin-exp div { font-size: 30px; font-weight: 900; color: #c9a8ff; }
+.donde .dd-ranking { margin: 18px 16px 0; padding: 12px 14px; border-radius: 20px; background: #13202a; }
+.donde .dd-pestanas { display: flex; gap: 8px; margin-bottom: 10px; }
+.donde .dd-pestanas button { flex: 1; padding: 8px; border: 1px solid #2c3a44; border-radius: 12px; background: transparent; color: #8fa3b0; font-weight: 900; font-size: 12px; letter-spacing: .12em; }
+.donde .dd-pestanas button.es-activa { border-color: #2a6f94; background: #2a6f94; color: #eaf6ff; }
+.donde .dd-fila { display: flex; align-items: center; gap: 10px; padding: 7px 8px; }
+.donde .dd-fila.es-yo { border-radius: 12px; background: #1b3a4d; }
+.donde .dd-fila-puesto { width: 24px; text-align: center; font-weight: 900; }
+.donde .dd-fila-alias { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.donde .dd-fila.es-yo .dd-fila-alias { color: #8fdcf7; }
+.donde .dd-fila-exp { color: #c9a8ff; }
+.donde .dd-corte { text-align: center; font-weight: 900; color: #8fa3b0; }
+.donde .dd-vacio { margin: 0; padding: 8px; text-align: center; font-size: 13px; font-weight: 700; color: #8fa3b0; }
+.donde .dd-fin-creditos { margin: 14px 18px 0; display: flex; flex-direction: column; gap: 4px; }
+/* Lo de abajo va abajo cuando sobra lugar; sin lugar, el relleno de arriba lo separa igual. */
+.donde .dd-fin-vuelven { margin: auto 16px 0; padding-top: 18px; text-align: center; font-weight: 800; font-size: 13px; color: #a8bcc7; }
+.donde .dd-fin-vuelven b { color: #eaf1f5; }
+.donde .dd-fin > .dd-btn { margin: 14px 16px 0; }
+
+/* --- la espera y la falla --- */
+.donde .dd-cargando { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.donde .dd-cargando::after { content: ""; width: 36px; height: 36px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .12); border-top-color: #35b8e8; animation: dd-girar 1s linear infinite; }
+@keyframes dd-girar { to { transform: rotate(360deg); } }
+.donde .dd-falla { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px 16px; text-align: center; }
+.donde .dd-falla-texto { margin: 0 0 8px; font-size: 17px; font-weight: 800; color: #c8d6de; }
+
+@media (prefers-reduced-motion: reduce) {
+  .donde *, .donde *::after { animation: none !important; transition: none !important; }
 }

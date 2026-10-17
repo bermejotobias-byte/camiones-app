@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  COLOR, pantallaFoto, chromeDelMapa, hojaResultado, pantallaFinDelDia
+  COLOR, pantallaFoto, chromeDelMapa, hojaResultado, pantallaFinDelDia, tiraDeLaBrujula
 } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/pantallas.js';
 import { licenciaLegible } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/reglas.js';
 
@@ -88,6 +88,30 @@ test('la foto muestra la provincia, la EXP de hoy, el visor y los dos botones', 
   assert.match(html, /data-accion="salir"/);
   assert.match(html, /data-accion="mapa"[^>]*>[\s\S]*¿QUÉ RUTA ES\?/);
   assert.match(html, /Arrastrá para mirar alrededor/);
+});
+
+const tira = (html) => [...html.matchAll(/<span(?: class="es-norte")? style="left:([\d.]+)%">([^<]+)<\/span>/g)]
+  .map((m) => [m[2], Number(m[1])]);
+
+test('la brújula mirando al norte va de O a E, con la N en el medio y un punto cada 22,5°', () => {
+  const html = tiraDeLaBrujula(0);
+  assert.deepEqual(tira(html).map(([t]) => t), ['O', '·', 'NO', '·', 'N', '·', 'NE', '·', 'E']);
+  assert.deepEqual(Object.fromEntries(tira(html).filter(([t]) => t !== '·')), { O: 6, NO: 28, N: 50, NE: 72, E: 94 });
+  assert.match(html, /<span class="es-norte" style="left:50\.0%">N<\/span>/);
+});
+
+test('la brújula gira con el rumbo: mirando al este, la E en el medio y la N a la izquierda', () => {
+  const puntos = Object.fromEntries(tira(tiraDeLaBrujula(90)).filter(([t]) => t !== '·'));
+  assert.deepEqual(puntos, { N: 6, NE: 28, E: 50, SE: 72, S: 94 });
+  assert.deepEqual(Object.fromEntries(tira(tiraDeLaBrujula(359.6)).filter(([t]) => t === 'N')), { N: 50.2 });
+  assert.deepEqual(tira(tiraDeLaBrujula(-90)).map(([t]) => t), tira(tiraDeLaBrujula(270)).map(([t]) => t));
+});
+
+test('la foto arranca con la brújula en el rumbo de su vista (yaw + azimut)', () => {
+  const html = pantallaFoto({ foto: { ...FOTO, vista: { ...FOTO.vista, yaw: 20, azimut: 70 } }, estado: ESTADO });
+  assert.match(html, /data-brujula[^>]*><span class="dd-tira" data-tira>/);
+  assert.match(html, /style="left:50\.0%">E<\/span>/);
+  assert.match(html, /<i class="dd-brujula-marca"><\/i>/);
 });
 
 test('la foto no contiene ninguna ruta, ni lugar, ni crédito, aunque el objeto traiga de más', () => {

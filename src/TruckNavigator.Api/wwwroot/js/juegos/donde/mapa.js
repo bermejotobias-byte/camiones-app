@@ -37,6 +37,7 @@ export const COLOR_MAPA = {
 };
 
 const FUENTE = 'provincia';
+const ATRIBUCION = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© colaboradores de OpenStreetMap</a>';
 const NINGUNA = { type: 'FeatureCollection', features: [] };
 
 /** Un toque suave: el pin no se pudo poner. Es lo mismo que sentir "no hay nada ahí". */
@@ -448,7 +449,8 @@ export function crearMapa(contenedor, geojson, {
     fitBoundsOptions: { padding: MARGEN_DEL_MAPA },
     minZoom: 3,
     maxZoom: 14,
-    attributionControl: { compact: true, customAttribution: '© colaboradores de OpenStreetMap' },
+    // La ODbL pide la atribución con su enlace. La vista la deja a la vista: ninguna hoja la tapa.
+    attributionControl: { compact: true, customAttribution: ATRIBUCION },
     // Girar e inclinar salen sin querer con el pellizco y dejan el mapa torcido (AD-34).
     dragRotate: false,
     pitchWithRotate: false,
@@ -464,7 +466,12 @@ export function crearMapa(contenedor, geojson, {
   // Lo que se pide antes de que cargue el estilo (setFilter/setData tiran) espera al `load`.
   let cargado = false;
   const cola = [];
-  const aplicar = (fn) => { if (cargado) fn(); else cola.push(fn); };
+  // Después de destruir no se toca nada: un pedido que vuelve tarde no puede revivir el mapa.
+  const aplicar = (fn) => {
+    if (destruido) return;
+    if (cargado) fn();
+    else cola.push(fn);
+  };
   mapa.on('load', () => {
     cargado = true;
     while (cola.length) cola.shift()();
@@ -523,10 +530,12 @@ export function crearMapa(contenedor, geojson, {
   return {
     mapa,
     fijar,
-    zoomMas: () => mapa.zoomIn({ duration: duracion(250) }),
-    zoomMenos: () => mapa.zoomOut({ duration: duracion(250) }),
+    zoomMas: () => { if (!destruido) mapa.zoomIn({ duration: duracion(250) }); },
+    zoomMenos: () => { if (!destruido) mapa.zoomOut({ duration: duracion(250) }); },
     destruir() {
+      if (destruido) return;
       destruido = true;
+      cola.length = 0;
       mapa.remove();
     },
     // Lo que usa mostrarResultado.

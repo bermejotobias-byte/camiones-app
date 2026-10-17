@@ -16,6 +16,7 @@ import { mascota } from '../mascota.js';
 import { DIFICULTADES, dificultad, resumenDeCategorias, faltaTexto, ordinalDeRueda } from './trivia/reglas.js';
 import { filaDeRuedas } from './trivia/ruedas.js';
 import { metaMasCerca } from './trivia/pantallas.js';
+import { conMiles } from './donde/reglas.js';
 
 /** Los cuatro juegos, en el orden en que los nombró el usuario el 15/10/2026. */
 export const JUEGOS = [
@@ -32,9 +33,8 @@ export const JUEGOS = [
     descripcion: 'Preguntas del camino y de la Argentina. <b>Escribí la respuesta y ganás el doble</b>; si no, pedí las opciones. Si te trabás, el mono te tira una pista.'
   },
   {
-    id: 'donde', nombre: '¿DÓNDE ESTOY?', bajada: 'PRONTO', ruta: null, record: null, pronto: true,
-    descripcion: 'Te mostramos la foto de una calle de verdad y tenés que marcar en el mapa dónde fue sacada. Cuanto más cerca, más puntos.',
-    nota: 'Lo estamos preparando: necesitamos fotos de las calles que se puedan usar.'
+    id: 'donde', nombre: '¿DÓNDE ESTOY?', bajada: 'RUTAS ARGENTINAS', ruta: 'donde', record: null,
+    descripcion: 'Una foto 360 de una ruta argentina y el mapa de su provincia: <b>tocá la ruta donde creés que estás</b>. Cuanto más cerca, más EXP. Cinco fotos por día, las mismas para todos.'
   }
 ];
 
@@ -54,7 +54,10 @@ export function tocar(abierta, id) {
 
 /* ------------------------------------------------------------------ fondos */
 
-/** La calle de ¿DÓNDE ESTOY?: ilustrada hasta que exista el juego (no hay fotos todavía). */
+/**
+ * La ruta de ¿DÓNDE ESTOY?, ilustrada: las fotos de verdad piden cuenta y son de hoy, así que la
+ * tarjeta no las muestra. Abierta se desplaza y cae el pin en el mapita.
+ */
 function calle(ancho, alto, conLetrero) {
   return `<svg class="jg-calle" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">
     <path d="M0 ${alto}V${alto * 0.46}h60v-20h40v20h50v${alto * 0.54}zM160 ${alto}V${alto * 0.31}l40-20 40 20v${alto * 0.69}zM250 ${alto}V${alto * 0.5}h70v${alto * 0.5}zM330 ${alto}V${alto * 0.35}h30v-14h40v14h30v${alto * 0.65}zM440 ${alto}V${alto * 0.42}l50-30 50 30v${alto * 0.58}zM550 ${alto}V${alto * 0.54}h60v${alto * 0.46}zM620 ${alto}V${alto * 0.27}h40v-12h30v12h40v${alto * 0.73}zM740 ${alto}V${alto * 0.46}h70v${alto * 0.54}zM820 ${alto}V${alto * 0.37}l46-24 46 24v${alto * 0.63}zM920 ${alto}V${alto * 0.5}h120v${alto * 0.5}z" fill="#1d5677"></path>
@@ -83,7 +86,6 @@ const FRANJA_TRIVIA = (colores) =>
 
 function nombre(j) {
   if (j.id === 'trivia') return '<span class="jg-nombre"><small>TRIVIA DEL</small><span class="jg-cromo">CAMIONERO</span></span>';
-  if (j.pronto) return `<span class="jg-nombre"><span class="jg-chip-pronto">PRONTO</span>${e(j.nombre)}</span>`;
   return `<span class="jg-nombre"><small>${e(j.bajada)}</small>${e(j.nombre)}</span>`;
 }
 
@@ -137,19 +139,47 @@ function abiertaDeUnJuego(j, records) {
     </div>`;
 }
 
-function abiertaDonde(j) {
-  return `
-    <div class="jg-tarjeta es-abierta jg-de-donde">
-      <div class="jg-escena es-pronto">
+/**
+ * ¿DÓNDE ESTOY? abierta (spec 2026-10-16-donde-estoy §3): las fotos que quedan hoy, la EXP y el
+ * puesto de hoy, y JUGAR. `donde` es el estado del día; `undefined` mientras carga (sin JUGAR: un
+ * día sin fotos no puede ofrecerlo ni un instante) y `null` si la carga falló (JUGAR, y la vista
+ * dice qué pasa). Sin fotos hoy lo dice y no hay JUGAR: ni el botón ni la escena entran.
+ */
+function abiertaDonde(j, { donde, conCuenta }) {
+  const sinFotos = conCuenta && donde && !donde.hayFotos;
+  const cargando = conCuenta && donde === undefined;
+  const entra = !sinFotos && !cargando;
+
+  const fondoYNombre = `
         ${fondo(j, { abierta: true })}
         <span class="jg-velo-abierta" aria-hidden="true"></span>
-        ${nombre(j)}
-      </div>
+        ${nombre(j)}`;
+  const escena = entra
+    ? `<button type="button" class="jg-escena" data-tocar="donde" aria-label="Entrar a ${e(j.nombre)}">${fondoYNombre}</button>`
+    : `<div class="jg-escena">${fondoYNombre}</div>`;
+
+  let info = '';
+  if (!conCuenta) info = '<p class="jg-nota">Con una cuenta, ¿DÓNDE ESTOY? guarda tu EXP y tu puesto en el ranking.</p>';
+  else if (cargando) info = '<div class="jg-cargando" aria-busy="true"></div>';
+  else if (sinFotos) info = '<p class="jg-nota">Todavía no hay fotos nuevas. Volvé pronto.</p>';
+  else if (donde) {
+    const quedan = (donde.fotos ?? []).filter((f) => !f.contestada).length;
+    info = `
+        <div class="jg-hoy">
+          <div><b class="es-quedan">${quedan}</b><span>FOTOS QUEDAN</span></div>
+          <div><b class="es-exp">+${conMiles(donde.expHoy ?? 0)}</b><span>EXP HOY</span></div>
+          <div><b class="es-puesto">${donde.puestoHoy ? `${donde.puestoHoy}.º` : '—'}</b><span>PUESTO HOY</span></div>
+        </div>`;
+  }
+
+  return `
+    <div class="jg-tarjeta es-abierta jg-de-donde">
+      ${escena}
       <button type="button" class="jg-cerrar" data-accion="cerrar" aria-label="Cerrar la tarjeta">${ARRIBA}</button>
       <div class="jg-cuerpo">
         <p class="jg-descripcion">${j.descripcion}</p>
-        <p class="jg-nota">${j.nota}</p>
-        <button type="button" class="jg-pronto" disabled>PRONTO</button>
+        ${info}
+        ${entra ? '<button type="button" class="jg-jugar" data-tocar="donde">JUGAR</button>' : ''}
       </div>
     </div>`;
 }
@@ -267,12 +297,15 @@ function hojaCategorias(categorias, elegidas) {
 
 /* ------------------------------------------------------------------ la pantalla */
 
-export function pantallaJuegos({ abierta = null, trivia = null, records = [], globo = null, hoja = null, eleccion, ahoraMs, conCuenta = true }) {
+/**
+ * `donde` es el estado del día de ¿DÓNDE ESTOY?: `undefined` mientras carga, `null` si falló.
+ */
+export function pantallaJuegos({ abierta = null, trivia = null, donde, records = [], globo = null, hoja = null, eleccion, ahoraMs, conCuenta = true }) {
   const colores = (trivia?.estado?.categorias ?? []).map((c) => c.color);
   const tarjetas = JUEGOS.map((j) => {
     if (j.id !== abierta) return cerrada(j, colores);
     if (j.id === 'trivia') return abiertaTrivia(j, { trivia, globo, eleccion, ahoraMs, conCuenta });
-    if (j.pronto) return abiertaDonde(j);
+    if (j.id === 'donde') return abiertaDonde(j, { donde, conCuenta });
     return abiertaDeUnJuego(j, records);
   }).join('');
 

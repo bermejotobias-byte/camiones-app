@@ -24,6 +24,7 @@ export function juegosView(host, { go, puede }) {
   let globo = null;               // null | 'dificultad' | 'primera'
   let hoja = null;                // null | 'categorias'
   let trivia = null;              // { estado, tabla, pistas } cuando llega
+  let donde;                      // el día de ¿DÓNDE ESTOY?: undefined mientras carga, null si falló
   let cargando = conCuenta;       // hasta que vuelve el estado de la trivia (bien o mal)
   let records = [];
   let eleccion = { dificultad: 'Azar', categorias: [] };
@@ -67,7 +68,7 @@ export function juegosView(host, { go, puede }) {
     // Lo que scrollea se repone: la lista y la hoja de las categorías no vuelven arriba.
     const scrolls = ['.jg-lista', '.jg-hoja'].map((sel) => [sel, host.querySelector(sel)?.scrollTop ?? 0]);
     pararFondos();
-    host.innerHTML = pantallaJuegos({ abierta, trivia, records, globo, hoja, eleccion, ahoraMs: Date.now(), conCuenta });
+    host.innerHTML = pantallaJuegos({ abierta, trivia, donde, records, globo, hoja, eleccion, ahoraMs: Date.now(), conCuenta });
     for (const [sel, scroll] of scrolls) {
       const nodo = host.querySelector(sel);
       if (nodo) nodo.scrollTop = scroll;
@@ -80,8 +81,16 @@ export function juegosView(host, { go, puede }) {
   }
 
   async function cargar() {
-    // Sin cuenta no hay trivia ni récords que pedir: serían 401.
+    // Sin cuenta no hay trivia, ni día de ¿DÓNDE ESTOY?, ni récords que pedir: serían 401.
     if (!conCuenta) return;
+    // El día de ¿DÓNDE ESTOY? llega por su lado: no espera a la trivia ni la hace esperar.
+    api.dondeEstado()
+      .catch(() => null)
+      .then((estado) => {
+        if (!vivo) return;
+        donde = estado ?? null;
+        dibujar();
+      });
     const [estado, tabla, pistas, recs] = await Promise.all([
       api.trivia().catch(() => null),
       api.triviaRanking('semana').catch(() => null),
@@ -99,6 +108,8 @@ export function juegosView(host, { go, puede }) {
   }
 
   function entrar(ruta, yaEligio = false) {
+    // Sin fotos hoy no se juega, y mientras carga no se sabe (spec ¿DÓNDE ESTOY? §7.4).
+    if (ruta === 'donde' && conCuenta && (donde === undefined || (donde && !donde.hayFotos))) return;
     if (ruta === 'trivia') {
       // Mientras carga no se entra: se arrancaría sin el globo de la primera vez, o con AZAR
       // pisando lo que el camionero eligió la última vez.

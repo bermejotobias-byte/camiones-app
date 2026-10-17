@@ -88,8 +88,13 @@
 		     telefono.
 
 		     LogicalName la deja bajo "wwwroot/", que es el HybridRoot que espera
-		     el control. -->
+		     el control.
+
+		     El mapa de las provincias de ¿DONDE ESTOY? (data\donde, unos 16 MB)
+		     queda afuera: la app lo baja del backend cuando se abre el mapa, como
+		     las fotos. -->
 		<MauiAsset Include="..\TruckNavigator.Api\wwwroot\**\*"
+		           Exclude="..\TruckNavigator.Api\wwwroot\data\donde\**"
 		           LogicalName="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 

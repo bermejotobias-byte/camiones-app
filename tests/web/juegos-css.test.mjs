@@ -41,6 +41,15 @@ definidas('trivia cargando', T.pantallaJuegos({ ...base, abierta: 'trivia', triv
 definidas('globo', T.pantallaJuegos({ ...base, abierta: 'trivia', globo: 'primera' }));
 definidas('hoja', T.pantallaJuegos({ ...base, abierta: 'trivia', hoja: 'categorias' }));
 definidas('donde', T.pantallaJuegos({ ...base, abierta: 'donde' }));
+const DONDE = { hayFotos: true, fotos: [{ orden: 1, contestada: false }], expHoy: 0, puestoHoy: null };
+definidas('donde con fotos', T.pantallaJuegos({ ...base, abierta: 'donde', donde: DONDE }));
+definidas('donde sin fotos', T.pantallaJuegos({ ...base, abierta: 'donde', donde: { ...DONDE, hayFotos: false, fotos: [] } }));
+definidas('donde invitado', T.pantallaJuegos({ ...base, abierta: 'donde', conCuenta: false }));
+
+test('lo de hoy de ¿DÓNDE ESTOY? tiene sus colores', () => {
+  assert.match(css, /\.juegos \.jg-hoy b\.es-quedan\s*\{/);
+  assert.match(css, /\.juegos \.jg-hoy b\.es-puesto\s*\{/);
+});
 
 test('las animaciones de las tarjetas están, y "reducir movimiento" las apaga', () => {
   for (const a of ['jg-tipeo', 'jg-sello', 'jg-exp', 'jg-caja', 'jg-pan', 'jg-pin', 'jg-linea']) {

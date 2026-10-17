@@ -33,6 +33,7 @@ import { cruzaView } from './views/cruza.js';
 import { triviaView } from './views/trivia.js';
 import { triviaRankingView } from './views/trivia-ranking.js';
 import { triviaMetasView } from './views/trivia-metas.js';
+import { dondeView } from './views/donde.js';
 import { finViajeView } from './views/fin-viaje.js';
 import { createDock } from './dock.js';
 
@@ -99,6 +100,7 @@ const ROUTES = {
   trivia: triviaView,
   'trivia-ranking': triviaRankingView,
   'trivia-metas': triviaMetasView,
+  donde: dondeView,
   fin: finViajeView,
 
   // Los reportes vigentes cerca: la cara visible de la Fase 5 (v3 §12).
@@ -141,7 +143,8 @@ const NECESITAN_CUENTA = {
   cruza: 'juegos',
   trivia: 'juegos',
   'trivia-ranking': 'juegos',
-  'trivia-metas': 'juegos'
+  'trivia-metas': 'juegos',
+  donde: 'juegos'
 };
 
 applyTheme();

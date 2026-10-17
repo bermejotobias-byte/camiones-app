@@ -508,3 +508,28 @@ test('destruir suelta el mapa y un toque posterior no hace nada', () => {
   mapa.emitir('click', toqueEn(-64.3, -32));
   assert.deepEqual(tocados, []);
 });
+
+test('después de destruir, fijar y el + y el − no tocan el mapa (un pedido que llega tarde no revienta)', () => {
+  const ml = maplibreFalso();
+  const control = crearMapa({}, CHICO, { maplibre: ml });
+  const mapa = ml.instancias[0];
+
+  control.destruir();
+  control.fijar({ ref: 'RN 38', punto: { lat: -32, lon: -64.3 } });
+  control.zoomMas();
+  control.zoomMenos();
+  mostrarResultado(control, { rutas: ['RN 38'], pin: { lat: -32, lon: -64.3 }, foto: { lat: -31.9, lon: -64.1 } });
+
+  assert.equal(mapa.filtros['ruta-elegida'], undefined);
+  assert.equal(mapa.filtros['ruta-correcta'], undefined);
+  assert.equal(mapa.ultima('zoomIn'), undefined);
+  assert.equal(mapa.ultima('zoomOut'), undefined);
+  assert.equal(mapa.ultima('fitBounds'), undefined);
+});
+
+test('la atribución de OpenStreetMap (ODbL) enlaza a su página de derechos', () => {
+  const ml = maplibreFalso();
+  crearMapa({}, CHICO, { maplibre: ml });
+  const { customAttribution } = ml.instancias[0].opciones.attributionControl;
+  assert.match(customAttribution, /<a href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>© colaboradores de OpenStreetMap<\/a>/);
+});
