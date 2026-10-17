@@ -1059,3 +1059,39 @@ public sealed record EmpezarTriviaRequest(string? Dificultad, IReadOnlyList<stri
         return true;
     }
 }
+
+/// <summary>
+/// La respuesta de ¿DONDE ESTOY?: el dia de la foto que el telefono recibio (para que una foto de
+/// ayer confirmada despues de la medianoche no se tome por la de hoy) y donde quedo el pin.
+/// </summary>
+public sealed record ContestarDondeRequest(string? Dia, double? Lat, double? Lon)
+{
+    public bool TryLeer(out DateOnly dia, out double lat, out double lon, out string? problema)
+    {
+        lat = 0;
+        lon = 0;
+        problema = null;
+
+        if (!Juegos.DondeEndpoints.TryDia(Dia, out dia))
+        {
+            problema = "Falta el dia de la foto, con la forma aaaa-mm-dd.";
+            return false;
+        }
+
+        if (Lat is not { } latitud || Lon is not { } longitud)
+        {
+            problema = "Falta donde quedo el pin: la latitud y la longitud.";
+            return false;
+        }
+
+        if (!double.IsFinite(latitud) || latitud is < -90 or > 90 || !double.IsFinite(longitud) || longitud is < -180 or > 180)
+        {
+            problema = "El pin esta fuera del mundo: la latitud va de -90 a 90 y la longitud de -180 a 180.";
+            return false;
+        }
+
+        lat = latitud;
+        lon = longitud;
+        return true;
+    }
+}

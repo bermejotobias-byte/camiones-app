@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using TruckNavigator.Api.Contracts;
 using TruckNavigator.Api.Identity;
+using TruckNavigator.Api.Juegos;
 using TruckNavigator.Api.RateLimiting;
 using TruckNavigator.Api.Routing;
 using TruckNavigator.Domain.Places;
@@ -131,6 +132,12 @@ var mapaDeDonde = DondeMapaArchivo.Cargar(Path.Combine(
     builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot"), "data", "donde"));
 builder.Services.AddSingleton(mapaDeDonde);
 builder.Services.AddSingleton(DondeBanco.Cargar(mapaDeDonde, Path.Combine(AppContext.BaseDirectory, "Data", "donde")));
+
+// El dia de juego es el de Buenos Aires. Solo en Development, Donde:Hoy (aaaa-mm-dd) lo fija
+// para probar las fotos de otro dia; en Production la configuracion no lo pisa.
+builder.Services.AddSingleton(new DondeDia(DondeEndpoints.DiaFijado(builder.Configuration, builder.Environment.IsDevelopment())));
+builder.Services.AddScoped<DondeRankingReader>();
+builder.Services.AddScoped<DondeJuego>();
 
 // Los cierres y galibos validados por la comunidad entran a cada calculo de
 // ruta como areas del custom model; sin esta linea el calculador no los ve.
@@ -1887,6 +1894,10 @@ trivia.MapGet("/ranking", async (string? vista, ClaimsPrincipal principal, Trivi
         ? Results.Ok(await ranking.LeerAsync(userId, soloEstaSemana: vista != "siempre", DateTimeOffset.UtcNow, ct))
         : Results.Unauthorized())
 .WithSummary("El ranking de la trivia: los 30 primeros y tu puesto. vista=semana (de fabrica) o siempre.");
+
+// ¿DONDE ESTOY? (spec 2026-10-16-donde-estoy-design): el servidor pega el pin, decide y paga.
+// Los endpoints viven en Api/Juegos/DondeEndpoints.cs; la ruta de desarrollo solo existe en Development.
+juegos.MapDonde(app.Environment.IsDevelopment());
 
 trips.MapGet("/", async (
     int? limit,

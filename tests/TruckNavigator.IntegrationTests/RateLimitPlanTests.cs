@@ -35,6 +35,8 @@ public class RateLimitPlanTests
     [InlineData("POST", "/api/profile/emergency-contacts")]
     [InlineData("POST", "/api/trips")]
     [InlineData("POST", "/api/progress/seen")]
+    [InlineData("POST", "/api/juegos/donde/fotos/1/respuesta")]
+    [InlineData("DELETE", "/api/juegos/donde/dev/respuestas")]
     public void Writing_goes_to_its_own_bucket(string method, string path)
     {
         Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor(method, path));
@@ -112,6 +114,18 @@ public class RateLimitPlanTests
         Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/juegos/trivia/ranking"));
         Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("POST", "/api/juegos/viborita/partidas"));
         Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("POST", "/api/juegos/cruza/partidas"));
+    }
+
+    [Fact]
+    public void Donde_estoy_lee_en_la_canasta_de_lectura_y_contesta_en_la_de_escritura_sin_tocar_la_de_la_trivia()
+    {
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/juegos/donde"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/juegos/donde/fotos/1"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/juegos/donde/fotos/2026-10-20/1/imagen"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/juegos/donde/fotos/1/resultado"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/juegos/donde/ranking"));
+        Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("POST", "/API/Juegos/Donde/fotos/1/respuesta"));
+        Assert.NotEqual(RateBucket.Trivia, RateLimitPlan.BucketFor("POST", "/api/juegos/donde/fotos/1/respuesta"));
     }
 
     [Fact]
