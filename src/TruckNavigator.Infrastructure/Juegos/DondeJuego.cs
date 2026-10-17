@@ -36,8 +36,27 @@ public sealed record DondeResultado(
     int Orden, string RutaElegida, IReadOnlyList<string> Rutas, bool Acerto, double DistanciaMetros, int Exp,
     DondePunto Punto, DondePunto PinPegado, string Lugar, string? Parador, DondeCredito Credito, DondeFotoVista Foto);
 
-/// <summary>Una respuesta que no se acepta (fuera de orden, de otro dia, lejos de toda ruta): un 400.</summary>
-public sealed class DondeRechazo(string mensaje) : Exception(mensaje);
+/// <summary>
+/// Una respuesta que no se acepta (fuera de orden, de otro dia, lejos de toda ruta): un 400.
+/// El <see cref="Codigo"/> viaja en el ProblemDetails y es lo que lee la app: el mensaje es para
+/// una persona y puede cambiar, el codigo no.
+/// </summary>
+public sealed class DondeRechazo(string codigo, string mensaje) : Exception(mensaje)
+{
+    /// <summary>El pin no quedo cerca de ninguna ruta de la provincia.</summary>
+    public const string Lejos = "lejos";
+
+    /// <summary>La foto es de otro dia: la medianoche paso con la foto en pantalla.</summary>
+    public const string OtroDia = "otro-dia";
+
+    /// <summary>Todavia no se contesto la foto anterior.</summary>
+    public const string FueraDeOrden = "fuera-de-orden";
+
+    /// <summary>Hoy no hay una foto con ese numero.</summary>
+    public const string NoExiste = "no-existe";
+
+    public string Codigo { get; } = codigo;
+}
 
 /// <summary>
 /// El dia de juego: el de Buenos Aires de <c>ahora</c>, salvo que la configuracion lo fije
@@ -171,7 +190,7 @@ public sealed class DondeJuego(
     {
         ExigirHoy(dia, ahora);
         var buscada = await BuscarAsync(driverId, orden, ahora, ct)
-            ?? throw new DondeRechazo("Hoy no hay una foto con ese numero.");
+            ?? throw new DondeRechazo(DondeRechazo.NoExiste, "Hoy no hay una foto con ese numero.");
 
         var foto = buscada.Foto;
         if (buscada.Respuesta is { } guardada)
@@ -181,7 +200,7 @@ public sealed class DondeJuego(
 
         if (!buscada.EsLaSiguiente)
         {
-            throw new DondeRechazo("Primero va la foto anterior.");
+            throw new DondeRechazo(DondeRechazo.FueraDeOrden, "Primero va la foto anterior.");
         }
 
         // El banco se valida contra el mapa al arrancar: una provincia que falta aca es un error nuestro.
@@ -191,7 +210,7 @@ public sealed class DondeJuego(
         var pegado = DondeMapa.Pegar(provincia, new DondePunto(lat, lon));
         if (pegado is null || !(pegado.DistanciaMetros <= DistanciaMaximaAlToque))
         {
-            throw new DondeRechazo("Ahi no hay ninguna ruta: toca sobre una.");
+            throw new DondeRechazo(DondeRechazo.Lejos, "Ahi no hay ninguna ruta: toca sobre una.");
         }
 
         var acerto = foto.Rutas.Contains(pegado.Ref, StringComparer.Ordinal);
@@ -241,7 +260,7 @@ public sealed class DondeJuego(
     {
         if (!EsHoy(diaDeLaFoto, ahora))
         {
-            throw new DondeRechazo("Esa foto ya no es de hoy.");
+            throw new DondeRechazo(DondeRechazo.OtroDia, "Esa foto ya no es de hoy.");
         }
     }
 

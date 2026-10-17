@@ -265,6 +265,35 @@ public sealed class DondeContractsTests : IAsyncLifetime
         Assert.Equal(0, await _dev.CuantasRespuestasAsync(_yo));
     }
 
+    [Fact]
+    public async Task Cada_rechazo_del_juego_lleva_un_codigo_estable_que_la_app_lee_en_vez_del_texto()
+    {
+        var cliente = _dev.Cliente(_yo);
+
+        async Task<string?> Codigo(HttpResponseMessage r)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+            using var json = await Leer(r);
+            return json.RootElement.TryGetProperty("codigo", out var c) ? c.GetString() : null;
+        }
+
+        using var lejos = await cliente.PostAsJsonAsync("/api/juegos/donde/fotos/1/respuesta", Respuesta(Hoy, -26.6, -65.45));
+        Assert.Equal(DondeRechazo.Lejos, await Codigo(lejos));
+        Assert.Equal("lejos", DondeRechazo.Lejos);
+
+        using var fueraDeOrden = await cliente.PostAsJsonAsync("/api/juegos/donde/fotos/2/respuesta", Respuesta(Hoy, -26.99, LonRuta));
+        Assert.Equal("fuera-de-orden", await Codigo(fueraDeOrden));
+
+        using var deAyer = await cliente.PostAsJsonAsync("/api/juegos/donde/fotos/1/respuesta", Respuesta(Ayer, -26.99, LonRuta));
+        Assert.Equal("otro-dia", await Codigo(deAyer));
+
+        using var noExiste = await cliente.PostAsJsonAsync("/api/juegos/donde/fotos/9/respuesta", Respuesta(Hoy, -26.99, LonRuta));
+        Assert.Equal("no-existe", await Codigo(noExiste));
+
+        using var resultadoDeAyer = await cliente.GetAsync($"/api/juegos/donde/fotos/1/resultado?dia={Ayer:yyyy-MM-dd}");
+        Assert.Equal("otro-dia", await Codigo(resultadoDeAyer));
+    }
+
     // ------------------------------------------------------------------ GET /fotos/{orden}/resultado
 
     [Fact]

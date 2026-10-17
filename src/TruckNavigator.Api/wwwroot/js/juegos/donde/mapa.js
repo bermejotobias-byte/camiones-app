@@ -428,7 +428,7 @@ const puntoGeo = (coordenadas, props = {}) => ({ type: 'Feature', properties: pr
  *    se le pasa `vibrate` de platform.js; por omisión `navigator.vibrate`;
  *  - `reducirMovimiento`, `maplibre`, `lienzo`: inyectables para los tests.
  *
- * Devuelve el control: `{ mapa, fijar(pegado|null), zoomMas(), zoomMenos(), destruir() }` más
+ * Devuelve el control: `{ mapa, fijar(pegado|null), zoomMas(), zoomMenos(), pausar(), reanudar(), destruir() }` más
  * lo que usa `mostrarResultado`. Gira e inclina NO: son gestos que salen sin querer. Pellizcar sí.
  */
 export function crearMapa(contenedor, geojson, {
@@ -460,7 +460,8 @@ export function crearMapa(contenedor, geojson, {
   mapa.keyboard?.disableRotation();
 
   let destruido = false;
-  let bloqueado = false;
+  let bloqueado = false;   // con el resultado en pantalla, para siempre
+  let pausado = false;     // mientras viaja CONFIRMAR: lo que se ve es lo que se manda
   let pegado = null;
 
   // Lo que se pide antes de que cargue el estilo (setFilter/setData tiran) espera al `load`.
@@ -506,7 +507,7 @@ export function crearMapa(contenedor, geojson, {
   };
 
   mapa.on('click', (e) => {
-    if (destruido || bloqueado) return;
+    if (destruido || bloqueado || pausado) return;
 
     const toque = [e.point.x, e.point.y];
     // La ventana del dedo en el mapa: sin rotación ni inclinación es un rectángulo.
@@ -542,7 +543,10 @@ export function crearMapa(contenedor, geojson, {
     aplicar,
     duracion,
     elegido: () => pegado,
-    bloquear: () => { bloqueado = true; }
+    bloquear: () => { bloqueado = true; },
+    // Mientras la respuesta viaja el pin no se mueve: si el pedido falla se reintenta el mismo.
+    pausar: () => { pausado = true; },
+    reanudar: () => { pausado = false; }
   };
 }
 

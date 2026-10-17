@@ -26,8 +26,8 @@ import { abrirAlVolver } from '../juegos/trivia/eleccion.js';
 
 const CARGANDO = '<div class="dd-cargando" aria-busy="true"></div>';
 
-/** Lo que dice el servidor cuando el pin no quedó sobre ninguna ruta (DondeRechazo, un 400). */
-const LEJOS_DE_TODA_RUTA = /ninguna ruta/i;
+/** El código del 400 cuando el pin no quedó sobre ninguna ruta (DondeRechazo.Lejos). El texto es para una persona. */
+const LEJOS_DE_TODA_RUTA = 'lejos';
 
 /* ------------------------------------------------------------------ el mapa de cada provincia */
 
@@ -85,6 +85,7 @@ export function dondeView(host, { go }) {
   let fin = { resultados: [], ranking: null, periodo: 'hoy' };
   const miniaturas = new Map();   // orden → blob url; las libera el desmontaje
   const bajando = new Set();
+  const miniaturasEnVuelo = new AbortController();   // las cancela el desmontaje
 
   const completa = (activa) =>
     document.dispatchEvent(new CustomEvent('pantalla-completa', { detail: { activa } }));
@@ -278,6 +279,8 @@ export function dondeView(host, { go }) {
   async function confirmar() {
     if (enviando || !pegado || pantalla !== 'mapa') return;
     enviando = true;
+    // Lo que se ve es lo que se manda: mientras viaja, el mapa no acepta toques.
+    control?.pausar();
     aviso = null;
     dibujarEncima();
     const deEstaFoto = foto;
@@ -294,7 +297,7 @@ export function dondeView(host, { go }) {
       if (control) mostrarResultado(control, { rutas: r.rutas, pin: r.pinPegado, foto: r.punto });
     } catch (error) {
       if (!vivo || foto !== deEstaFoto) return;
-      if (error?.status === 400 && LEJOS_DE_TODA_RUTA.test(error.message ?? '')) {
+      if (error?.status === 400 && error?.problem?.codigo === LEJOS_DE_TODA_RUTA) {
         // El mapa sigue abierto: que toque de nuevo, esta vez sobre una ruta.
         aviso = 'Tocá sobre una ruta.';
         pegado = null;
@@ -305,9 +308,12 @@ export function dondeView(host, { go }) {
         return;
       } else {
         aviso = 'La respuesta no llegó. Revisá la conexión.';
+        // CONFIRMAR reintenta el mismo pin: que el mapa muestre ese.
+        control?.fijar(pegado);
       }
     } finally {
       enviando = false;
+      control?.reanudar();
     }
     if (!vivo || foto !== deEstaFoto) return;
     mostrarCapas();
@@ -355,7 +361,7 @@ export function dondeView(host, { go }) {
       const r = fin.resultados.find((x) => x.orden === orden);
       if (!r?.foto?.imagen || bajando.has(orden)) continue;
       bajando.add(orden);
-      cargarImagen(r.foto.imagen)
+      cargarImagen(r.foto.imagen, { signal: miniaturasEnVuelo.signal })
         .then((url) => {
           bajando.delete(orden);
           if (!vivo) { URL.revokeObjectURL(url); return; }
@@ -407,6 +413,7 @@ export function dondeView(host, { go }) {
     turno++;
     host.removeEventListener('click', alTocar);
     soltarFoto();
+    miniaturasEnVuelo.abort();
     for (const url of miniaturas.values()) URL.revokeObjectURL(url);
     miniaturas.clear();
     completa(false);

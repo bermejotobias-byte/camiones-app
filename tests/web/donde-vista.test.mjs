@@ -32,6 +32,11 @@ globalThis.document = {
   addEventListener() {}, removeEventListener() {}
 };
 globalThis.CustomEvent ??= class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+// api.js lee la sesión al cargarse: una de prueba, para ver que la imagen se pide con ella.
+globalThis.localStorage = {
+  getItem: (k) => (k === 'tn.session' ? JSON.stringify({ accessToken: 'tok-prueba' }) : null),
+  setItem() {}, removeItem() {}
+};
 
 const vivos = new Map();
 let latidos = 0;
@@ -211,9 +216,11 @@ const CHICO = {
 };
 
 const pedidosDeRed = [];
+const historial = [];          // todos los pedidos, sin vaciar: el mapa de la provincia se cachea
 let imagenEnEspera = null;     // una función que, si está, frena la descarga de la imagen
 globalThis.fetch = async (url, opciones = {}) => {
   pedidosDeRed.push({ url, opciones });
+  historial.push(url);
   if (url.endsWith('/imagen')) {
     if (imagenEnEspera) await imagenEnEspera();
     return { ok: true, status: 200, blob: async () => ({}) };
@@ -225,7 +232,10 @@ globalThis.fetch = async (url, opciones = {}) => {
 
 // --- la vista, con api reemplazada ------------------------------------------------------------
 
-const { api, ApiError } = await import('../../src/TruckNavigator.Api/wwwroot/js/api.js');
+const { api, ApiError, setApiBase } = await import('../../src/TruckNavigator.Api/wwwroot/js/api.js');
+// Una base no vacía, como en la app Android: la imagen y el mapa se piden al backend, no al origen.
+const BASE = 'http://api.test';
+setApiBase(BASE);
 const { dondeView } = await import('../../src/TruckNavigator.Api/wwwroot/js/views/donde.js');
 const { tomarAbrir } = await import('../../src/TruckNavigator.Api/wwwroot/js/juegos/trivia/eleccion.js');
 const P = await import('../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/pantallas.js');
@@ -235,22 +245,23 @@ const AHORA = Date.parse('2026-10-17T18:00:00Z');
 const iso = (ms) => new Date(ms).toISOString();
 const CREDITO = { autor: 'Bastian', licencia: 'CC-BY-SA-4.0', enlace: 'https://panoramax.xyz/x', fuente: 'Panoramax', idEnFuente: 'x' };
 
-const fotoDe = (orden) => ({
-  orden, provincia: 'AR-X', provinciaNombre: 'Córdoba', imagen: `/api/juegos/donde/fotos/${DIA}/${orden}/imagen`,
-  vista: { yaw: 10, pitch: 0, minPitch: -20, azimut: 30 }, dia: DIA
+const fotoDe = (orden, dia = DIA) => ({
+  orden, provincia: 'AR-X', provinciaNombre: 'Córdoba', imagen: `/api/juegos/donde/fotos/${dia}/${orden}/imagen`,
+  vista: { yaw: 10, pitch: 0, minPitch: -20, azimut: 30 }, dia
 });
 
 /** Un servidor de juguete: `contestadas` fotos del día ya contestadas. */
 function servidor({ contestadas = 0, hayFotos = true, fotoNoEsta = false } = {}) {
   const llamadas = [];
   let hechas = contestadas;
+  let dia = DIA;
   const resultado = (orden, lat, lon) => ({
     orden, rutaElegida: 'RN 38', rutas: ['RN 38'], acerto: true, distanciaMetros: 3100, exp: 4212,
     punto: { lat: -31.9, lon: -64.1 }, pinPegado: { lat, lon }, lugar: 'Valle de Punilla', parador: null,
-    credito: CREDITO, foto: fotoDe(orden)
+    credito: CREDITO, foto: fotoDe(orden, dia)
   });
   const estado = () => ({
-    dia: DIA, hayFotos, hayFotosManana: true,
+    dia, hayFotos, hayFotosManana: true,
     fotos: hayFotos ? [1, 2, 3, 4, 5].map((o) => ({ orden: o, contestada: o <= hechas, acerto: o <= hechas ? true : null, exp: o <= hechas ? 4212 : null })) : [],
     siguiente: hayFotos && hechas < 5 ? hechas + 1 : null,
     expHoy: hechas * 4212, puestoHoy: hechas ? 3 : null, vuelvenAt: iso(AHORA + 6 * 3_600_000), ahora: iso(AHORA)
@@ -259,7 +270,7 @@ function servidor({ contestadas = 0, hayFotos = true, fotoNoEsta = false } = {})
   api.dondeFoto = async (orden) => {
     llamadas.push(['foto', orden]);
     if (fotoNoEsta) throw new ApiError('El servidor respondio 404.', 404, null);
-    return fotoDe(orden);
+    return fotoDe(orden, dia);
   };
   api.dondeContestar = async (orden, dia, lat, lon) => {
     llamadas.push(['contestar', orden, dia, lat, lon]);
@@ -271,7 +282,12 @@ function servidor({ contestadas = 0, hayFotos = true, fotoNoEsta = false } = {})
     llamadas.push(['ranking', periodo]);
     return { filas: [{ puesto: 1, alias: 'Ruso_TBF', exp: 21840, soyYo: false }, { puesto: 2, alias: 'vos', exp: hechas * 4212, soyYo: true }], yo: null };
   };
-  return { llamadas, de: (tipo) => llamadas.filter((l) => l[0] === tipo) };
+  return {
+    llamadas,
+    de: (tipo) => llamadas.filter((l) => l[0] === tipo),
+    /** La medianoche: el día de juego pasa a `nuevo`, sin nada contestado. */
+    cambiarDia: (nuevo) => { dia = nuevo; hechas = 0; }
+  };
 }
 
 /** Deja correr las promesas pendientes. */
@@ -314,7 +330,9 @@ test('monta y abre la foto que sigue, con su imagen bajada con la sesión y la b
   const { host, srv } = await montar(t, { contestadas: 1 });
 
   assert.deepEqual(srv.de('foto'), [['foto', 2]]);
-  assert.ok(pedidosDeRed.some((p) => p.url === `/api/juegos/donde/fotos/${DIA}/2/imagen`), 'bajó la imagen de la foto 2');
+  const imagen = pedidosDeRed.find((p) => p.url === `${BASE}/api/juegos/donde/fotos/${DIA}/2/imagen`);
+  assert.ok(imagen, 'bajó la imagen de la foto 2, del backend');
+  assert.equal(imagen.opciones.headers?.Authorization, 'Bearer tok-prueba', 'con la sesión: la imagen pide cuenta');
   assert.equal(visores.length, 1);
   assert.equal(visores[0].contenedor, host.querySelector('[data-visor]'));
   assert.equal(visores[0].config.panorama, creados[0], 'Pannellum recibe el blob, no la url que pide cuenta');
@@ -439,7 +457,8 @@ test('el + y el − del mapa acercan y alejan', async (t) => {
 
 test('un 400 por lejos de toda ruta dice "Tocá sobre una ruta" y deja el mapa abierto', async (t) => {
   const { host, srv } = await montar(t);
-  api.dondeContestar = async () => { throw new ApiError('Ahi no hay ninguna ruta: toca sobre una.', 400, { detail: 'Ahi no hay ninguna ruta: toca sobre una.' }); };
+  // Decide el código, no el texto: el texto de este 400 no dice nada de rutas.
+  api.dondeContestar = async () => { throw new ApiError('Otro texto cualquiera.', 400, { detail: 'Otro texto cualquiera.', codigo: 'lejos' }); };
   await elegirLaRN38(host);
   host.accion('confirmar');
   await vaciar();
@@ -465,6 +484,56 @@ test('sin red, CONFIRMAR lo dice y deja reintentar con el mismo pin', async (t) 
   await vaciar();
   assert.deepEqual(srv.de('contestar'), [['contestar', 1, DIA, -32, -64.3]]);
   assert.match(encima(host).textContent, /¡Es la Ruta 38!/);
+});
+
+test('mientras CONFIRMAR viaja, un toque no mueve el pin; si falla la red, el mapa muestra el que se reintenta', async (t) => {
+  const { host, srv } = await montar(t);
+  await elegirLaRN38(host);
+  let fallar;
+  api.dondeContestar = (orden, dia, lat, lon) => {
+    srv.llamadas.push(['contestar', orden, dia, lat, lon]);
+    return new Promise((_, rechazar) => { fallar = () => rechazar(new ApiError('sin red', 0, null)); });
+  };
+  host.accion('confirmar');
+  await vaciar();
+
+  // Un toque sobre la RP 5 con la respuesta en el aire.
+  mapas[0].emitir('click', toqueEn(-64, -31.5));
+  assert.deepEqual(mapas[0].fuentes.pin.datos.features[0].geometry.coordinates, [-64.3, -32], 'el pin no se movió');
+  assert.match(encima(host).textContent, /Ruta Nacional 38/);
+
+  fallar();
+  await vaciar();
+  assert.match(encima(host).textContent, /Revisá la conexión/);
+  assert.deepEqual(mapas[0].fuentes.pin.datos.features[0].geometry.coordinates, [-64.3, -32], 'se ve el que se va a reintentar');
+
+  // Con la respuesta resuelta (mal), el mapa vuelve a aceptar toques.
+  mapas[0].emitir('click', toqueEn(-64, -31.5));
+  assert.match(encima(host).textContent, /Ruta Provincial 5/);
+});
+
+test('un 400 de CONFIRMAR por "otro día" vuelve a pedir el día y abre la foto del día nuevo', async (t) => {
+  const { host, srv } = await montar(t, { contestadas: 2 });
+  await elegirLaRN38(host);
+  api.dondeContestar = async () => {
+    srv.cambiarDia('2026-10-18');
+    throw new ApiError('Esa foto ya no es de hoy.', 400, { detail: 'Esa foto ya no es de hoy.', codigo: 'otro-dia' });
+  };
+  host.accion('confirmar');
+  await vaciar();
+
+  assert.equal(srv.de('estado').length, 2, 'volvió a pedir el día');
+  assert.deepEqual(srv.de('foto'), [['foto', 3], ['foto', 1]], 'la 1 del día nuevo');
+  assert.ok(visores[0].destruido && mapas[0].removido, 'soltó la foto de ayer');
+  assert.equal(visores.length, 2);
+  assert.ok(pedidosDeRed.some((p) => p.url === `${BASE}/api/juegos/donde/fotos/2026-10-18/1/imagen`));
+  assert.match(host.textContent, /FOTO 1 DE 5/);
+});
+
+test('el mapa de la provincia y su recuadro se piden al backend (la base de la API), nunca al origen', () => {
+  assert.ok(historial.includes(`${BASE}/data/donde/AR-X.geojson`));
+  assert.ok(historial.includes(`${BASE}/data/donde/provincias.json`));
+  assert.ok(historial.every((u) => u.startsWith(`${BASE}/`)), `todo va al backend: ${historial.filter((u) => !u.startsWith(BASE)).join(', ')}`);
 });
 
 // --- el final del día ---------------------------------------------------------------------------
@@ -532,6 +601,21 @@ test('desmontar en el final libera las miniaturas', async (t) => {
   assert.deepEqual([...liberados].sort(), [...creados].sort());
 });
 
+test('desmontar con las miniaturas del final bajando: se cancelan y no queda ningún blob', async (t) => {
+  let soltar;
+  const espera = new Promise((r) => { soltar = r; });
+  const { host, desmontar } = await montar(t, { contestadas: 5, frenarImagen: () => espera });
+  assert.ok(host.querySelector('.dd-fin'));
+  const bajando = pedidosDeRed.filter((p) => p.url.endsWith('/imagen'));
+  assert.equal(bajando.length, 5, 'las cinco miniaturas se están bajando');
+
+  desmontar();
+  assert.ok(bajando.every((p) => p.opciones.signal?.aborted), 'cada descarga se canceló');
+  soltar();
+  await vaciar();
+  assert.equal(creados.length, 0, 'lo que llegó tarde no creó ningún blob');
+});
+
 test('salir mientras baja la imagen: la descarga se cancela, no se monta ningún visor y no queda ningún blob', async (t) => {
   let soltar;
   const { desmontar } = await montar(t, { frenarImagen: () => new Promise((r) => { soltar = r; }) });
@@ -544,7 +628,7 @@ test('salir mientras baja la imagen: la descarga se cancela, no se monta ningún
   await vaciar();
 
   assert.equal(visores.length, 0, 'no se montó ningún visor');
-  assert.ok(creados.every((u) => liberados.includes(u)), 'ningún blob quedó sin liberar');
+  assert.equal(creados.length, 0, 'la imagen que llegó tarde no creó ningún blob');
 });
 
 // --- los candados de afuera de la vista -----------------------------------------------------------

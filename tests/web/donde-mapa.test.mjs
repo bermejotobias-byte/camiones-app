@@ -533,3 +533,20 @@ test('la atribución de OpenStreetMap (ODbL) enlaza a su página de derechos', (
   const { customAttribution } = ml.instancias[0].opciones.attributionControl;
   assert.match(customAttribution, /<a href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>© colaboradores de OpenStreetMap<\/a>/);
 });
+
+test('en pausa (mientras viaja CONFIRMAR) un toque no mueve el pin ni avisa; al reanudar, sí', () => {
+  const ml = maplibreFalso();
+  const tocados = [];
+  const control = crearMapa({}, CHICO, { maplibre: ml, alTocar: (p) => tocados.push(p.ref) });
+  const mapa = ml.instancias[0];
+  control.fijar({ ref: 'RN 38', punto: { lat: -32, lon: -64.3 } });
+
+  control.pausar();
+  mapa.emitir('click', toqueEn(-64, -31.5));
+  assert.deepEqual(tocados, []);
+  assert.deepEqual(mapa.fuentes.pin.datos.features[0].geometry.coordinates, [-64.3, -32]);
+
+  control.reanudar();
+  mapa.emitir('click', toqueEn(-64, -31.5));
+  assert.deepEqual(tocados, ['RP 5']);
+});

@@ -112,7 +112,7 @@ public static class DondeEndpoints
             }
             catch (DondeRechazo rechazo)
             {
-                return Results.Problem(title: "Esa respuesta no se acepta", detail: rechazo.Message, statusCode: StatusCodes.Status400BadRequest);
+                return Rechazado("Esa respuesta no se acepta", rechazo);
             }
         })
         .WithSummary("Contesta la foto con el pin: el servidor lo pega a la ruta mas cercana, decide y paga una vez.");
@@ -140,7 +140,7 @@ public static class DondeEndpoints
             }
             catch (DondeRechazo rechazo)
             {
-                return Results.Problem(title: "Ese resultado no se da", detail: rechazo.Message, statusCode: StatusCodes.Status400BadRequest);
+                return Rechazado("Ese resultado no se da", rechazo);
             }
         })
         .WithSummary("El resultado de una foto de hoy ya contestada; sin contestar, 404.");
@@ -183,6 +183,17 @@ public static class DondeEndpoints
 
         return juegos;
     }
+
+    /// <summary>
+    /// El 400 de un <see cref="DondeRechazo"/>: el mensaje para la persona y el <c>codigo</c>
+    /// estable con el que decide la app ("lejos", "otro-dia", "fuera-de-orden", "no-existe").
+    /// </summary>
+    private static IResult Rechazado(string titulo, DondeRechazo rechazo) =>
+        Results.Problem(
+            title: titulo,
+            detail: rechazo.Message,
+            statusCode: StatusCodes.Status400BadRequest,
+            extensions: new Dictionary<string, object?> { ["codigo"] = rechazo.Codigo });
 
     private static Guid? CurrentUserId(ClaimsPrincipal principal) =>
         Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
