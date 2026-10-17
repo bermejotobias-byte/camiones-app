@@ -260,7 +260,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
         Assert.Equal("AR-T", vista.Provincia);
         Assert.Equal("Tucuman", vista.ProvinciaNombre);
         Assert.Equal("/api/juegos/donde/fotos/2026-10-20/1/imagen", vista.Imagen);
-        Assert.Equal(new DondeVista(90, -5, -20), vista.Vista);
+        Assert.Equal(new DondeVista(90, -5, -20, 45), vista.Vista);
 
         // El dia no delata nada: es el dia de juego, el mismo que ya dice el estado y para las cinco.
         Assert.Equal("2026-10-20", doc.RootElement.GetProperty("dia").GetString());
@@ -620,7 +620,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
     [
         .. Enumerable.Range(1, 10).Select(n => new DondeFotoBanco(
             $"D{n}", n <= 5 ? Hoy : Manana, (n - 1) % 5 + 1, "AR-T", ["RN 9"], new DondePunto(-27.0 + n * 0.01, LonRuta),
-            $"Cerca de Tafi Viejo {n}", n == 1 ? "Parador El Mojon" : null, $"d{n:00}.jpg", new DondeVista(90, -5, -20),
+            $"Cerca de Tafi Viejo {n}", n == 1 ? "Parador El Mojon" : null, $"d{n:00}.jpg", new DondeVista(90, -5, -20, 45),
             new DondeCredito($"Alguien {n}", "CC-BY-SA-4.0", $"https://api.panoramax.xyz/#focus=pic&pic=id-{n}", "Panoramax", $"id-{n}")))
     ];
 

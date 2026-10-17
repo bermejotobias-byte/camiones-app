@@ -12,10 +12,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  configuracionDelVisor, cargarImagen, crearVisor, ErrorDeImagen
+  configuracionDelVisor, rumboVerdadero, cargarImagen, crearVisor, ErrorDeImagen
 } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/visor.js';
 
-const VISTA = { yaw: 10, pitch: 5, minPitch: -20 };
+const VISTA = { yaw: 10, pitch: 5, minPitch: -20, azimut: 45 };
 const BLOB_URL = 'blob:http://localhost/abc';
 
 test('configuracionDelVisor: equirectangular, con la vista y el piso del banco', () => {
@@ -29,6 +29,21 @@ test('configuracionDelVisor: equirectangular, con la vista y el piso del banco',
   assert.equal(c.minHfov, 50);
   assert.equal(c.maxHfov, 100);
   assert.equal(c.hfov, 90);
+});
+
+test('configuracionDelVisor: el norte de la foto es su azimut (northOffset de Pannellum)', () => {
+  assert.equal(configuracionDelVisor(VISTA).northOffset, 45);
+  assert.equal(configuracionDelVisor({ ...VISTA, azimut: 338 }).northOffset, 338);
+});
+
+test('rumboVerdadero: yaw + azimut, normalizado a 0..359', () => {
+  assert.equal(rumboVerdadero(0, 45), 45, 'mirando al centro de la foto se mira al azimut');
+  assert.equal(rumboVerdadero(10, 45), 55);
+  assert.equal(rumboVerdadero(20, 350), 10, 'pasa de 360');
+  assert.equal(rumboVerdadero(-90, 45), 315, 'yaw negativo');
+  assert.equal(rumboVerdadero(-400, 0), 320, 'varias vueltas atras');
+  assert.equal(rumboVerdadero(179.6, 180), 0, 'redondea y no devuelve 360');
+  assert.equal(rumboVerdadero(0, 0), 0);
 });
 
 test('configuracionDelVisor: sin controles, sin brújula de Pannellum y sin autorotación', () => {
@@ -154,19 +169,20 @@ test('crearVisor: monta pannellum con la configuración, avisa el rumbo y destru
   assert.equal(montajes[0].el, contenedor);
   assert.equal(montajes[0].cfg.panorama, BLOB_URL);
   assert.equal(montajes[0].cfg.minPitch, -20);
+  assert.equal(montajes[0].cfg.northOffset, 45);
 
   // el primer latido informa el rumbo inicial
   pendientes.shift()();
-  assert.deepEqual(rumbos, [10]);
+  assert.deepEqual(rumbos, [55], 'yaw 10 + azimut 45');
 
   // un latido sin giro no vuelve a avisar
   pendientes.shift()();
-  assert.deepEqual(rumbos, [10]);
+  assert.deepEqual(rumbos, [55]);
 
-  // al girar avisa, normalizado a 0..360
+  // al girar avisa el rumbo verdadero, normalizado a 0..360
   yaw = -90;
   pendientes.shift()();
-  assert.deepEqual(rumbos, [10, 270]);
+  assert.deepEqual(rumbos, [55, 315]);
 
   visor.destruir();
   assert.equal(destruido, 1);

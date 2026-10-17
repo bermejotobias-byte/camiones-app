@@ -63,7 +63,9 @@ export function configuracionDelVisor(vista, { reducirMovimiento = false } = {})
     hfov: 90,
     showControls: false,
     compass: false,
-    autoRotate: 0
+    autoRotate: 0,
+    // El rumbo (desde el norte) del centro de la panoramica: de ahi sale el norte verdadero.
+    northOffset: vista.azimut
   };
 
   // Sin inercia: el visor se frena apenas se suelta.
@@ -72,11 +74,17 @@ export function configuracionDelVisor(vista, { reducirMovimiento = false } = {})
   return config;
 }
 
-const aRumbo = (yaw) => Math.round(((yaw % 360) + 360) % 360) % 360;
+/**
+ * El rumbo verdadero (grados enteros, 0..359, desde el norte, horario) hacia donde mira el visor:
+ * el yaw de Pannellum es relativo al centro de la foto, y el azimut es el rumbo de ese centro.
+ */
+export function rumboVerdadero(yaw, azimut) {
+  return Math.round((((yaw + azimut) % 360) + 360) % 360) % 360;
+}
 
 /**
  * Monta el visor sobre `contenedor` con la imagen ya bajada (`urlImagen` es el blob url de
- * `cargarImagen`). `alRumbo(grados)` se llama al girar, en 0..359, para la brújula; Pannellum no
+ * `cargarImagen`). `alRumbo(grados)` se llama al girar con el rumbo verdadero (yaw + azimut, 0..359) para la brújula; Pannellum no
  * tiene un evento por cuadro, así que se mira el rumbo en cada cuadro y sólo se avisa si cambió.
  * Las dependencias del final son para probarlo sin navegador.
  */
@@ -100,7 +108,7 @@ export function crearVisor(contenedor, urlImagen, vista, {
   const mirar = () => {
     if (!vivo) return;
 
-    const rumbo = aRumbo(visor.getYaw());
+    const rumbo = rumboVerdadero(visor.getYaw(), vista.azimut);
 
     if (rumbo !== ultimo) {
       ultimo = rumbo;

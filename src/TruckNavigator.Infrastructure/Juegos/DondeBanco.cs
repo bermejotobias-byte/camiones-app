@@ -21,8 +21,12 @@ public sealed record DondeFotoBanco(
     string Codigo, DateOnly Dia, int Orden, string Provincia, IReadOnlyList<string> Rutas, DondePunto Punto,
     string Lugar, string? Parador, string Archivo, DondeVista Vista, DondeCredito Credito);
 
-/// <summary>Rumbo y cabeceo iniciales del visor, y el cabeceo minimo (para no mirar el capo).</summary>
-public sealed record DondeVista(double Yaw, double Pitch, double MinPitch);
+/// <summary>
+/// Rumbo y cabeceo iniciales del visor, el cabeceo minimo (para no mirar el capo) y el azimut:
+/// el rumbo en grados (0 a menos de 360, desde el norte, horario) del centro de la panoramica,
+/// con el que la brujula del juego apunta al norte de verdad. No delata nada: el rumbo no dice donde estas.
+/// </summary>
+public sealed record DondeVista(double Yaw, double Pitch, double MinPitch, double Azimut);
 
 /// <summary>El credito de la foto: autor, licencia SPDX, enlace, fuente (Panoramax) y su id ahi.</summary>
 public sealed record DondeCredito(string Autor, string Licencia, string Enlace, string Fuente, string IdEnFuente);
@@ -148,6 +152,11 @@ public sealed partial class DondeBanco
             if (f.Orden is < 1 or > Donde.FotosPorDia)
             {
                 problemas.Add($"{f.Codigo}: el orden {f.Orden} no va; va de 1 a {Donde.FotosPorDia}.");
+            }
+
+            if (!(f.Vista.Azimut >= 0 && f.Vista.Azimut < 360))
+            {
+                problemas.Add($"{f.Codigo}: el azimut {f.Vista.Azimut} no va; tiene que estar entre 0 y 360 (sin llegar a 360).");
             }
 
             problemas.AddRange(ValidarArchivo(f, carpetaImagenes).Select(p => $"{f.Codigo}: {p}"));

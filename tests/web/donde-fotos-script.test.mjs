@@ -187,6 +187,7 @@ test('entradaDelBanco escribe lo que lee el servidor (el fixture de DondeBancoTe
     lugar: '  Valle de Punilla, cerca de Cosquin ',
     parador: '',
     vista: { yaw: 338, pitch: -5, minPitch: -20 },
+    azimut: 338,
     autor: 'Bastian Greshake Tzovaras',
     licencia: 'CC-BY-SA-4.0',
     enlace: 'https://api.panoramax.xyz/#focus=pic&pic=7c4b1015-40a3-43b1-af44-1b99ea28260c',
@@ -202,7 +203,7 @@ test('entradaDelBanco escribe lo que lee el servidor (el fixture de DondeBancoTe
 test('entradaDelBanco corta con una ruta que no es del formato o una licencia que no entra', () => {
   const base = {
     id: 'x', provincia: 'AR-X', punto: { lat: -31, lon: -64 }, rutas: ['RN 38'], lugar: 'Algún lado',
-    vista: { yaw: 0, pitch: 0, minPitch: -20 }, autor: 'A', licencia: 'CC-BY-SA-4.0', enlace: 'https://e'
+    vista: { yaw: 0, pitch: 0, minPitch: -20 }, azimut: 10, autor: 'A', licencia: 'CC-BY-SA-4.0', enlace: 'https://e'
   };
   const lugar = { codigo: 'D1', dia: '2026-10-20', orden: 1, archivo: 'd01.jpg' };
 
@@ -236,4 +237,31 @@ test('paginaDeRevision: cada candidata con su ruta y su casillero, Pannellum 2.5
   assert.match(html, /type="checkbox"/);
   assert.equal(html.includes('<script>alert(1)</script>'), false);
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+});
+
+test('entradaDelBanco lleva el azimut del centro de la panoramica a vista.azimut, normalizado a 0..360', () => {
+  const base = {
+    id: 'x', provincia: 'AR-X', punto: { lat: -31, lon: -64 }, rutas: ['RN 38'], lugar: 'Algún lado',
+    vista: { yaw: 0, pitch: 0, minPitch: -20 }, autor: 'A', licencia: 'CC-BY-SA-4.0', enlace: 'https://e'
+  };
+  const lugar = { codigo: 'D1', dia: '2026-10-20', orden: 1, archivo: 'd01.jpg' };
+  const azimutDe = (azimut) => entradaDelBanco({ ...base, azimut }, lugar).vista.azimut;
+
+  assert.equal(azimutDe(0), 0);
+  assert.equal(azimutDe(338), 338);
+  assert.equal(azimutDe(360), 0, 'Panoramax puede dar 360: el banco exige menos de 360');
+  assert.equal(azimutDe(-22), 338);
+  assert.deepEqual(Object.keys(entradaDelBanco({ ...base, azimut: 10 }, lugar).vista), ['yaw', 'pitch', 'minPitch', 'azimut']);
+});
+
+test('entradaDelBanco corta si la foto no trae azimut: sin él la brújula del juego mentiría', () => {
+  const base = {
+    id: 'x', provincia: 'AR-X', punto: { lat: -31, lon: -64 }, rutas: ['RN 38'], lugar: 'Algún lado',
+    vista: { yaw: 0, pitch: 0, minPitch: -20 }, autor: 'A', licencia: 'CC-BY-SA-4.0', enlace: 'https://e'
+  };
+  const lugar = { codigo: 'D1', dia: '2026-10-20', orden: 1, archivo: 'd01.jpg' };
+
+  assert.throws(() => entradaDelBanco(base, lugar), /azimut/);
+  assert.throws(() => entradaDelBanco({ ...base, azimut: null }, lugar), /azimut/);
+  assert.throws(() => entradaDelBanco({ ...base, azimut: 'norte' }, lugar), /azimut/);
 });

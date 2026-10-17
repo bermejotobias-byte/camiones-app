@@ -91,6 +91,31 @@ public sealed class DondeBancoTests : IDisposable
         Assert.Contains(Validar(fotos), p => p.Contains("d01.jpg") && p.Contains("repetido"));
     }
 
+    [Theory]
+    [InlineData(-0.5)]
+    [InlineData(360)]
+    [InlineData(400)]
+    [InlineData(double.NaN)]
+    public void Un_azimut_fuera_de_0_a_360_es_un_problema(double azimut)
+    {
+        var fotos = DiaCompleto();
+        fotos[4] = fotos[4] with { Vista = fotos[4].Vista with { Azimut = azimut } };
+
+        Assert.Contains(Validar(fotos), p => p.StartsWith("D5:") && p.Contains("azimut") && p.Contains("0 y 360"));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(338)]
+    [InlineData(359.9)]
+    public void Un_azimut_de_0_a_menos_de_360_es_valido(double azimut)
+    {
+        var fotos = DiaCompleto();
+        fotos[4] = fotos[4] with { Vista = fotos[4].Vista with { Azimut = azimut } };
+
+        Assert.Empty(Validar(fotos));
+    }
+
     [Fact]
     public void Un_archivo_que_falta_es_un_problema()
     {
@@ -219,7 +244,7 @@ public sealed class DondeBancoTests : IDisposable
         using var json = new MemoryStream(Encoding.UTF8.GetBytes("""
             {"fotos":[
               {"codigo":"D1","dia":"2026-10-20","orden":1,"provincia":"AR-T","lugar":"x","archivo":"d01.jpg",
-               "vista":{"yaw":0,"pitch":0,"minPitch":-20}},
+               "vista":{"yaw":0,"pitch":0,"minPitch":-20,"azimut":0}},
               {"dia":"2026-10-20","orden":2}
             ]}
             """));
@@ -313,7 +338,7 @@ public sealed class DondeBancoTests : IDisposable
 
         Assert.Equal(new DondeFotoBanco(
             "D1", new DateOnly(2026, 10, 20), 1, "AR-X", foto.Rutas, new DondePunto(-31.24372, -64.4843),
-            "Valle de Punilla, cerca de Cosquin", null, "d01.jpg", new DondeVista(338, -5, -20),
+            "Valle de Punilla, cerca de Cosquin", null, "d01.jpg", new DondeVista(338, -5, -20, 338),
             new DondeCredito("Bastian Greshake Tzovaras", "CC-BY-SA-4.0",
                 "https://api.panoramax.xyz/#focus=pic&pic=7c4b1015-40a3-43b1-af44-1b99ea28260c",
                 "Panoramax", "7c4b1015-40a3-43b1-af44-1b99ea28260c")), foto);
@@ -410,7 +435,7 @@ public sealed class DondeBancoTests : IDisposable
 
     private static DondeFotoBanco Foto(int n, int orden) => new(
         $"D{n}", Dia, orden, "AR-T", ["RN 9"], new DondePunto(-27.0 + n * 0.01, LonRuta),
-        "Cerca de Tafi Viejo", null, $"d{n:00}.jpg", new DondeVista(90, -5, -20),
+        "Cerca de Tafi Viejo", null, $"d{n:00}.jpg", new DondeVista(90, -5, -20, 45),
         new DondeCredito("Alguien", "CC-BY-SA-4.0", $"https://api.panoramax.xyz/#focus=pic&pic=id-{n}", "Panoramax", $"id-{n}"));
 
     /// <summary>Un punto a tantos metros al este de la ruta de juguete, con la misma proyeccion que DondeMapa.</summary>

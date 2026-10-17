@@ -18,7 +18,8 @@
       "vista": {
         "yaw": 338,
         "pitch": -5,
-        "minPitch": -20
+        "minPitch": -20,
+        "azimut": 338
       },
       "credito": {
         "autor": "Bastian Greshake Tzovaras",

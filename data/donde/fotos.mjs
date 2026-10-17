@@ -261,6 +261,11 @@ export function entradaDelBanco(aprobada, { codigo, dia, orden, archivo }) {
   if (![v.yaw, v.pitch, v.minPitch].every(numero)) {
     throw new Error(`${quien}: la vista necesita yaw, pitch y minPitch.`);
   }
+  // El rumbo del centro de la panoramica (view:azimuth de Panoramax): sin el la brujula del juego no apunta al norte.
+  if (!numero(aprobada.azimut)) {
+    throw new Error(`${quien}: falta el azimut de la foto (view:azimuth de Panoramax); sin el la brujula del juego miente.`);
+  }
+  const azimut = ((aprobada.azimut % 360) + 360) % 360;
   const parador = String(aprobada.parador ?? '').trim();
   return {
     codigo,
@@ -272,7 +277,7 @@ export function entradaDelBanco(aprobada, { codigo, dia, orden, archivo }) {
     lugar,
     parador: parador || null,
     archivo,
-    vista: { yaw: v.yaw, pitch: v.pitch, minPitch: v.minPitch },
+    vista: { yaw: v.yaw, pitch: v.pitch, minPitch: v.minPitch, azimut },
     credito: {
       autor: aprobada.autor.trim(),
       licencia: aprobada.licencia,

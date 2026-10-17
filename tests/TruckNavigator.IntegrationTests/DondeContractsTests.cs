@@ -120,7 +120,7 @@ public sealed class DondeContractsTests : IAsyncLifetime
             json.RootElement.EnumerateObject().Select(p => p.Name));
         Assert.Equal("/api/juegos/donde/fotos/2026-10-20/1/imagen", json.RootElement.GetProperty("imagen").GetString());
         Assert.Equal(
-            ["yaw", "pitch", "minPitch"],
+            ["yaw", "pitch", "minPitch", "azimut"],
             json.RootElement.GetProperty("vista").EnumerateObject().Select(p => p.Name));
 
         // Antes de contestar no viaja nada del lugar, del parador ni del credito.
@@ -421,7 +421,7 @@ public sealed class DondeContractsTests : IAsyncLifetime
     [
         .. Enumerable.Range(1, 5).Select(n => new DondeFotoBanco(
             $"D{n}", Hoy, n, "AR-T", ["RN 9"], new DondePunto(-27.0 + n * 0.01, LonRuta),
-            $"Cerca de Tafi Viejo {n}", n == 1 ? "Parador El Mojon" : null, $"d{n:00}.jpg", new DondeVista(90, -5, -20),
+            $"Cerca de Tafi Viejo {n}", n == 1 ? "Parador El Mojon" : null, $"d{n:00}.jpg", new DondeVista(90, -5, -20, 45),
             new DondeCredito($"Alguien {n}", "CC-BY-SA-4.0", $"https://api.panoramax.xyz/#focus=pic&pic=id-{n}", "Panoramax", $"id-{n}")))
     ];
 
