@@ -334,5 +334,14 @@ export const api = {
   triviaOpciones: (respuestaId) => post(`/api/juegos/trivia/respuestas/${respuestaId}/opciones`),
   triviaPista: (respuestaId, numero) => post(`/api/juegos/trivia/respuestas/${respuestaId}/pistas/${numero}`),
   triviaTerminar: (partidaId) => post(`/api/juegos/trivia/partidas/${partidaId}/fin`),
-  triviaRanking: (vista = 'semana') => get(`/api/juegos/trivia/ranking?vista=${vista === 'siempre' ? 'siempre' : 'semana'}`)
+  triviaRanking: (vista = 'semana') => get(`/api/juegos/trivia/ranking?vista=${vista === 'siempre' ? 'siempre' : 'semana'}`),
+
+  // ¿DÓNDE ESTOY?: el servidor da las fotos de hoy en orden, pega el pin a la ruta, decide y
+  // paga. Antes de contestar no viaja la ruta ni el lugar. `dia` es el de la foto (aaaa-mm-dd,
+  // el mismo que trajo dondeFoto): una foto de ayer contestada pasada la medianoche se rechaza.
+  dondeEstado: () => get('/api/juegos/donde'),
+  dondeFoto: (orden) => get(`/api/juegos/donde/fotos/${orden}`),
+  dondeContestar: (orden, dia, lat, lon) => post(`/api/juegos/donde/fotos/${orden}/respuesta`, { dia, lat, lon }),
+  dondeResultado: (orden, dia) => get(`/api/juegos/donde/fotos/${orden}/resultado?dia=${encodeURIComponent(dia)}`),
+  dondeRanking: (periodo = 'hoy') => get(`/api/juegos/donde/ranking?periodo=${periodo === 'semana' ? 'semana' : 'hoy'}`)
 };
