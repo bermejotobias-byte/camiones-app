@@ -24,21 +24,30 @@ export class ErrorDeImagen extends Error {
 }
 
 /**
- * Baja la imagen con la sesión y devuelve un blob url. Si la respuesta no es buena no se crea
- * ningún blob: no queda nada para liberar.
+ * Baja la imagen con la sesión y devuelve un blob url.
+ *
+ * Todo lo que falla rechaza con `ErrorDeImagen` y no deja ningún blob: una respuesta que no es
+ * buena (`status` el del servidor), no poder contactarlo o un corte a mitad del cuerpo (`status` 0).
+ * Con `signal` se puede cancelar (la pantalla se cierra mientras se espera): si se aborta antes de
+ * crear el blob url rechaza con `status` 0 y no se crea nada. Una vez devuelto el blob url, liberarlo
+ * (`URL.revokeObjectURL`) es responsabilidad del llamador, o de `destruir()` del visor que lo recibe.
  */
 export async function cargarImagen(url, {
   fetchFn = globalThis.fetch.bind(globalThis),
   sesion = currentSession(),
-  base = currentApiBase()
+  base = currentApiBase(),
+  signal
 } = {}) {
+  const cancelada = () => new ErrorDeImagen('Se cancelo la descarga de la foto.', 0);
   const headers = {};
   if (sesion?.accessToken) headers.Authorization = `Bearer ${sesion.accessToken}`;
+
+  if (signal?.aborted) throw cancelada();
 
   let respuesta;
 
   try {
-    respuesta = await fetchFn(base + url, { headers });
+    respuesta = await fetchFn(base + url, signal ? { headers, signal } : { headers });
   } catch {
     throw new ErrorDeImagen('No se pudo contactar al servidor. Fijate si tenes conexion.', 0);
   }
@@ -47,7 +56,17 @@ export async function cargarImagen(url, {
     throw new ErrorDeImagen(`No se pudo bajar la foto (${respuesta.status}).`, respuesta.status);
   }
 
-  return URL.createObjectURL(await respuesta.blob());
+  let cuerpo;
+
+  try {
+    cuerpo = await respuesta.blob();
+  } catch {
+    throw new ErrorDeImagen('Se corto la descarga de la foto. Fijate si tenes conexion.', 0);
+  }
+
+  if (signal?.aborted) throw cancelada();
+
+  return URL.createObjectURL(cuerpo);
 }
 
 /** Lo que se le pasa a `pannellum.viewer`, sin la imagen (la agrega `crearVisor`). */
@@ -96,10 +115,18 @@ export function crearVisor(contenedor, urlImagen, vista, {
   cancelRaf = globalThis.cancelAnimationFrame?.bind(globalThis),
   liberar = (url) => URL.revokeObjectURL(url)
 } = {}) {
-  const visor = pannellum.viewer(contenedor, {
-    ...configuracionDelVisor(vista, { reducirMovimiento }),
-    panorama: urlImagen
-  });
+  let visor;
+
+  try {
+    visor = pannellum.viewer(contenedor, {
+      ...configuracionDelVisor(vista, { reducirMovimiento }),
+      panorama: urlImagen
+    });
+  } catch (error) {
+    // Nadie va a llamar destruir() de un visor que no existe: el blob se libera aca.
+    liberar(urlImagen);
+    throw error;
+  }
 
   let vivo = true;
   let latido = 0;

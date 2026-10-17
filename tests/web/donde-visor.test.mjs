@@ -194,3 +194,89 @@ test('crearVisor: monta pannellum con la configuración, avisa el rumbo y destru
   assert.equal(destruido, 1);
   assert.deepEqual(liberados, [BLOB_URL]);
 });
+
+// --- fix ronda 1: cancelar, cuerpo cortado y visor que no monta -------------------------------
+
+function conBlobsContados(cuerpo) {
+  const creados = [];
+  const crear = URL.createObjectURL;
+  URL.createObjectURL = (b) => { creados.push(b); return crear.call(URL, b); };
+  return { creados, restaurar: () => { URL.createObjectURL = crear; } };
+}
+
+test('cargarImagen: con el signal ya abortado rechaza sin pedir nada ni crear el blob', async () => {
+  const blobs = conBlobsContados();
+
+  try {
+    const fetchFn = fetchFalso(new Response(new Uint8Array([1]), { status: 200 }));
+    const control = new AbortController();
+    control.abort();
+
+    await assert.rejects(
+      cargarImagen('/api/x/imagen', { fetchFn, sesion: null, base: '', signal: control.signal }),
+      (e) => e instanceof ErrorDeImagen && e.status === 0
+    );
+    assert.equal(fetchFn.llamadas.length, 0);
+    assert.equal(blobs.creados.length, 0);
+  } finally {
+    blobs.restaurar();
+  }
+});
+
+test('cargarImagen: pasa el signal a fetch', async () => {
+  const fetchFn = fetchFalso(new Response(new Uint8Array([1]), { status: 200 }));
+  const control = new AbortController();
+
+  const url = await cargarImagen('/api/x/imagen', { fetchFn, sesion: null, base: '', signal: control.signal });
+
+  assert.equal(fetchFn.llamadas[0].init.signal, control.signal);
+  URL.revokeObjectURL(url);
+});
+
+test('cargarImagen: si se aborta mientras se baja el cuerpo, rechaza y no crea el blob', async () => {
+  const blobs = conBlobsContados();
+
+  try {
+    const control = new AbortController();
+    // blob() tarda: la pantalla se cierra (abort) en el medio y despues el cuerpo llega igual.
+    const respuesta = { ok: true, status: 200, blob: async () => { control.abort(); return new Blob([new Uint8Array([1])]); } };
+
+    await assert.rejects(
+      cargarImagen('/api/x/imagen', { fetchFn: fetchFalso(respuesta), sesion: null, base: '', signal: control.signal }),
+      (e) => e instanceof ErrorDeImagen && e.status === 0
+    );
+    assert.equal(blobs.creados.length, 0, 'no queda un blob colgado');
+  } finally {
+    blobs.restaurar();
+  }
+});
+
+test('cargarImagen: si se corta el cuerpo a mitad rechaza con ErrorDeImagen (status 0), no con un TypeError crudo', async () => {
+  const blobs = conBlobsContados();
+
+  try {
+    const respuesta = { ok: true, status: 200, blob: async () => { throw new TypeError('network error'); } };
+
+    await assert.rejects(
+      cargarImagen('/api/x/imagen', { fetchFn: fetchFalso(respuesta), sesion: null, base: '' }),
+      (e) => e instanceof ErrorDeImagen && e.status === 0 && !(e instanceof TypeError)
+    );
+    assert.equal(blobs.creados.length, 0);
+  } finally {
+    blobs.restaurar();
+  }
+});
+
+test('crearVisor: si pannellum.viewer lanza, libera el blob y relanza el mismo error', () => {
+  const liberados = [];
+  const falla = new Error('webgl no anda');
+  const pannellum = { viewer: () => { throw falla; } };
+
+  assert.throws(
+    () => crearVisor({}, BLOB_URL, VISTA, {
+      pannellum, raf: () => 1, cancelRaf: () => {}, liberar: (u) => liberados.push(u)
+    }),
+    (e) => e === falla
+  );
+  assert.deepEqual(liberados, [BLOB_URL]);
+});
