@@ -4052,7 +4052,7 @@ un mínimo de 50 no dejaba acercar. La ayuda *Arrastrá para mirar alrededor* y 
   salteados si no está). Vale también para el banco de la trivia (AD-57).
 - **El banco se arma con `node data/donde/fotos.mjs buscar|revisar|importar`** y el usuario aprueba
   cada candidata en la página de revisión; no se agrega una foto sin que la haya mirado.
-- **Los tests son 1169 en .NET (596 unitarios y 573 de integración) y 1612 en
-  la web.**
+- **Los tests son 1171 en .NET (596 unitarios y 575 de integración) y 1626 en
+  la web** (medidos el 18/10/2026, después de los arreglos de la revisión final).
 - **Falta el teléfono**: el giro con el dedo, el capó del auto, pellizcar el mapa, el pin pegado y
   los datos móviles.
