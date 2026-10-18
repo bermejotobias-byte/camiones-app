@@ -5986,6 +5986,8 @@ button { font-family: inherit; font-size: inherit; }
 .donde { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0d1418; color: #eaf1f5; font-family: 'Nunito', sans-serif; line-height: 1.25; }
 .donde button { font-family: inherit; color: inherit; cursor: pointer; }
 .donde button:disabled { cursor: default; }
+/* Pannellum muestra 2 s un enlace externo (_blank) al dejar el dedo apretado: adentro de la cascara saca la app de la partida. */
+.donde .pnlm-about-msg { display: none !important; }
 
 /* --- las capas: la foto abajo y el mapa encima, escondido con visibility para que MapLibre conserve su tamano --- */
 .donde .dd-capa { position: absolute; inset: 0; }

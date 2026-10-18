@@ -839,6 +839,12 @@ const css = leer('TruckNavigator.Api/wwwroot/app.css');
 const clasesDe = (html) =>
   [...new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => /^(dd|es)-[a-z0-9-]+$/.test(c)))];
 
+test('el aviso de Pannellum (un enlace externo con _blank que aparece al dejar el dedo apretado) está escondido', () => {
+  // Adentro de la cáscara un _blank puede sacar la app a otra página: es el mismo motivo por el que
+  // los créditos van como texto. La licencia de Pannellum no pide mostrarlo.
+  assert.match(css, /\.donde \.pnlm-about-msg\s*\{[^}]*display:\s*none\s*!important/);
+});
+
 test('cada clase de las cuatro pantallas y de la vista está definida dentro de .donde en app.css', () => {
   const foto = fotoDe(2);
   const estado = { dia: DIA, hayFotos: true, hayFotosManana: true, fotos: [{ orden: 1, contestada: true, acerto: true }, { orden: 2, contestada: false }], expHoy: 1, ahora: iso(AHORA), vuelvenAt: iso(AHORA + 1000) };
