@@ -697,9 +697,10 @@ la más cercana es otra). La página de `revisar` precarga en *Rutas* sólo la r
   Panoramax). Se aceptan además CC BY 4.0 y CC0, nunca una foto sin licencia declarada. La
   atribución (autor, fuente, licencia y enlace a la foto) se muestra **por foto, después de
   contestar**, en la hoja del resultado y otra vez en el final del día. A la imagen sólo se le sacan los
-  metadatos.
+  metadatos. Adentro de la app Android va sin el enlace (texto completo): la cáscara no abre urls
+  externas (AD-59).
 - **El mapa de las provincias**: **OpenStreetMap, ODbL**. El mapa de la partida lleva «© colaboradores
-  de OpenStreetMap» con enlace a su copyright.
+  de OpenStreetMap», con enlace a su copyright en el navegador y como texto en la app Android.
 
 ### Mapillary se midió y no se usa (17/10/2026)
 

@@ -348,3 +348,25 @@ test('el crédito no aparece antes de contestar: ni en la foto ni en el mapa', (
     assert.doesNotMatch(html, /Foto 360:|Panoramax|CC BY/);
   }
 });
+
+/* ------------------------------------------------------------------ los enlaces, sólo en el navegador */
+
+// Adentro de la app Android la cáscara no maneja urls externas: un target="_blank" puede llevar
+// la app entera a panoramax.xyz. Ahí el crédito va como texto, completo (autor, fuente, licencia).
+test('sin enlaces (la app Android) el crédito del resultado y del final va como texto completo, sin ningún href', () => {
+  const hoja = hojaResultado(ACIERTO, { enlaces: false });
+  assert.match(hoja, /<span class="dd-credito">Foto 360: Bastian Greshake Tzovaras · Panoramax · CC BY-SA 4\.0<\/span>/);
+  assert.doesNotMatch(hoja, /href=|<a\b/);
+
+  const fin = pantallaFinDelDia({ ...FIN, enlaces: false });
+  assert.match(fin, /Foto 1: Autor 1 · Panoramax · CC BY-SA 4\.0/);
+  assert.match(fin, /Foto 5: Autor 5 · Panoramax · CC BY-SA 4\.0/);
+  assert.doesNotMatch(fin, /href=|<a\b/);
+});
+
+test('en el navegador (por omisión) el crédito del resultado y del final enlaza a la foto, en otra pestaña', () => {
+  const enlace = /<a class="dd-credito" href="https:\/\/api\.panoramax\.xyz\/#focus=pic&amp;pic=abc" target="_blank" rel="noopener noreferrer">/;
+  assert.match(hojaResultado(ACIERTO), enlace);
+  assert.match(hojaResultado(ACIERTO, { enlaces: true }), enlace);
+  assert.equal([...pantallaFinDelDia(FIN).matchAll(new RegExp(enlace.source, 'g'))].length, 5);
+});

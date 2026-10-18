@@ -150,11 +150,15 @@ export function chromeDelMapa({ elegida }) {
 
 /* ------------------------------------------------------------------ 3 · el resultado */
 
-/** "Foto 360: autor · fuente · licencia", con enlace si el crédito trae uno http(s). */
-function lineaDeCredito(credito, prefijo = 'Foto 360') {
+/**
+ * "Foto 360: autor · fuente · licencia", con enlace si el crédito trae uno http(s) y `enlaces`.
+ * Adentro de la app Android `enlaces` es falso: la cáscara no maneja urls externas y un
+ * `target="_blank"` puede llevar la app entera a la página de la foto. El texto va completo igual.
+ */
+function lineaDeCredito(credito, prefijo = 'Foto 360', enlaces = true) {
   if (!credito) return '';
   const texto = `${prefijo}: ${e(credito.autor)} · ${e(credito.fuente)} · ${e(licenciaLegible(credito.licencia))}`;
-  return esHttp(credito.enlace)
+  return enlaces && esHttp(credito.enlace)
     ? `<a class="dd-credito" href="${e(credito.enlace)}" target="_blank" rel="noopener noreferrer">${texto}</a>`
     : `<span class="dd-credito">${texto}</span>`;
 }
@@ -163,8 +167,9 @@ function lineaDeCredito(credito, prefijo = 'Foto 360') {
  * La hoja de abajo con el resultado de una foto: ¡Es la Ruta 38! (o cuál era), el lugar, la
  * distancia, la EXP y el crédito. `ultima` cambia el botón: después de la quinta viene el final
  * del día, no otra foto.
+ * `enlaces` (por omisión sí) hace del crédito un enlace a la foto: falso adentro de la app Android.
  */
-export function hojaResultado(resultado, { ultima = false } = {}) {
+export function hojaResultado(resultado, { ultima = false, enlaces = true } = {}) {
   const correctas = resultado.rutas ?? [];
   const titulo = resultado.acerto
     ? `¡Es la ${rutaCorta(resultado.rutaElegida)}!`
@@ -187,7 +192,7 @@ export function hojaResultado(resultado, { ultima = false } = {}) {
         <div class="dd-ficha dd-ficha-distancia"><div class="dd-etiqueta">DISTANCIA</div><div class="dd-ficha-valor">${kmOm(resultado.distanciaMetros)}</div></div>
         <div class="dd-ficha dd-ficha-exp"><div class="dd-etiqueta">EXP</div><div class="dd-ficha-valor">+ ${conMiles(resultado.exp)}</div></div>
       </div>
-      ${lineaDeCredito(resultado.credito)}
+      ${lineaDeCredito(resultado.credito, undefined, enlaces)}
       <button type="button" class="dd-btn dd-celeste" data-accion="siguiente">${ultima ? 'VER EL FINAL DEL DÍA' : 'SIGUIENTE FOTO'}</button>
     </div>`;
 }
@@ -207,9 +212,9 @@ function filaDelRanking(f) {
  * El final del día: las cinco fotos con su acierto, cuántas rutas acertaste, la EXP del día,
  * el ranking de hoy o de la semana con tu fila resaltada, cuándo vuelven las fotos y el
  * crédito de cada una. Las miniaturas se llenan desde la vista (`[data-miniatura]`): la imagen
- * pide cuenta y no se puede poner a mano en el marcado.
+ * pide cuenta y no se puede poner a mano en el marcado. `enlaces`, como en `hojaResultado`.
  */
-export function pantallaFinDelDia({ estado, resultados, ranking, periodo }) {
+export function pantallaFinDelDia({ estado, resultados, ranking, periodo, enlaces = true }) {
   const fotos = estado?.fotos ?? [];
   const aciertos = fotos.filter((f) => f.acerto).length;
   const minis = fotos.map((f) => `
@@ -238,7 +243,7 @@ export function pantallaFinDelDia({ estado, resultados, ranking, periodo }) {
         : `Mañana hay fotos nuevas · en <b>${e(falta)}</b>`;
 
   const creditos = (resultados ?? [])
-    .map((r) => `<div>${lineaDeCredito(r.credito, `Foto ${r.orden}`)}</div>`)
+    .map((r) => `<div>${lineaDeCredito(r.credito, `Foto ${r.orden}`, enlaces)}</div>`)
     .join('');
 
   return `

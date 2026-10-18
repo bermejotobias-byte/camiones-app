@@ -646,6 +646,29 @@ test('con las cinco contestadas al montar, abre directo el final sin pedir ningu
   assert.ok(host.querySelector('.dd-fin'));
 });
 
+// --- los enlaces de afuera, adentro de la app Android -------------------------------------------
+
+// Este archivo corre como la cáscara (HybridWebView y 0.0.0.0): isNative es verdadero. La cáscara no
+// maneja urls externas, así que ni el crédito ni la atribución de OpenStreetMap pueden ser enlaces.
+test('adentro de la app Android no hay ningún enlace externo: ni en el resultado, ni en el final, ni en la atribución del mapa', async (t) => {
+  const externo = /href="(https?:)?\/\//;
+  const { host } = await montar(t, { contestadas: 4 });
+  await elegirLaRN38(host);
+  assert.doesNotMatch(mapas[0].opciones.attributionControl.customAttribution, /<a\b|href=/);
+  assert.match(mapas[0].opciones.attributionControl.customAttribution, /© colaboradores de OpenStreetMap/);
+
+  host.accion('confirmar');
+  await vaciar();
+  assert.match(encima(host).textContent, /Foto 360: Bastian · Panoramax · CC BY-SA 4\.0/);
+  assert.doesNotMatch(encima(host).innerHTML, externo);
+
+  host.accion('siguiente');
+  await vaciar();
+  assert.ok(host.querySelector('.dd-fin'));
+  assert.match(host.textContent, /Foto 5: Bastian · Panoramax · CC BY-SA 4\.0/);
+  assert.doesNotMatch(host.innerHTML, externo);
+});
+
 // --- desmontar ----------------------------------------------------------------------------------
 
 test('desmontar destruye el visor y el mapa: ningún requestAnimationFrame vivo, y la imagen se libera', async (t) => {

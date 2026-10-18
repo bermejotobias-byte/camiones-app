@@ -37,7 +37,11 @@ export const COLOR_MAPA = {
 };
 
 const FUENTE = 'provincia';
-const ATRIBUCION = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© colaboradores de OpenStreetMap</a>';
+const CREDITO_OSM = '© colaboradores de OpenStreetMap';
+/** La atribución de la ODbL: con enlace en el navegador; adentro de la app Android, sólo el texto. */
+const atribucion = (enlaces) => (enlaces
+  ? `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">${CREDITO_OSM}</a>`
+  : CREDITO_OSM);
 const NINGUNA = { type: 'FeatureCollection', features: [] };
 
 /**
@@ -433,6 +437,8 @@ const puntoGeo = (coordenadas, props = {}) => ({ type: 'Feature', properties: pr
  *    las Malvinas); por omisión, el del límite;
  *  - `vibrar(patron)`: cómo vibrar cuando el toque no está cerca de ninguna ruta. En el teléfono
  *    se le pasa `vibrate` de platform.js; por omisión `navigator.vibrate`;
+ *  - `enlaces`: si la atribución de OpenStreetMap es un enlace (por omisión sí). Adentro de la app
+ *    Android va en falso: la cáscara no maneja urls externas y un `_blank` puede sacar la app entera;
  *  - `reducirMovimiento`, `maplibre`, `lienzo`: inyectables para los tests.
  *
  * Devuelve el control: `{ mapa, fijar(pegado|null), zoomMas(), zoomMenos(), pausar(), reanudar(), destruir() }` más
@@ -444,7 +450,8 @@ export function crearMapa(contenedor, geojson, {
   vibrar = (patron) => globalThis.navigator?.vibrate?.(patron),
   reducirMovimiento = movimientoReducido(),
   maplibre = globalThis.maplibregl,
-  lienzo = lienzoDelDocumento
+  lienzo = lienzoDelDocumento,
+  enlaces = true
 } = {}) {
   const [oeste, sur, este, norte] = bbox ?? recuadroDelLimite(geojson);
   const partes = prepararPartes(geojson);
@@ -456,8 +463,8 @@ export function crearMapa(contenedor, geojson, {
     fitBoundsOptions: { padding: MARGEN_DEL_MAPA },
     minZoom: 3,
     maxZoom: 14,
-    // La ODbL pide la atribución con su enlace. La vista la deja a la vista: ninguna hoja la tapa.
-    attributionControl: { compact: true, customAttribution: ATRIBUCION },
+    // La ODbL pide la atribución (el enlace, sólo en el navegador). Ninguna hoja de la vista la tapa.
+    attributionControl: { compact: true, customAttribution: atribucion(enlaces) },
     // Girar e inclinar salen sin querer con el pellizco y dejan el mapa torcido (AD-34).
     dragRotate: false,
     pitchWithRotate: false,

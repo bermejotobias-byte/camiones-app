@@ -3999,7 +3999,16 @@ límite, las rutas, ciudades y agua. Un mapa de calles diría la ruta en cada es
 saber si un punto cae dentro de la provincia y pegar el pin con **la misma geometría** que el
 teléfono. Por eso la simplificación a 10 m es contrato. **Esos 15 MB no entran al APK**
 (`Exclude` del `MauiAsset`): el teléfono los pide al backend con `currentApiBase()`. Atribución
-ODbL con enlace sobre el mapa.
+ODbL sobre el mapa.
+
+**Los enlaces de afuera, sólo en el navegador** (18/10/2026). El crédito de la foto y el «©
+colaboradores de OpenStreetMap» son enlaces (`target="_blank" rel="noopener"`) en el navegador, y
+**texto sin `<a>` adentro de la app Android** (`isNative`): la cáscara no maneja urls externas, y en
+un WebView sin ventanas múltiples un `_blank` suele cargar la página ajena en el mismo WebView, con la
+app entera convertida en panoramax.xyz y el puente expuesto. Abrirlos por la cáscara sería costura
+nativa-web nueva que hay que probar en el teléfono, y la licencia no lo pide: la atribución sigue
+completa (autor, fuente, licencia; «© colaboradores de OpenStreetMap»). Un test recorre el resultado,
+el final y la atribución del mapa sin ningún `href` externo adentro de la cáscara.
 
 ### La EXP es propia del juego
 

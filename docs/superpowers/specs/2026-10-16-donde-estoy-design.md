@@ -113,7 +113,8 @@ de Panoramax ni el identificador de la foto en Panoramax (con él la API devuelv
 - **Se les borra todo metadato** (EXIF, XMP con GPS y la cámara). Un test abre cada archivo del banco y
   exige que no tenga GPS ni XMP.
 - El crédito (autor, licencia, enlace a la foto en Panoramax) viaja **en el resultado**, como
-  `TriviaResultado.credito`.
+  `TriviaResultado.credito`. En el navegador se muestra como enlace; adentro de la app Android, como
+  texto (la cáscara no abre urls externas, AD-59).
 - **El servidor decide** la ruta y la EXP: el teléfono manda **sólo la latitud y la longitud del pin**.
   El servidor lo pega a la ruta más cercana con la misma geometría que dibuja el mapa (§8), decide si
   acertó y cuánta EXP paga. Un test recorre el banco real y exige que ningún valor de la respuesta

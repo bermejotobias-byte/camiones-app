@@ -17,12 +17,19 @@
  */
 
 import { api, currentApiBase } from '../api.js';
-import { vibrate } from '../platform.js';
+import { isNative, vibrate } from '../platform.js';
 import { escapeHtml as e } from '../ui.js';
 import { cargarImagen, crearVisor } from '../juegos/donde/visor.js';
 import { crearMapa, mostrarResultado } from '../juegos/donde/mapa.js';
 import { pantallaFoto, chromeDelMapa, hojaResultado, pantallaFinDelDia, tiraDeLaBrujula, AYUDA_MS } from '../juegos/donde/pantallas.js';
 import { abrirAlVolver } from '../juegos/trivia/eleccion.js';
+
+/**
+ * Los enlaces de afuera (el crédito de la foto, el © de OpenStreetMap) sólo en el navegador. La
+ * cáscara Android no maneja urls externas: un target="_blank" puede cargar la página ajena en el
+ * mismo WebView y sacar la app entera. Adentro van como texto, con la atribución completa.
+ */
+const ENLACES = !isNative;
 
 const CARGANDO = '<div class="dd-cargando" aria-busy="true"></div>';
 
@@ -112,7 +119,7 @@ export function dondeView(host, { go }) {
           <button type="button" class="dd-btn dd-borde" data-accion="salir">VOLVER A JUEGOS</button>
         </div>`;
     } else if (pantalla === 'fin') {
-      host.innerHTML = pantallaFinDelDia({ estado, resultados: fin.resultados, ranking: fin.ranking, periodo: fin.periodo });
+      host.innerHTML = pantallaFinDelDia({ estado, resultados: fin.resultados, ranking: fin.ranking, periodo: fin.periodo, enlaces: ENLACES });
       pintarMiniaturas();
     }
   }
@@ -138,7 +145,7 @@ export function dondeView(host, { go }) {
     if (pantalla === 'resultado') {
       lugar.innerHTML = `
         <div class="dd-vidrio dd-resultado-foto">FOTO ${resultado.orden} DE ${(estado?.fotos ?? []).length}</div>
-        ${hojaResultado(resultado, { ultima: !pendiente() })}`;
+        ${hojaResultado(resultado, { ultima: !pendiente(), enlaces: ENLACES })}`;
       return;
     }
     lugar.innerHTML = chromeDelMapa({ elegida: pegado?.ref ?? null })
@@ -275,7 +282,7 @@ export function dondeView(host, { go }) {
     try {
       const [geojson, bbox] = await Promise.all([mapaDe(deEstaFoto.provincia), recuadroDe(deEstaFoto.provincia)]);
       if (!vivo || foto !== deEstaFoto) return;
-      control = crearMapa(host.querySelector('[data-mapa]'), geojson, { alTocar: elegir, bbox, vibrar: vibrate });
+      control = crearMapa(host.querySelector('[data-mapa]'), geojson, { alTocar: elegir, bbox, vibrar: vibrate, enlaces: ENLACES });
       if (pegado) control.fijar(pegado);
     } catch (error) {
       if (!vivo || foto !== deEstaFoto) return;

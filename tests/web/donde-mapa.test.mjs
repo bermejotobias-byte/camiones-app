@@ -534,6 +534,13 @@ test('después de destruir, fijar y el + y el − no tocan el mapa (un pedido qu
   assert.equal(mapa.ultima('fitBounds'), undefined);
 });
 
+test('sin enlaces (la app Android) la atribución de OpenStreetMap va como texto, sin href', () => {
+  const ml = maplibreFalso();
+  crearMapa({}, CHICO, { maplibre: ml, enlaces: false });
+  const { customAttribution } = ml.instancias[0].opciones.attributionControl;
+  assert.equal(customAttribution, '© colaboradores de OpenStreetMap');
+});
+
 test('la atribución de OpenStreetMap (ODbL) enlaza a su página de derechos', () => {
   const ml = maplibreFalso();
   crearMapa({}, CHICO, { maplibre: ml });
