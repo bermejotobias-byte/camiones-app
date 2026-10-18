@@ -239,6 +239,16 @@ test('paginaDeRevision: cada candidata con su ruta y su casillero, Pannellum 2.5
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 });
 
+test('paginaDeRevision precarga en Rutas sólo la ruta de la vía: las refs son de toda la ruta y van aparte, para mirar en OSM', () => {
+  const [c] = candidatasDe([item('cerca', alEste(-27.0, 10), -27.0)], RUTAS, 'AR-T');
+  assert.deepEqual([c.ruta, c.refs], ['RN 9', ['RN 34']]);
+  const html = paginaDeRevision([c]);
+
+  assert.match(html, /data-rutas value="RN 9"/);
+  assert.doesNotMatch(html, /data-rutas value="[^"]*RN 34/);
+  assert.match(html, /otras rutas del trazado, mirar en OSM: RN 34/);
+});
+
 test('paginaDeRevision precarga lo que la candidata ya trae: aprobada, rutas, lugar, parador y vista', () => {
   const [c] = candidatasDe([item('cerca', alEste(-27.0, 10), -27.0)], RUTAS, 'AR-T');
   const html = paginaDeRevision([{ ...c, aprobar: true, rutas: ['RN 34'], lugar: 'Potrerillos "alto"', parador: 'La Posta',

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Persistence;
@@ -83,6 +84,39 @@ public sealed class DondeBancoRealCandadosTests
         }
 
         Assert.Empty(fugas);
+    }
+
+    /// <summary>
+    /// Cada ruta que declara una foto del banco real tiene SU trazado (la feature con ese <c>ref</c>)
+    /// a menos de 30 m del punto. Una ruta que solo aparece en las <c>refs</c> de la via de la foto
+    /// se acertaria tocando su trazado lejos de ahi: el 17/10/2026 eso pagaba hasta 4.400 EXP.
+    /// Se lee el JSON tal cual, sin pasar por el validador, para que el candado no dependa de el.
+    /// </summary>
+    [Fact]
+    public void Cada_ruta_declarada_en_el_banco_real_pasa_por_el_punto_de_su_foto()
+    {
+        var raiz = RaizDelRepo();
+        var mapa = DondeMapaArchivo.Cargar(Path.Combine(raiz, "src", "TruckNavigator.Api", "wwwroot", "data", "donde"));
+        using var json = File.OpenRead(Path.Combine(raiz, "src", "TruckNavigator.Infrastructure", "Data", "donde-fotos.json"));
+        var fotos = DondeBanco.Leer(json);
+
+        var problemas = new List<string>();
+        foreach (var foto in fotos)
+        {
+            var provincia = mapa.Provincia(foto.Provincia);
+            Assert.NotNull(provincia);
+            foreach (var nombre in foto.Rutas)
+            {
+                var propias = provincia.Rutas.Where(r => r.Ref == nombre).ToList();
+                var distancia = propias.Count == 0 ? double.PositiveInfinity : propias.Min(r => DondeMapa.DistanciaARuta(r, foto.Punto));
+                if (!(distancia < Donde.ToleranciaPuntoRuta))
+                {
+                    problemas.Add($"{foto.Codigo}: la {nombre} esta a {distancia:0} m del punto.");
+                }
+            }
+        }
+
+        Assert.Empty(problemas);
     }
 
     /// <summary>

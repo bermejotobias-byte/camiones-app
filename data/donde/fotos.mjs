@@ -181,7 +181,9 @@ const es360 = (f) => f.properties?.['pers:interior_orientation']?.field_of_view 
 
 /**
  * De los items de /api/search, las candidatas: 360, con `sd`, a menos de
- * TOLERANCIA_CANDIDATA_M de una ruta. `refs` son las otras rutas del tramo.
+ * TOLERANCIA_CANDIDATA_M de una ruta. `refs` son las otras rutas que comparten
+ * algún tramo con esa ruta, en cualquier lado (no las de este punto): una pista para mirar
+ * en OSM, nunca una ruta para declarar.
  */
 export function candidatasDe(items, rutas, codigo, indice = indiceDeRutas(rutas)) {
   const salida = [];
@@ -306,13 +308,13 @@ export function paginaDeRevision(candidatas) {
 <li class="candidata" data-id="${escapar(c.id)}" data-i="${i}">
   ${c.thumb ? `<img src="${escapar(c.thumb)}" alt="" loading="lazy">` : ''}
   <div class="info">
-    <b>${escapar(c.ruta)}</b>${c.refs?.length ? ` <span>(también ${escapar(c.refs.join(', '))})</span>` : ''}
+    <b>${escapar(c.ruta)}</b>${c.refs?.length ? ` <span class="refs">(otras rutas del trazado, mirar en OSM: ${escapar(c.refs.join(', '))})</span>` : ''}
     · ${escapar(c.provincia)} · a ${escapar(c.distancia)} m · ${escapar(String(c.fecha).slice(0, 10))}<br>
     ${escapar(c.autor)} · ${escapar(c.licencia)} · <a href="${escapar(c.enlace)}" target="_blank" rel="noopener">Panoramax</a>
     <div class="campos">
       <button type="button" data-ver>Ver en 360</button>
       <label><input type="checkbox" data-aprobar${c.aprobar ? ' checked' : ''}> Aprobar</label>
-      <label>Rutas <input data-rutas value="${escapar((c.rutas ?? [c.ruta, ...(c.refs ?? [])]).join(', '))}"></label>
+      <label>Rutas <input data-rutas value="${escapar((c.rutas ?? [c.ruta]).join(', '))}"></label>
       <label>Lugar <input data-lugar size="32" value="${escapar(c.lugar)}"></label>
       <label>Parador <input data-parador size="18" value="${escapar(c.parador)}"></label>
       <label>Rumbo <input data-yaw type="number" step="1" value="${escapar(c.vista?.yaw ?? 0)}"></label>

@@ -193,14 +193,25 @@ public sealed class DondeBancoTests : IDisposable
     }
 
     [Fact]
-    public void Un_tramo_compartido_valida_cada_ruta_contra_el_tramo_dibujado()
+    public void Una_ruta_que_solo_esta_en_las_refs_de_otra_es_un_problema()
     {
-        // El tramo de la RN 9 lleva tambien la RN 34 (refs): se dibuja una vez, bajo la RN 9.
+        // La RN 9 lleva la RN 34 en sus refs, pero esas refs son de TODA la RN 9, no de este tramo:
+        // declarar la RN 34 solo serviria para aceptar toques en su propio trazado, lejos de la foto.
+        Assert.Equal(["RN 34"], _mapa.Provincia("AR-T")!.Rutas.Single(r => r.Ref == "RN 9").OtrasRefs);
         var fotos = DiaCompleto();
         fotos[4] = fotos[4] with { Rutas = ["RN 9", "RN 34"] };
 
-        Assert.Empty(Validar(fotos));
-        Assert.Equal(["RN 34"], _mapa.Provincia("AR-T")!.Rutas.Single(r => r.Ref == "RN 9").OtrasRefs);
+        Assert.Contains(Validar(fotos), p => p.StartsWith("D5:") && p.Contains("RN 34") && p.Contains("refs"));
+    }
+
+    [Fact]
+    public void Una_ruta_declarada_con_su_trazado_lejos_de_la_foto_es_un_problema()
+    {
+        // La RP 1 existe en el mapa, pero a unos 20 km de la foto (que esta sobre la RN 9).
+        var fotos = DiaCompleto();
+        fotos[4] = fotos[4] with { Rutas = ["RN 9", "RP 1"] };
+
+        Assert.Contains(Validar(fotos), p => p.StartsWith("D5:") && p.Contains("RP 1") && p.Contains("30 m"));
     }
 
     [Fact]

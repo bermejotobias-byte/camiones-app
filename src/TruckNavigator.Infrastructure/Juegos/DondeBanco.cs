@@ -249,11 +249,15 @@ public sealed partial class DondeBanco
 
         foreach (var nombre in f.Rutas)
         {
-            // La ruta puede estar dibujada con su nombre o, en un tramo compartido, bajo otra con ella en refs.
-            var candidatas = provincia.Rutas.Where(r => r.Ref == nombre || r.OtrasRefs.Contains(nombre)).ToList();
+            // Cada ruta se mide contra SU trazado (Ref == nombre), nunca por las refs de otra: el GeoJSON
+            // dibuja un tramo compartido una sola vez y las refs son de toda la ruta, no del tramo. La otra
+            // ruta no se puede tocar en la foto; declararla solo acepta toques en su trazado, lejos de ahi.
+            var candidatas = provincia.Rutas.Where(r => r.Ref == nombre).ToList();
             if (candidatas.Count == 0)
             {
-                yield return $"la ruta {nombre} no esta en el mapa de {f.Provincia}: no se puede adivinar.";
+                yield return provincia.Rutas.Any(r => r.OtrasRefs.Contains(nombre))
+                    ? $"la ruta {nombre} solo esta en las refs de otra ruta del mapa de {f.Provincia}, que son de toda esa ruta y no de este tramo: declarar la de la via de la foto."
+                    : $"la ruta {nombre} no esta en el mapa de {f.Provincia}: no se puede adivinar.";
                 continue;
             }
 

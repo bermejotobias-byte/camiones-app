@@ -3969,10 +3969,17 @@ resultado, ya contestada.
 `EXP = 5000` si `d ≤ 25 m`; si no `round(5000 · e^(−10 · d / D))`, con `D` la **diagonal del
 rectángulo de la provincia**. Es la curva de GeoGuessr, leída en su código con REA, con el tamaño
 del mapa de cada provincia en lugar del del mundo: errarle por 50 km pesa más en Tucumán que en
-Buenos Aires. **Ruta equivocada: cero.** Una foto en un tramo compartido declara todas sus rutas
-y se acierta con cualquiera; el banco exige que el punto esté a menos de 30 m de cada una y que
-**tocar el punto exacto de la foto sea acierto**. Los números son constantes con nombre en el
-dominio (`Donde`), fijadas por test.
+Buenos Aires. **Ruta equivocada: cero.** Se acierta con cualquiera de las rutas que declara la
+foto, y el banco exige que **cada una pase a menos de 30 m del punto con su propio trazado** (la
+feature con ese `ref`) y que **tocar el punto exacto de la foto sea acierto**. Las `refs` del
+GeoJSON no sirven para declarar: un tramo compartido se dibuja una sola vez, bajo la primera ruta,
+y sus `refs` son las de **toda** esa ruta, no las del tramo. La otra ruta no se puede tocar en la
+foto; declararla sólo acepta toques en su trazado, lejos de ahí. Hasta el 18/10/2026 el validador
+la aceptaba por `refs` y el importador las precargaba: seis fotos del primer banco declaraban rutas
+que pasaban a 11-42 km y pagaban hasta 4.400 EXP, con un *"¡Es la Ruta Provincial 237!"* falso en
+pantalla (corregido; un candado sobre el banco real lo fija). Si algún día hacen falta los tramos
+compartidos, `mapa.mjs` tiene que emitir los `refs` por tramo. Los números son constantes con nombre
+en el dominio (`Donde`), fijadas por test.
 
 ### Pannellum, y no otro visor
 

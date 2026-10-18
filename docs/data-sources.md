@@ -666,9 +666,11 @@ El servidor lee esos mismos archivos al arrancar (`DondeMapaArchivo`): el límit
 punto está en la provincia y las rutas para pegar el pin. Un tramo con dos rutas viene una vez, bajo
 la primera, con las demás en `refs`; el servidor las guarda **por ruta** (`DondeRuta.OtrasRefs`), no
 por tramo, porque el GeoJSON no dice qué tramo es el compartido. Por eso esas otras rutas **no dan
-aciertos**: se acierta sólo si la ruta donde se pega el pin está entre las de la foto, y la foto de
-un tramo compartido declara todas sus rutas. Una provincia con diagonal cero
-corta el arranque.
+aciertos ni se pueden declarar en una foto**: se acierta sólo si la ruta donde se pega el pin está
+entre las de la foto, y cada ruta declarada tiene que pasar por el punto con **su propio trazado**.
+La foto de un tramo compartido declara sólo la ruta dibujada: la otra no se puede tocar ahí, y
+declararla sólo aceptaría toques en su trazado, lejos de la foto (el defecto del primer banco,
+corregido el 18/10/2026: ver AD-59). Una provincia con diagonal cero corta el arranque.
 
 ## 10. Las fotos de ¿DÓNDE ESTOY? — Panoramax
 
@@ -683,9 +685,11 @@ Las candidatas y la página van al scratchpad, nunca al repo: llevan el id de Pa
 API devuelve la posición. El banco es `src/TruckNavigator.Infrastructure/Data/donde-fotos.json`
 (embebido) y las imágenes `src/TruckNavigator.Infrastructure/Data/donde/`, **fuera de `wwwroot`**;
 `DondeBanco` lo valida al arrancar: 5 por día; JPEG 2:1 sin ningún segmento APP1 a APP15 ni COM, en
-todo el archivo; el punto en la provincia y a menos de 30 m de cada ruta declarada; y **tocar el punto
-exacto de la foto tiene que ser acierto** (la ruta donde se pega está entre las declaradas: ataja el
-tramo compartido que declara sólo la de `refs` y el cruce donde la más cercana es otra).
+todo el archivo; el punto en la provincia y a menos de 30 m del **trazado propio** de cada ruta
+declarada (una ruta que sólo está en las `refs` de otra se rechaza); y **tocar el punto exacto de la
+foto tiene que ser acierto** (la ruta donde se pega está entre las declaradas: ataja el cruce donde
+la más cercana es otra). La página de `revisar` precarga en *Rutas* sólo la ruta de la vía; las
+`refs` aparecen aparte, como "otras rutas del trazado, mirar en OSM", nunca como valor.
 
 ### Licencias y crédito
 

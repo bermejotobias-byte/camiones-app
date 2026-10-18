@@ -35,8 +35,7 @@
       "orden": 2,
       "provincia": "AR-R",
       "rutas": [
-        "RN 40",
-        "RP 237"
+        "RN 40"
       ],
       "punto": {
         "lat": -41.2293693,
@@ -65,8 +64,7 @@
       "orden": 3,
       "provincia": "AR-X",
       "rutas": [
-        "RN 38",
-        "RP 16"
+        "RN 38"
       ],
       "punto": {
         "lat": -31.0290297,
@@ -95,10 +93,7 @@
       "orden": 4,
       "provincia": "AR-S",
       "rutas": [
-        "RN 33",
-        "RN 178",
-        "RP 14",
-        "RP 34S"
+        "RN 33"
       ],
       "punto": {
         "lat": -33.0181671,
@@ -185,8 +180,7 @@
       "orden": 2,
       "provincia": "AR-R",
       "rutas": [
-        "RN 40",
-        "RP 237"
+        "RN 40"
       ],
       "punto": {
         "lat": -41.220548,
@@ -215,8 +209,7 @@
       "orden": 3,
       "provincia": "AR-X",
       "rutas": [
-        "RN 38",
-        "RP 16"
+        "RN 38"
       ],
       "punto": {
         "lat": -31.0235076,
@@ -245,10 +238,7 @@
       "orden": 4,
       "provincia": "AR-S",
       "rutas": [
-        "RN 33",
-        "RN 178",
-        "RP 14",
-        "RP 34S"
+        "RN 33"
       ],
       "punto": {
         "lat": -33.0183222,

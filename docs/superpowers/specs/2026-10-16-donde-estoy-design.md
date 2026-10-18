@@ -90,8 +90,13 @@ Es la curva de GeoGuessr, leída en su código con REA (§12), con el tamaño de
 - Todos los números son constantes con nombre en el dominio, fijadas por test.
 
 **Rutas que comparten un tramo** (dos números sobre el mismo asfalto, como la RN 9 y la RN 34 en
-algunos tramos): la foto de un tramo compartido acepta cualquiera de las rutas del tramo. El banco las
-declara (`rutas`, §6); el validador exige que el punto esté sobre todas.
+algunos tramos): el GeoJSON dibuja el tramo compartido **una sola vez**, bajo la primera ruta, con
+`refs` que son las de **toda** esa ruta, no las del tramo. La otra ruta no se puede tocar en la foto, y
+declararla sólo aceptaría toques en su trazado, lejos de ahí (en el primer banco, rutas a 11-42 km que
+pagaban hasta 4.400 EXP). Por eso la foto declara (`rutas`, §6) sólo las rutas que pasan por su punto
+**con su propio trazado**, a menos de 30 m: el validador rechaza una ruta que sólo está en `refs`, y
+en un tramo compartido queda la dibujada. *(Corregido el 18/10/2026 en la revisión final; antes decía
+que la foto de un tramo compartido aceptaba cualquiera de las rutas del tramo.)*
 
 ## 5. Lo que no viaja antes de contestar
 
@@ -139,7 +144,8 @@ Cada foto tiene:
 - 5 fotos por día, órdenes 1 a 5 sin repetir, códigos y archivos únicos;
 - el archivo existe, es un JPEG equirectangular 2:1 y no tiene metadatos;
 - el punto está dentro de la provincia y **a menos de 30 m de cada ruta declarada** en la geometría
-  del mapa (si la ruta no está en el mapa, la foto no se puede adivinar);
+  del mapa, medido contra el trazado propio de esa ruta y nunca por las `refs` de otra (§4); si la ruta
+  no está en el mapa, la foto no se puede adivinar;
 - licencia CC BY-SA o más libre, con autor y enlace.
 
 **Cómo se arma** (lo hace Claude, lo aprueba el usuario):

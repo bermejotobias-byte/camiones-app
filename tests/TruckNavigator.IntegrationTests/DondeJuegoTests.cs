@@ -369,9 +369,11 @@ public sealed class DondeJuegoTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task En_un_tramo_compartido_vale_cualquiera_de_las_rutas()
+    public async Task Vale_cualquiera_de_las_rutas_declaradas()
     {
-        // La foto del tramo compartido declara las dos rutas; el tramo se dibuja bajo la RN 9.
+        // La regla del juego: vale cualquiera de las rutas declaradas. Este banco no pasa el validador
+        // (la RN 34 solo esta en las refs de la RN 9, y desde el 18/10/2026 eso no se puede declarar),
+        // pero el juego no valida: aca se fija solo que la pegada, si esta declarada, acierta.
         var fotos = DosDias();
         fotos[0] = fotos[0] with { Rutas = ["RN 34", "RN 9"] };
         var juego = Juego(_db, new DondeBanco(fotos, _banco.CarpetaImagenes));
