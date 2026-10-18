@@ -646,6 +646,23 @@ test('con las cinco contestadas al montar, abre directo el final sin pedir ningu
   assert.ok(host.querySelector('.dd-fin'));
 });
 
+test('pasada la medianoche, VER EL FINAL DEL DÍA abre la foto 1 del día nuevo en vez de un final sin jugar', async (t) => {
+  const { host, srv } = await montar(t, { contestadas: 4 });
+  await elegirLaRN38(host);
+  host.accion('confirmar');
+  await vaciar();
+  assert.match(encima(host).textContent, /VER EL FINAL DEL DÍA/);
+
+  srv.cambiarDia('2026-10-18');   // 23:59:58 contestó la quinta; 00:00:01 toca el botón
+  host.accion('siguiente');
+  await vaciar();
+
+  assert.equal(host.querySelector('.dd-fin'), null, 'no dibuja el final de un día sin jugar');
+  assert.deepEqual(srv.de('foto').at(-1), ['foto', 1]);
+  assert.ok(pedidosDeRed.some((p) => p.url === `${BASE}/api/juegos/donde/fotos/2026-10-18/1/imagen`));
+  assert.match(host.textContent, /FOTO 1 DE 5/);
+});
+
 // --- los enlaces de afuera, adentro de la app Android -------------------------------------------
 
 // Este archivo corre como la cáscara (HybridWebView y 0.0.0.0): isNative es verdadero. La cáscara no

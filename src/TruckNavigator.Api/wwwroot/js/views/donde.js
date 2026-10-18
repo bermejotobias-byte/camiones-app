@@ -370,6 +370,9 @@ export function dondeView(host, { go }) {
       const [dia, ranking] = await Promise.all([api.dondeEstado(), api.dondeRanking(fin.periodo).catch(() => null)]);
       if (!vivo || mio !== turno) return;
       estado = dia;
+      // Pasada la medianoche el día que llega es otro, con fotos sin jugar: se abre la que sigue
+      // en vez de dibujar el final de un día que no se jugó ("0 de 5 rutas acertadas").
+      if (estado.siguiente) return abrirFoto(estado.siguiente);
       const resultados = await Promise.all(estado.fotos
         .filter((f) => f.contestada)
         .map((f) => api.dondeResultado(f.orden, estado.dia).catch(() => null)));

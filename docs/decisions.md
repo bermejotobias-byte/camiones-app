@@ -3961,6 +3961,8 @@ resultado, ya contestada.
 - **Contestar lleva el día** (`{dia, lat, lon}`): una pestaña abierta antes de medianoche no puede
   contestar con el banco de otro día. Los rechazos 400 llevan `codigo` en el `ProblemDetails`
   (`lejos`, `otro-dia`, `fuera-de-orden`, `no-existe`) para que la web no tenga que leer el texto.
+  Del lado de la web, **VER EL FINAL DEL DÍA pasada la medianoche** abre la foto que sigue del día
+  nuevo si el estado que llega la trae, en vez de dibujar el final de un día sin jugar.
 - **Una foto se contesta una sola vez**, y el pin se pega a la ruta a 40 px (cliente, `PEGAR_PX`);
   el servidor rechaza un toque a más de 2000 m de toda ruta de la provincia.
 
