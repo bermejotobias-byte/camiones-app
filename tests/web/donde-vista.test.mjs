@@ -292,8 +292,8 @@ function servidor({ contestadas = 0, hayFotos = true, fotoNoEsta = false } = {})
   return {
     llamadas,
     de: (tipo) => llamadas.filter((l) => l[0] === tipo),
-    /** La medianoche: el día de juego pasa a `nuevo`, sin nada contestado. */
-    cambiarDia: (nuevo) => { dia = nuevo; hechas = 0; }
+    /** La medianoche: el día de juego pasa a `nuevo`, sin nada contestado (y sin fotos si el banco se terminó). */
+    cambiarDia: (nuevo, { conFotos = true } = {}) => { dia = nuevo; hechas = 0; hayFotos = conFotos; }
   };
 }
 
@@ -711,6 +711,24 @@ test('pasada la medianoche, VER EL FINAL DEL DÍA abre la foto 1 del día nuevo 
   assert.deepEqual(srv.de('foto').at(-1), ['foto', 1]);
   assert.ok(pedidosDeRed.some((p) => p.url === `${BASE}/api/juegos/donde/fotos/2026-10-18/1/imagen`));
   assert.match(host.textContent, /FOTO 1 DE 5/);
+});
+
+test('pasada la medianoche con el banco terminado, VER EL FINAL DEL DÍA vuelve a Juegos (como al entrar sin fotos)', async (t) => {
+  const { host, srv, idas } = await montar(t, { contestadas: 4 });
+  await elegirLaRN38(host);
+  host.accion('confirmar');
+  await vaciar();
+  const fotosAntes = srv.de('foto').length;
+
+  srv.cambiarDia('2026-10-19', { conFotos: false });   // el banco termina el 18/10
+  host.accion('siguiente');
+  await vaciar();
+
+  assert.deepEqual(idas, ['juegos']);
+  assert.equal(tomarAbrir(), 'donde', 'con la tarjeta abierta');
+  assert.equal(host.querySelector('.dd-fin'), null, 'no dibuja un final de 0 de 0');
+  assert.equal(srv.de('foto').length, fotosAntes, 'no pide ninguna foto');
+  assert.deepEqual(srv.de('resultado'), [], 'ni resultados de un día sin fotos');
 });
 
 // --- los enlaces de afuera, adentro de la app Android -------------------------------------------

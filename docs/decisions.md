@@ -3962,7 +3962,8 @@ resultado, ya contestada.
   contestar con el banco de otro día. Los rechazos 400 llevan `codigo` en el `ProblemDetails`
   (`lejos`, `otro-dia`, `fuera-de-orden`, `no-existe`) para que la web no tenga que leer el texto.
   Del lado de la web, **VER EL FINAL DEL DÍA pasada la medianoche** abre la foto que sigue del día
-  nuevo si el estado que llega la trae, en vez de dibujar el final de un día sin jugar.
+  nuevo si el estado que llega la trae, y vuelve a Juegos si el día nuevo no tiene fotos (el banco
+  se terminó), en vez de dibujar el final de un día sin jugar.
 - **Una foto se contesta una sola vez**, y el pin se pega a la ruta a 40 px (cliente, `PEGAR_PX`);
   el servidor rechaza un toque a más de 2000 m de toda ruta de la provincia.
 
@@ -4052,7 +4053,7 @@ un mínimo de 50 no dejaba acercar. La ayuda *Arrastrá para mirar alrededor* y 
   salteados si no está). Vale también para el banco de la trivia (AD-57).
 - **El banco se arma con `node data/donde/fotos.mjs buscar|revisar|importar`** y el usuario aprueba
   cada candidata en la página de revisión; no se agrega una foto sin que la haya mirado.
-- **Los tests son 1171 en .NET (596 unitarios y 575 de integración) y 1626 en
+- **Los tests son 1171 en .NET (596 unitarios y 575 de integración) y 1627 en
   la web** (medidos el 18/10/2026, después de los arreglos de la revisión final).
 - **Falta el teléfono**: el giro con el dedo, el capó del auto, pellizcar el mapa, el pin pegado y
   los datos móviles.
