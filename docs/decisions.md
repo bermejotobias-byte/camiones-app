@@ -4031,7 +4031,9 @@ licencia y su API piden más trámite; **sólo Panoramax**, con licencias abiert
 
 En vertical el visor ajusta el `hfov` para ver 90° de alto y deja ver 20° debajo del `minPitch` del banco
 (el techo del auto queda detrás del botón): con `hfov` 90 el campo vertical era ~130° y se veía sólo
-cielo. La ayuda *Arrastrá para mirar alrededor* y la leyenda de OpenStreetMap se pliegan solas a los 4 s
+cielo. Por lo mismo, en vertical el zoom de dos dedos baja de los 50° de horizontal: `minHfov` es
+`min(50, floor(hfov) − 10)` (39° en 390 × 844), porque el campo de arranque ya mide ~50° de ancho y
+un mínimo de 50 no dejaba acercar. La ayuda *Arrastrá para mirar alrededor* y la leyenda de OpenStreetMap se pliegan solas a los 4 s
 (la ayuda, también al primer giro); la "i" sigue ahí, así que el crédito de la ODbL sigue a un toque.
 
 ### Consecuencias
@@ -4040,7 +4042,7 @@ cielo. La ayuda *Arrastrá para mirar alrededor* y la leyenda de OpenStreetMap s
   18/10/2026**: RN 7 Potrerillos (Mendoza), RN 40 al sur de Bariloche (Río Negro), RN 38 Villa
   Giardino (Córdoba), RN 33 Zavalla (Santa Fe) y RP E66 La Paz, Totoral (Córdoba). **Ninguna con
   parador**: no hay 360 de ninguno en Panoramax ni en Mapillary. Después del 18/10 no hay fotos y la
-  tarjeta lo dice (*Por ahora no hay fotos nuevas*).
+  tarjeta lo dice (*Todavía no hay fotos nuevas. Volvé pronto.*).
 - **El banco se arma con `node data/donde/fotos.mjs buscar|revisar|importar`** y el usuario aprueba
   cada candidata en la página de revisión; no se agrega una foto sin que la haya mirado.
 - **Los tests son 1169 en .NET (596 unitarios y 573 de integración) y 1612 en

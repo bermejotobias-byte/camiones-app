@@ -215,7 +215,9 @@ Cada foto tiene:
 - **El capó**: estas fotos están tomadas desde el techo de un auto y la mitad de abajo es el capó. La
   vista **arranca mirando la ruta** (rumbo y cabeceo del banco) y **no deja bajar más que el cabeceo
   mínimo** de esa foto.
-- **Zoom** con dos dedos, entre 50° y 100° de ángulo.
+- **Zoom** con dos dedos, entre 50° y 100° de ángulo. En vertical el mínimo baja a
+  `min(50, floor(hfov) − 10)` (39° en un teléfono de 390 × 844): el campo de arranque ya mide ~50° de
+  ancho (los 90° de alto, AD-59) y un mínimo de 50 no dejaría acercar. *(Ajuste del teléfono, 17/10/2026.)*
 - **Con *reducir movimiento*** no hay giro automático ni transiciones; arrastrar sigue andando.
 
 ## 10. Lo que ya existe y cambia

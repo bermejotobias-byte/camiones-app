@@ -1261,14 +1261,14 @@ límite en `#2a6f94`, rutas nacionales blancas con su escudo, provinciales finas
 blancos y lagos. Arriba, FOTO (volver, gratis) y la pregunta *¿Qué ruta es?*; + y − a un lado; la
 leyenda NACIONAL / PROVINCIAL; abajo una tarjeta de vidrio con la ruta elegida y CONFIRMAR, con el
 mismo nombre que dice el resultado (*Ruta 38*, *Ruta Provincial 101*: `rutaCorta`). **Tocar
-pega el pin a la ruta más cercana si está a 40 px o menos** y la enciende en celeste; más lejos, el
-aviso, sin pin. Vacío dice *Tocá una ruta · El pin se pega a la más cercana*. La atribución ODbL
-va con enlace.
+pega el pin a la ruta más cercana si está a 40 px o menos** y la enciende en celeste; más lejos, vibra
+suave y no hay pin. Vacío dice *Tocá una ruta · El pin se pega a la más cercana*. La atribución ODbL
+va con enlace en el navegador y como texto en la app Android (la cáscara no abre urls externas).
 
 **3 · El resultado.** El mapa se acerca al lugar: la ruta correcta en verde, el pin del camionero, la
 foto en su punto y una línea punteada. Abajo, una hoja: el escudo (verde si acertó, rojo si no),
 **¡Es la Ruta 38!** o *Era la …*, el lugar, el parador si hay (ámbar `#f5c04a`) y *Elegiste la …* si
-erró; dos fichas, **DISTANCIA** y **EXP**, y el crédito de la foto con su enlace. Es la primera vez
+erró; dos fichas, **DISTANCIA** y **EXP**, y el crédito de la foto (con su enlace sólo en el navegador). Es la primera vez
 que aparece algo de lo que la foto escondía. SIGUIENTE FOTO, o VER EL FINAL DEL DÍA en la quinta.
 
 **4 · El final del día.** Las cinco fotos en miniatura con tilde o cruz, *4 de 5 rutas acertadas*, la
