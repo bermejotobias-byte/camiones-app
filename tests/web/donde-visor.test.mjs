@@ -327,3 +327,38 @@ test('crearVisor: si pannellum.viewer lanza, libera el blob y relanza el mismo e
   );
   assert.deepEqual(liberados, [BLOB_URL]);
 });
+
+// --- el latido sólo corre con la foto en pantalla ------------------------------------------------
+
+test('crearVisor: pausar frena el latido (la foto no está en pantalla) y reanudar lo vuelve a poner, una sola vez', () => {
+  let yaw = 10;
+  const visorFalso = { getYaw: () => yaw, destroy: () => {} };
+  const pannellum = { viewer: () => visorFalso };
+  const vivos = new Map();
+  let n = 0;
+  const raf = (fn) => { vivos.set(++n, fn); return n; };
+  const cancelRaf = (i) => { vivos.delete(i); };
+  const cuadro = () => { const ahora = [...vivos.values()]; vivos.clear(); for (const f of ahora) f(); };
+  const rumbos = [];
+
+  const visor = crearVisor({}, BLOB_URL, VISTA, { alRumbo: (g) => rumbos.push(g), pannellum, raf, cancelRaf, liberar: () => {} });
+  cuadro();
+  assert.deepEqual(rumbos, [55]);
+  assert.equal(vivos.size, 1);
+
+  visor.pausar();
+  assert.equal(vivos.size, 0, 'con el mapa encima no queda ningún requestAnimationFrame');
+  visor.pausar();
+  assert.equal(vivos.size, 0);
+
+  yaw = 20;
+  visor.reanudar();
+  visor.reanudar();
+  assert.equal(vivos.size, 1, 'reanudar dos veces no deja dos latidos');
+  cuadro();
+  assert.deepEqual(rumbos, [55, 65], 'vuelve a mirar el rumbo');
+
+  visor.destruir();
+  visor.reanudar();
+  assert.equal(vivos.size, 0, 'un visor destruido no revive');
+});

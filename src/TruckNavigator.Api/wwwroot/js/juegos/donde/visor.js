@@ -122,6 +122,8 @@ export function rumboVerdadero(yaw, azimut) {
  * Monta el visor sobre `contenedor` con la imagen ya bajada (`urlImagen` es el blob url de
  * `cargarImagen`). `alRumbo(grados)` se llama al girar con el rumbo verdadero (yaw + azimut, 0..359) para la brújula; Pannellum no
  * tiene un evento por cuadro, así que se mira el rumbo en cada cuadro y sólo se avisa si cambió.
+ * Ese latido es un requestAnimationFrame permanente: `pausar()` lo frena mientras la foto no está
+ * en pantalla (el mapa o el resultado encima) y `reanudar()` lo vuelve a poner, uno solo.
  * Las dependencias del final son para probarlo sin navegador.
  */
 export function crearVisor(contenedor, urlImagen, vista, {
@@ -148,11 +150,12 @@ export function crearVisor(contenedor, urlImagen, vista, {
   }
 
   let vivo = true;
+  let pausado = false;
   let latido = 0;
   let ultimo = null;
 
   const mirar = () => {
-    if (!vivo) return;
+    if (!vivo || pausado) return;
 
     const rumbo = rumboVerdadero(visor.getYaw(), vista.azimut);
 
@@ -168,6 +171,18 @@ export function crearVisor(contenedor, urlImagen, vista, {
 
   return {
     visor,
+
+    pausar() {
+      if (!vivo || pausado) return;
+      pausado = true;
+      cancelRaf(latido);
+    },
+
+    reanudar() {
+      if (!vivo || !pausado) return;
+      pausado = false;
+      latido = raf(mirar);
+    },
 
     destruir() {
       if (!vivo) return;

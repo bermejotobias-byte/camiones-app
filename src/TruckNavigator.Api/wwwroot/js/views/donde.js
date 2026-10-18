@@ -136,6 +136,9 @@ export function dondeView(host, { go }) {
 
   function mostrarCapas() {
     host.querySelector('.dd-capa-mapa')?.classList.toggle('es-oculta', pantalla !== 'mapa' && pantalla !== 'resultado');
+    // El latido del visor (un requestAnimationFrame) sólo corre con la foto a la vista.
+    if (pantalla === 'foto') visor?.reanudar();
+    else visor?.pausar();
   }
 
   /** Lo de encima del mapa: la elección con CONFIRMAR, o el resultado. */

@@ -513,6 +513,24 @@ test('volver del mapa a la foto conserva el pin y el mismo mapa', async (t) => {
   assert.deepEqual(mapas[0].fuentes.pin.datos.features[0].geometry.coordinates, [-64.3, -32]);
 });
 
+test('el latido del visor sólo corre con la foto en pantalla: el mapa o el resultado encima lo frenan', async (t) => {
+  const { host } = await montar(t);
+  assert.equal(vivos.size, 1, 'con la foto, el visor mira el rumbo');
+
+  await elegirLaRN38(host);
+  assert.equal(vivos.size, 0, 'con el mapa encima, ningún requestAnimationFrame');
+
+  host.accion('foto');
+  assert.equal(vivos.size, 1, 'de vuelta en la foto, uno solo');
+
+  host.accion('mapa');
+  await vaciar();
+  host.accion('confirmar');
+  await vaciar();
+  assert.ok(encima(host).querySelector('.dd-hoja'), 'el resultado');
+  assert.equal(vivos.size, 0, 'con el resultado encima, tampoco');
+});
+
 test('el + y el − del mapa acercan y alejan', async (t) => {
   const { host } = await montar(t);
   host.accion('mapa');
@@ -691,6 +709,7 @@ test('adentro de la app Android no hay ningún enlace externo: ni en el resultad
 test('desmontar destruye el visor y el mapa: ningún requestAnimationFrame vivo, y la imagen se libera', async (t) => {
   const { host, desmontar } = await montar(t);
   await elegirLaRN38(host);
+  host.accion('foto');   // el mapa armado y la foto a la vista: el latido corre
   assert.ok(vivos.size > 0, 'el visor mira el rumbo en cada cuadro');
 
   desmontar();
