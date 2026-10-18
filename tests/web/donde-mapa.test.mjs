@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   COLOR_MAPA, estiloDelMapa, filtroDeRefs, prepararPartes, rutasEnVentana, IMAGENES,
-  dibujarImagen, crearMapa, mostrarResultado, ATRIBUCION_MS
+  dibujarImagen, crearMapa, mostrarResultado, ATRIBUCION_MS, margenDelResultado, MARGEN_DEL_RESULTADO, AIRE_DEL_RESULTADO
 } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/mapa.js';
 import { PEGAR_PX, pegarARuta } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/reglas.js';
 import { COLOR } from '../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/pantallas.js';
@@ -627,4 +627,48 @@ test('si el mapa no ofrece su contenedor o la leyenda no está, plegar no revien
   ml.Map.prototype.getContainer = function () { return { querySelector: () => null }; };
   crearMapa({}, CHICO, { maplibre: ml });
   t.mock.timers.tick(ATRIBUCION_MS);
+});
+
+/* ------------------------------------------------------------------ el encuadre del resultado, medido */
+
+// Un teléfono de 390 x 844 con notch (47 px): el chip FOTO n DE 5 baja con el safe-top y la hoja
+// del resultado mide lo que mida su contenido (con parador, más alta).
+const PANTALLA = { top: 0, bottom: 844, left: 0, right: 390, width: 390, height: 844 };
+const CHIP = { top: 61, bottom: 95, left: 140, right: 250, width: 110, height: 34 };
+const HOJA = { top: 470, bottom: 844, left: 0, right: 390, width: 390, height: 374 };
+
+test('margenDelResultado: el borde de abajo del chip y el de arriba de la hoja, con aire, medidos contra el mapa', () => {
+  assert.equal(AIRE_DEL_RESULTADO, 24);
+  assert.deepEqual(margenDelResultado({ contenedor: PANTALLA, chip: CHIP, hoja: HOJA }), {
+    top: 95 + 24, bottom: 844 - 470 + 24, left: MARGEN_DEL_RESULTADO.left, right: MARGEN_DEL_RESULTADO.right
+  });
+  // El mapa no empieza en el borde de la ventana: se mide contra el contenedor.
+  const corrido = margenDelResultado({
+    contenedor: { ...PANTALLA, top: 10, bottom: 854 }, chip: { ...CHIP, top: 71, bottom: 105 }, hoja: { ...HOJA, top: 480, bottom: 854 }
+  });
+  assert.deepEqual([corrido.top, corrido.bottom], [95 + 24, 844 - 470 + 24]);
+});
+
+test('margenDelResultado: sin medidas (o vacías, o que no dejan lugar al mapa) quedan los márgenes de siempre', () => {
+  assert.deepEqual(MARGEN_DEL_RESULTADO, { top: 90, bottom: 330, left: 50, right: 50 });
+  const cero = { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+  assert.deepEqual(margenDelResultado({}), MARGEN_DEL_RESULTADO);
+  assert.deepEqual(margenDelResultado({ contenedor: PANTALLA }), MARGEN_DEL_RESULTADO);
+  assert.deepEqual(margenDelResultado({ contenedor: cero, chip: CHIP, hoja: HOJA }), MARGEN_DEL_RESULTADO);
+  // Sólo el chip medido: arriba se mide, abajo queda el de siempre.
+  assert.deepEqual(margenDelResultado({ contenedor: PANTALLA, chip: CHIP, hoja: cero }), { ...MARGEN_DEL_RESULTADO, top: 119 });
+  // Una hoja que tapa casi todo: no hay encuadre posible, quedan los de siempre.
+  assert.deepEqual(margenDelResultado({ contenedor: PANTALLA, chip: CHIP, hoja: { ...HOJA, top: 150 } }), MARGEN_DEL_RESULTADO);
+});
+
+test('mostrarResultado encuadra con el margen que le pasan', () => {
+  const ml = maplibreFalso();
+  const control = crearMapa({}, CHICO, { maplibre: ml });
+  const margen = { top: 119, bottom: 398, left: 50, right: 50 };
+
+  mostrarResultado(control, { rutas: ['RN 38'], pin: { lat: -32, lon: -64.3 }, foto: { lat: -31.9, lon: -64.1 }, margen });
+  assert.deepEqual(ml.instancias[0].ultima('fitBounds')[2].padding, margen);
+
+  mostrarResultado(control, { rutas: ['RN 38'], pin: { lat: -32, lon: -64.3 }, foto: { lat: -31.9, lon: -64.1 } });
+  assert.deepEqual(ml.instancias[0].ultima('fitBounds')[2].padding, MARGEN_DEL_RESULTADO, 'sin margen, el de siempre');
 });

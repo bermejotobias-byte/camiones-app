@@ -76,6 +76,10 @@ function coincide(el, selector) {
   });
 }
 
+// Lo que mide cada clase en pantalla (getBoundingClientRect). Sin medida, un rectángulo vacío.
+const medidas = {};
+const VACIO = { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+
 class Nodo {
   constructor(tag, attrs = {}, padre = null) {
     this.tag = tag; this.attrs = attrs; this.padre = padre; this.hijos = []; this.style = {}; this.oyentes = {};
@@ -113,6 +117,7 @@ class Nodo {
   querySelector(sel) { return this.todos().find((el) => coincide(el, sel)) ?? null; }
   querySelectorAll(sel) { return this.todos().filter((el) => coincide(el, sel)); }
   closest(sel) { for (let n = this; n; n = n.padre) if (coincide(n, sel)) return n; return null; }
+  getBoundingClientRect() { return [...this.clases].map((c) => medidas[c]).find(Boolean) ?? VACIO; }
   addEventListener(tipo, f) { this.oyentes[tipo] = f; }
   removeEventListener(tipo) { delete this.oyentes[tipo]; }
 }
@@ -482,6 +487,31 @@ test('el resultado: la correcta en verde, el pin pegado y el punto de la foto, l
   assert.match(encima(host).textContent, /Valle de Punilla/);
   assert.match(encima(host).textContent, /SIGUIENTE FOTO/);
   assert.match(encima(host).textContent, /FOTO 2 DE 5/);
+});
+
+test('el encuadre del resultado deja a la vista el pin y la foto: se mide el chip de arriba y la hoja de abajo', async (t) => {
+  t.after(() => { for (const k of Object.keys(medidas)) delete medidas[k]; });
+  // 390 x 844 con notch: el chip baja con el safe-top, y la hoja con parador es más alta.
+  medidas['dd-mapa'] = { top: 0, bottom: 844, left: 0, right: 390, width: 390, height: 844 };
+  medidas['dd-resultado-foto'] = { top: 61, bottom: 95, left: 140, right: 250, width: 110, height: 34 };
+  medidas['dd-hoja'] = { top: 470, bottom: 844, left: 0, right: 390, width: 390, height: 374 };
+  const { host } = await montar(t, { contestadas: 1 });
+  await elegirLaRN38(host);
+  host.accion('confirmar');
+  await vaciar();
+
+  const { padding } = mapas[0].llamadas.findLast((l) => l[0] === 'fitBounds')[2];
+  assert.deepEqual(padding, { top: 95 + 24, bottom: 844 - 470 + 24, left: 50, right: 50 });
+});
+
+test('sin medidas (el primer dibujo, un WebView raro), el encuadre del resultado usa los márgenes de siempre', async (t) => {
+  const { host } = await montar(t, { contestadas: 1 });
+  await elegirLaRN38(host);
+  host.accion('confirmar');
+  await vaciar();
+
+  const { padding } = mapas[0].llamadas.findLast((l) => l[0] === 'fitBounds')[2];
+  assert.deepEqual(padding, { top: 90, bottom: 330, left: 50, right: 50 });
 });
 
 test('SIGUIENTE FOTO suelta el visor y el mapa de la anterior y abre la que sigue', async (t) => {

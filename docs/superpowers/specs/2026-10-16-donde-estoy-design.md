@@ -64,7 +64,9 @@ camina, sólo se gira), ni una prueba de geografía general (se adivina la **rut
 4. **El resultado** (pantalla 3). El mapa se acerca al lugar: la ruta correcta en verde, el pin del
    camionero, la foto en su punto exacto y una línea punteada entre los dos. Debajo: **¡Es la Ruta
    38!** o cuál era, el lugar (*Valle de Punilla, cerca de Cosquín*), las fichas de **DISTANCIA** y
-   **EXP**, y el crédito de la foto. **SIGUIENTE FOTO**.
+   **EXP**, y el crédito de la foto. **SIGUIENTE FOTO**. El encuadre deja el pin y la foto entre el chip
+   *FOTO n DE 5* y la hoja, **medidos** con la hoja ya dibujada (el chip baja con el notch y la hoja crece
+   con el parador); si no se pudo medir, márgenes fijos de 90 y 330 px.
 5. **El final del día** (pantalla 4). Las cinco fotos en miniatura con su acierto, *4 de 5 rutas
    acertadas*, la EXP del día, el ranking con las pestañas **HOY** y **SEMANA** (la fila propia
    resaltada) y *Mañana hay fotos nuevas · en 7 h 12 min* (o *Por ahora no hay fotos nuevas* si el banco no tiene). **VOLVER A JUEGOS**.

@@ -56,8 +56,16 @@ const VIBRACION_SUAVE = [15];
 
 /** Lo que tapan la cabecera (volver, título) y la tarjeta de abajo con CONFIRMAR. */
 const MARGEN_DEL_MAPA = { top: 100, bottom: 190, left: 12, right: 12 };
-/** Lo que tapa la hoja del resultado, que es más alta que la tarjeta. */
-const MARGEN_DEL_RESULTADO = { top: 90, bottom: 330, left: 50, right: 50 };
+/**
+ * Lo que tapa la hoja del resultado, que es más alta que la tarjeta, cuando no se pudo medir: el
+ * chip FOTO n DE 5 baja con el safe-top y la hoja mide lo que mida su contenido, así que la vista
+ * pasa el margen medido (`margenDelResultado`) y éste queda de respaldo.
+ */
+export const MARGEN_DEL_RESULTADO = Object.freeze({ top: 90, bottom: 330, left: 50, right: 50 });
+/** El aire entre el chip (o la hoja) y lo que se encuadra. */
+export const AIRE_DEL_RESULTADO = 24;
+/** Lo mínimo que tiene que quedar de mapa entre el chip y la hoja para que el margen medido sirva. */
+const ALTO_MINIMO_DEL_ENCUADRE = 120;
 /** Para acercarse al lugar sin pasarse cuando el pin y la foto casi coinciden. */
 const ZOOM_MAXIMO_DEL_RESULTADO = 13;
 
@@ -576,13 +584,31 @@ export function crearMapa(contenedor, geojson, {
   };
 }
 
+const medido = (r) => Boolean(r) && Number.isFinite(r.top) && Number.isFinite(r.bottom) && r.height > 0;
+
+/**
+ * El padding con que se encuadra el resultado, con los rectángulos (`getBoundingClientRect()`) del
+ * contenedor del mapa, del chip de arriba y de la hoja de abajo: arriba hasta el borde inferior del
+ * chip, abajo desde el borde superior de la hoja, más AIRE_DEL_RESULTADO. Lo que no se pudo medir
+ * queda en MARGEN_DEL_RESULTADO, y también todo si lo medido no deja lugar para encuadrar.
+ */
+export function margenDelResultado({ contenedor, chip, hoja } = {}) {
+  if (!medido(contenedor)) return { ...MARGEN_DEL_RESULTADO };
+  const margen = { ...MARGEN_DEL_RESULTADO };
+  if (medido(chip)) margen.top = Math.round(chip.bottom - contenedor.top + AIRE_DEL_RESULTADO);
+  if (medido(hoja)) margen.bottom = Math.round(contenedor.bottom - hoja.top + AIRE_DEL_RESULTADO);
+  if (contenedor.height - margen.top - margen.bottom < ALTO_MINIMO_DEL_ENCUADRE) return { ...MARGEN_DEL_RESULTADO };
+  return margen;
+}
+
 /**
  * El resultado de una foto: la ruta correcta en verde (`rutas`: una o varias), el pin del
  * camionero (`pin`, o el que ya puso), el punto de la foto (`foto`) con una línea punteada
  * hasta el pin, y la cámara encuadrando los dos con lugar para la hoja de abajo.
- * Después de esto los toques ya no mueven el pin.
+ * Después de esto los toques ya no mueven el pin. `margen` es el padding del encuadre (el de
+ * `margenDelResultado`); sin él, MARGEN_DEL_RESULTADO.
  */
-export function mostrarResultado(control, { rutas = [], pin = null, foto = null } = {}) {
+export function mostrarResultado(control, { rutas = [], pin = null, foto = null, margen = MARGEN_DEL_RESULTADO } = {}) {
   const lugarDelPin = pin ?? control.elegido()?.punto ?? null;
   control.bloquear();
 
@@ -607,7 +633,7 @@ export function mostrarResultado(control, { rutas = [], pin = null, foto = null 
     const lons = puntos.map((p) => p[0]);
     const lats = puntos.map((p) => p[1]);
     mapa.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
-      padding: MARGEN_DEL_RESULTADO,
+      padding: margen,
       maxZoom: ZOOM_MAXIMO_DEL_RESULTADO,
       duration: control.duracion(700)
     });

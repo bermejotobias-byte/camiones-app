@@ -20,7 +20,7 @@ import { api, currentApiBase } from '../api.js';
 import { isNative, vibrate } from '../platform.js';
 import { escapeHtml as e } from '../ui.js';
 import { cargarImagen, crearVisor } from '../juegos/donde/visor.js';
-import { crearMapa, mostrarResultado } from '../juegos/donde/mapa.js';
+import { crearMapa, mostrarResultado, margenDelResultado } from '../juegos/donde/mapa.js';
 import { pantallaFoto, chromeDelMapa, hojaResultado, pantallaFinDelDia, tiraDeLaBrujula, AYUDA_MS } from '../juegos/donde/pantallas.js';
 import { abrirAlVolver } from '../juegos/trivia/eleccion.js';
 
@@ -320,6 +320,7 @@ export function dondeView(host, { go }) {
     dibujarEncima();
     const deEstaFoto = foto;
     const { punto } = pegado;
+    let encuadre = null;   // lo que muestra el mapa en el resultado, después de dibujar la hoja
 
     try {
       const r = await api.dondeContestar(foto.orden, foto.dia, punto.lat, punto.lon);
@@ -329,7 +330,7 @@ export function dondeView(host, { go }) {
       if (f) Object.assign(f, { contestada: true, acerto: r.acerto, exp: r.exp });
       estado = { ...estado, expHoy: (estado?.expHoy ?? 0) + (r.exp ?? 0), siguiente: pendiente() };
       pantalla = 'resultado';
-      if (control) mostrarResultado(control, { rutas: r.rutas, pin: r.pinPegado, foto: r.punto });
+      encuadre = { rutas: r.rutas, pin: r.pinPegado, foto: r.punto };
     } catch (error) {
       if (!vivo || foto !== deEstaFoto) return;
       if (error?.status === 400 && error?.problem?.codigo === LEJOS_DE_TODA_RUTA) {
@@ -353,6 +354,14 @@ export function dondeView(host, { go }) {
     if (!vivo || foto !== deEstaFoto) return;
     mostrarCapas();
     dibujarEncima();
+    // Con la hoja ya dibujada se mide qué tapan ella y el chip de arriba (el safe-top, un parador).
+    if (encuadre && control) mostrarResultado(control, { ...encuadre, margen: margenMedido() });
+  }
+
+  /** El padding del encuadre del resultado, con lo que miden el mapa, el chip y la hoja. */
+  function margenMedido() {
+    const rect = (selector) => host.querySelector(selector)?.getBoundingClientRect?.() ?? null;
+    return margenDelResultado({ contenedor: rect('[data-mapa]'), chip: rect('.dd-resultado-foto'), hoja: rect('.dd-hoja') });
   }
 
   function siguiente() {
