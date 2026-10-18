@@ -195,6 +195,8 @@ Cada foto tiene:
 - **Pegar el pin**: el punto más cercano de la ruta más cercana al toque, dentro de **40 px de
   pantalla**; más lejos de toda ruta, el pin no se pone y el mapa vibra suave. Es la misma geometría
   que usa el servidor para decidir (§5).
+- **El zoom** arranca con la provincia encuadrada y no se aleja más de un paso de ese encuadre (al
+  cargar, `minZoom` = zoom del encuadre − 1; antes era 3 y se veía media Sudamérica); se acerca hasta 14.
 - **Tierra del Fuego** (*decisión de Claude*): el mapa dibuja la Isla Grande y las Malvinas; la Antártida no, porque no tiene rutas. La `D` de la curva sale del rectángulo de la Isla Grande, para que las islas no la agranden.
 - **Las variantes y los accesos** de una ruta (`RN 1V09`, colectoras) se dibujan como la ruta madre o
   se dejan afuera; el script lo resuelve y lo documenta.

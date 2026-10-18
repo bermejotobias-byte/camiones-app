@@ -182,6 +182,8 @@ class Mapa {
   }
   on(evento, fn) { (this.escuchas[evento] ??= []).push(fn); if (evento === 'load') fn(); return this; }
   getSource(id) { return this.fuentes[id]; }
+  getZoom() { return 6; }
+  setMinZoom(z) { this.minZoom = z; }
   setFilter(id, filtro) { this.filtros[id] = filtro; }
   hasImage() { return false; }
   addImage() {}

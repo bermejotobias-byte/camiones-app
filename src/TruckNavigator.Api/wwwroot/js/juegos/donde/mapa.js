@@ -461,7 +461,7 @@ export function crearMapa(contenedor, geojson, {
     style: estiloDelMapa(geojson, {}),
     bounds: [[oeste, sur], [este, norte]],
     fitBoundsOptions: { padding: MARGEN_DEL_MAPA },
-    minZoom: 3,
+    minZoom: 3,   // hasta el `load`: ahí pasa a ser el encuadre de la provincia menos uno
     maxZoom: 14,
     // La ODbL pide la atribución (el enlace, sólo en el navegador). Ninguna hoja de la vista la tapa.
     attributionControl: { compact: true, customAttribution: atribucion(enlaces) },
@@ -491,6 +491,9 @@ export function crearMapa(contenedor, geojson, {
   // El atributo `open` no se toca: el control lo deja puesto al plegarse y lo saca al abrirse.
   let plegar = null;
   mapa.on('load', () => {
+    // Con minZoom 3 se alejaba hasta ver media Sudamérica y la provincia quedaba chiquita: el piso
+    // es el encuadre de la provincia (el zoom que dejó `bounds`) menos uno.
+    mapa.setMinZoom(mapa.getZoom() - 1);
     plegar = setTimeout(() => {
       plegar = null;
       mapa.getContainer?.()?.querySelector?.('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');

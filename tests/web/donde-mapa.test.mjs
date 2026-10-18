@@ -285,6 +285,8 @@ function maplibreFalso({ cargado = true } = {}) {
     once(evento, fn) { return this.on(evento, fn); }
     off() {}
     isStyleLoaded() { return this.cargado; }
+    getZoom() { return this.zoom ?? 6; }
+    setMinZoom(z) { this.llamadas.push(['setMinZoom', z]); }
     getContainer() { return { querySelector: (sel) => (sel === '.maplibregl-ctrl-attrib' ? this.atribucion : null) }; }
     getSource(id) { return this.fuentes[id]; }
     getLayer(id) { return this.estilo.layers.find((c) => c.id === id); }
@@ -327,6 +329,17 @@ test('crearMapa encuadra la provincia, sin girar ni inclinar, y deja pellizcar',
   assert.notEqual(opciones.touchZoomRotate, false);
   assert.deepEqual(ml.instancias[0].ultima('disableRotation'), ['disableRotation']);
   assert.deepEqual(opciones.style.sources.provincia.data, CHICO);
+});
+
+test('al cargar, el zoom mínimo queda un paso más lejos que el encuadre de la provincia (no se aleja hasta media Sudamérica)', () => {
+  const ml = maplibreFalso({ cargado: false });
+  crearMapa({}, CHICO, { maplibre: ml });
+  const mapa = ml.instancias[0];
+  assert.equal(mapa.ultima('setMinZoom'), undefined, 'antes de cargar no se sabe el encuadre');
+
+  mapa.zoom = 6.4;   // el zoom que dejó el encuadre de la provincia
+  mapa.emitir('load');
+  assert.deepEqual(mapa.ultima('setMinZoom'), ['setMinZoom', 5.4]);
 });
 
 test('el recuadro del rectángulo de provincias.json manda sobre el del límite (Tierra del Fuego sin Malvinas)', () => {
