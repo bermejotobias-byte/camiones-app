@@ -4043,6 +4043,13 @@ un mínimo de 50 no dejaba acercar. La ayuda *Arrastrá para mirar alrededor* y 
   Giardino (Córdoba), RN 33 Zavalla (Santa Fe) y RP E66 La Paz, Totoral (Córdoba). **Ninguna con
   parador**: no hay 360 de ninguno en Panoramax ni en Mapillary. Después del 18/10 no hay fotos y la
   tarjeta lo dice (*Todavía no hay fotos nuevas. Volvé pronto.*).
+- **Riesgo aceptado y pendiente (decisión del usuario, 18/10/2026): el repositorio es público y el
+  banco está versionado.** `donde-fotos.json` trae ruta, punto, lugar e id de Panoramax de todos los
+  días, y las fotos de los días que vienen están en `Data/donde/`: al pushear quedan legibles y
+  cualquiera puede sacar 25.000 por día. Todo lo de arriba sobre lo que no viaja cuida el tráfico,
+  no el repo. Se acepta por ahora; queda pendiente sacar el banco del repo (archivo fuera de git
+  que el servidor lee de una ruta configurable, desplegado aparte, con los candados del banco real
+  salteados si no está). Vale también para el banco de la trivia (AD-57).
 - **El banco se arma con `node data/donde/fotos.mjs buscar|revisar|importar`** y el usuario aprueba
   cada candidata en la página de revisión; no se agrega una foto sin que la haya mirado.
 - **Los tests son 1169 en .NET (596 unitarios y 573 de integración) y 1612 en

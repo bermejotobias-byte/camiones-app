@@ -127,6 +127,13 @@ de Panoramax ni el identificador de la foto en Panoramax (con él la API devuelv
 
 Es dato, como el banco de la trivia: un JSON embebido en Infrastructure y las imágenes al lado.
 
+**Riesgo aceptado, y pendiente (decisión del usuario, 18/10/2026):** el repositorio es público y el
+banco está versionado —las respuestas de todos los días (ruta, punto, lugar, id en Panoramax) y las
+fotos de los días que vienen—, así que al pushear quedan legibles para cualquiera y se puede llegar
+con ventaja al ranking. Lo que viaja antes de contestar (§5) cuida el tráfico, no el repo. Se acepta
+por ahora; queda pendiente sacar el banco del repo (un archivo que el servidor lea de una ruta
+configurable, desplegado aparte). Vale también para el banco de la trivia.
+
 Cada foto tiene:
 
 | Campo | Qué es |
