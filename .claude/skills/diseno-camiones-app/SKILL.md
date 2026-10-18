@@ -1259,7 +1259,8 @@ nada de la ruta ni del lugar**. El visor esconde el auto de la cámara con `minP
 **2 · El mapa, a pantalla completa.** Sólo el GeoJSON de la provincia sobre negro, **sin tiles**: el
 límite en `#2a6f94`, rutas nacionales blancas con su escudo, provinciales finas, ciudades en puntos
 blancos y lagos. Arriba, FOTO (volver, gratis) y la pregunta *¿Qué ruta es?*; + y − a un lado; la
-leyenda NACIONAL / PROVINCIAL; abajo una tarjeta de vidrio con la ruta elegida y CONFIRMAR. **Tocar
+leyenda NACIONAL / PROVINCIAL; abajo una tarjeta de vidrio con la ruta elegida y CONFIRMAR, con el
+mismo nombre que dice el resultado (*Ruta 38*, *Ruta Provincial 101*: `rutaCorta`). **Tocar
 pega el pin a la ruta más cercana si está a 40 px o menos** y la enciende en celeste; más lejos, el
 aviso, sin pin. Vacío dice *Tocá una ruta · El pin se pega a la más cercana*. La atribución ODbL
 va con enlace.

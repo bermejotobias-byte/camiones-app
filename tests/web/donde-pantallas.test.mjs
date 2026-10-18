@@ -145,9 +145,11 @@ test('el mapa sin pin pide tocar una ruta y no deja confirmar', () => {
   assert.doesNotMatch(html, /Tu pin está sobre esta ruta/);
 });
 
-test('con el pin pegado dice cuál ruta es y deja confirmar', () => {
+test('con el pin pegado dice cuál ruta es, con el mismo nombre que el resultado, y deja confirmar', () => {
   const html = chromeDelMapa({ elegida: 'RN 38' });
-  assert.match(html, /Ruta Nacional 38/);
+  // Una sola forma del nombre: la del resultado ("¡Es la Ruta 38!", "Elegiste la Ruta 38").
+  assert.match(html, /class="dd-elegida-nombre">Ruta 38</);
+  assert.doesNotMatch(html, /Ruta Nacional/);
   assert.match(html, /Tu pin está sobre esta ruta/);
   assert.match(html, /<span class="dd-escudo[^"]*">38<\/span>/);
   assert.doesNotMatch(html, /data-accion="confirmar"[^>]*disabled/);

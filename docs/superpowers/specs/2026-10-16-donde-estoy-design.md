@@ -58,7 +58,8 @@ camina, sólo se gira), ni una prueba de geografía general (se adivina la **rut
 3. **El mapa** (pantalla 2). Se abre a pantalla completa en la provincia: límite, rutas nacionales en
    blanco con su escudo, provinciales finas, ciudades, lagos y embalses. Se acerca y se aleja con dos
    dedos y con + y −. **Tocar pone el pin pegado a la ruta más cercana** al dedo, la ruta se enciende
-   en celeste y abajo aparece cuál es (*Ruta Nacional 38*) con **CONFIRMAR**. Volver a la foto es
+   en celeste y abajo aparece cuál es (*Ruta 38*, o *Ruta Provincial 101*: el mismo nombre que dice el
+   resultado) con **CONFIRMAR**. Volver a la foto es
    gratis y se puede ir y volver las veces que haga falta.
 4. **El resultado** (pantalla 3). El mapa se acerca al lugar: la ruta correcta en verde, el pin del
    camionero, la foto en su punto exacto y una línea punteada entre los dos. Debajo: **¡Es la Ruta

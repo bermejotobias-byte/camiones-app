@@ -14,7 +14,7 @@
 
 import { escapeHtml as e } from '../../ui.js';
 import {
-  nombreDeRuta, rutaCorta, numeroDeRuta, esNacional, kmOm, conMiles, faltaParaMañana, licenciaLegible
+  rutaCorta, numeroDeRuta, esNacional, kmOm, conMiles, faltaParaMañana, licenciaLegible
 } from './reglas.js';
 
 /** Los colores del prototipo para el estado de cada foto y la ruta elegida. */
@@ -121,7 +121,7 @@ export function chromeDelMapa({ elegida }) {
   const tarjeta = elegida
     ? `<div class="dd-vidrio dd-elegida" style="border-color:rgba(53,184,232,.45)">
          ${escudo(elegida)}
-         <div><div class="dd-elegida-nombre">${e(nombreDeRuta(elegida))}</div><div class="dd-elegida-nota">Tu pin está sobre esta ruta</div></div>
+         <div><div class="dd-elegida-nombre">${e(rutaCorta(elegida))}</div><div class="dd-elegida-nota">Tu pin está sobre esta ruta</div></div>
        </div>`
     : `<div class="dd-vidrio dd-elegida es-vacia">
          <div><div class="dd-elegida-nombre">Tocá una ruta</div><div class="dd-elegida-nota">El pin se pega a la más cercana</div></div>

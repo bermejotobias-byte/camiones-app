@@ -454,7 +454,7 @@ test('CONFIRMAR manda el pin pegado a la ruta, con el día de la foto, una sola 
   const { host, srv } = await montar(t, { contestadas: 1 });
   await elegirLaRN38(host);
 
-  assert.match(encima(host).textContent, /Ruta Nacional 38/);
+  assert.match(encima(host).textContent, /Ruta 38/);
   assert.ok(!encima(host).querySelector('[data-accion="confirmar"]').disabled);
 
   host.accion('confirmar');
@@ -509,7 +509,7 @@ test('volver del mapa a la foto conserva el pin y el mismo mapa', async (t) => {
   host.accion('mapa');
   await vaciar();
   assert.equal(mapas.length, 1, 'no se arma otro mapa');
-  assert.match(encima(host).textContent, /Ruta Nacional 38/);
+  assert.match(encima(host).textContent, /Ruta 38/);
   assert.deepEqual(mapas[0].fuentes.pin.datos.features[0].geometry.coordinates, [-64.3, -32]);
 });
 
@@ -585,7 +585,7 @@ test('mientras CONFIRMAR viaja, un toque no mueve el pin; si falla la red, el ma
   // Un toque sobre la RP 5 con la respuesta en el aire.
   mapas[0].emitir('click', toqueEn(-64, -31.5));
   assert.deepEqual(mapas[0].fuentes.pin.datos.features[0].geometry.coordinates, [-64.3, -32], 'el pin no se movió');
-  assert.match(encima(host).textContent, /Ruta Nacional 38/);
+  assert.match(encima(host).textContent, /Ruta 38/);
 
   fallar();
   await vaciar();
