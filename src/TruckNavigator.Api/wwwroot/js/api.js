@@ -343,5 +343,32 @@ export const api = {
   dondeFoto: (orden) => get(`/api/juegos/donde/fotos/${orden}`),
   dondeContestar: (orden, dia, lat, lon) => post(`/api/juegos/donde/fotos/${orden}/respuesta`, { dia, lat, lon }),
   dondeResultado: (orden, dia) => get(`/api/juegos/donde/fotos/${orden}/resultado?dia=${encodeURIComponent(dia)}`),
-  dondeRanking: (periodo = 'hoy') => get(`/api/juegos/donde/ranking?periodo=${periodo === 'semana' ? 'semana' : 'hoy'}`)
+  dondeRanking: (periodo = 'hoy') => get(`/api/juegos/donde/ranking?periodo=${periodo === 'semana' ? 'semana' : 'hoy'}`),
+
+  // Lo social (spec 2026-10-23-lo-social-parte-1, §11). Leer no pide sesion pero va CON token si
+  // lo hay: asi tu alias te devuelve tu version del perfil, y el de otro trae "lo seguis" y "te
+  // sigue". Lo de otro camionero nunca trae su nombre completo ni su patente. Los rechazos traen
+  // un `codigo` estable en el problema (`tope`, `repetido`, `a-uno-mismo`, `motivo`).
+  socialPerfil: (alias) => get(`/api/social/perfiles/${encodeURIComponent(alias)}`),
+
+  // `lado` es 'siguiendo' o 'seguidores'; `pagina` arranca en 0, de a 30, con `hayMas`.
+  socialLista: (alias, lado, pagina = 0) =>
+    get(`/api/social/perfiles/${encodeURIComponent(alias)}/${lado === 'seguidores' ? 'seguidores' : 'siguiendo'}${query({ pagina })}`),
+
+  // La fila Amigos de tu perfil: los que seguis y los que te siguen, hasta 12.
+  socialAmigos: () => get('/api/social/amigos'),
+
+  // Seguir y dejar: 204. Seguir a quien ya seguis tambien es 204; el tope es un 409 `tope`.
+  socialSeguir: (alias) => put(`/api/social/seguir/${encodeURIComponent(alias)}`),
+  socialDejar: (alias) => del(`/api/social/seguir/${encodeURIComponent(alias)}`),
+
+  socialBuscar: (texto) => get(`/api/social/buscar${query({ q: texto })}`),
+
+  // Cada sugerencia trae `perfil`, `motivo` por su nombre ("TeSigue") y `amigosEnComun`.
+  socialSugerencias: () => get('/api/social/sugerencias'),
+  socialDescartar: (alias) => del(`/api/social/sugerencias/${encodeURIComponent(alias)}`),
+
+  // El motivo va por su nombre: Ofensivo, Suplanta, Spam u Otro. Dos veces el mismo es 409 `repetido`.
+  socialReportar: (alias, motivo, texto) =>
+    post(`/api/social/perfiles/${encodeURIComponent(alias)}/reporte`, { motivo, texto: texto || null })
 };

@@ -6118,3 +6118,505 @@ button { font-family: inherit; font-size: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .donde *, .donde *::after { animation: none !important; transition: none !important; }
 }
+
+/* ============================================================================
+   El pase colgado — lo social, parte 1 (23/10/2026)
+   ----------------------------------------------------------------------------
+   El encabezado del perfil: el modelo 3 del lienzo, docs/diseno/prototipo-social/
+   lienzo/CarnetC.dc.html, valor por valor. Cuelga de una cinta con mosqueton, se
+   hamaca apenas, brilla con un destello holografico y al tocarlo se da vuelta.
+
+   Lo arma js/social/pase.js, y la pagina publica del enlace (/u/<n.º>,
+   PaginaPublica.cs) usa las mismas clases con el frente solo y `pase-quieto`.
+   Los colores llegan como variables (--pase-cinta1…--pase-halo) y salen del alias
+   dentro de la rampa fria; sin ellas, los del pase "tuyo" del lienzo.
+
+   El oro de la chapa de nivel es el del cromo de nivel (skill de diseño §16): el
+   oro vuelve a la paleta SOLO para el nivel.
+   ========================================================================== */
+
+.pase {
+  --pase-mono: 'Space Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 54px;
+  color: #eaf1f5;
+  font-family: var(--ui);
+  line-height: 1.35;
+}
+
+.pase-cinta {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  margin-left: -15px;
+  width: 30px;
+  height: 68px;
+  background: repeating-linear-gradient(180deg, var(--pase-cinta1, #35b8e8) 0 14px, var(--pase-cinta2, #1a6f9a) 14px 28px);
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, .22), inset -2px 0 0 rgba(0, 0, 0, .25);
+}
+
+.pase-colgado {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 0;
+  animation: pase-hamaca 6s ease-in-out infinite;
+}
+
+/* El mosqueton y, colgando de el, la argolla que agarra el pase. */
+.pase-mosqueton {
+  width: 44px;
+  height: 20px;
+  margin-bottom: 6px;
+  border-radius: 6px 6px 10px 10px;
+  background: linear-gradient(180deg, #eef4f8, #8ea4b3 60%, #5d7381);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 2px 4px rgba(0, 0, 0, .5);
+}
+
+.pase-mosqueton::after {
+  content: "";
+  display: block;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin: 18px auto 0;
+  border-radius: 50%;
+  border: 3px solid #b5c6d1;
+}
+
+/* La tarjeta que gira: el boton es el blanco del toque, el giro va adentro. */
+.pase-tarjeta {
+  position: relative;
+  display: block;
+  width: 252px;
+  height: 338px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  perspective: 1300px;
+}
+
+.pase-giro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform .7s cubic-bezier(.2, .8, .2, 1);
+}
+
+.pase-giro > .pase-cara { grid-area: 1 / 1; }
+
+.pase.es-dorso .pase-giro { transform: rotateY(180deg); }
+
+.pase-cara {
+  position: relative;
+  box-sizing: border-box;
+  width: 252px;
+  height: 338px;
+  border-radius: 20px;
+  overflow: hidden;
+  text-align: left;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.pase-frente {
+  background:
+    repeating-radial-gradient(circle at 50% 38%, rgba(255, 255, 255, .05) 0 1px, transparent 1px 8px),
+    var(--pase-fondo, linear-gradient(170deg, #1f6fa6 0%, #123f63 70%, #0b2638 100%));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .45),
+    inset 0 0 0 1px rgba(255, 255, 255, .14),
+    0 0 0 1px rgba(0, 0, 0, .4),
+    0 24px 44px -18px rgba(0, 0, 0, .95),
+    0 0 46px -12px var(--pase-halo, rgba(53, 184, 232, .7));
+}
+
+/* El destello holografico: una pasada larga cada cuatro segundos y medio. */
+.pase-frente::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(143, 220, 247, .22) 40%, rgba(201, 168, 255, .22) 50%, rgba(255, 224, 130, .18) 60%, transparent 75%);
+  transform: translateX(-120%);
+  animation: pase-pasada 4.5s ease-in-out infinite;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.pase-dorso {
+  transform: rotateY(180deg);
+  background:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 6px),
+    var(--pase-fondo-dorso, linear-gradient(170deg, #163f66 0%, #0c2a40 100%));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .35),
+    inset 0 0 0 1px rgba(255, 255, 255, .10),
+    0 24px 44px -18px rgba(0, 0, 0, .95);
+}
+
+.pase-ranura {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  margin-left: -22px;
+  width: 44px;
+  height: 9px;
+  border-radius: 5px;
+  background: #0d1418;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .2);
+}
+
+.pase-titulo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30px;
+  margin: 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .26em;
+  color: rgba(255, 255, 255, .88);
+}
+
+.pase-foto {
+  position: absolute;
+  left: 50%;
+  top: 54px;
+  margin-left: -62px;
+  box-sizing: border-box;
+  width: 124px;
+  height: 124px;
+  border-radius: 26px;
+  border: 3px solid rgba(255, 255, 255, .9);
+  background: var(--pase-foto, linear-gradient(160deg, #35b8e8, #5b9cf2));
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .85), 0 0 34px -6px var(--pase-halo, rgba(53, 184, 232, .7));
+}
+
+.pase-inicial {
+  font-size: 48px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -.04em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .25);
+}
+
+.pase-datos {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 188px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.pase-nombre {
+  font-size: 21px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* La chapa de nivel, en oro. */
+.pase-nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 12px 3px 4px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #2b1405;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, .28) 20%, rgba(0, 0, 0, .22) 46%, rgba(255, 255, 255, .42) 64%, rgba(255, 255, 255, .06) 82%, rgba(0, 0, 0, .34) 100%),
+    linear-gradient(90deg, #e8781f 0%, #f7a53c 32%, #ffe082 58%, #f2b93a 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), 0 0 0 1px rgba(0, 0, 0, .4), 0 0 22px -2px rgba(255, 200, 80, .85);
+}
+
+.pase-nivel-numero {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(43, 20, 5, .55);
+  color: #ffe082;
+  font-size: 12px;
+  text-shadow: none;
+}
+
+.pase-usuario {
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(234, 241, 245, .75);
+}
+
+.pase-pie {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(4, 14, 20, .45);
+  border-top: 1px solid rgba(255, 255, 255, .14);
+}
+
+/* El codigo de barras: un dibujo, no un codigo legible (pase.js lo dice). */
+.pase-barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 26px;
+}
+
+.pase-barra {
+  display: block;
+  height: 26px;
+  background: rgba(255, 255, 255, .92);
+}
+
+.pase-barra.es-hueco { background: transparent; }
+
+.pase-numero {
+  margin-left: auto;
+  font-family: var(--pase-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.pase-mono { font-family: var(--pase-mono); letter-spacing: .1em; }
+
+.pase-dorso-cifras {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 34px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pase-dorso-cifra {
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .09);
+  border: 1px solid rgba(255, 255, 255, .16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.pase-dorso-cifra b { font-size: 21px; font-weight: 900; color: #ffffff; }
+.pase-dorso-cifra span { font-size: 8.5px; font-weight: 900; letter-spacing: .12em; color: rgba(234, 241, 245, .65); }
+
+.pase-dorso-filas {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 182px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pase-dorso-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+
+.pase-dorso-fila dt {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: rgba(234, 241, 245, .62);
+}
+
+.pase-dorso-fila dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+/* La linea tipo pasaporte: decorativa, con los datos reales del titular. */
+.pase-mrz {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--pase-mono);
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  line-height: 1.5;
+  white-space: pre;
+  color: rgba(255, 255, 255, .85);
+}
+
+.pase-pista {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #6f8794;
+}
+
+.pase-pista-dorso { display: none; }
+.pase.es-dorso .pase-pista-frente { display: none; }
+.pase.es-dorso .pase-pista-dorso { display: inline; }
+
+/* Sin alias no hay perfil social: el pase lo pide. */
+.pase-sin-alias .pase-datos { gap: 10px; }
+
+.pase-falta {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.pase-elegir {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 4px solid #1a6f9a;
+  border-radius: 12px;
+  background: #35b8e8;
+  color: #04222f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+@keyframes pase-hamaca { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+@keyframes pase-pasada { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* Quieto: la pagina publica, y la app con "reducir movimiento". Toca y cambia de cara sin girar. */
+.pase-quieto .pase-colgado,
+.pase-quieto .pase-frente::after { animation: none; }
+.pase-quieto .pase-frente::after { display: none; }
+.pase-quieto .pase-giro { transition: none; }
+
+/* --- el pase: reducir movimiento --- */
+@media (prefers-reduced-motion: reduce) {
+  .pase-colgado,
+  .pase-frente::after { animation: none !important; }
+  .pase-giro { transition: none !important; }
+}
+
+/* --- la pagina publica del enlace, /u/<n.º> --- */
+.pase-pagina {
+  min-height: 100%;
+  margin: 0;
+  background:
+    radial-gradient(60% 40% at 50% 22%, rgba(53, 184, 232, .32), transparent 70%),
+    linear-gradient(180deg, #0f1c26 0%, #0d1418 60%);
+  background-color: #0d1418;
+  color: #eaf1f5;
+  font-family: var(--ui);
+}
+
+.pase-publico {
+  box-sizing: border-box;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 16px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.pase-resumen {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid #24333c;
+  background: linear-gradient(180deg, #1b2830 0%, #151f26 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+.pase-resumen-titulo {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6f8794;
+}
+
+.pase-cifras {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pase-cifra {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid #27373f;
+  background: rgba(21, 31, 38, .85);
+}
+
+.pase-cifra-etiqueta {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #8fdcf7;
+}
+
+.pase-cifra-valor { margin: 0; font-size: 18px; font-weight: 900; line-height: 1.1; }
+
+.pase-camion {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #a8bcc7;
+}
+
+.pase-invitacion {
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 900;
+  color: #8fdcf7;
+}
