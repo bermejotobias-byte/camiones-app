@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using TruckNavigator.Domain.Social;
@@ -28,7 +29,11 @@ public enum MotivoDeSugerencia
 /// Una tarjeta de Sugerencias de amistad. <see cref="AmigosEnComun"/> es la N de "La siguen N de
 /// tus amigos" y solo va con ese motivo; con los demas, cero.
 /// </summary>
-public sealed record Sugerencia(PerfilEnLista Perfil, MotivoDeSugerencia Motivo, int AmigosEnComun);
+/// <remarks>El motivo viaja por su nombre ("TeSigue"), no por su numero.</remarks>
+public sealed record Sugerencia(
+    PerfilEnLista Perfil,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<MotivoDeSugerencia>))] MotivoDeSugerencia Motivo,
+    int AmigosEnComun);
 
 /// <summary>Lo que contesta REPORTAR USUARIO.</summary>
 public enum ReporteResultado

@@ -43,7 +43,8 @@ public enum RateBucket
 /// decision entera se puede fijar con tests y un endpoint nuevo no queda sin
 /// limite por olvidarse de ponerle el atributo. Lo que no empieza en /api no se
 /// mide aca — los tiles del mapa base son cientos de pedidos de rango por
-/// pantalla y son trabajo del proxy, no de la aplicacion.
+/// pantalla y son trabajo del proxy, no de la aplicacion —, salvo la pagina
+/// publica del enlace de un perfil, /u/&lt;n&gt;, que se explica adentro.
 /// </summary>
 public static class RateLimitPlan
 {
@@ -55,6 +56,16 @@ public static class RateLimitPlan
         }
 
         var limpio = path.Length > 1 ? path.TrimEnd('/') : path;
+
+        // La pagina publica del enlace de un perfil (lo social, 23/10/2026) es lo UNICO fuera de
+        // /api que se mide: es la unica pagina que se sirve sin sesion y con datos de otro
+        // camionero, asi que recorrer /u/1, /u/2, /u/3... es la forma de levantar a todos los
+        // socios. Se mide por IP con la canasta de lectura, que a una persona abriendo un enlace
+        // le sobra.
+        if (limpio.StartsWith("/u/", StringComparison.OrdinalIgnoreCase))
+        {
+            return RateBucket.Read;
+        }
 
         if (!limpio.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
         {
@@ -69,6 +80,9 @@ public static class RateLimitPlan
             "health" => RateBucket.None,
             "auth" => RateBucket.Auth,
             "places" => RateBucket.Search,
+
+            // Buscar camioneros va con la busqueda (spec §8). Lo demas de lo social, por la regla general.
+            "social" when Segment(resto, 1) == "buscar" && Segment(resto, 2).Length == 0 => RateBucket.Search,
             "routes" => Segment(resto, 1) == "delivery" ? RateBucket.Delivery : RateBucket.Routing,
             "juegos" when Segment(resto, 1) == "trivia" && !IsRead(method) => RateBucket.Trivia,
             _ => IsRead(method) ? RateBucket.Read : RateBucket.Write

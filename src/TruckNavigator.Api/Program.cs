@@ -14,6 +14,7 @@ using TruckNavigator.Api.Juegos;
 using TruckNavigator.Api.Perfil;
 using TruckNavigator.Api.RateLimiting;
 using TruckNavigator.Api.Routing;
+using TruckNavigator.Api.Social;
 using TruckNavigator.Domain.Places;
 using TruckNavigator.Domain.Pois;
 using TruckNavigator.Domain.Progression;
@@ -1871,6 +1872,10 @@ trivia.MapGet("/ranking", async (string? vista, ClaimsPrincipal principal, Trivi
 // ¿DONDE ESTOY? (spec 2026-10-16-donde-estoy-design): el servidor pega el pin, decide y paga.
 // Los endpoints viven en Api/Juegos/DondeEndpoints.cs; la ruta de desarrollo solo existe en Development.
 juegos.MapDonde(app.Environment.IsDevelopment());
+
+// Lo social, parte 1 (spec 2026-10-23-lo-social-parte-1): /api/social y la pagina publica /u/<n>.
+// Los endpoints viven en Api/Social/SocialEndpoints.cs.
+app.MapSocial();
 
 trips.MapGet("/", async (
     int? limit,

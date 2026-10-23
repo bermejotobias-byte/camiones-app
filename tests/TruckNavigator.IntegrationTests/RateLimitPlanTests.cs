@@ -128,6 +128,31 @@ public class RateLimitPlanTests
         Assert.NotEqual(RateBucket.Trivia, RateLimitPlan.BucketFor("POST", "/api/juegos/donde/fotos/1/respuesta"));
     }
 
+    /// <summary>
+    /// Lo social (23/10/2026): buscar camioneros va con la busqueda, lo demas sigue la regla
+    /// general, y la pagina publica del enlace es lo unico fuera de /api que se mide.
+    /// </summary>
+    [Fact]
+    public void Lo_social_busca_en_la_de_busqueda_y_la_pagina_publica_se_mide_como_lectura()
+    {
+        Assert.Equal(RateBucket.Search, RateLimitPlan.BucketFor("GET", "/api/social/buscar"));
+        Assert.Equal(RateBucket.Search, RateLimitPlan.BucketFor("GET", "/API/Social/Buscar/"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/u/42"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/U/42/"));
+        Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("PUT", "/api/social/seguir/x"));
+        Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("DELETE", "/api/social/seguir/x"));
+        Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("DELETE", "/api/social/sugerencias/x"));
+        Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("POST", "/api/social/perfiles/x/reporte"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/social/perfiles/x"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/social/sugerencias"));
+
+        // Un perfil que se llama "buscar" no es la busqueda, y lo demas fuera de /api sigue sin medirse.
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/social/perfiles/buscar"));
+        Assert.Equal(RateBucket.None, RateLimitPlan.BucketFor("GET", "/tiles/amba.pmtiles"));
+        Assert.Equal(RateBucket.None, RateLimitPlan.BucketFor("GET", "/u"));
+        Assert.Equal(RateBucket.None, RateLimitPlan.BucketFor("GET", "/usuarios.html"));
+    }
+
     [Fact]
     public void An_unknown_corner_of_the_API_still_falls_in_a_bucket()
     {
