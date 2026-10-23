@@ -23,13 +23,7 @@ public static class TriviaRanking
 
     public static TriviaTabla Armar(IReadOnlyList<TriviaPuntaje> puntajes, Guid yo, int primeros = Primeros)
     {
-        var ordenados = puntajes
-            .Where(p => p.Exp > 0)
-            .OrderByDescending(p => p.Exp)
-            .ThenBy(p => p.Alias is null ? 1 : 0)
-            .ThenBy(p => p.Alias, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(p => p.DriverId)
-            .ToList();
+        var ordenados = Ordenar(puntajes);
 
         var filas = new List<TriviaFila>(ordenados.Count);
         var puesto = 0;
@@ -48,6 +42,45 @@ public static class TriviaRanking
 
         return new TriviaTabla([.. filas.Take(primeros)], filas.FirstOrDefault(f => f.SoyYo));
     }
+
+    /// <summary>
+    /// Los que estan hasta <paramref name="puestos"/> filas arriba y abajo de la tuya, en el orden
+    /// de la tabla y sin vos (lo social: "cerca tuyo en el ranking"). Sin fila tuya, ninguno.
+    /// </summary>
+    /// <remarks>
+    /// Cuenta filas y no puestos: con empates, un puesto puede tener muchas filas, y la cuenta de
+    /// vecinos tiene que tener un tope.
+    /// </remarks>
+    public static IReadOnlyList<Guid> Vecinos(IReadOnlyList<TriviaPuntaje> puntajes, Guid yo, int puestos)
+    {
+        var ordenados = Ordenar(puntajes);
+        var mio = ordenados.FindIndex(p => p.DriverId == yo);
+
+        if (mio < 0)
+        {
+            return [];
+        }
+
+        var desde = Math.Max(0, mio - puestos);
+        var hasta = Math.Min(ordenados.Count - 1, mio + puestos);
+
+        return
+        [
+            .. ordenados[desde..(hasta + 1)]
+                .Where(p => p.DriverId != yo)
+                .Select(p => p.DriverId)
+        ];
+    }
+
+    /// <summary>El orden de la tabla: mas EXP primero, y a igual EXP por alias.</summary>
+    private static List<TriviaPuntaje> Ordenar(IReadOnlyList<TriviaPuntaje> puntajes) =>
+        puntajes
+            .Where(p => p.Exp > 0)
+            .OrderByDescending(p => p.Exp)
+            .ThenBy(p => p.Alias is null ? 1 : 0)
+            .ThenBy(p => p.Alias, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.DriverId)
+            .ToList();
 
     /// <summary>El puesto que corresponde a una EXP: uno mas que los que tienen mas.</summary>
     public static int PuestoCon(long exp, IEnumerable<long> otros) =>

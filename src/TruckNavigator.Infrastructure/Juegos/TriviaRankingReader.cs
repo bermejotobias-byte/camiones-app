@@ -28,22 +28,8 @@ public sealed class TriviaRankingReader(AppDbContext db)
         Guid driverId,
         bool soloEstaSemana,
         DateTimeOffset ahora,
-        CancellationToken ct = default)
-    {
-        var conteos = await ConteosAsync(soloEstaSemana ? Trivia.InicioDeLaSemana(ahora) : null, ct);
-        var ids = conteos.Select(c => c.DriverId).ToList();
-
-        var alias = await db.DriverProfiles
-            .Where(p => ids.Contains(p.Id))
-            .Select(p => new { p.Id, p.Alias })
-            .ToDictionaryAsync(p => p.Id, p => p.Alias, ct);
-
-        var puntajes = conteos
-            .Select(c => new TriviaPuntaje(c.DriverId, alias.GetValueOrDefault(c.DriverId), c.Exp))
-            .ToList();
-
-        return TriviaRanking.Armar(puntajes, driverId);
-    }
+        CancellationToken ct = default) =>
+        TriviaRanking.Armar(await PuntajesAsync(soloEstaSemana ? Trivia.InicioDeLaSemana(ahora) : null, ct), driverId);
 
     /// <summary>
     /// El puesto de esta semana si tuviera <paramref name="restar"/> de EXP menos.
@@ -66,6 +52,18 @@ public sealed class TriviaRankingReader(AppDbContext db)
         return TriviaRanking.PuestoCon(propias, conteos.Where(c => c.DriverId != driverId).Select(c => c.Exp));
     }
 
+    /// <summary>
+    /// Los que estan hasta <paramref name="puestos"/> filas arriba y abajo de la tuya en el ranking
+    /// de esta semana, en el orden de la tabla y sin vos. Lo usan las sugerencias de amistad
+    /// ("cerca tuyo en el ranking", lo social del 23/10/2026).
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> VecinosSemanalesAsync(
+        Guid yo,
+        int puestos,
+        DateTimeOffset ahora,
+        CancellationToken ct = default) =>
+        TriviaRanking.Vecinos(await PuntajesAsync(Trivia.InicioDeLaSemana(ahora), ct), yo, puestos);
+
     public Task<int> ExpDeLaSemanaAsync(Guid driverId, DateTimeOffset ahora, CancellationToken ct = default) =>
         ExpDesdeAsync(driverId, Trivia.InicioDeLaSemana(ahora), ct);
 
@@ -84,6 +82,22 @@ public sealed class TriviaRankingReader(AppDbContext db)
         db.TriviaRespuestas
             .Where(r => r.DriverId == driverId && r.Correcta && r.RespondidaAt >= desde)
             .SumAsync(r => r.Exp, ct);
+
+    /// <summary>Los conteos con su alias, que desempata en la tabla y en los vecinos.</summary>
+    private async Task<List<TriviaPuntaje>> PuntajesAsync(DateTimeOffset? desde, CancellationToken ct)
+    {
+        var conteos = await ConteosAsync(desde, ct);
+        var ids = conteos.Select(c => c.DriverId).ToList();
+
+        var alias = await db.DriverProfiles
+            .Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.Alias })
+            .ToDictionaryAsync(p => p.Id, p => p.Alias, ct);
+
+        return conteos
+            .Select(c => new TriviaPuntaje(c.DriverId, alias.GetValueOrDefault(c.DriverId), c.Exp))
+            .ToList();
+    }
 
     private Task<List<Conteo>> ConteosAsync(DateTimeOffset? desde, CancellationToken ct)
     {

@@ -33,12 +33,34 @@ public sealed class DondeRankingReader(AppDbContext db, DondeDia dia)
 
     public Task<TriviaTabla> SemanaAsync(Guid yo, DateTimeOffset ahora, CancellationToken ct = default)
     {
-        var hoy = dia.De(ahora);
-        var lunes = hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7));
-        return LeerAsync(yo, lunes, lunes.AddDays(6), ct);
+        var (lunes, domingo) = Semana(ahora);
+        return LeerAsync(yo, lunes, domingo, ct);
     }
 
-    private async Task<TriviaTabla> LeerAsync(Guid yo, DateOnly desde, DateOnly hasta, CancellationToken ct)
+    /// <summary>
+    /// Los que estan hasta <paramref name="puestos"/> filas arriba y abajo de la tuya en el ranking
+    /// de esta semana, en el orden de la tabla y sin vos. Lo usan las sugerencias de amistad
+    /// ("cerca tuyo en el ranking", lo social del 23/10/2026).
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> VecinosSemanalesAsync(
+        Guid yo, int puestos, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        var (lunes, domingo) = Semana(ahora);
+        return TriviaRanking.Vecinos(await PuntajesAsync(lunes, domingo, ct), yo, puestos);
+    }
+
+    /// <summary>De lunes a domingo, en dias de juego.</summary>
+    private (DateOnly Lunes, DateOnly Domingo) Semana(DateTimeOffset ahora)
+    {
+        var hoy = dia.De(ahora);
+        var lunes = hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7));
+        return (lunes, lunes.AddDays(6));
+    }
+
+    private async Task<TriviaTabla> LeerAsync(Guid yo, DateOnly desde, DateOnly hasta, CancellationToken ct) =>
+        TriviaRanking.Armar(await PuntajesAsync(desde, hasta, ct), yo);
+
+    private async Task<List<TriviaPuntaje>> PuntajesAsync(DateOnly desde, DateOnly hasta, CancellationToken ct)
     {
         var conteos = await db.DondeRespuestas
             .Where(r => r.Dia >= desde && r.Dia <= hasta && r.Exp > 0)
@@ -52,10 +74,8 @@ public sealed class DondeRankingReader(AppDbContext db, DondeDia dia)
             .Select(p => new { p.Id, p.Alias })
             .ToDictionaryAsync(p => p.Id, p => p.Alias, ct);
 
-        var puntajes = conteos
+        return conteos
             .Select(c => new TriviaPuntaje(c.DriverId, alias.GetValueOrDefault(c.DriverId), c.Exp))
             .ToList();
-
-        return TriviaRanking.Armar(puntajes, yo);
     }
 }

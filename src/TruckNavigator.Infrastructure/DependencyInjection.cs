@@ -47,6 +47,9 @@ public static class DependencyInjection
         // Lo social (23/10/2026). Depende de ProgressionReader, que registra la API.
         services.AddScoped<PerfilSocialReader>();
 
+        // Usa los dos rankings, que tambien registra la API (DondeRankingReader pide DondeDia).
+        services.AddScoped<SocialService>();
+
         services.AddHttpClient<ITruckRouteCalculator, GraphHopperRouteCalculator>(
             (provider, client) =>
             {

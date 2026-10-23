@@ -69,6 +69,35 @@ public class TriviaRankingTests
         Assert.Null(tabla.Filas[0].Alias);
     }
 
+    /// <summary>
+    /// Lo social (23/10/2026): "cerca tuyo en el ranking" son las filas de arriba y de abajo de la
+    /// tuya, en el mismo orden de la tabla, sin vos.
+    /// </summary>
+    [Fact]
+    public void Los_vecinos_son_las_filas_de_arriba_y_de_abajo_en_el_orden_de_la_tabla()
+    {
+        var otros = Enumerable.Range(1, 9).Select(i => Otro($"c{i}", i * 10)).ToList();
+        var puntajes = otros.Append(new TriviaPuntaje(Yo, "vos", 45)).ToList();
+
+        // La tabla: 90 80 70 60 50 [vos 45] 40 30 20 10.
+        var vecinos = TriviaRanking.Vecinos(puntajes, Yo, 3);
+
+        Assert.Equal(
+            new[] { 70L, 60L, 50L, 40L, 30L, 20L },
+            vecinos.Select(id => puntajes.Single(p => p.DriverId == id).Exp));
+    }
+
+    [Fact]
+    public void Los_vecinos_se_cortan_en_los_bordes_y_sin_vos_no_hay()
+    {
+        var puntajes = new List<TriviaPuntaje> { Otro("b", 10), new(Yo, "vos", 30), Otro("a", 20), Otro("c", 0) };
+
+        Assert.Equal(2, TriviaRanking.Vecinos(puntajes, Yo, 3).Count);
+        Assert.DoesNotContain(Yo, TriviaRanking.Vecinos(puntajes, Yo, 3));
+        Assert.Empty(TriviaRanking.Vecinos(puntajes, Guid.NewGuid(), 3));
+        Assert.Empty(TriviaRanking.Vecinos([Otro("a", 5), new TriviaPuntaje(Yo, "vos", 0)], Yo, 3));
+    }
+
     [Fact]
     public void The_place_with_a_count_is_one_plus_those_with_more()
     {
