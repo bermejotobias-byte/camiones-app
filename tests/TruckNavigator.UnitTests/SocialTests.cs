@@ -1,3 +1,4 @@
+using System.Text.Json;
 using TruckNavigator.Domain.Social;
 using TruckNavigator.Domain.Users;
 
@@ -144,4 +145,42 @@ public class SocialTests
     [InlineData("4521-0098")]
     public void Lo_que_no_es_celular_da_nulo(string? entrada) =>
         Assert.Null(NumeroDeWhatsApp.Normalizar(entrada));
+
+    /// <summary>
+    /// Los casos de <c>tests/fixtures/whatsapp-numeros.json</c>, que lee tambien el test de la web
+    /// (<c>numeroParaWhatsApp</c> en <c>js/social/whatsapp.js</c>): las dos reglas dan lo mismo.
+    /// </summary>
+    public static IEnumerable<object?[]> CasosDelFixtureDeWhatsApp()
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(RutaDelFixtureDeWhatsApp()));
+
+        foreach (var caso in doc.RootElement.GetProperty("casos").EnumerateArray())
+        {
+            yield return [caso.GetProperty("entrada").GetString(), caso.GetProperty("esperado").GetString()];
+        }
+    }
+
+    [Fact]
+    public void El_fixture_de_whatsapp_tiene_casos_de_los_dos_lados()
+    {
+        var casos = CasosDelFixtureDeWhatsApp().ToList();
+
+        Assert.Contains(casos, c => c[1] is null);
+        Assert.Contains(casos, c => c[1] is not null);
+        Assert.True(casos.Count >= 10);
+    }
+
+    [Theory]
+    [MemberData(nameof(CasosDelFixtureDeWhatsApp))]
+    public void El_numero_de_whatsapp_coincide_con_el_fixture_compartido_con_la_web(string? entrada, string? esperado) =>
+        Assert.Equal(esperado, NumeroDeWhatsApp.Normalizar(entrada));
+
+    private static string RutaDelFixtureDeWhatsApp()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "TruckNavigator.slnx")))
+            dir = dir.Parent;
+        var raiz = dir?.FullName ?? throw new InvalidOperationException("No se encontro la raiz del repo (TruckNavigator.slnx).");
+        return Path.Combine(raiz, "tests", "fixtures", "whatsapp-numeros.json");
+    }
 }

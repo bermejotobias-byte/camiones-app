@@ -1,0 +1,21 @@
+{
+  "descripcion": "El numero de un contacto de la agenda listo para https://wa.me/<numero> (spec de lo social del 23/10/2026, §8). esperado null es que no tiene forma de celular argentino y la hoja ofrece solo OTRA APP. Lo leen SocialTests (.NET, NumeroDeWhatsApp.Normalizar) y tests/web/social-compartir.test.mjs (whatsapp.js, numeroParaWhatsApp): las dos reglas tienen que dar lo mismo.",
+  "casos": [
+    { "entrada": "+54 9 11 4521-0098", "esperado": "5491145210098" },
+    { "entrada": "011 15 4521-0098", "esperado": "5491145210098" },
+    { "entrada": "11 4521 0098", "esperado": "5491145210098" },
+    { "entrada": "(011) 15-4521-0098", "esperado": "5491145210098" },
+    { "entrada": "0054 9 11 4521 0098", "esperado": "5491145210098" },
+    { "entrada": "+54 11 4521-0098", "esperado": "5491145210098" },
+    { "entrada": "5491145210098", "esperado": "5491145210098" },
+    { "entrada": "0351 15 622-1100", "esperado": "5493516221100" },
+    { "entrada": "02284 15 41-2345", "esperado": "5492284412345" },
+    { "entrada": "911", "esperado": null },
+    { "entrada": "*111#", "esperado": null },
+    { "entrada": "4521-0098", "esperado": null },
+    { "entrada": "+598 99 123 456", "esperado": null },
+    { "entrada": "   ", "esperado": null },
+    { "entrada": "", "esperado": null },
+    { "entrada": null, "esperado": null }
+  ]
+}

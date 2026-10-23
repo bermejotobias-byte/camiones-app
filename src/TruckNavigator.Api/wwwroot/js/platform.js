@@ -692,3 +692,109 @@ window.TN_contactCancelled = (reason) => {
     waiter?.resolve(null);
   }
 };
+
+/* ---------------------------------------------------------------------------
+   Afuera: abrir un enlace y compartir un texto
+
+   Lo social (spec 2026-10-23-lo-social-parte-1 §8) invita por WhatsApp y por
+   el menu de compartir de Android. Adentro del WebView ni `window.open` ni
+   `navigator.share` llegan a otra app: los dos se le piden a la cascara, que
+   lanza el Intent (`ACTION_VIEW` y `ACTION_SEND` con su selector). Son costura
+   nativa-web: se prueban en el telefono, y la cascara deja rastro en
+   `adb logcat -s Cascara` antes y despues de lanzar (AD-43).
+--------------------------------------------------------------------------- */
+
+/** Solo se abre afuera lo que es web: un `javascript:` o un `intent:` no salen de aca. */
+const esWeb = (url) => /^https?:\/\/[^\s]+$/i.test(String(url ?? ''));
+
+/**
+ * Abre un enlace en otra app: WhatsApp para `wa.me`, el navegador para lo demas.
+ *
+ * El log dice solo el host: un `wa.me/<numero>` lleva el telefono de un
+ * contacto, y ese numero no sale del telefono ni al log.
+ *
+ * @returns {boolean} si se pidio abrir (false si no era http ni https)
+ */
+export function abrirAfuera(url) {
+  if (!esWeb(url)) {
+    console.warn('afuera: rechazado, no es http ni https');
+    return false;
+  }
+
+  console.log(`afuera: pedido ${new URL(url).host}`);
+
+  if (isNative) {
+    send({ action: 'openExternal', url });
+    return true;
+  }
+
+  window.open(url, '_blank', 'noopener');
+  return true;
+}
+
+/**
+ * Copia un texto al portapapeles.
+ *
+ * Primero la API del portapapeles, y si no esta o la niega (sin contexto
+ * seguro, sin permiso), el `execCommand` de siempre, que el WebView entiende.
+ *
+ * @returns {Promise<boolean>} si quedo copiado
+ */
+export async function copiar(texto) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    }
+  } catch {
+    // Sigue con el camino viejo.
+  }
+
+  try {
+    const campo = document.createElement('textarea');
+    campo.value = texto;
+    campo.setAttribute('readonly', '');
+    campo.style.position = 'fixed';
+    campo.style.opacity = '0';
+    document.body.append(campo);
+    campo.select();
+    const copiado = document.execCommand('copy');
+    campo.remove();
+    return Boolean(copiado);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Comparte un texto con el menu del sistema.
+ *
+ * En la cascara lo abre Android (`ACTION_SEND` con su selector). En el
+ * navegador, `navigator.share` si existe; si no —una computadora— se copia el
+ * texto y se avisa eso. Cerrar el menu sin elegir no es un error: no hay nada
+ * que decir.
+ *
+ * @returns {Promise<'compartido' | 'copiado'>}
+ * @throws {Error} si no se pudo ni compartir ni copiar
+ */
+export async function compartirTexto(texto) {
+  if (isNative) {
+    console.log(`compartir: pedido de ${String(texto ?? '').length} caracteres`);
+    send({ action: 'shareText', text: texto });
+    return 'compartido';
+  }
+
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text: texto });
+      return 'compartido';
+    } catch (error) {
+      if (error?.name === 'AbortError') return 'compartido';
+      // Otro rechazo (sin permiso, sin gesto): se copia.
+    }
+  }
+
+  if (await copiar(texto)) return 'copiado';
+
+  throw new Error('No se pudo compartir ni copiar el texto.');
+}

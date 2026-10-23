@@ -337,6 +337,24 @@ public partial class AppPage : ContentPage
                 case "pickContact":
                     MainThread.BeginInvokeOnMainThread(PickContact);
                     break;
+
+                // Lo social: invitar por WhatsApp (wa.me) y abrir un enlace afuera.
+                case "openExternal":
+                    var enlace = root.TryGetProperty("url", out var direccion)
+                        ? direccion.GetString()
+                        : null;
+
+                    MainThread.BeginInvokeOnMainThread(() => OpenExternal(enlace));
+                    break;
+
+                // Lo social: el menu de compartir de Android con un texto.
+                case "shareText":
+                    var texto = root.TryGetProperty("text", out var compartido)
+                        ? compartido.GetString()
+                        : null;
+
+                    MainThread.BeginInvokeOnMainThread(() => ShareText(texto));
+                    break;
             }
         }
         catch (JsonException)
@@ -806,6 +824,136 @@ public partial class AppPage : ContentPage
         }
 #endif
     }
+
+    /* --------------------------------------------------------------------
+       Afuera: abrir un enlace y compartir un texto (lo social)
+
+       Adentro del WebView ni window.open ni navigator.share llegan a otra
+       app: la pagina se los pide a la cascara. Los dos dejan rastro ANTES y
+       DESPUES de lanzar el Intent, y la falla con su motivo (AD-43): un boton
+       que no hace nada y un log vacio no dicen de que lado esta el problema.
+    -------------------------------------------------------------------- */
+
+    /// <summary>
+    /// Abre un enlace en la app que le corresponda: WhatsApp para <c>wa.me</c>, el
+    /// navegador para lo demas.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Solo <c>http</c> y <c>https</c>. La direccion llega de la pagina, y un
+    /// <c>intent:</c> o un <c>file:</c> podrian abrir cualquier cosa del telefono.
+    /// </para>
+    /// <para>
+    /// El log dice solo el host: un <c>wa.me/&lt;numero&gt;</c> lleva el telefono de
+    /// un contacto de la agenda, y ese numero no sale del telefono ni al log.
+    /// </para>
+    /// <para>
+    /// No se pregunta antes con <c>ResolveActivity</c>: desde Android 11 consultar
+    /// exige <c>&lt;queries&gt;</c> y devuelve null con la app instalada; lanzar no
+    /// esta bloqueado (AD-42). Si no hay quien lo abra, salta
+    /// <c>ActivityNotFoundException</c>.
+    /// </para>
+    /// </remarks>
+    private static void OpenExternal(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var destino)
+            || (destino.Scheme != Uri.UriSchemeHttp && destino.Scheme != Uri.UriSchemeHttps))
+        {
+            Note("afuera: rechazado, no es http ni https", error: true);
+            return;
+        }
+
+        Note($"afuera: abriendo un enlace a {destino.Host}");
+
+#if ANDROID
+        try
+        {
+            var intent = new Android.Content.Intent(
+                Android.Content.Intent.ActionView,
+                Android.Net.Uri.Parse(url));
+
+            StartOutside(intent);
+
+            Note($"afuera: abierto {destino.Host}");
+        }
+        catch (Android.Content.ActivityNotFoundException)
+        {
+            Note($"afuera: ninguna app abre {destino.Host} (ActivityNotFoundException)", error: true);
+        }
+        catch (Exception ex)
+        {
+            Note($"afuera: no se pudo abrir ({ex.GetType().Name})", error: true);
+        }
+#endif
+    }
+
+    /// <summary>
+    /// Abre el menu de compartir de Android con un texto: el mensaje de la
+    /// invitacion con el enlace del perfil.
+    /// </summary>
+    /// <remarks>
+    /// Va con <c>ACTION_SEND</c> de <c>text/plain</c> adentro de
+    /// <c>CreateChooser</c>: sin el selector, Android puede recordar la ultima app
+    /// elegida y mandar todo ahi sin preguntar. No se manda nada solo: la app que
+    /// se elija abre con el texto escrito y la persona lo envia.
+    /// </remarks>
+    private static void ShareText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            Note("compartir: texto vacio, no se abre nada", error: true);
+            return;
+        }
+
+        Note($"compartir: abriendo el selector con {text.Length} caracteres");
+
+#if ANDROID
+        try
+        {
+            var envio = new Android.Content.Intent(Android.Content.Intent.ActionSend);
+            envio.SetType("text/plain");
+            envio.PutExtra(Android.Content.Intent.ExtraText, text);
+
+            var selector = Android.Content.Intent.CreateChooser(envio, "Compartir");
+
+            if (selector is null)
+            {
+                Note("compartir: Android no armo el selector", error: true);
+                return;
+            }
+
+            StartOutside(selector);
+
+            Note("compartir: selector abierto");
+        }
+        catch (Android.Content.ActivityNotFoundException)
+        {
+            Note("compartir: ninguna app comparte texto (ActivityNotFoundException)", error: true);
+        }
+        catch (Exception ex)
+        {
+            Note($"compartir: no se pudo abrir el selector ({ex.GetType().Name})", error: true);
+        }
+#endif
+    }
+
+#if ANDROID
+    /// <summary>
+    /// Lanza un Intent hacia otra app desde la Activity, o con tarea nueva si no
+    /// hay una en pantalla (fuera de una Activity, Android la exige).
+    /// </summary>
+    private static void StartOutside(Android.Content.Intent intent)
+    {
+        if (Platform.CurrentActivity is { } activity)
+        {
+            activity.StartActivity(intent);
+            return;
+        }
+
+        intent.SetFlags(Android.Content.ActivityFlags.NewTask);
+        Android.App.Application.Context.StartActivity(intent);
+    }
+#endif
 
     /* --------------------------------------------------------------------
        Libreta de contactos

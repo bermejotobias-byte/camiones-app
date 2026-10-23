@@ -16,6 +16,7 @@ import { rutaA } from '../enrutar.js';
 import { toastError, toastOk } from '../ui.js';
 import { montarPase } from '../social/pase.js';
 import { crearSeguir } from '../social/seguir.js';
+import { abrirHojaDeCompartir } from '../social/compartir.js';
 import {
   cargando, fallo, hojaDeReporte, logrosAjenos, perfilAjeno, LARGO_DEL_REPORTE
 } from '../social/pantallas.js';
@@ -25,6 +26,7 @@ const porDefecto = {
   avisar: toastError,
   avisarOk: toastOk,
   volver: () => history.back(),
+  compartir: (perfil) => abrirHojaDeCompartir(perfil),
   reducirMovimiento: () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 };
 
@@ -141,8 +143,11 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
     reportar,
     motivo: (boton) => { hoja = { ...hoja, elegido: boton.dataset.motivo }; dibujar(); },
     'enviar-reporte': enviarReporte,
-    'cerrar-hoja': () => { hoja = null; dibujar(); }
-    // `compartir` lo conecta la Task 8.
+    'cerrar-hoja': () => { hoja = null; dibujar(); },
+
+    // Compartir el perfil de otro comparte el suyo, con su alias (spec §8). Es público: el
+    // invitado también puede.
+    compartir: () => perfil && d.compartir(perfil)
   };
 
   const alTocar = (event) => {

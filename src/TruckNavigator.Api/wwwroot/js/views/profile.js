@@ -14,6 +14,7 @@ import { state, setState } from '../store.js';
 import { signOut } from '../api.js';
 import { tuPerfil } from '../social/pantallas.js';
 import { montarPase } from '../social/pase.js';
+import { abrirHojaDeCompartir } from '../social/compartir.js';
 import { rutaA } from '../enrutar.js';
 import {
   html, raw, icon, wire, q, render, withBusy, debounce, escapeHtml,
@@ -249,8 +250,8 @@ export function profileView(host, { go }) {
    * Los toques de la parte social, por `data-accion`. Va UNA vez sobre el anfitrion,
    * no en cada dibujo: si no, cada redibujada sumaria otro oyente.
    *
-   * `compartir` (el QR y Compartir) y `amigos` (AGREGAR AMIGOS) se dibujan y se
-   * conectan en las tareas que siguen.
+   * `compartir` (el QR y Compartir) abre la hoja con tu perfil social: el QR, el
+   * enlace, WhatsApp y Mas. Solo se dibujan con alias, o sea con `social` cargado.
    */
   host.addEventListener('click', (event) => {
     const boton = event.target.closest('[data-accion]');
@@ -264,6 +265,7 @@ export function profileView(host, { go }) {
       logros: () => alias && go(rutaA('camionero', alias, 'logros')),
       abrir: () => go(rutaA('camionero', boton.dataset.alias)),
       'reintentar-social': async () => { await cargarSocial(); draw(); },
+      compartir: () => social && abrirHojaDeCompartir(social),
 
       // Sin alias el pase lo pide: lleva al campo del alias, mas abajo.
       'elegir-alias': () => {
