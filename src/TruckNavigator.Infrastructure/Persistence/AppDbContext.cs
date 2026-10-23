@@ -8,10 +8,12 @@ using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Pois;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Reports;
+using TruckNavigator.Domain.Social;
 using TruckNavigator.Domain.Trips;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure.Identity;
+using ReglasSociales = TruckNavigator.Domain.Social.Social;
 
 namespace TruckNavigator.Infrastructure.Persistence;
 
@@ -68,6 +70,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<TriviaPista> TriviaPistas => Set<TriviaPista>();
 
     public DbSet<DondeRespuesta> DondeRespuestas => Set<DondeRespuesta>();
+
+    public DbSet<Seguimiento> Seguimientos => Set<Seguimiento>();
+
+    public DbSet<SugerenciaDescartada> SugerenciasDescartadas => Set<SugerenciaDescartada>();
+
+    public DbSet<ReporteDeUsuario> ReportesDeUsuario => Set<ReporteDeUsuario>();
 
     /// <summary>
     /// Guarda un instante como ticks UTC en lugar de texto.
@@ -250,6 +258,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         // chocan. SQLite admite varios NULL en un indice unico, que es lo que
         // permite que convivan las cuentas que todavia no eligieron alias.
         driver.HasIndex(d => d.NormalizedAlias).IsUnique();
+
+        // El numero de socio (23/10/2026): lo garantiza este indice y no una consulta previa,
+        // porque dos altas a la vez leen el mismo MAX. El filtro deja convivir a los perfiles
+        // que todavia no lo recibieron; NumeradorDeSocios lo asigna al nacer.
+        driver.HasIndex(d => d.NumeroDeSocio).IsUnique().HasFilter("\"NumeroDeSocio\" IS NOT NULL");
 
         // Borrar la cuenta borra el perfil. No tiene sentido que sobreviva.
         driver.HasOne<AppUser>()
@@ -600,5 +613,63 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             .WithMany()
             .HasForeignKey(r => r.DriverId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // ------------------------------------------------- LO SOCIAL (23/10/2026)
+
+        var seguimiento = modelBuilder.Entity<Seguimiento>();
+
+        // La clave es el par: dos SEGUIR seguidos no pueden dejar dos filas ni duplicar la cifra.
+        seguimiento.HasKey(s => new { s.SeguidorId, s.SeguidoId });
+        seguimiento.Property(s => s.Desde).HasConversion(UtcTicks);
+
+        // Los seguidores de alguien se cuentan y se listan por el seguido.
+        seguimiento.HasIndex(s => s.SeguidoId);
+
+        // Borrar la cuenta se lleva lo que siguio y lo que lo siguieron.
+        seguimiento.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(s => s.SeguidorId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        seguimiento.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(s => s.SeguidoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var descartada = modelBuilder.Entity<SugerenciaDescartada>();
+
+        descartada.HasKey(d => new { d.DriverId, d.DescartadoId });
+        descartada.Property(d => d.Cuando).HasConversion(UtcTicks);
+
+        descartada.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        descartada.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.DescartadoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var reporteDeUsuario = modelBuilder.Entity<ReporteDeUsuario>();
+
+        reporteDeUsuario.HasKey(r => r.Id);
+        reporteDeUsuario.Property(r => r.Texto).HasMaxLength(ReglasSociales.LargoDelReporte);
+        reporteDeUsuario.Property(r => r.Cuando).HasConversion(UtcTicks);
+
+        // Un mismo camionero no reporta dos veces a la misma persona por el mismo motivo.
+        reporteDeUsuario.HasIndex(r => new { r.ReportanteId, r.ReportadoId, r.Motivo }).IsUnique();
+
+        // Los que hizo se van con su cuenta.
+        reporteDeUsuario.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.ReportanteId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Los que recibio QUEDAN, sin la cuenta: borrarse no sirve para limpiar un historial.
+        reporteDeUsuario.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.ReportadoId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

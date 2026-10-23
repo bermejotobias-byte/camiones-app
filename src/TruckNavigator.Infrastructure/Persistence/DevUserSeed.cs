@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure.Identity;
+using TruckNavigator.Infrastructure.Social;
 
 namespace TruckNavigator.Infrastructure.Persistence;
 
@@ -85,8 +86,9 @@ public static class DevUserSeed
 
             profile.SetAlias(Alias);
 
+            // Nace con su numero de socio, como cualquier perfil.
             db.DriverProfiles.Add(profile);
-            await db.SaveChangesAsync(cancellationToken);
+            await NumeradorDeSocios.AsignarAsync(db, profile, cancellationToken);
         }
 
         return true;

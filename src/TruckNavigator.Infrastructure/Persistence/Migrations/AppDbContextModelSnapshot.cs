@@ -758,6 +758,74 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                     b.ToTable("ReportVotes");
                 });
 
+            modelBuilder.Entity("TruckNavigator.Domain.Social.ReporteDeUsuario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Cuando")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Motivo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ReportadoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ReportanteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Texto")
+                        .HasMaxLength(280)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportadoId");
+
+                    b.HasIndex("ReportanteId", "ReportadoId", "Motivo")
+                        .IsUnique();
+
+                    b.ToTable("ReportesDeUsuario");
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Social.Seguimiento", b =>
+                {
+                    b.Property<Guid>("SeguidorId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SeguidoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Desde")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("SeguidorId", "SeguidoId");
+
+                    b.HasIndex("SeguidoId");
+
+                    b.ToTable("Seguimientos");
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Social.SugerenciaDescartada", b =>
+                {
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DescartadoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Cuando")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("DriverId", "DescartadoId");
+
+                    b.HasIndex("DescartadoId");
+
+                    b.ToTable("SugerenciasDescartadas");
+                });
+
             modelBuilder.Entity("TruckNavigator.Domain.Trips.Trip", b =>
                 {
                     b.Property<Guid>("Id")
@@ -934,12 +1002,19 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("NumeroDeSocio")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ActiveTruckId");
 
                     b.HasIndex("NormalizedAlias")
                         .IsUnique();
+
+                    b.HasIndex("NumeroDeSocio")
+                        .IsUnique()
+                        .HasFilter("\"NumeroDeSocio\" IS NOT NULL");
 
                     b.ToTable("DriverProfiles");
                 });
@@ -1288,6 +1363,49 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                     b.HasOne("TruckNavigator.Domain.Reports.Report", null)
                         .WithMany()
                         .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Social.ReporteDeUsuario", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReportadoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReportanteId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Social.Seguimiento", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("SeguidoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("SeguidorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Social.SugerenciaDescartada", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DescartadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

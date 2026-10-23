@@ -11,6 +11,7 @@ using Microsoft.OpenApi;
 using TruckNavigator.Api.Contracts;
 using TruckNavigator.Api.Identity;
 using TruckNavigator.Api.Juegos;
+using TruckNavigator.Api.Perfil;
 using TruckNavigator.Api.RateLimiting;
 using TruckNavigator.Api.Routing;
 using TruckNavigator.Domain.Places;
@@ -31,6 +32,7 @@ using TruckNavigator.Infrastructure.Pois;
 using TruckNavigator.Infrastructure.Progression;
 using TruckNavigator.Infrastructure.Reports;
 using TruckNavigator.Infrastructure.Routing;
+using TruckNavigator.Infrastructure.Social;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -326,40 +328,9 @@ var profiles = app.MapGroup("/api/profile")
                   .WithTags("Perfil")
                   .RequireAuthorization();
 
-profiles.MapGet("/", async (
-    ClaimsPrincipal principal,
-    AppDbContext db,
-    UserManager<AppUser> users,
-    CancellationToken ct) =>
-{
-    var user = await users.GetUserAsync(principal);
-
-    if (user is null)
-    {
-        return Results.Unauthorized();
-    }
-
-    var profile = await db.DriverProfiles.FirstOrDefaultAsync(d => d.Id == user.Id, ct);
-
-    // El perfil se crea al primer acceso y no durante el alta. /api/auth/register
-    // lo sirve Identity y no ofrece un gancho donde colgar esto; crearlo aca deja
-    // un solo camino posible y evita cuentas sin perfil si el alta se corta.
-    if (profile is null)
-    {
-        profile = new DriverProfile { Id = user.Id };
-        db.DriverProfiles.Add(profile);
-        await db.SaveChangesAsync(ct);
-    }
-
-    // El nombre del camion se resuelve aca y no lo busca el cliente: el perfil lo
-    // ven otros usuarios, y esos otros no tienen la lista de camiones de esta
-    // persona.
-    var activeTruck = profile.ActiveTruckId is { } id
-        ? await db.TruckProfiles.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct)
-        : null;
-
-    return Results.Ok(DriverProfileDto.From(profile, user, activeTruck));
-})
+// El manejador vive en PerfilEndpoints para que un test lo monte tal cual: ahi nace
+// el perfil, con su numero de socio.
+profiles.MapGet("/", PerfilEndpoints.LeerAsync)
 .WithSummary("Perfil del camionero autenticado. Lo crea si es el primer acceso.");
 
 profiles.MapPut("/", async (
@@ -383,10 +354,12 @@ profiles.MapPut("/", async (
 
     var profile = await db.DriverProfiles.FirstOrDefaultAsync(d => d.Id == user.Id, ct);
 
+    // Nace con su numero de socio, y eso lo guarda ya: el resto del pedido se guarda despues.
     if (profile is null)
     {
         profile = new DriverProfile { Id = user.Id };
         db.DriverProfiles.Add(profile);
+        await NumeradorDeSocios.AsignarAsync(db, profile, ct);
     }
 
     if (!string.IsNullOrWhiteSpace(request.Alias))
