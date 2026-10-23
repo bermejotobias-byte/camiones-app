@@ -37,6 +37,7 @@ import { dondeView } from './views/donde.js';
 import { finViajeView } from './views/fin-viaje.js';
 import { camioneroView } from './views/camionero.js';
 import { seguidosView } from './views/seguidos.js';
+import { amigosView } from './views/amigos.js';
 import { partirHash } from './enrutar.js';
 import { createDock } from './dock.js';
 
@@ -112,6 +113,10 @@ const ROUTES = {
   // reportar) lo dice cada vista antes de pedir nada.
   camionero: camioneroView,
   seguidos: seguidosView,
+
+  // Encontra a tus amigos y `amigos/buscar`. Publica tambien: el invitado busca y abre
+  // perfiles (spec §10); las sugerencias y mandar tu perfil se lo dice la vista.
+  amigos: amigosView,
 
   // Los reportes vigentes cerca: la cara visible de la Fase 5 (v3 §12).
   reportes: reportesView,

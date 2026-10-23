@@ -252,6 +252,7 @@ export function profileView(host, { go }) {
    *
    * `compartir` (el QR y Compartir) abre la hoja con tu perfil social: el QR, el
    * enlace, WhatsApp y Mas. Solo se dibujan con alias, o sea con `social` cargado.
+   * `amigos` (AGREGAR AMIGOS) lleva a Encontra a tus amigos.
    */
   host.addEventListener('click', (event) => {
     const boton = event.target.closest('[data-accion]');
@@ -266,6 +267,7 @@ export function profileView(host, { go }) {
       abrir: () => go(rutaA('camionero', boton.dataset.alias)),
       'reintentar-social': async () => { await cargarSocial(); draw(); },
       compartir: () => social && abrirHojaDeCompartir(social),
+      amigos: () => go('amigos'),
 
       // Sin alias el pase lo pide: lleva al campo del alias, mas abajo.
       'elegir-alias': () => {

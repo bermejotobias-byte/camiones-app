@@ -7128,7 +7128,8 @@ button { font-family: inherit; font-size: inherit; }
 .so-capa { font-family: var(--ui); line-height: 1.35; color: #eaf1f5; }
 .so-capa button { font-family: inherit; }
 
-.so-compartir .so-hoja-panel { align-items: center; gap: 14px; }
+/* En una pantalla baja la hoja no se sale: scrollea. */
+.so-compartir .so-hoja-panel { box-sizing: border-box; max-height: 100%; overflow-y: auto; align-items: center; gap: 14px; }
 .so-compartir .so-hoja-panel h3 { align-self: flex-start; }
 
 .so-qr-tarjeta {
@@ -7184,3 +7185,270 @@ button { font-family: inherit; font-size: inherit; }
   font-weight: 800;
   cursor: pointer;
 }
+
+/* ============================================================================
+   Lo social — encontrar amigos y buscar (Amigos.dc.html y Buscar.dc.html)
+   ----------------------------------------------------------------------------
+   Encontrá a tus amigos: el mono con binoculares y su globo naranja, las cuatro
+   filas y las sugerencias en una tira que se corre de costado. Buscar: el campo
+   con neón arriba, quieto, y lo de abajo (data-cuerpo), que es lo único que se
+   redibuja mientras se escribe.
+   ========================================================================== */
+
+.so-amigos-pantalla { padding-bottom: 8px; }
+
+.so-amigos-pantalla .so-luz-amigos {
+  height: 300px;
+  background:
+    radial-gradient(60% 70% at 80% 30%, rgba(53, 184, 232, .32), transparent 70%),
+    linear-gradient(180deg, #0f1c26 0%, #0d1418 90%);
+}
+
+.so-globo-fila {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 14px 12px 0 16px;
+}
+
+.so-globo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 26px;
+  padding: 12px 16px 14px;
+  border: 1px solid rgba(245, 132, 58, .5);
+  border-radius: 16px;
+  background: rgba(245, 132, 58, .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+
+.so-globo b { display: block; font-size: 18px; font-weight: 900; line-height: 1.25; color: #ffb078; }
+.so-globo span { display: block; margin-top: 4px; font-size: 13.5px; color: #a8bcc7; }
+
+/* La colita del globo, hacia el mono. */
+.so-globo::after {
+  content: "";
+  position: absolute;
+  right: -9px;
+  bottom: 22px;
+  border: 8px solid transparent;
+  border-right: 0;
+  border-left-color: rgba(245, 132, 58, .5);
+}
+
+.so-globo-mono { position: relative; flex: none; width: 120px; height: 132px; display: grid; place-items: end center; }
+
+/* La sombra en el piso, debajo del mono. */
+.so-globo-mono::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 6px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent);
+}
+
+.so-mono { position: relative; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
+
+.so-cuerpo-amigos { gap: 10px; padding-top: 4px; }
+
+.so-fila {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #24333c;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1b2830 0%, #151f26 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+  color: #eaf1f5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.so-fila > svg { flex: none; }
+.so-fila > svg:last-child { color: #6f8794; }
+.so-fila-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.so-fila-texto b { font-size: 15px; }
+.so-fila-texto span { font-size: 12.5px; color: #6f8794; }
+
+.so-cuerpo-amigos > .so-caps-sugerencias { margin-top: 14px; }
+
+/* Las sugerencias: una tira que se corre de costado, a sangre. */
+.so-sugerencias {
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 4px 16px 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.so-sugerencias::-webkit-scrollbar { display: none; }
+
+.so-sugerencia {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 150px;
+  padding: 16px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #24333c;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1b2830 0%, #151f26 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+  text-align: center;
+}
+
+.so-sugerencia-cruz {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #6f8794;
+  cursor: pointer;
+}
+
+.so-sugerencia-abrir {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.so-sugerencia-abrir b {
+  max-width: 126px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.so-cara-sugerencia { width: 64px; height: 64px; border-radius: 20px; font-size: 22px; }
+.so-sugerencia-motivo { min-height: 31px; font-size: 11.5px; line-height: 1.35; color: #a8bcc7; }
+
+/* La hoja de invitar a un contacto. */
+.so-invitar-quien { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+.so-invitar-texto { margin: 0; font-size: 13.5px; color: #a8bcc7; }
+
+/* Buscar: el campo con su neón, quieto arriba, y lo de abajo que cambia. */
+.so-buscar-pantalla { display: flex; flex-direction: column; }
+.so-buscar-cuerpo { display: flex; flex-direction: column; }
+
+.so-buscar-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 12px;
+  border-bottom: 1px solid #24333c;
+  background: #151f26;
+}
+
+.so-buscar-campo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(53, 184, 232, .9);
+  border-radius: 12px;
+  background: #0d1418;
+  box-shadow: 0 0 0 1px rgba(53, 184, 232, .55), 0 0 22px -4px rgba(53, 184, 232, .75);
+}
+
+.so-buscar-campo > svg { flex: none; }
+
+.so-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #eaf1f5;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.so-input::placeholder { color: #6f8794; }
+.so-input::-webkit-search-cancel-button { display: none; }
+
+.so-buscar-borrar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #27373f;
+  color: #a8bcc7;
+  cursor: pointer;
+}
+
+.so-buscar-borrar[hidden] { display: none; }
+
+.so-recientes { padding: 20px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+.so-reciente {
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  color: #eaf1f5;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.so-reciente > svg { flex: none; }
+.so-buscando { padding: 20px 16px; }
+
+.so-resultados { padding: 14px 16px 24px; display: flex; flex-direction: column; }
+.so-resultados > .so-caps { margin-bottom: 4px; }
+
+.so-buscar-vacio {
+  padding: 34px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.so-buscar-vacio b { font-size: 18px; font-weight: 900; overflow-wrap: anywhere; }
+.so-buscar-vacio span { font-size: 14px; color: #a8bcc7; }
+.so-buscar-vacio .so-btn { margin-top: 6px; }
