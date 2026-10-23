@@ -8,6 +8,7 @@ using TruckNavigator.Infrastructure.Email;
 using TruckNavigator.Infrastructure.Persistence;
 using TruckNavigator.Infrastructure.Places;
 using TruckNavigator.Infrastructure.Routing;
+using TruckNavigator.Infrastructure.Social;
 
 namespace TruckNavigator.Infrastructure;
 
@@ -42,6 +43,9 @@ public static class DependencyInjection
         // no puedan divergir por configuracion.
         services.AddSingleton<ITruckRoutingPolicy, CabaTruckRoutingPolicy>();
         services.AddSingleton<IRestrictionEvaluator, CabaRestrictionEvaluator>();
+
+        // Lo social (23/10/2026). Depende de ProgressionReader, que registra la API.
+        services.AddScoped<PerfilSocialReader>();
 
         services.AddHttpClient<ITruckRouteCalculator, GraphHopperRouteCalculator>(
             (provider, client) =>

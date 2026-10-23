@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -370,7 +371,10 @@ public sealed class SocialPersistenciaTests : IAsyncLifetime
 
                 await siguiente();
             });
-            app.MapGet("/api/profile", PerfilEndpoints.LeerAsync);
+            // Con lambda y no con el grupo de metodo: el analizador de rutas de ASP.NET tira
+            // AD0001 con un grupo de metodo de otro ensamblado. El manejador es el mismo.
+            app.MapGet("/api/profile", (ClaimsPrincipal principal, AppDbContext db, UserManager<AppUser> users, CancellationToken ct) =>
+                PerfilEndpoints.LeerAsync(principal, db, users, ct));
             await app.StartAsync();
 
             var direccion = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
