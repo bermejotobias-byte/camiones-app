@@ -13,6 +13,7 @@ using TruckNavigator.Domain.Trips;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure.Identity;
+using TruckNavigator.Infrastructure.Social;
 using ReglasSociales = TruckNavigator.Domain.Social.Social;
 
 namespace TruckNavigator.Infrastructure.Persistence;
@@ -76,6 +77,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SugerenciaDescartada> SugerenciasDescartadas => Set<SugerenciaDescartada>();
 
     public DbSet<ReporteDeUsuario> ReportesDeUsuario => Set<ReporteDeUsuario>();
+
+    public DbSet<ContadorDeSocios> ContadorDeSocios => Set<ContadorDeSocios>();
 
     /// <summary>
     /// Guarda un instante como ticks UTC en lugar de texto.
@@ -671,5 +674,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             .WithMany()
             .HasForeignKey(r => r.ReportadoId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // El numero de socio sale de un contador que solo sube: una fila con el ultimo numero dado.
+        // La migracion lo arranca en el MAX de entonces. Ver NumeradorDeSocios.
+        var contador = modelBuilder.Entity<ContadorDeSocios>();
+
+        contador.ToTable(t => t.HasCheckConstraint("CK_ContadorDeSocios_UnaFila", "\"Id\" = 1"));
+        contador.HasKey(c => c.Id);
+        contador.Property(c => c.Id).ValueGeneratedNever();
     }
 }

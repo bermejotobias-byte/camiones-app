@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,13 +31,16 @@ public sealed class SocialPersistenciaTests : IAsyncLifetime
     /// <summary>La ultima migracion antes de lo social: el estado en que estan las bases.</summary>
     private const string AntesDeLoSocial = "20261017042437_DondeEstoy";
 
+    /// <summary>Lo social antes del contador del numero de socio.</summary>
+    private const string AntesDelContador = "20261023223355_LoSocial";
+
     private readonly string _archivo = Path.Combine(Path.GetTempPath(), $"social-{Guid.NewGuid():N}.db");
     private AppDbContext _db = null!;
 
     private string Cadena => $"Data Source={_archivo};Pooling=False";
 
-    private AppDbContext Contexto(params IInterceptor[] interceptores) =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(Cadena).AddInterceptors(interceptores).Options);
+    private AppDbContext Contexto() =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(Cadena).Options);
 
     public async Task InitializeAsync()
     {
@@ -226,33 +228,94 @@ public sealed class SocialPersistenciaTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// La carrera en el orden exacto, sin depender de los hilos: B ya leyo el MAX y, justo antes
-    /// de guardar, A se queda con ese numero. B choca con el indice y reintenta con el siguiente.
+    /// El reintento por el indice unico: si el contador quedo atras de un numero que ya esta en
+    /// uso (lo puso otro camino), el que choca le pide el siguiente al contador y guarda.
     /// </summary>
     [Fact]
-    public async Task Si_otro_se_llevo_el_numero_se_reintenta_con_el_siguiente()
+    public async Task Si_el_numero_ya_esta_en_uso_se_reintenta_con_el_siguiente()
     {
         var uno = await CrearCuentaAsync();
         var dos = await CrearCuentaAsync();
 
-        await using var a = Contexto();
-        var perfilA = new DriverProfile { Id = uno };
-        a.DriverProfiles.Add(perfilA);
+        var perfilUno = new DriverProfile { Id = uno };
+        _db.DriverProfiles.Add(perfilUno);
+        await NumeradorDeSocios.AsignarAsync(_db, perfilUno, CancellationToken.None);
 
-        var antesDeGuardar = new UnaVezAntesDeGuardar(() => NumeradorDeSocios.AsignarAsync(a, perfilA, CancellationToken.None));
-        await using var b = Contexto(antesDeGuardar);
-        var perfilB = new DriverProfile { Id = dos };
-        b.DriverProfiles.Add(perfilB);
+        // El contador vuelve a cero: el proximo que da es el 1, que ya tiene dueno.
+        await _db.Database.ExecuteSqlRawAsync("""UPDATE "ContadorDeSocios" SET "Ultimo" = 0""");
 
-        await NumeradorDeSocios.AsignarAsync(b, perfilB, CancellationToken.None);
+        var perfilDos = new DriverProfile { Id = dos };
+        _db.DriverProfiles.Add(perfilDos);
+        await NumeradorDeSocios.AsignarAsync(_db, perfilDos, CancellationToken.None);
 
-        Assert.True(antesDeGuardar.Corrio);
-        Assert.Equal(1, perfilA.NumeroDeSocio);
-        Assert.Equal(2, perfilB.NumeroDeSocio);
+        Assert.Equal(2, perfilDos.NumeroDeSocio);
         var guardados = await _db.DriverProfiles.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.NumeroDeSocio);
         Assert.Equal(1, guardados[uno]);
         Assert.Equal(2, guardados[dos]);
+        Assert.Equal(2, await UltimoDelContadorAsync(_db));
     }
+
+    /// <summary>
+    /// El numero no cambia nunca (spec §7): si se va el socio con el numero mas alto, su numero
+    /// —y su /u/&lt;n&gt; ya compartido— no le toca al proximo.
+    /// </summary>
+    [Fact]
+    public async Task Borrar_al_socio_mas_alto_no_le_da_su_numero_al_proximo()
+    {
+        var ids = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+        {
+            var id = await CrearCuentaAsync();
+            var perfil = new DriverProfile { Id = id };
+            _db.DriverProfiles.Add(perfil);
+            await NumeradorDeSocios.AsignarAsync(_db, perfil, CancellationToken.None);
+            ids.Add(id);
+        }
+
+        await BorrarCuentaAsync(ids[2]);
+
+        var nuevo = await CrearCuentaAsync();
+        var perfilNuevo = new DriverProfile { Id = nuevo };
+        _db.DriverProfiles.Add(perfilNuevo);
+        await NumeradorDeSocios.AsignarAsync(_db, perfilNuevo, CancellationToken.None);
+
+        var numeros = await _db.DriverProfiles.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.NumeroDeSocio);
+        Assert.Equal(4, numeros[nuevo]);
+        Assert.DoesNotContain(3L, numeros.Values);
+    }
+
+    [Fact]
+    public async Task La_migracion_del_contador_arranca_en_el_numero_mas_alto()
+    {
+        // Una base con lo social pero sin el contador. Los numeros se cargan fuera de orden y con
+        // un hueco: el contador arranca en el mas alto, no en la cantidad.
+        await using var vieja = Contexto();
+        await vieja.Database.EnsureDeletedAsync();
+        await vieja.GetService<IMigrator>().MigrateAsync(AntesDelContador);
+
+        foreach (var (id, numero) in new[] { (Guid.NewGuid(), 1L), (Guid.NewGuid(), 4L), (Guid.NewGuid(), 2L) })
+        {
+            vieja.Users.Add(Usuario(id));
+            await vieja.SaveChangesAsync();
+            await vieja.Database.ExecuteSqlInterpolatedAsync(
+                $"""INSERT INTO "DriverProfiles" ("Id", "CreatedAt", "NumeroDeSocio") VALUES ({id.ToString().ToUpperInvariant()}, {0L}, {numero})""");
+        }
+
+        vieja.ChangeTracker.Clear();
+        await vieja.GetService<IMigrator>().MigrateAsync();
+
+        Assert.Equal(4, await UltimoDelContadorAsync(vieja));
+        Assert.Empty(await vieja.Database.GetPendingMigrationsAsync());
+    }
+
+    [Fact]
+    public async Task En_una_base_nueva_el_contador_arranca_en_cero()
+    {
+        Assert.Equal(0, await UltimoDelContadorAsync(_db));
+    }
+
+    private static async Task<long> UltimoDelContadorAsync(AppDbContext db) =>
+        await db.ContadorDeSocios.AsNoTracking().Select(c => c.Ultimo).SingleAsync();
 
     [Fact]
     public async Task Un_numero_ya_asignado_no_se_vuelve_a_asignar()
@@ -318,27 +381,6 @@ public sealed class SocialPersistenciaTests : IAsyncLifetime
         var numeros = await _db.DriverProfiles.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.NumeroDeSocio);
         Assert.Equal(1, numeros[viejo]);
         Assert.Equal(2, numeros[nuevo]);
-    }
-
-    /// <summary>Corre una accion una sola vez, antes del primer guardado del contexto.</summary>
-    private sealed class UnaVezAntesDeGuardar(Func<Task> accion) : SaveChangesInterceptor
-    {
-        private Func<Task>? _accion = accion;
-
-        public bool Corrio { get; private set; }
-
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        {
-            if (_accion is { } pendiente)
-            {
-                _accion = null;
-                await pendiente();
-                Corrio = true;
-            }
-
-            return result;
-        }
     }
 
     /// <summary>Un servidor con GET /api/profile y nada mas. La sesion es la cabecera X-Camionero.</summary>
