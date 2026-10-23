@@ -43,6 +43,18 @@ export const MOTIVOS = {
     texto: 'Lo que ganes ahí suma EXP y empuja tu nivel, así que necesita saber de quién es.'
   },
 
+  // Lo social (spec 2026-10-23-lo-social-parte-1 §10): el invitado ve perfiles, busca y abre
+  // enlaces, pero no sigue ni reporta. El servidor no conoce su sesión.
+  seguir: {
+    titulo: 'Para seguir camioneros necesitás una cuenta',
+    texto: 'Los que seguís quedan en tu cuenta, y con ellos se arman tus amigos en la app.'
+  },
+
+  'reportar-camionero': {
+    titulo: 'Para reportar a un camionero necesitás una cuenta',
+    texto: 'El reporte queda a tu nombre: así no se puede usar para molestar a nadie.'
+  },
+
   vencido: {
     titulo: 'Se terminó tu día de prueba',
     texto: 'Creá tu cuenta y seguí manejando conmigo: desde ahí los kilómetros empiezan a sumar.',

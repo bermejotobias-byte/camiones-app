@@ -98,6 +98,16 @@ export const PISTAS = {
       <rect x="9" y="11" width="6" height="1"/><rect x="10" y="12" width="4" height="2"/><rect x="11" y="14" width="2" height="3"/>
       <rect x="11" y="8" width="2" height="2" class="logro-hueco"/>`
   },
+  // Los reportes de la comunidad que se validaron (19/09/2026). El símbolo es el cono de
+  // tránsito del lienzo de lo social (23/10/2026): punta, cuerpo con dos franjas y la base.
+  reportes: {
+    nombre: 'Reportes',
+    total: 10,
+    simbolo: `
+      <rect x="11" y="6" width="2" height="2"/><rect x="10" y="8" width="4" height="3"/><rect x="9" y="11" width="6" height="3"/>
+      <rect x="7" y="15" width="10" height="2"/>
+      <rect x="10" y="10" width="4" height="1" class="logro-hueco"/><rect x="9" y="13" width="6" height="1" class="logro-hueco"/>`
+  },
   // Las cuatro de la trivia (07/10/2026), aparte de las del GPS. Quedan listas para
   // las pantallas del progreso: una pista sin entrada acá no se dibuja.
   'trivia-correctas': {

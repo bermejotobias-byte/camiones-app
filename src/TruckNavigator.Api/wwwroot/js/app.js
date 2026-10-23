@@ -35,6 +35,9 @@ import { triviaRankingView } from './views/trivia-ranking.js';
 import { triviaMetasView } from './views/trivia-metas.js';
 import { dondeView } from './views/donde.js';
 import { finViajeView } from './views/fin-viaje.js';
+import { camioneroView } from './views/camionero.js';
+import { seguidosView } from './views/seguidos.js';
+import { partirHash } from './enrutar.js';
 import { createDock } from './dock.js';
 
 /* ---------------------------------------------------------------------------
@@ -102,6 +105,13 @@ const ROUTES = {
   'trivia-metas': triviaMetasView,
   donde: dondeView,
   fin: finViajeView,
+
+  // Lo social (spec 2026-10-23-lo-social-parte-1): las dos con argumento en el hash,
+  // `camionero/<alias>[/logros]` y `seguidos/<alias>/siguiendo|seguidores`. Son publicas,
+  // como el perfil de otro: NO van en NECESITAN_CUENTA. Lo que pide cuenta (seguir,
+  // reportar) lo dice cada vista antes de pedir nada.
+  camionero: camioneroView,
+  seguidos: seguidosView,
 
   // Los reportes vigentes cerca: la cara visible de la Fase 5 (v3 §12).
   reportes: reportesView,
@@ -177,7 +187,9 @@ function mount() {
   // encuentra nada. Costo un "Container not found" con la pantalla en blanco.
   swap(host);
 
-  const name = (location.hash || '#mapa').slice(1);
+  // El hash es la pantalla y, despues de cada "/", sus argumentos: `#camionero/ruso_tbf`
+  // monta `camionero` con `args = ['ruso_tbf']`.
+  const { nombre: name, args } = partirHash(location.hash);
 
   estado = estadoDeSesion(prefs, isSignedIn(), new Date());
 
@@ -234,7 +246,7 @@ function mount() {
   // `puede` viaja como parametro y no se importa: app.js ya importa las
   // vistas, asi que importarlo al reves seria un ciclo. Ademas deja explicito
   // que una vista no decide sobre permisos, los recibe.
-  teardown = view(host, { go, openDrawer, puede }) ?? null;
+  teardown = view(host, { go, openDrawer, puede, args }) ?? null;
 }
 
 function swap(host) {
@@ -263,7 +275,7 @@ const MENU = [
 function openDrawer() {
   if (drawerNodes) return;
 
-  const current = (location.hash || '#mapa').slice(1);
+  const current = partirHash(location.hash).nombre;
   const profile = state.profile;
 
   const backdrop = document.createElement('div');

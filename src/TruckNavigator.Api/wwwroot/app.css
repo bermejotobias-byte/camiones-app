@@ -6620,3 +6620,497 @@ button { font-family: inherit; font-size: inherit; }
   font-weight: 900;
   color: #8fdcf7;
 }
+
+/* ============================================================================
+   Lo social — las pantallas (parte 1, 23/10/2026)
+   ----------------------------------------------------------------------------
+   Tu perfil, el perfil de otro camionero, sus logros, Siguiendo y Seguidores y
+   la hoja de reportar: docs/diseno/prototipo-social/lienzo/Main.dc.html y sus
+   estados, valor por valor. Las arma js/social/pantallas.js.
+
+   Como Juegos y ¿DÓNDE ESTOY?, es oscuro en los dos temas: el lienzo es de
+   noche, con la luz de color detrás del pase. En el perfil, el bloque social es
+   la cabecera; lo de abajo (metas, la cuenta) sigue el tema de la app.
+
+   Materiales (skill de diseño §16): fichas con su color y su luz en el resumen,
+   el neón para lo elegido (el motivo del reporte, la pestaña), y el oro sólo en
+   la chapa de nivel del pase.
+   ========================================================================== */
+
+.social {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #0d1418;
+  color: #eaf1f5;
+  font-family: var(--ui);
+  line-height: 1.35;
+}
+
+.social button { font-family: inherit; }
+
+/* Las vistas propias (camionero, seguidos) scrollean enteras. */
+.social-pantalla { background: #0d1418; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.social-pantalla > .social { flex: none; min-height: 100%; padding-top: var(--safe-top); box-sizing: border-box; }
+
+/* En el perfil el bloque social va a sangre, arriba de todo. */
+.scroll > .so-tuyo { margin: -16px -16px 0; padding-top: var(--safe-top); }
+
+/* La luz de color detrás del pase. */
+.so-luz {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 520px;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 45% at 50% 12%, rgba(53, 184, 232, .40), transparent 70%),
+    radial-gradient(60% 40% at 50% 96%, rgba(138, 134, 242, .20), transparent 70%),
+    linear-gradient(180deg, #0f1c26 0%, #0d1418 55%);
+}
+
+.so-otro .so-luz {
+  background:
+    radial-gradient(70% 45% at 50% 12%, rgba(138, 134, 242, .42), transparent 70%),
+    radial-gradient(60% 40% at 50% 96%, rgba(53, 184, 232, .16), transparent 70%),
+    linear-gradient(180deg, #15172b 0%, #0d1418 55%);
+}
+
+.so-logros .so-luz {
+  height: 360px;
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgba(169, 123, 240, .38), transparent 65%),
+    linear-gradient(180deg, #171a30 0%, #0d1418 70%);
+}
+
+/* La cabecera: sobre la cinta del pase en tu perfil y en el de otro, en el flujo en las demás. */
+.so-cabeza {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 12px 0 18px;
+}
+
+.so-tuyo > .so-cabeza,
+.so-otro > .so-cabeza { position: absolute; left: 0; right: 0; top: var(--safe-top, 0); }
+.so-otro > .so-cabeza { padding: 14px 12px 0; }
+.so-cabeza h2 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -.01em; }
+.so-cabeza-izq { justify-content: flex-start; padding: 14px 12px 0; }
+.so-cabeza-izq h2 { font-size: 20px; }
+.so-cabeza-botones { display: flex; gap: 8px; }
+
+/* El título del perfil de otro no se ve: el centro es de la cinta del pase. El lector lo lee igual. */
+.so-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.so-fab {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #eaf1f5;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+  cursor: pointer;
+}
+
+.so-fab-plano { width: 44px; height: 44px; background: #1e2b33; border-color: transparent; backdrop-filter: none; }
+
+.social .pase { z-index: 1; }
+
+.so-cuerpo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 24px;
+}
+
+.so-caps {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6f8794;
+}
+
+/* Siguiendo y Seguidores: se tocan. */
+.so-cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid #24333c;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1b2830 0%, #151f26 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+.so-cifras button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.so-cifras button + button { border-left: 1px solid #24333c; }
+.so-cifras b { font-size: 24px; font-weight: 900; letter-spacing: -.02em; }
+.so-cifras span { font-size: 12.5px; font-weight: 800; color: #a8bcc7; }
+
+/* Los botones del lienzo: celeste lleno, de borde, de borde de marca, chico. */
+.so-btn {
+  min-height: 52px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: #1e2b33;
+  color: #eaf1f5;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.so-btn:disabled { opacity: .55; cursor: default; }
+
+.so-celeste {
+  background: #35b8e8;
+  color: #04222f;
+  border-bottom: 4px solid #1a6f9a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 24px -6px rgba(53, 184, 232, .8);
+}
+
+.so-borde { background: transparent; border: 2px solid #27373f; border-bottom-width: 4px; color: #eaf1f5; }
+.so-borde-marca { background: transparent; border: 2px solid rgba(53, 184, 232, .55); border-bottom-width: 4px; color: #8fdcf7; }
+.so-mini { min-height: 36px; padding: 0 14px; border-radius: 11px; font-size: 12px; border-bottom-width: 3px; }
+.so-ancho { width: 100%; }
+.so-mas { align-self: center; margin-top: 14px; }
+
+.so-acciones { display: flex; gap: 10px; }
+.so-acciones .so-borde-marca { flex: 1; }
+.so-btn-qr { flex: none; width: 56px; padding: 0; }
+
+/* Las cuatro fichas del resumen, cada una con su color y su luz. */
+.so-cuerpo > .so-caps { margin-top: 10px; }
+
+.so-fichas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.so-ficha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--ficha);
+  border-radius: 14px;
+  background: rgba(21, 31, 38, .85);
+  box-shadow: 0 0 18px -8px var(--ficha), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.so-ficha svg { flex: none; }
+.so-ficha div { min-width: 0; }
+.so-ficha span { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: var(--ficha); }
+.so-ficha b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 900; line-height: 1.1; }
+
+.so-titulo-fila { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+
+.so-titulo-boton {
+  width: 100%;
+  padding: 10px 0 0;
+  border: 0;
+  background: transparent;
+  color: #6f8794;
+  text-align: left;
+  cursor: pointer;
+}
+
+.so-ver-todos {
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #8fdcf7;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  cursor: pointer;
+}
+
+/* La fila Amigos: caras que se tocan, de costado. */
+.so-amigos,
+.so-records {
+  display: flex;
+  overflow-x: auto;
+  margin: 0 -16px;
+  scrollbar-width: none;
+}
+
+.so-amigos::-webkit-scrollbar,
+.so-records::-webkit-scrollbar { display: none; }
+
+.so-amigos { gap: 14px; padding: 2px 16px 4px; }
+
+.so-amigo {
+  flex: none;
+  width: 62px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.so-amigo > span:last-child {
+  max-width: 62px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #a8bcc7;
+}
+
+.so-cara { flex: none; display: grid; place-items: center; color: #ffffff; font-weight: 900; }
+.so-cara-grande { width: 58px; height: 58px; border-radius: 18px; font-size: 19px; box-shadow: 0 0 0 2px #0d1418, 0 0 0 4px #27373f; }
+.so-cara-lista { width: 48px; height: 48px; border-radius: 15px; font-size: 17px; }
+
+.so-vacio { margin: 0; padding: 8px 0; font-size: 13.5px; font-weight: 700; color: #a8bcc7; }
+
+/* Las insignias: la fila de cuatro y la grilla de seis. El dibujo es el de logros.js. */
+.so-insignias { display: flex; justify-content: space-between; padding: 0 4px; }
+.so-insignias .logro { width: 66px; height: 70px; aspect-ratio: auto; }
+.so-insignias .logro svg { width: 56px; height: 56px; }
+.so-insignias .logro > b { bottom: -2px; font-size: 19px; }
+
+.so-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 10px; padding-bottom: 28px; }
+.so-logro { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.so-logro .logro { width: 84px; height: 88px; aspect-ratio: auto; }
+.so-logro .logro svg { width: 74px; height: 74px; }
+.so-logro .logro > b { bottom: -2px; font-size: 22px; }
+.so-logro > b { font-size: 14px; font-weight: 900; }
+.so-logro > span { font-size: 12px; font-weight: 800; color: #6f8794; }
+
+/* Las chapas del perfil de otro. */
+.so-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+.so-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.so-chip-amigos { background: #0f2a1f; color: #43c98b; }
+.so-chip-te-sigue { background: #0f2f3f; color: #8fdcf7; }
+
+.so-reportar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 22px 0 28px;
+  border: 0;
+  background: transparent;
+  color: #6f8794;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  cursor: pointer;
+}
+
+/* Los récords de los juegos, con su fecha. */
+.so-records { gap: 10px; padding: 4px 16px 8px; }
+
+.so-record {
+  flex: none;
+  width: 150px;
+  box-sizing: border-box;
+  padding: 14px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, var(--record-desde), var(--record-hasta));
+  box-shadow: 0 0 22px -8px var(--record-desde), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+
+.so-record b { font-size: 40px; font-weight: 900; letter-spacing: -.04em; line-height: 1; color: #ffffff; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.so-record span { font-size: 13px; font-weight: 800; color: #ffffff; }
+.so-record small { font-size: 11px; color: rgba(255, 255, 255, .75); }
+
+/* Siguiendo y Seguidores. */
+.so-seguidos-cabeza { background: #151f26; }
+.so-seguidos .so-cabeza { padding-left: 12px; }
+
+.so-pestanas { display: flex; padding: 6px 16px 0; border-bottom: 1px solid #24333c; }
+
+.so-pestana {
+  flex: 1;
+  padding: 12px 0 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #6f8794;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  cursor: pointer;
+}
+
+.so-pestana.es-activa { border-bottom-color: #35b8e8; color: #8fdcf7; }
+
+.so-lista { display: flex; flex-direction: column; padding: 8px 16px 24px; }
+
+.so-persona { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #1e2b33; }
+
+.so-persona-abrir {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.so-persona-texto { min-width: 0; }
+.so-persona-texto b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.so-persona-texto span { font-size: 12.5px; color: #a8bcc7; }
+
+/* La hoja de reportar. */
+.so-hoja { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; }
+
+.so-hoja-fondo {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(5, 9, 12, .72);
+  cursor: pointer;
+  animation: so-aparecer .2s ease-out;
+}
+
+.so-hoja-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 18px calc(22px + var(--safe-bottom, 0px));
+  border-top: 1px solid #27373f;
+  border-radius: 24px 24px 0 0;
+  background: #151f26;
+  color: #eaf1f5;
+  animation: so-subir .28s cubic-bezier(.2, .8, .2, 1);
+}
+
+.so-hoja-asa { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #27373f; }
+.so-hoja-panel h3 { margin: 4px 0 2px; font-size: 18px; font-weight: 900; }
+
+.so-motivos { display: flex; flex-direction: column; gap: 8px; }
+
+.so-motivo {
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 2px solid #24333c;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1b2830 0%, #151f26 100%);
+  color: #eaf1f5;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Lo elegido se enciende con neón, en celeste: elegir no es ganar (skill de diseño §14). */
+.so-motivo.es-elegido { border-color: #35b8e8; box-shadow: 0 0 0 1px #35b8e8, 0 0 20px -6px rgba(53, 184, 232, .8); }
+
+.so-reporte-texto {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid #27373f;
+  border-radius: 14px;
+  background: #0d1418;
+  color: #eaf1f5;
+  font: inherit;
+  font-size: 15px;
+  resize: none;
+}
+
+.so-reporte-texto::placeholder { color: #6f8794; }
+.so-reporte-texto:focus { outline: none; border-color: #35b8e8; box-shadow: 0 0 18px -6px rgba(53, 184, 232, .8); }
+
+/* Cargando, no existe, sin red. */
+.so-estado { align-items: center; justify-content: center; gap: 12px; padding: 24px 16px; text-align: center; }
+.so-estado-texto { margin: 0 0 8px; font-size: 17px; font-weight: 800; color: #c8d6de; }
+.so-estado .so-btn { min-width: 200px; }
+
+.so-spinner {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, .12);
+  border-top-color: #35b8e8;
+  animation: so-girar 1s linear infinite;
+}
+
+.so-aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(232, 177, 60, .45);
+  border-radius: 14px;
+  background: #2e2411;
+}
+
+.so-aviso p { flex: 1; margin: 0; font-size: 13.5px; font-weight: 800; }
+
+@keyframes so-subir { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes so-aparecer { from { opacity: 0; } to { opacity: 1; } }
+@keyframes so-girar { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .so-hoja-fondo, .so-hoja-panel { animation: none; }
+}

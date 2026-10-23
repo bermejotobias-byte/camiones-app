@@ -11,12 +11,13 @@
 
 import { api } from '../api.js';
 import { state, setState } from '../store.js';
-import { VEHICLE_TYPES } from './trucks.js';
-import { insignia as insigniaDeLogro } from '../logros.js';
 import { signOut } from '../api.js';
+import { tuPerfil } from '../social/pantallas.js';
+import { montarPase } from '../social/pase.js';
+import { rutaA } from '../enrutar.js';
 import {
   html, raw, icon, wire, q, render, withBusy, debounce, escapeHtml,
-  formatDistance, formatDuration, formatDate, toastOk, toastError, askConfirm
+  formatDistance, formatDate, toastOk, toastError, askConfirm
 } from '../ui.js';
 
 /**
@@ -84,82 +85,6 @@ const TRACKS = {
 };
 
 /**
- * Dibujos de las cuatro cifras del resumen.
- *
- * Dos de ellos son EL MISMO trazo que la pista correspondiente —el camion de
- * kilometraje y el banderin de viajes—, a proposito: si el mismo concepto se
- * dibuja distinto en dos lugares de la misma pantalla, deja de leerse como el
- * mismo concepto. Los otros dos no tienen pista y son propios: el rayo de la
- * experiencia y el volante de las horas, que ademas es del oficio.
- *
- * Los tonos salen de la rampa fria y van EN ORDEN DE LECTURA, del violeta al
- * celeste. En una grilla de 2x2 se lee en zeta, asi que asignarlos corridos hace
- * que las cuatro fichas se vean como un degradado en diagonal y no como cuatro
- * colores sueltos. Con el orden mezclado se ve exactamente eso: colores sueltos.
- *
- * La unica atadura es el violeta: en el sistema ya significa recompensa —es el
- * de la insignia de nivel—, asi que va en la experiencia y en ningun otro lado.
- * Los otros tres no codifican nada; los que codifican son --ok, --warn y
- * --danger, que no entran aca.
- */
-const RESUMEN = [
-  { label: 'Experiencia', tone: 'var(--cool-4)', path: '<path d="M13 2 5 13h6l-1 9 8-11h-6z"/>' },
-  { label: 'Kilómetros',  tone: 'var(--cool-3)', path: TRACKS.kilometraje.path },
-  { label: 'Viajes',      tone: 'var(--cool-2)', path: TRACKS.viajes.path },
-  {
-    label: 'Al volante',
-    tone: 'var(--cool-1)',
-    path: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/>'
-        + '<path d="M12 3v6.4M4.3 16.3l5.5-3.2M19.7 16.3l-5.5-3.2"/>'
-  }
-];
-
-/**
- * Un renglon del resumen: el dibujo en su tono y el valor CON su unidad.
- *
- * No lleva etiqueta a proposito. En la referencia el resumen es lo mas liviano de
- * la pantalla —dibujo y valor, sin tarjeta ni borde— y la unidad va adentro del
- * valor: "120 EXP", "2 h 07". Con la unidad puesta, la etiqueta sobra; sin ella
- * habria que agregarla y el renglon dejaria de ser un renglon.
- */
-const resumen = (i, valor) => `
-  <div style="--tone:${RESUMEN[i].tone}" title="${RESUMEN[i].label}">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RESUMEN[i].path}</svg>
-    <b>${valor}</b>
-  </div>`;
-
-/**
- * Linea tipo MRZ, la del dorso de un pasaporte o una licencia.
- *
- * Es DECORATIVA y hay que decirlo: no codifica nada, nadie la lee y no sigue
- * ninguna norma. Esta porque en la referencia es el recurso que mas hace que algo
- * se sienta un documento — lo unico del dorso que no es un campo ni un codigo.
- *
- * Se arma con datos reales igual, y no con relleno inventado: si el dibujo dice
- * "documento", los caracteres tienen que ser los del titular. Todo lo que no sea
- * letra o numero se reemplaza por "<", que es como funciona el formato de verdad.
- */
-const mrz = (profile) => {
-  const limpio = (texto) => (texto ?? '')
-    .toUpperCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')      // saca los acentos, como el formato real
-    .replace(/[^A-Z0-9]/g, '');
-
-  // Nacionalidad, apellido y nombre, como el formato real. El alias NO va: ya es
-  // un campo de la credencial, y cuando coincide con el nombre —que pasa seguido—
-  // la linea repite la misma palabra dos veces y se nota que es de adorno.
-  const partes = [
-    limpio(profile.nationality) || 'XX',
-    limpio(profile.lastName),
-    limpio(profile.firstName)
-  ].filter(Boolean);
-
-  return `${partes.join('<<')}`.padEnd(44, '<').slice(0, 44);
-};
-
-/**
  * Barra de progreso con el valor adentro.
  *
  * La clase `bar-started` la pinta de blanco: vacia el numero va gris. Es lo que
@@ -174,17 +99,6 @@ const barra = (porcentaje, valor, extra = '') => {
       <div class="bar-fill" style="width:${ancho}%"></div>
       <span class="bar-value">${valor}</span>
     </div>`;
-};
-
-/**
- * Insignia de un logro: la compartida de logros.js, que trae el color por escalon
- * —rojo, violeta, dorado, celeste, como Duolingo— y el dibujo en pixel art. El
- * numero que pisa el dibujo es el objetivo del escalon en curso; si la pista esta
- * completa, lo hecho.
- */
-const insignia = (t) => {
-  const objetivo = t.currentGoal > 0 ? t.currentGoal : t.count;
-  return insigniaDeLogro(t.code, t.tiersReached, objetivo, { tamanio: 64 });
 };
 
 /**
@@ -203,19 +117,21 @@ const bandera = (codigo) =>
         .map((letra) => 0x1F1E6 + letra.charCodeAt(0) - 65))
     : '';
 
-/**
- * Etiqueta del tipo de vehiculo.
- *
- * Llega como NUMERO, no como texto: el enum se serializa por su valor. Es la
- * misma trampa que hizo devolver 500 al endpoint de equipar, del otro lado.
- */
-const tipoDeCamion = (valor) =>
-  VEHICLE_TYPES.find((tipo) => tipo.value === Number(valor))?.label ?? '';
+/** Las pistas de la trivia son de la trivia (AD-57): el perfil social no las cuenta. */
+const esDeLaTrivia = (code) => String(code).startsWith('trivia-');
 
 export function profileView(host, { go }) {
   let profile = null;
   let stats = null;
   let trips = [];
+
+  // Lo social (spec 2026-10-23-lo-social-parte-1): tu `PerfilSocial`, que trae el numero de
+  // socio, las cifras y tu camion con su patente, y la fila Amigos. Sin alias no hay perfil
+  // social. Si no llega, el resto del perfil se arma igual con lo que hay (`sinRed`).
+  let social = null;
+  let amigos = [];
+  let socialSinRed = false;
+  let soltarPase = () => {};
 
   // Nivel, meta y progreso llegan calculados del servidor. No se derivan aca: la
   // regla vive en el dominio y el cliente solo la muestra.
@@ -245,6 +161,7 @@ export function profileView(host, { go }) {
       ]);
 
       setState({ profile });
+      await cargarSocial();
       draw();
     } catch (error) {
       render(host, shell(html`<div class="center-note">${error.message}</div>`));
@@ -252,64 +169,119 @@ export function profileView(host, { go }) {
     }
   }
 
+  async function cargarSocial() {
+    social = null;
+    amigos = [];
+    socialSinRed = false;
+
+    if (!profile?.alias) return;
+
+    try {
+      [social, amigos] = await Promise.all([api.socialPerfil(profile.alias), api.socialAmigos()]);
+    } catch (error) {
+      console.error('No llego lo social del perfil:', error);
+      socialSinRed = true;
+    }
+  }
+
   /**
-   * En la referencia la barra superior y la banda de color son UN solo bloque: el
-   * nombre y los controles viven adentro del color, sin costura. Por eso en la
-   * pestaña del perfil la barra toma la clase de la banda y el titulo es el nombre
-   * del camionero, no "Mi perfil": el titulo de una pantalla de perfil es de quien
-   * es el perfil.
+   * Tu perfil social, o uno armado con lo que ya hay si no llego (o si todavia no
+   * elegiste alias): asi el pase, el resumen y los logros se ven igual.
    */
-  const shell = (body) => html`
-    <div class="topbar ${tab === 'perfil' ? 'topbar-band' : ''}">
+  function perfilSocial() {
+    if (social) return social;
+
+    const pistas = tracks.filter((t) => !esDeLaTrivia(t.code));
+
+    return {
+      alias: profile.alias ?? null,
+      nombreAMostrar: nombreVisible(),
+      numeroDeSocio: '',
+      desde: new Date(profile.createdAt).getFullYear(),
+      nivel: progress.level,
+      nivelNombre: progress.levelName,
+      kilometros: progress.kilometers ?? 0,
+      exp: progress.experience ?? 0,
+      viajes: stats?.completedTrips ?? 0,
+      logros: pistas.reduce((suma, t) => suma + (t.tiersReached ?? 0), 0),
+      camion: profile.activeTruckName ? { nombre: profile.activeTruckName, patente: null } : null,
+      siguiendo: 0,
+      seguidores: 0,
+      esVos: true,
+      loSeguis: false,
+      teSigue: false,
+      sonAmigos: false,
+      pistas,
+      records: []
+    };
+  }
+
+  /**
+   * En la pestaña del perfil no hay barra: el encabezado es el de tu perfil social
+   * (el nombre, Compartir y Configuración, y el pase), como en el lienzo. El
+   * historial conserva su barra con Volver.
+   */
+  const shell = (body) => (tab === 'perfil' ? html`${raw(body)}` : html`
+    <div class="topbar">
       <button class="fab" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
-      <h2>${tab === 'perfil' ? nombreVisible() : 'Mis viajes'}</h2>
+      <h2>Mis viajes</h2>
     </div>
     ${raw(body)}
-  `;
+  `);
 
   const nombreVisible = () => {
     const nombre = `${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`.trim();
     return nombre || profile?.alias || 'Mi perfil';
   };
 
-  const attachTop = () => wire(host, { '#back': () => go('mapa') });
+  // Con "?": en la pestaña del perfil no hay barra.
+  const attachTop = () => wire(host, { '#back?': () => go('mapa') });
 
   function draw() {
+    soltarPase();
+    soltarPase = () => {};
     render(host, shell(tab === 'perfil' ? profileMarkup() : historyMarkup()));
     attachTop();
     tab === 'perfil' ? attachProfile() : attachHistory();
   }
+
+  /**
+   * Los toques de la parte social, por `data-accion`. Va UNA vez sobre el anfitrion,
+   * no en cada dibujo: si no, cada redibujada sumaria otro oyente.
+   *
+   * `compartir` (el QR y Compartir) y `amigos` (AGREGAR AMIGOS) se dibujan y se
+   * conectan en las tareas que siguen.
+   */
+  host.addEventListener('click', (event) => {
+    const boton = event.target.closest('[data-accion]');
+    if (!boton || boton.disabled || tab !== 'perfil') return;
+
+    const alias = profile?.alias;
+    const acciones = {
+      configuracion: () => go('configuracion'),
+      siguiendo: () => alias && go(rutaA('seguidos', alias, 'siguiendo')),
+      seguidores: () => alias && go(rutaA('seguidos', alias, 'seguidores')),
+      logros: () => alias && go(rutaA('camionero', alias, 'logros')),
+      abrir: () => go(rutaA('camionero', boton.dataset.alias)),
+      'reintentar-social': async () => { await cargarSocial(); draw(); },
+
+      // Sin alias el pase lo pide: lleva al campo del alias, mas abajo.
+      'elegir-alias': () => {
+        const campo = q(host, '#alias');
+        campo?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        campo?.focus({ preventScroll: true });
+      }
+    };
+
+    acciones[boton.dataset.accion]?.();
+  });
 
   /* ------------------------------------------------------------------------
      Perfil y progresion
   ------------------------------------------------------------------------ */
 
   function profileMarkup() {
-    // Los kilometros del nivel salen de la progresion, no de las estadisticas:
-    // son el mismo total pero calculado por quien manda sobre el nivel.
-    const km = progress?.kilometers ?? 0;
     const avatar = AVATARS.find((a) => a.id === profile.avatarId) ?? AVATARS[0];
-
-    // Los campos de la credencial. Son los mismos datos de identidad que antes
-    // iban en dos renglones sueltos; puestos como campos etiquetados se entiende
-    // que cosa es cada uno, que es justamente lo que un documento resuelve.
-    //
-    // Todos van escapados: el nombre del camion lo escribe el usuario y el bloque
-    // se inserta con raw(), que no escapa nada.
-    //
-    // Lo que falta se dice, no se esconde: un campo vacio en una credencial es
-    // informacion —"esto todavia no lo cargaste"— y ademas mantiene la altura
-    // estable, asi que la foto no se mueve al completar el perfil.
-    const campos = [
-      ['Alias', profile.alias ? `@${escapeHtml(profile.alias)}` : '—'],
-      ['País', profile.nationality
-        ? escapeHtml(PAISES.find((pais) => pais.code === profile.nationality)?.name ?? profile.nationality)
-        : 'Sin declarar'],
-      ['Camión', profile.activeTruckName ? escapeHtml(profile.activeTruckName) : 'Ninguno'],
-      ['Tipo', profile.activeTruckName ? escapeHtml(tipoDeCamion(profile.activeTruckType)) : '—']
-    ];
-
-    const logrados = tracks.reduce((suma, t) => suma + (t.tiersReached ?? 0), 0);
 
     // Lo que falta para que el perfil este completo. La tarjeta existe SOLO
     // mientras esta lista tenga algo: en la referencia desaparece al completarse,
@@ -323,41 +295,10 @@ export function profileView(host, { go }) {
 
     return html`
       <div class="scroll">
-        <!-- El bloque del avatar con el lenguaje de las dos referencias de
-             licencia: trama de seguridad, foto enmarcada, campos etiquetados,
-             banda inferior segmentada y linea tipo MRZ.
-
-             Sigue siendo el PERFIL, no el carnet: lo que se toma es como se ve un
-             documento, no que datos lleva. Son dos pantallas distintas. -->
-        <div class="profile-band">
-          <div class="carnet-row">
-            <div class="carnet-fields">
-              ${raw(campos.map(([etiqueta, valor]) =>
-                `<div class="carnet-field"><span>${etiqueta}</span> ${valor}</div>`).join(''))}
-            </div>
-
-            <div class="carnet-photo">
-              <div>${avatar.glyph}</div>
-              <b>${raw(profile.nationality
-                    ? `${bandera(profile.nationality)} ${escapeHtml(profile.nationality)}`
-                    : 'Sin país')}</b>
-            </div>
-          </div>
-
-          <div class="carnet-strip">
-            <span>Camionero</span>
-            <span>${progress.levelName}</span>
-            <span>Desde ${new Date(profile.createdAt).getFullYear()}</span>
-          </div>
-
-          <div class="carnet-mrz" aria-hidden="true">${mrz(profile)}</div>
-        </div>
-
-        <div class="figures">
-          <div><b>${km.toLocaleString('es-AR')}</b><span>Kilómetros</span></div>
-          <div><b>${stats?.completedTrips ?? 0}</b><span>Viajes</span></div>
-          <div><b>${logrados}</b><span>Logros</span></div>
-        </div>
+        <!-- El encabezado es el pase colgado (lienzo de lo social, CarnetC.dc.html),
+             con Siguiendo y Seguidores, AGREGAR AMIGOS, el resumen, los amigos y los
+             logros: social/pantallas.js. Reemplaza al cuadrado del avatar. -->
+        ${raw(tuPerfil(perfilSocial(), { amigos, sinRed: socialSinRed }))}
 
         <button class="btn btn-outline btn-duo btn-block" id="to-history">
           ${raw(icon('history', 18))} Ver mis viajes
@@ -396,15 +337,6 @@ export function profileView(host, { go }) {
             'bar-chrome'))}
         </div>
 
-        <p class="section-caps">Resumen</p>
-
-        <div class="summary">
-          ${raw(resumen(0, `${(progress.experience ?? 0).toLocaleString('es-AR')} EXP`))}
-          ${raw(resumen(1, `${km.toLocaleString('es-AR')} km`))}
-          ${raw(resumen(2, `${stats?.completedTrips ?? 0} ${(stats?.completedTrips ?? 0) === 1 ? 'viaje' : 'viajes'}`))}
-          ${raw(resumen(3, formatDuration(stats?.drivenSeconds ?? 0)))}
-        </div>
-
         <p class="section-caps">Metas</p>
 
         <div class="stack">
@@ -428,14 +360,6 @@ export function profileView(host, { go }) {
               </div>`;
           }).join(''))}
         </div>
-
-        <p class="section-caps">Logros</p>
-
-        <div class="badges">
-          ${raw(tracks.map((t) => insignia(t)).join(''))}
-        </div>
-
-        <p class="hint">Se desbloquean manejando y aportando datos a la comunidad.</p>
 
         <p class="section-caps" style="margin-top:8px">Datos de la cuenta</p>
 
@@ -519,6 +443,13 @@ export function profileView(host, { go }) {
 
   function attachProfile() {
     let chosenAvatar = profile.avatarId ?? AVATARS[0].id;
+
+    // El pase se da vuelta al tocarlo; sin alias no tiene dorso y no gira.
+    if (q(host, '.pase-tarjeta')) {
+      soltarPase = montarPase(q(host, '.pase'), {
+        reducirMovimiento: matchMedia('(prefers-reduced-motion: reduce)').matches
+      });
+    }
 
     wire(host, {
       '#to-history': () => { tab = 'historial'; draw(); },

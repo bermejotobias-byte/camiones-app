@@ -37,7 +37,7 @@ export const ACCESOS = [
   { id: 'mapa',       label: 'GPS',    ruta: 'mapa',       cubre: ['mapa'] },
   { id: 'juegos',     label: 'Juegos', ruta: 'juegos',     cubre: ['juegos', 'viborita', 'cruza', 'trivia', 'trivia-ranking', 'trivia-metas'] },
   { id: 'emergencia', label: 'S.O.S.', ruta: 'emergencia', cubre: ['emergencia'] },
-  { id: 'mas',        label: 'Más',    ruta: null,         cubre: ['perfil', 'resumen', 'reportes', 'carnet', 'camiones', 'configuracion', 'fuentes'] }
+  { id: 'mas',        label: 'Más',    ruta: null,         cubre: ['perfil', 'resumen', 'reportes', 'carnet', 'camiones', 'configuracion', 'fuentes', 'camionero', 'seguidos'] }
 ];
 
 /**
