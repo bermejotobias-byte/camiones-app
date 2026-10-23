@@ -91,6 +91,31 @@ public sealed class DriverProfile
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     /// <summary>
+    /// El numero de socio: el orden en que el camionero se registro. Va en el pase y en el
+    /// enlace del perfil (<c>/u/&lt;numero&gt;</c>).
+    /// </summary>
+    /// <remarks>
+    /// Se asigna cuando nace el perfil y <b>no cambia nunca</b>, aunque otros borren su cuenta:
+    /// un numero que se corre ya no es tuyo, y un enlace ya compartido se rompe. La unicidad la
+    /// garantiza un indice unico de la base, no una consulta previa (spec del 23/10/2026, §7).
+    /// </remarks>
+    public long? NumeroDeSocio { get; private set; }
+
+    /// <summary>Le da su numero de socio al perfil. Una sola vez.</summary>
+    /// <exception cref="InvalidOperationException">Si el perfil ya tenia numero.</exception>
+    public void AsignarNumeroDeSocio(long numero)
+    {
+        if (NumeroDeSocio is not null)
+        {
+            throw new InvalidOperationException(
+                $"El perfil ya tiene el numero de socio {NumeroDeSocio}: no se reasigna.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfLessThan(numero, 1);
+        NumeroDeSocio = numero;
+    }
+
+    /// <summary>
     /// Si el usuario termino de cargar sus datos. Sirve para saber si conviene
     /// ofrecerle completar el perfil, no para bloquearle nada.
     /// </summary>
