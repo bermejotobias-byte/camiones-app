@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modelo 2: la licencia a todo el ancho</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cb-pas{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.cb-et{font-size:8.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:rgba(234,241,245,.62)}
+.cb-va{font-size:14.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-mono{font-family:'Space Mono',ui-monospace,monospace}
+.cb-oro{color:#2b1405;text-shadow:0 1px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.28) 20%,rgba(0,0,0,.22) 46%,rgba(255,255,255,.42) 64%,rgba(255,255,255,.06) 82%,rgba(0,0,0,.34) 100%),linear-gradient(90deg,#e8781f 0%,#f7a53c 32%,#ffe082 58%,#f2b93a 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 1px rgba(0,0,0,.4)}
+@keyframes cb-entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.cb-anima{animation:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0d1418; color: #eaf1f5; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative; line-height: 1.35">
+
+  <!-- LA LICENCIA: ocupa todo el encabezado -->
+  <div style="position: relative; overflow: hidden; background: radial-gradient(90% 70% at 100% 0%, {{luzLic}}, transparent 60%), repeating-radial-gradient(circle at 18% 120%, rgba(255,255,255,.05) 0 1px, transparent 1px 8px), repeating-linear-gradient(112deg, rgba(255,255,255,.05) 0 1px, transparent 1px 7px), repeating-linear-gradient(68deg, rgba(0,0,0,.06) 0 1px, transparent 1px 11px), {{fondo}}; border-bottom: 1px solid rgba(255,255,255,.12)">
+
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 8px 16px">
+      <sc-if value="{{esOtro}}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.22); padding: 0"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button></sc-if>
+      <div style="display: flex; flex-direction: column; flex: 1; padding-left: {{sangria}}">
+        <span style="font-size: 11px; font-weight: 900; letter-spacing: .22em; color: #ffffff">LICENCIA DE CAMIONERO</span>
+        <span style="font-size: 9.5px; font-weight: 800; letter-spacing: .16em; color: rgba(234,241,245,.7)">TRÁNSITO PESADO · USO EN LA APP</span>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button type="button" aria-label="Compartir" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.22); padding: 0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg></button>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 4px; padding: 0 16px 10px">
+      <button type="button" onClick="{{verFrente}}" style="font-family: inherit; cursor: pointer; border-radius: 999px; padding: 6px 14px; font-size: 11px; font-weight: 900; letter-spacing: .12em; border: 1px solid rgba(255,255,255,.28); background: {{frenteFondo}}; color: {{frenteTinta}}">FRENTE</button>
+      <button type="button" onClick="{{verDorso}}" style="font-family: inherit; cursor: pointer; border-radius: 999px; padding: 6px 14px; font-size: 11px; font-weight: 900; letter-spacing: .12em; border: 1px solid rgba(255,255,255,.28); background: {{dorsoFondo}}; color: {{dorsoTinta}}">DORSO</button>
+    </div>
+
+    <sc-if value="{{esFrente}}" hint-placeholder-val="{{ true }}">
+      <div class="cb-anima" style="display: flex; gap: 12px; padding: 4px 16px 14px; animation: cb-entra .3s ease-out">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px">
+          <div class="cb-pas"><span class="cb-et">Nombre</span><span class="cb-va" style="font-size: 17px; font-weight: 900">{{nombre}}</span></div>
+          <div class="cb-pas"><span class="cb-et">Usuario</span><span class="cb-va">{{alias}}</span></div>
+          <div style="display: flex; gap: 7px">
+            <div class="cb-pas" style="flex: 1"><span class="cb-et">Desde</span><span class="cb-va">{{desde}}</span></div>
+            <div class="cb-pas" style="flex: 1.3"><span class="cb-et">Kilómetros</span><span class="cb-va">{{km}}</span></div>
+          </div>
+        </div>
+        <div style="width: 118px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px">
+          <div style="position: relative; width: 118px; height: 142px; border-radius: 14px; background: {{foto}}; border: 3px solid rgba(255,255,255,.92); display: grid; place-items: center; box-shadow: 0 10px 22px -10px rgba(0,0,0,.85), 0 0 30px -8px {{halo}}"><span style="font-size: 46px; font-weight: 900; color: #fff; letter-spacing: -.04em; text-shadow: 0 2px 0 rgba(0,0,0,.25)">{{ini}}</span>
+            <span style="position: absolute; left: 6px; right: 6px; bottom: 6px; border-radius: 6px; background: rgba(4,20,32,.55); font-size: 8px; font-weight: 900; letter-spacing: .14em; color: #fff; text-align: center; padding: 2px 0">FOTO DEL TITULAR</span>
+          </div>
+          <span style="font-family: 'Brush Script MT', 'Segoe Script', cursive; font-size: 20px; color: #ffe0c2; line-height: 1">{{firma}}</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{esDorso}}" hint-placeholder-val="{{ false }}">
+      <div class="cb-anima" style="display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 14px; animation: cb-entra .3s ease-out; min-height: 186px; box-sizing: border-box">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px">
+          <div class="cb-pas"><span class="cb-et">Camión</span><span class="cb-va">{{camion}}</span></div>
+          <div class="cb-pas"><span class="cb-et">Patente</span><span class="cb-va cb-mono" style="letter-spacing: .1em">{{patente}}</span></div>
+          <div class="cb-pas"><span class="cb-et">Viajes</span><span class="cb-va">{{viajes}}</span></div>
+          <div class="cb-pas"><span class="cb-et">Logros</span><span class="cb-va">{{logros}}</span></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px">
+          <div style="display: flex; align-items: flex-end; gap: 1px; height: 40px; flex: 1; padding: 6px 8px; border-radius: 8px; background: #f4f9fc">
+            <sc-for list="{{barras}}" as="b" hint-placeholder-count="40"><span style="display: block; width: {{b.w}}px; height: 28px; background: {{b.c}}"></span></sc-for>
+          </div>
+          <div style="text-align: right"><span class="cb-et">Nivel</span><b style="display: block; font-size: 15px; font-weight: 900; color: #fff">{{nivelN}} de 7</b></div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- la banda de abajo, segmentada como en la licencia -->
+    <div style="display: grid; grid-template-columns: 1.25fr 1fr 1fr; background: {{banda}}; border-top: 1px solid rgba(255,255,255,.25)">
+      <div style="padding: 8px 12px; border-right: 1px solid rgba(0,0,0,.18)"><span style="font-size: 8px; font-weight: 900; letter-spacing: .14em; color: rgba(4,20,32,.7)">N.º</span><b class="cb-mono" style="display: block; font-size: 12px; color: #04141f; letter-spacing: .06em">{{numero}}</b></div>
+      <div style="padding: 8px 12px; border-right: 1px solid rgba(0,0,0,.18)"><span style="font-size: 8px; font-weight: 900; letter-spacing: .14em; color: rgba(4,20,32,.7)">CLASE</span><b style="display: block; font-size: 13px; font-weight: 900; color: #04141f">{{nivel}}</b></div>
+      <div style="padding: 6px 10px; display: grid; place-items: center"><span class="cb-oro" style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase"><span style="display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(43,20,5,.55); color: #ffe082; font-size: 11px; text-shadow: none">{{nivelN}}</span>Nivel</span></div>
+    </div>
+    <div class="cb-mono" style="padding: 7px 16px 9px; font-size: 11px; letter-spacing: .14em; color: rgba(255,255,255,.75); background: rgba(4,14,20,.55); white-space: nowrap; overflow: hidden">{{mrz}}</div>
+  </div>
+
+  <div style="position: relative; padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; justify-content: center; gap: 8px">
+      <sc-if value="{{esOtro}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 5px; border-radius: 6px; padding: 4px 8px; font-size: 10.5px; font-weight: 900; letter-spacing: .06em; background: #0f2f3f; color: #8fdcf7">TE SIGUE</span></sc-if>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #24333c; border-radius: 16px; background: linear-gradient(180deg, #1b2830 0%, #151f26 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); overflow: hidden">
+      <div style="border-right: 1px solid #24333c; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><b style="font-size: 24px; font-weight: 900">{{siguiendo}}</b><span style="font-size: 12.5px; font-weight: 800; color: #a8bcc7">Siguiendo</span></div>
+      <div style="padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><b style="font-size: 24px; font-weight: 900">{{seguidores}}</b><span style="font-size: 12.5px; font-weight: 800; color: #a8bcc7">Seguidores</span></div>
+    </div>
+    <sc-if value="{{esTuyo}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; gap: 10px">
+        <button type="button" style="flex: 1; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; min-height: 52px; font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; background: transparent; border: 2px solid rgba(53,184,232,.55); border-bottom-width: 4px; color: #8fdcf7"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"></path></svg>Agregar amigos</button>
+        <button type="button" aria-label="Tu código QR" style="width: 56px; display: grid; place-items: center; border-radius: 14px; background: transparent; border: 2px solid #27373f; border-bottom-width: 4px; color: #eaf1f5"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-4"></path></svg></button>
+      </div>
+    </sc-if>
+    <sc-if value="{{esOtro}}" hint-placeholder-val="{{ false }}">
+      <button type="button" style="font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; min-height: 52px; font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; border: 0; background: #35b8e8; color: #04222f; border-bottom: 4px solid #1a6f9a; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 24px -6px rgba(53,184,232,.8)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"></path></svg>Seguir</button>
+    </sc-if>
+    <p style="margin: 8px 0 0; font-size: 12px; font-weight: 900; letter-spacing: .12em; color: #6f8794">RESUMEN</p>
+    <div style="height: 120px; border-radius: 14px; background: linear-gradient(180deg, rgba(21,31,38,.9), rgba(13,20,24,0)); border: 1px dashed #24333c"></div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: #0d1418; border-top: 1px solid #24333c; display: flex; align-items: center; justify-content: space-around">
+    <span style="width: 30px; height: 30px; border-radius: 9px; background: #35b8e8; opacity: .85"></span><span style="width: 30px; height: 30px; border-radius: 9px; background: #a97bf0; opacity: .85"></span><span style="width: 30px; height: 30px; border-radius: 50%; background: #f0736a; opacity: .85"></span><span style="width: 52px; height: 52px; border-radius: 14px; border: 2.5px solid rgba(53,184,232,.55); background: #0f2f3f; display: grid; place-items: center; box-sizing: border-box"><span style="width: 30px; height: 30px; border-radius: 50%; background: #6b64d9"></span></span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"quien":{"editor":"enum","options":["tuyo","otro"],"default":"tuyo"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const otro = (this.props.quien ?? 'tuyo') === 'otro';
+    const dorso = !!s.dorso;
+    const d = otro
+      ? { nombre: 'Rubén «El Ruso» Paz', alias: '@ruso_tbf', ini: 'ER', firma: 'R. Paz', desde: '2026', km: '61.200', nivelN: '5', nivel: 'Rutero', numero: '0037-114509', siguiendo: '40', seguidores: '112',
+          camion: 'Volvo FH 460', patente: 'AE 412 KD', viajes: '512', logros: '38',
+          fondo: 'linear-gradient(160deg,#2a1f5c 0%,#3f3290 45%,#6a5fd0 100%)', luzLic: 'rgba(201,168,255,.42)', foto: 'linear-gradient(160deg,#c9a8ff,#8a86f2)', halo: 'rgba(201,168,255,.8)',
+          banda: 'linear-gradient(90deg,#c9a8ff,#a97bf0)', mrz: 'ARG<<PAZ<<RUBEN<<RUSO<<<<<<<<0037114509<<RUTERO' }
+      : { nombre: 'Tobías Bermejo', alias: '@tobias_tbf', ini: 'TB', firma: 'Tobías B.', desde: '2026', km: '9.840', nivelN: '3', nivel: 'Fletero', numero: '0042-778133', siguiendo: '12', seguidores: '8',
+          camion: 'Mercedes 1114', patente: 'AB 123 CD', viajes: '47', logros: '9',
+          fondo: 'linear-gradient(160deg,#0c2f48 0%,#155a86 45%,#2f8ec4 100%)', luzLic: 'rgba(143,220,247,.45)', foto: 'linear-gradient(160deg,#35b8e8,#5b9cf2)', halo: 'rgba(143,220,247,.8)',
+          banda: 'linear-gradient(90deg,#8fdcf7,#35b8e8)', mrz: 'ARG<<BERMEJO<<TOBIAS<<<<<<<<<0042778133<<FLETERO' };
+    const barras = [];
+    let semilla = otro ? 5 : 2;
+    for (let i = 0; i < 52; i++) { semilla = (semilla * 41 + 13) % 89; barras.push({ w: 1 + (semilla % 3), c: i % 2 === 0 ? '#0d1418' : 'transparent' }); }
+    const on = 'rgba(255,255,255,.92)', onT = '#04141f', off = 'rgba(0,0,0,.18)', offT = '#ffffff';
+    return Object.assign({}, d, {
+      esOtro: otro, esTuyo: !otro, esFrente: !dorso, esDorso: dorso,
+      sangria: otro ? '10px' : '0px',
+      verFrente: () => this.setState({ dorso: false }), verDorso: () => this.setState({ dorso: true }),
+      frenteFondo: dorso ? off : on, frenteTinta: dorso ? offT : onT, dorsoFondo: dorso ? on : off, dorsoTinta: dorso ? onT : offT,
+      barras
+    });
+  }
+}
+</script>
+</body>
+</html>

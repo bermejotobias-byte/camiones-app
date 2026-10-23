@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modelo 1: la credencial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ca-cara{position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ca-et{font-size:8.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:rgba(234,241,245,.62)}
+.ca-va{font-size:15px;font-weight:800;color:#ffffff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ca-mono{font-family:'Space Mono',ui-monospace,monospace}
+.ca-brillo::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.16) 46%,rgba(255,255,255,.04) 54%,transparent 70%);transform:translateX(-120%);animation:ca-pasada 5s ease-in-out infinite;pointer-events:none}
+@keyframes ca-pasada{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@keyframes ca-holo{to{transform:rotate(360deg)}}
+.ca-oro{color:#2b1405;text-shadow:0 1px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.28) 20%,rgba(0,0,0,.22) 46%,rgba(255,255,255,.42) 64%,rgba(255,255,255,.06) 82%,rgba(0,0,0,.34) 100%),linear-gradient(90deg,#e8781f 0%,#f7a53c 32%,#ffe082 58%,#f2b93a 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 1px rgba(0,0,0,.4),0 0 18px -2px rgba(255,200,80,.85)}
+@media (prefers-reduced-motion: reduce){.ca-brillo::after,.ca-holo{animation:none!important}.ca-giro{transition:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0d1418; color: #eaf1f5; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative; line-height: 1.35">
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 520px; pointer-events: none; background: {{luz}}"></div>
+
+  <div style="position: relative; display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 0">
+    <sc-if value="{{esOtro}}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Volver" style="width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #eaf1f5; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); padding: 0"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button></sc-if>
+    <sc-if value="{{esTuyo}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 900; letter-spacing: .14em; color: #8fdcf7; padding-left: 6px">TU PERFIL</span></sc-if>
+    <div style="display: flex; gap: 8px">
+      <button type="button" aria-label="Compartir" style="width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #eaf1f5; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); padding: 0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg></button>
+      <sc-if value="{{esTuyo}}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Configuración" style="width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); padding: 0"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><g style="color:#4a6070" transform="translate(0 2)"><circle fill="currentColor" cx="16" cy="16" r="10"></circle><path stroke="currentColor" stroke-width="3.5" stroke-linecap="round" d="M16 4v4M16 24v4M4 16h4M24 16h4"></path></g><g style="color:#8aa3b3"><circle fill="currentColor" cx="16" cy="16" r="10"></circle><path stroke="currentColor" stroke-width="3.5" stroke-linecap="round" d="M16 4v4M16 24v4M4 16h4M24 16h4"></path></g><circle cx="16" cy="16" r="3.5" fill="#fff"></circle></svg></button></sc-if>
+    </div>
+  </div>
+
+  <!-- LA CREDENCIAL: frente y dorso -->
+  <div style="position: relative; padding: 18px 16px 0; perspective: 1400px">
+    <button type="button" onClick="{{darVuelta}}" aria-label="Dar vuelta la credencial" style="position: relative; display: block; width: 358px; height: 226px; padding: 0; border: 0; background: transparent; cursor: pointer; font-family: inherit; color: inherit">
+      <div class="ca-giro" style="position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2,.8,.2,1); transform: {{giro}}">
+
+        <!-- FRENTE -->
+        <div class="ca-cara ca-brillo" style="background: radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,.20), transparent 55%), repeating-radial-gradient(circle at 86% 20%, rgba(255,255,255,.06) 0 1px, transparent 1px 7px), repeating-linear-gradient(118deg, rgba(255,255,255,.045) 0 1px, transparent 1px 6px), {{fondo}}; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 1px rgba(0,0,0,.35), 0 18px 40px -16px rgba(0,0,0,.9), 0 0 40px -10px {{halo}}; text-align: left">
+          <div style="position: absolute; left: 0; right: 0; top: 0; height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: rgba(4,20,32,.38); border-bottom: 1px solid rgba(255,255,255,.14)">
+            <span style="font-size: 10.5px; font-weight: 900; letter-spacing: .2em; color: #ffffff">CREDENCIAL DE CAMIONERO</span>
+            <span class="ca-oro" style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase"><span style="display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(43,20,5,.55); color: #ffe082; font-size: 10px; text-shadow: none">{{nivelN}}</span>{{nivel}}</span>
+          </div>
+
+          <div style="position: absolute; left: 14px; top: 44px; width: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <div style="width: 96px; height: 116px; border-radius: 12px; background: {{foto}}; border: 2px solid rgba(255,255,255,.9); display: grid; place-items: center; box-shadow: 0 6px 14px -6px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.4)"><span style="font-size: 38px; font-weight: 900; color: #ffffff; letter-spacing: -.04em; text-shadow: 0 2px 0 rgba(0,0,0,.25)">{{ini}}</span></div>
+            <span style="display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 5px; background: rgba(4,20,32,.45); font-size: 8.5px; font-weight: 900; letter-spacing: .14em; color: #ffffff"><span style="width: 14px; height: 9px; border-radius: 2px; background: linear-gradient(180deg, #74acdf 0 33%, #ffffff 33% 66%, #74acdf 66%)"></span>ARGENTINA</span>
+          </div>
+
+          <div style="position: absolute; left: 124px; right: 14px; top: 44px; display: flex; flex-direction: column; gap: 7px">
+            <div><div class="ca-et">Nombre</div><div class="ca-va" style="font-size: 18px; font-weight: 900">{{nombre}}</div></div>
+            <div><div class="ca-et">Usuario</div><div class="ca-va">{{alias}}</div></div>
+            <div style="display: flex; gap: 18px"><div><div class="ca-et">Desde</div><div class="ca-va">{{desde}}</div></div><div><div class="ca-et">Kilómetros</div><div class="ca-va">{{km}}</div></div></div>
+          </div>
+
+          <svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true" style="position: absolute; right: 16px; top: 132px"><rect x="0.5" y="0.5" width="39" height="29" rx="6" fill="#e7c25c" stroke="#a37a1c"></rect><path d="M13 1v28M27 1v28M1 10h12M27 10h12M1 20h12M27 20h12M13 15h14" stroke="#a37a1c" stroke-width="1.4" fill="none"></path></svg>
+          <div class="ca-holo" style="position: absolute; right: 64px; top: 132px; width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(from 0deg, #8fdcf7, #c9a8ff, #ffe082, #8fdcf7); opacity: .55; mix-blend-mode: screen; animation: ca-holo 9s linear infinite"></div>
+
+          <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: rgba(4,20,32,.5); border-top: 1px solid rgba(255,255,255,.14)">
+            <span class="ca-mono" style="font-size: 13px; font-weight: 700; letter-spacing: .16em; color: #ffffff">N.º {{numero}}</span>
+            <span style="font-size: 9px; font-weight: 900; letter-spacing: .14em; color: rgba(234,241,245,.7)">TOCALA</span>
+          </div>
+        </div>
+
+        <!-- DORSO -->
+        <div class="ca-cara" style="transform: rotateY(180deg); background: repeating-linear-gradient(118deg, rgba(255,255,255,.04) 0 1px, transparent 1px 6px), {{fondoDorso}}; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.10), 0 18px 40px -16px rgba(0,0,0,.9); text-align: left">
+          <div style="position: absolute; left: 0; right: 0; top: 16px; height: 34px; background: linear-gradient(180deg, #0a0f13, #1a242b 50%, #0a0f13)"></div>
+          <div style="position: absolute; left: 14px; right: 14px; top: 62px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{cifras}}" as="c" hint-placeholder-count="4">
+              <div style="border-radius: 10px; padding: 7px 6px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); display: flex; flex-direction: column; align-items: center; gap: 1px"><b style="font-size: 17px; font-weight: 900; color: #ffffff">{{c.v}}</b><span style="font-size: 8px; font-weight: 900; letter-spacing: .12em; color: rgba(234,241,245,.65)">{{c.e}}</span></div>
+            </sc-for>
+          </div>
+          <div style="position: absolute; left: 14px; top: 124px; display: flex; align-items: flex-end; gap: 1px; height: 36px">
+            <sc-for list="{{barras}}" as="b" hint-placeholder-count="40"><span style="display: block; width: {{b.w}}px; height: 36px; background: {{b.c}}"></span></sc-for>
+          </div>
+          <div style="position: absolute; right: 14px; top: 126px; text-align: right"><div class="ca-et">Nivel</div><b style="font-size: 15px; font-weight: 900; color: #ffffff">{{nivelN}} de 7 · {{nivel}}</b></div>
+          <div class="ca-mono" style="position: absolute; left: 14px; right: 14px; bottom: 12px; font-size: 11.5px; letter-spacing: .12em; color: rgba(255,255,255,.88); line-height: 1.45; white-space: pre">{{mrz}}</div>
+        </div>
+      </div>
+    </button>
+    <span style="display: block; text-align: center; margin-top: 10px; font-size: 12px; font-weight: 800; color: #6f8794">{{pista}}</span>
+  </div>
+
+  <div style="position: relative; padding: 14px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #24333c; border-radius: 16px; background: linear-gradient(180deg, #1b2830 0%, #151f26 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); overflow: hidden">
+      <div style="border-right: 1px solid #24333c; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><b style="font-size: 24px; font-weight: 900">{{siguiendo}}</b><span style="font-size: 12.5px; font-weight: 800; color: #a8bcc7">Siguiendo</span></div>
+      <div style="padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px"><b style="font-size: 24px; font-weight: 900">{{seguidores}}</b><span style="font-size: 12.5px; font-weight: 800; color: #a8bcc7">Seguidores</span></div>
+    </div>
+    <sc-if value="{{esTuyo}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; gap: 10px">
+        <button type="button" style="flex: 1; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; min-height: 52px; font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; background: transparent; border: 2px solid rgba(53,184,232,.55); border-bottom-width: 4px; color: #8fdcf7"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"></path></svg>Agregar amigos</button>
+        <button type="button" aria-label="Tu código QR" style="width: 56px; display: grid; place-items: center; border-radius: 14px; background: transparent; border: 2px solid #27373f; border-bottom-width: 4px; color: #eaf1f5"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-4"></path></svg></button>
+      </div>
+    </sc-if>
+    <sc-if value="{{esOtro}}" hint-placeholder-val="{{ false }}">
+      <button type="button" style="font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; min-height: 52px; font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; border: 0; background: #35b8e8; color: #04222f; border-bottom: 4px solid #1a6f9a; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 24px -6px rgba(53,184,232,.8)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"></path></svg>Seguir</button>
+    </sc-if>
+    <p style="margin: 8px 0 0; font-size: 12px; font-weight: 900; letter-spacing: .12em; color: #6f8794">RESUMEN</p>
+    <div style="height: 120px; border-radius: 14px; background: linear-gradient(180deg, rgba(21,31,38,.9), rgba(13,20,24,0)); border: 1px dashed #24333c"></div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: #0d1418; border-top: 1px solid #24333c; display: flex; align-items: center; justify-content: space-around">
+    <span style="width: 30px; height: 30px; border-radius: 9px; background: #35b8e8; opacity: .85"></span><span style="width: 30px; height: 30px; border-radius: 9px; background: #a97bf0; opacity: .85"></span><span style="width: 30px; height: 30px; border-radius: 50%; background: #f0736a; opacity: .85"></span><span style="width: 52px; height: 52px; border-radius: 14px; border: 2.5px solid rgba(53,184,232,.55); background: #0f2f3f; display: grid; place-items: center; box-sizing: border-box"><span style="width: 30px; height: 30px; border-radius: 50%; background: #6b64d9"></span></span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"quien":{"editor":"enum","options":["tuyo","otro"],"default":"tuyo"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const otro = (this.props.quien ?? 'tuyo') === 'otro';
+    const vuelta = !!s.vuelta;
+    const d = otro
+      ? { nombre: 'Rubén «El Ruso» Paz', alias: '@ruso_tbf', ini: 'ER', desde: '2026', km: '61.200', nivelN: '5', nivel: 'Rutero', numero: '0037 1145 0912', siguiendo: '40', seguidores: '112',
+          fondo: 'linear-gradient(135deg,#2a1f5c 0%,#4a3b9c 50%,#8a86f2 100%)', fondoDorso: 'linear-gradient(135deg,#231a4d 0%,#3c3080 100%)', foto: 'linear-gradient(160deg,#c9a8ff,#8a86f2)', halo: 'rgba(138,134,242,.55)',
+          luz: 'radial-gradient(70% 45% at 50% 18%, rgba(138,134,242,.40), transparent 70%), linear-gradient(180deg, #15172b 0%, #0d1418 60%)',
+          cifras: [{ v: '40', e: 'SIGUE' }, { v: '112', e: 'SEGUIDORES' }, { v: '512', e: 'VIAJES' }, { v: '38', e: 'LOGROS' }], mrz: 'ARG<<PAZ<<RUBEN<<RUSO<<<<<<<<\n0037114509<<RUTERO<<2026<<<<' }
+      : { nombre: 'Tobías Bermejo', alias: '@tobias_tbf', ini: 'TB', desde: '2026', km: '9.840', nivelN: '3', nivel: 'Fletero', numero: '0042 7781 3390', siguiendo: '12', seguidores: '8',
+          fondo: 'linear-gradient(135deg,#0f3550 0%,#17507e 48%,#2a5fb0 100%)', fondoDorso: 'linear-gradient(135deg,#0c2a40 0%,#163f66 100%)', foto: 'linear-gradient(160deg,#35b8e8,#5b9cf2)', halo: 'rgba(53,184,232,.5)',
+          luz: 'radial-gradient(70% 45% at 50% 18%, rgba(53,184,232,.38), transparent 70%), linear-gradient(180deg, #0f1c26 0%, #0d1418 60%)',
+          cifras: [{ v: '12', e: 'SIGUE' }, { v: '8', e: 'SEGUIDORES' }, { v: '47', e: 'VIAJES' }, { v: '9', e: 'LOGROS' }], mrz: 'ARG<<BERMEJO<<TOBIAS<<<<<<<<<\n0042778133<<FLETERO<<2026<<<<' };
+    const barras = [];
+    let semilla = otro ? 7 : 3;
+    for (let i = 0; i < 46; i++) { semilla = (semilla * 37 + 11) % 97; barras.push({ w: 1 + (semilla % 3), c: i % 2 === 0 ? 'rgba(255,255,255,.92)' : 'transparent' }); }
+    return Object.assign({}, d, {
+      esOtro: otro, esTuyo: !otro,
+      giro: vuelta ? 'rotateY(180deg)' : 'rotateY(0deg)',
+      pista: vuelta ? 'Tocala otra vez para ver el frente' : 'Tocá la credencial para darla vuelta',
+      darVuelta: () => this.setState({ vuelta: !vuelta }),
+      barras
+    });
+  }
+}
+</script>
+</body>
+</html>

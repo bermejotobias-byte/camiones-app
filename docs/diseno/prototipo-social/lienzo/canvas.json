@@ -1,0 +1,38 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-10-23T03:30:00Z" },
+  "title": "Lo social",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 1180, "title": "Tu perfil (se juega)", "is_interactive": true },
+    "Pendientes.dc.html": { "x": 470, "y": 0, "w": 390, "h": 1180, "title": "Tu perfil, con una invitación y un desafío esperando" },
+    "Amigos.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "Encontrá a tus amigos" },
+    "Buscar.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 844, "title": "Buscar por nombre o usuario" },
+    "Contactos.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 844, "title": "Desde tus contactos" },
+    "Compartir.dc.html": { "x": 2350, "y": 0, "w": 390, "h": 844, "title": "Compartir tu perfil: enlace, mensaje o QR" },
+    "Otro.dc.html": { "x": 0, "y": 1600, "w": 390, "h": 1180, "title": "El perfil de otro, antes de seguirlo" },
+    "Amigo.dc.html": { "x": 470, "y": 1600, "w": 390, "h": 1430, "title": "Ya lo seguís: son amigos, y se comparan" },
+    "Logros.dc.html": { "x": 940, "y": 1600, "w": 390, "h": 1100, "title": "Logros y récords de otro" },
+    "Seguidos.dc.html": { "x": 1410, "y": 1600, "w": 390, "h": 844, "title": "Siguiendo y seguidores" },
+    "Desafiar.dc.html": { "x": 0, "y": 3450, "w": 390, "h": 844, "title": "Desafiar: elegí el juego" },
+    "Enviado.dc.html": { "x": 470, "y": 3450, "w": 390, "h": 844, "title": "Desafío enviado" },
+    "Charla.dc.html": { "x": 940, "y": 3450, "w": 390, "h": 844, "title": "Invitar a conversar" },
+    "CarnetA.dc.html": { "x": 0, "y": 4640, "w": 390, "h": 844, "title": "Modelo 1 · La credencial (tocala: se da vuelta)", "is_interactive": true },
+    "CarnetB.dc.html": { "x": 470, "y": 4640, "w": 390, "h": 844, "title": "Modelo 2 · La licencia a todo el ancho", "is_interactive": true },
+    "CarnetC.dc.html": { "x": 940, "y": 4640, "w": 390, "h": 844, "title": "Modelo 3 · El pase colgado (tocalo: se da vuelta)", "is_interactive": true }
+  },
+  "order": [
+    "Main.dc.html", "Pendientes.dc.html", "Amigos.dc.html", "Buscar.dc.html", "Contactos.dc.html", "Compartir.dc.html",
+    "Otro.dc.html", "Amigo.dc.html", "Logros.dc.html", "Seguidos.dc.html",
+    "Desafiar.dc.html", "Enviado.dc.html", "Charla.dc.html",
+    "CarnetA.dc.html", "CarnetB.dc.html", "CarnetC.dc.html"
+  ],
+  "notes": {
+    "fila-mio": { "x": 0, "y": -300, "text": "Tu perfil y cómo encontrar amigos", "kind": "title1", "maxW": 2740 },
+    "fila-otro": { "x": 0, "y": 1300, "text": "El perfil de otro: público, y amigos con seguirlo", "kind": "title1", "maxW": 1800 },
+    "fila-desafio": { "x": 0, "y": 3150, "text": "Desafiar y conversar", "kind": "title1", "maxW": 1330 },
+    "fila-carnet": { "x": 0, "y": 4340, "text": "El encabezado del perfil, con el lenguaje del carnet: tres modelos", "kind": "title1", "maxW": 1330 }
+  },
+  "designSystems": []
+}

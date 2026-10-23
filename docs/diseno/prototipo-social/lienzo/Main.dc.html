@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lo social: tu perfil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8fdcf7}a:hover{color:#bdeeff}
+.so-scroll{scrollbar-width:none}.so-scroll::-webkit-scrollbar{display:none}
+.so-btn{font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;min-height:52px;padding:0 18px;font-size:14px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;line-height:1;border:0;color:#eaf1f5;background:#1e2b33;text-decoration:none}
+.so-celeste{background:#35b8e8;color:#04222f;border-bottom:4px solid #1a6f9a;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 24px -6px rgba(53,184,232,.8)}
+.so-violeta{background:#a97bf0;color:#1c0b38;border-bottom:4px solid #6d46c4;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 26px -6px rgba(169,123,240,.85)}
+.so-borde{background:transparent;border:2px solid #27373f;border-bottom-width:4px;color:#eaf1f5}
+.so-borde-marca{background:transparent;border:2px solid rgba(53,184,232,.55);border-bottom-width:4px;color:#8fdcf7}
+.so-apagado{background:#1e2b33;color:#6f8794;border-bottom:4px solid #151f26;box-shadow:none}
+.so-mini{min-height:36px;padding:0 14px;border-radius:11px;font-size:12px;border-bottom-width:3px}
+.so-fab{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#eaf1f5;flex:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);cursor:pointer;font-family:inherit;padding:0}
+.so-caps{font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#6f8794;margin:0}
+.so-fila{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 14px;background:linear-gradient(180deg,#1b2830 0%,#151f26 100%);border:1px solid #24333c;border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07);color:#eaf1f5;font-family:inherit;text-align:left;cursor:pointer;width:100%}
+.so-chip{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;line-height:1.3}
+.so-oro{position:relative;overflow:hidden;color:#2b1405;text-shadow:0 1px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.28) 20%,rgba(0,0,0,.22) 46%,rgba(255,255,255,.42) 64%,rgba(255,255,255,.06) 82%,rgba(0,0,0,.34) 100%),linear-gradient(90deg,#e8781f 0%,#f7a53c 32%,#ffe082 58%,#f2b93a 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 -2px 3px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.4),0 0 26px -2px rgba(255,200,80,.9)}
+.so-destello::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 36%,rgba(255,255,255,.9) 50%,transparent 64%);transform:translateX(-110%);animation:so-destello 3.4s ease-in-out infinite;pointer-events:none}
+@keyframes so-destello{0%,62%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+@keyframes so-subir{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes so-aparecer{from{opacity:0}to{opacity:1}}
+@keyframes so-saltar{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.so-anima,.so-anima *{animation:none!important}.so-destello::after{display:none}}
+.so-input::placeholder{color:#6f8794}
+</style>
+</helmet>
+<div style="width: 390px; height: {{alto}}px; box-sizing: border-box; background: #0d1418; color: #eaf1f5; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative; line-height: 1.35">
+
+  <div class="so-scroll" style="flex: 1; min-height: 0; overflow-y: auto; position: relative">
+
+    <!-- ============================================================ TU PERFIL -->
+    <sc-if value="{{esPerfil}}" hint-placeholder-val="{{ true }}">
+      <div style="position: relative">
+        <div style="position: absolute; left: 0; right: 0; top: 0; height: 520px; pointer-events: none; background: radial-gradient(70% 45% at 50% 12%, rgba(53,184,232,.40), transparent 70%), radial-gradient(60% 40% at 50% 96%, rgba(138,134,242,.20), transparent 70%), linear-gradient(180deg, #0f1c26 0%, #0d1418 55%)"></div>
+        <div style="position: relative; display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 0 18px">
+          <h2 style="margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -.01em">Tobías</h2>
+          <div style="display: flex; gap: 8px">
+            <button type="button" class="so-fab" onClick="{{abrirCompartir}}" aria-label="Compartir tu perfil"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg></button>
+            <button type="button" class="so-fab" aria-label="Configuración"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><g style="color:#4a6070" transform="translate(0 2)"><circle fill="currentColor" cx="16" cy="16" r="10"></circle><path stroke="currentColor" stroke-width="3.5" stroke-linecap="round" d="M16 4v4M16 24v4M4 16h4M24 16h4"></path></g><g style="color:#8aa3b3"><circle fill="currentColor" cx="16" cy="16" r="10"></circle><path stroke="currentColor" stroke-width="3.5" stroke-linecap="round" d="M16 4v4M16 24v4M4 16h4M24 16h4"></path></g><circle cx="16" cy="16" r="3.5" fill="#fff"></circle></svg></button>
+          </div>
+        </div>
+
+        <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 16px 0">
+          <div style="width: 124px; height: 124px; border-radius: 26px; background: linear-gradient(160deg, #35b8e8, #5b9cf2); border: 3px solid rgba(255,255,255,.78); display: grid; place-items: center; box-shadow: 0 0 36px -6px rgba(53,184,232,.95)"><span style="font-size: 46px; font-weight: 900; color: #ffffff; letter-spacing: -.04em; text-shadow: 0 2px 0 rgba(0,0,0,.25)">TB</span></div>
+          <span class="so-oro so-destello" style="display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 7px; border-radius: 999px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; font-size: 12.5px"><span style="display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(43,20,5,.55); color: #ffe082; font-size: 13px; text-shadow: none; box-shadow: inset 0 1px 2px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.25)">3</span>Fletero</span>
+          <span class="so-caps" style="font-size: 11px">@tobias_tbf · desde 2026</span>
+        </div>
+
+        <div style="position: relative; padding: 18px 16px 0; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #24333c; border-radius: 16px; background: linear-gradient(180deg, #1b2830 0%, #151f26 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); overflow: hidden">
+            <button type="button" onClick="{{verSiguiendoMios}}" style="font-family: inherit; color: inherit; background: transparent; border: 0; border-right: 1px solid #24333c; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer"><b style="font-size: 24px; font-weight: 900; letter-spacing: -.02em">{{misSiguiendo}}</b><span style="font-size: 12.5px; font-weight: 800; color: #a8bcc7">Siguiendo</span></button>
+            <button type="button" onClick="{{verSeguidoresMios}}" style="font-family: inherit; color: inherit; background: transparent; border: 0; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer"><b style="font-size: 24px; font-weight: 900; letter-spacing: -.02em">8</b><span style="font-size: 12.5px; font-weight: 800; color: #a8bcc7">Seguidores</span></button>
+          </div>
+          <div style="display: flex; gap: 10px">
+            <button type="button" class="so-btn so-borde-marca" onClick="{{irAmigos}}" style="flex: 1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"></path></svg>Agregar amigos</button>
+            <button type="button" class="so-btn so-borde" onClick="{{abrirCompartir}}" aria-label="Tu código QR" style="width: 56px; padding: 0"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-4"></path></svg></button>
+          </div>
+        </div>
+
+        <!-- lo que espera respuesta: sólo si hay -->
+        <sc-if value="{{hayPendientes}}" hint-placeholder-val="{{ false }}">
+          <div style="position: relative; padding: 20px 16px 0; display: flex; flex-direction: column; gap: 10px">
+            <p class="so-caps">Te están esperando</p>
+            <sc-if value="{{charlaPendiente}}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.18)">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <div style="position: relative; flex: none"><div style="width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(160deg, #8a86f2, #a97bf0); display: grid; place-items: center; font-weight: 900; font-size: 17px; color: #fff">ER</div><span style="position: absolute; right: -6px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; background: #35b8e8; border: 2px solid #151f26; display: grid; place-items: center; color: #04222f"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg></span></div>
+                  <div style="flex: 1; min-width: 0"><b style="font-size: 15px; display: block">El Ruso quiere conversar</b><span style="font-size: 12.5px; color: #a8bcc7">«¿Vas a estar en el Mercado Central el jueves?»</span></div>
+                </div>
+                <div style="display: flex; gap: 8px"><button type="button" class="so-btn so-celeste so-mini" onClick="{{aceptarCharla}}" style="flex: 1">Aceptar</button><button type="button" class="so-btn so-borde so-mini" onClick="{{rechazarCharla}}" style="flex: 1">Ahora no</button></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{charlaAceptada}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #0f2a1f; border: 1px solid rgba(67,201,139,.45)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#43c98b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg><span style="font-size: 14px; font-weight: 800">Ya pueden escribirse con El Ruso.</span></div>
+            </sc-if>
+            <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(169,123,240,.40); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 0 22px -10px rgba(169,123,240,.9)">
+              <div style="display: flex; align-items: center; gap: 12px">
+                <div style="width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(160deg, #5b9cf2, #35b8e8); display: grid; place-items: center; font-weight: 900; font-size: 17px; color: #fff; flex: none">LC</div>
+                <div style="flex: 1; min-width: 0"><span class="so-chip" style="background: #241a3a; color: #c9a8ff">Desafío · Trivia</span><b style="font-size: 15px; display: block; margin-top: 5px">La Chata te desafió</b><span style="font-size: 12.5px; color: #a8bcc7">Hizo 1.240 EXP con estas 10 preguntas</span></div>
+              </div>
+              <button type="button" class="so-btn so-violeta so-mini">Jugar el desafío</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <div style="position: relative; padding: 22px 16px 0; display: flex; flex-direction: column; gap: 12px">
+          <p class="so-caps">Resumen</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+            <div style="border: 2px solid #f2b93a; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: rgba(21,31,38,.85); box-shadow: 0 0 18px -8px #f2b93a, inset 0 1px 0 rgba(255,255,255,.06)"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M10 3h4l2 8-4 2zM22 3h-4l-2 8 4 2z" fill="#a8501c"></path><circle cx="16" cy="21" r="9" fill="#a8501c"></circle><circle cx="16" cy="20" r="9" fill="#f7a53c"></circle><circle cx="16" cy="20" r="5" fill="#ffe082"></circle></svg><div><span style="font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: #f2b93a">NIVEL</span><b style="display: block; font-size: 18px; font-weight: 900; line-height: 1.1">Fletero</b></div></div>
+            <div style="border: 2px solid #5b9cf2; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: rgba(21,31,38,.85); box-shadow: 0 0 18px -8px #5b9cf2, inset 0 1px 0 rgba(255,255,255,.06)"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g style="color:#2a5fb0" transform="translate(0 2)"><path fill="currentColor" d="M4 24a12 12 0 0 1 24 0v3H4z"></path></g><g style="color:#5b9cf2"><path fill="currentColor" d="M4 24a12 12 0 0 1 24 0v3H4z"></path></g><path d="M16 23l6-9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path><circle cx="16" cy="23" r="2.2" fill="#fff"></circle></svg><div><span style="font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: #5b9cf2">KILÓMETROS</span><b style="display: block; font-size: 18px; font-weight: 900; line-height: 1.1">9.840</b></div></div>
+            <div style="border: 2px solid #a97bf0; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: rgba(21,31,38,.85); box-shadow: 0 0 18px -8px #a97bf0, inset 0 1px 0 rgba(255,255,255,.06)"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g style="color:#6d46c4" transform="translate(0 2)"><path fill="currentColor" d="M18 3 6 18h8l-2 11 14-17h-8z"></path></g><g style="color:#a97bf0"><path fill="currentColor" d="M18 3 6 18h8l-2 11 14-17h-8z"></path></g></svg><div><span style="font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: #a97bf0">EXP</span><b style="display: block; font-size: 18px; font-weight: 900; line-height: 1.1">3.215</b></div></div>
+            <div style="border: 2px solid #35b8e8; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: rgba(21,31,38,.85); box-shadow: 0 0 18px -8px #35b8e8, inset 0 1px 0 rgba(255,255,255,.06)"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g style="color:#1a6f9a" transform="translate(0 2)"><path fill="currentColor" d="M16 3a9 9 0 0 1 9 9c0 7-9 17-9 17S7 19 7 12a9 9 0 0 1 9-9z"></path></g><g style="color:#35b8e8"><path fill="currentColor" d="M16 3a9 9 0 0 1 9 9c0 7-9 17-9 17S7 19 7 12a9 9 0 0 1 9-9z"></path></g><circle cx="16" cy="12" r="3.2" fill="#fff"></circle></svg><div><span style="font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: #35b8e8">VIAJES</span><b style="display: block; font-size: 18px; font-weight: 900; line-height: 1.1">47</b></div></div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px"><p class="so-caps">Amigos · {{misSiguiendo}}</p><button type="button" onClick="{{verSiguiendoMios}}" style="font-family: inherit; background: transparent; border: 0; color: #8fdcf7; font-weight: 900; font-size: 12px; letter-spacing: .1em; cursor: pointer; padding: 6px 0">VER TODOS</button></div>
+          <div class="so-scroll" style="display: flex; gap: 14px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px">
+            <sc-for list="{{amigosFila}}" as="p" hint-placeholder-count="5">
+              <button type="button" onClick="{{p.abrir}}" style="font-family: inherit; color: inherit; background: transparent; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 62px; flex: none; cursor: pointer">
+                <div style="width: 58px; height: 58px; border-radius: 18px; background: {{p.fondo}}; display: grid; place-items: center; font-weight: 900; font-size: 19px; color: #fff; box-shadow: 0 0 0 2px #0d1418, 0 0 0 4px {{p.aro}}">{{p.ini}}</div>
+                <span style="font-size: 11.5px; font-weight: 800; color: #a8bcc7; max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.corto}}</span>
+              </button>
+            </sc-for>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px"><p class="so-caps">Logros</p><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#6f8794" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></div>
+          <div style="display: flex; justify-content: space-between; padding: 0 4px 24px">
+            <sc-for list="{{misInsignias}}" as="b" hint-placeholder-count="4">
+              <div style="position: relative; width: 66px; height: 70px; display: grid; place-items: center; opacity: {{b.opacidad}}">
+                <svg viewBox="0 0 24 24" width="56" height="56" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h18v11l-9 8-9-8z" fill="#0d1418"></path><path d="M4 4h16v9.5l-8 7-8-7z" fill="{{b.color}}"></path><rect x="5" y="5" width="2" height="8" fill="rgba(255,255,255,.35)"></rect><rect x="5" y="5" width="6" height="2" fill="rgba(255,255,255,.35)"></rect>
+                  <g fill="#fff" display="{{b.dKm}}"><rect x="6" y="9" width="8" height="6"></rect><rect x="14" y="11" width="4" height="4"></rect><rect x="7" y="15" width="2" height="2"></rect><rect x="15" y="15" width="2" height="2"></rect></g>
+                  <g fill="#fff" display="{{b.dViajes}}"><rect x="8" y="6" width="2" height="12"></rect><rect x="10" y="6" width="6" height="2"></rect><rect x="10" y="8" width="7" height="3"></rect><rect x="10" y="11" width="6" height="2"></rect></g>
+                  <g fill="#fff" display="{{b.dRepartos}}"><rect x="7" y="8" width="10" height="9"></rect><rect x="11" y="8" width="2" height="9" fill="{{b.color}}"></rect><rect x="7" y="11" width="10" height="1" fill="{{b.color}}"></rect></g>
+                  <g fill="#fff" display="{{b.dNocturnos}}"><rect x="9" y="6" width="5" height="1"></rect><rect x="8" y="7" width="2" height="1"></rect><rect x="7" y="8" width="2" height="3"></rect><rect x="7" y="11" width="2" height="3"></rect><rect x="8" y="14" width="2" height="2"></rect><rect x="10" y="16" width="5" height="1"></rect><rect x="14" y="15" width="3" height="1"></rect><rect x="15" y="14" width="2" height="1"></rect></g>
+                  <g fill="#fff" display="{{b.dLugares}}"><rect x="10" y="5" width="4" height="1"></rect><rect x="9" y="6" width="6" height="1"></rect><rect x="8" y="7" width="8" height="4"></rect><rect x="9" y="11" width="6" height="1"></rect><rect x="10" y="12" width="4" height="2"></rect><rect x="11" y="14" width="2" height="3"></rect><rect x="11" y="8" width="2" height="2" fill="{{b.color}}"></rect></g>
+                  <g fill="#fff" display="{{b.dReportes}}"><rect x="11" y="6" width="2" height="2"></rect><rect x="10" y="8" width="4" height="3"></rect><rect x="9" y="11" width="6" height="3"></rect><rect x="7" y="15" width="10" height="2"></rect><rect x="10" y="10" width="4" height="1" fill="{{b.color}}"></rect><rect x="9" y="13" width="6" height="1" fill="{{b.color}}"></rect></g>
+                </svg>
+                <b style="position: absolute; bottom: -2px; left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #0d1418, 0 -2px 0 #0d1418, 2px 0 0 #0d1418, -2px 0 0 #0d1418">{{b.meta}}</b>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============================================================ ENCONTRÁ A TUS AMIGOS -->
+    <sc-if value="{{esAmigos}}" hint-placeholder-val="{{ false }}">
+      <div style="position: relative">
+        <div style="position: absolute; left: 0; right: 0; top: 0; height: 300px; pointer-events: none; background: radial-gradient(60% 70% at 80% 30%, rgba(53,184,232,.32), transparent 70%), linear-gradient(180deg, #0f1c26 0%, #0d1418 90%)"></div>
+        <div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 12px 0">
+          <button type="button" class="so-fab" onClick="{{irPerfil}}" aria-label="Volver"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 900">Encontrá a tus amigos</h2>
+        </div>
+        <div style="position: relative; display: flex; align-items: flex-end; gap: 6px; padding: 14px 12px 0 16px">
+          <div style="flex: 1; min-width: 0; position: relative; border-radius: 16px; padding: 12px 16px 14px; background: rgba(245,132,58,.16); border: 1px solid rgba(245,132,58,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); margin-bottom: 26px">
+            <b style="font-size: 18px; font-weight: 900; color: #ffb078; display: block; line-height: 1.25">¿Con quién compartís la ruta?</b>
+            <span style="font-size: 13.5px; color: #a8bcc7; display: block; margin-top: 4px">Seguí a tus compañeros y desafíenlos en los juegos.</span>
+            <span style="position: absolute; right: -9px; bottom: 22px; border: 8px solid transparent; border-right: 0; border-left-color: rgba(245,132,58,.5)"></span>
+          </div>
+          <div style="position: relative; width: 120px; height: 132px; flex: none">
+            <div style="position: absolute; left: 14px; right: 14px; bottom: 6px; height: 16px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent)"></div>
+            <img src="/_blob/4010fd3499bbee975e81dcc77c49dee4" alt="El mono con binoculares" style="position: relative; width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5))">
+          </div>
+        </div>
+        <div style="position: relative; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 10px">
+          <button type="button" class="so-fila" onClick="{{irContactos}}">
+            <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect x="7" y="5" width="20" height="24" rx="4" fill="#1a6f9a"></rect><rect x="7" y="3" width="20" height="24" rx="4" fill="#35b8e8"></rect><circle cx="17" cy="12" r="4" fill="#fff"></circle><path d="M10.5 22a6.5 6.5 0 0 1 13 0" fill="#fff"></path><path d="M4 9h4M4 15h4M4 21h4" stroke="#8fdcf7" stroke-width="2.4" stroke-linecap="round"></path></svg>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><b style="font-size: 15px">Agregar desde tus contactos</b><span style="font-size: 12.5px; color: #6f8794">3 de tus contactos ya usan la app</span></div>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#6f8794" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+          </button>
+          <button type="button" class="so-fila" onClick="{{irBuscar}}">
+            <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="14" cy="15" r="9" fill="#5346c4"></circle><circle cx="14" cy="13" r="9" fill="#8a86f2"></circle><circle cx="14" cy="13" r="5" fill="#d9d7ff"></circle><path d="M21 20l7 7" stroke="#5346c4" stroke-width="4.4" stroke-linecap="round"></path></svg>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><b style="font-size: 15px">Buscar por nombre o usuario</b><span style="font-size: 12.5px; color: #6f8794">Por su nombre o su @usuario</span></div>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#6f8794" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+          </button>
+          <button type="button" class="so-fila" onClick="{{abrirCompartir}}">
+            <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="9" cy="18" r="5" fill="#2a5fb0"></circle><circle cx="23" cy="9" r="5" fill="#2a5fb0"></circle><circle cx="23" cy="25" r="5" fill="#2a5fb0"></circle><path d="M9 16l14-9M9 16l14 9" stroke="#5b9cf2" stroke-width="3"></path><circle cx="9" cy="16" r="5" fill="#5b9cf2"></circle><circle cx="23" cy="7" r="5" fill="#5b9cf2"></circle><circle cx="23" cy="23" r="5" fill="#5b9cf2"></circle></svg>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><b style="font-size: 15px">Compartir tu perfil</b><span style="font-size: 12.5px; color: #6f8794">Por WhatsApp, un mensaje o un enlace</span></div>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#6f8794" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+          </button>
+          <button type="button" class="so-fila" onClick="{{abrirCompartir}}">
+            <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect x="3" y="5" width="26" height="26" rx="6" fill="#6d46c4"></rect><rect x="3" y="3" width="26" height="26" rx="6" fill="#a97bf0"></rect><rect x="7" y="7" width="7" height="7" rx="1.5" fill="#fff"></rect><rect x="18" y="7" width="7" height="7" rx="1.5" fill="#fff"></rect><rect x="7" y="18" width="7" height="7" rx="1.5" fill="#fff"></rect><rect x="18" y="18" width="3" height="3" fill="#fff"></rect><rect x="22" y="22" width="3" height="3" fill="#fff"></rect></svg>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><b style="font-size: 15px">Tu código QR</b><span style="font-size: 12.5px; color: #6f8794">Que te escaneen en la playa de carga</span></div>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#6f8794" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+          </button>
+
+          <p class="so-caps" style="margin-top: 14px">Sugerencias de amistad</p>
+          <div class="so-scroll" style="display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 4px 16px 24px">
+            <sc-for list="{{sugerencias}}" as="p" hint-placeholder-count="3">
+              <div style="position: relative; flex: none; width: 150px; border-radius: 18px; padding: 16px 12px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; background: linear-gradient(180deg, #1b2830 0%, #151f26 100%); border: 1px solid #24333c; box-shadow: inset 0 1px 0 rgba(255,255,255,.07)">
+                <button type="button" onClick="{{p.descartar}}" aria-label="Descartar sugerencia" style="position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: #6f8794; display: grid; place-items: center; cursor: pointer; padding: 0"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+                <button type="button" onClick="{{p.abrir}}" style="font-family: inherit; color: inherit; background: transparent; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer">
+                  <div style="width: 64px; height: 64px; border-radius: 20px; background: {{p.fondo}}; display: grid; place-items: center; font-weight: 900; font-size: 22px; color: #fff">{{p.ini}}</div>
+                  <b style="font-size: 14px; font-weight: 900; max-width: 126px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.nombre}}</b>
+                </button>
+                <span style="font-size: 11.5px; color: #a8bcc7; min-height: 31px; line-height: 1.35">{{p.motivo}}</span>
+                <sc-if value="{{p.sigo}}" hint-placeholder-val="{{ false }}"><button type="button" class="so-btn so-borde so-mini" onClick="{{p.alternar}}" style="width: 100%"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Siguiendo</button></sc-if>
+                <sc-if value="{{p.noSigo}}" hint-placeholder-val="{{ true }}"><button type="button" class="so-btn so-celeste so-mini" onClick="{{p.alternar}}" style="width: 100%">Seguir</button></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============================================================ BUSCAR -->
+    <sc-if value="{{esBuscar}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px; background: #151f26; border-bottom: 1px solid #24333c">
+          <button type="button" class="so-fab" onClick="{{irAmigos}}" aria-label="Volver" style="width: 44px; height: 44px; background: #1e2b33; border-color: transparent"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+          <label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border-radius: 12px; background: #0d1418; border: 1px solid rgba(53,184,232,.9); box-shadow: 0 0 0 1px rgba(53,184,232,.55), 0 0 22px -4px rgba(53,184,232,.75)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8fdcf7" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+            <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar por nombre o usuario</span>
+            <input class="so-input" type="search" value="{{consulta}}" onChange="{{alEscribir}}" placeholder="Nombre o @usuario" autocomplete="off" style="flex: 1; min-width: 0; height: 44px; border: 0; outline: 0; background: transparent; color: #eaf1f5; font-family: inherit; font-size: 16px; font-weight: 700">
+            <sc-if value="{{hayConsulta}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{borrarConsulta}}" aria-label="Borrar" style="width: 32px; height: 32px; border-radius: 50%; border: 0; background: #27373f; color: #a8bcc7; display: grid; place-items: center; cursor: pointer; padding: 0"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
+          </label>
+        </div>
+
+        <sc-if value="{{sinConsulta}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 20px 16px; display: flex; flex-direction: column; gap: 10px">
+            <p class="so-caps">Buscaste hace poco</p>
+            <sc-for list="{{recientes}}" as="r" hint-placeholder-count="3">
+              <button type="button" onClick="{{r.usar}}" style="font-family: inherit; color: #eaf1f5; background: transparent; border: 0; padding: 8px 0; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#6f8794" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span style="font-size: 15px; font-weight: 700">{{r.texto}}</span></button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{hayResultados}}" hint-placeholder-val="{{ true }}">
+          <div style="padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 6px">
+            <p class="so-caps" style="margin-bottom: 4px">{{cuantosResultados}}</p>
+            <sc-for list="{{resultados}}" as="p" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0">
+                <button type="button" onClick="{{p.abrir}}" style="font-family: inherit; color: inherit; background: transparent; border: 0; padding: 0; display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; cursor: pointer">
+                  <div style="width: 48px; height: 48px; border-radius: 15px; background: {{p.fondo}}; display: grid; place-items: center; font-weight: 900; font-size: 17px; color: #fff; flex: none">{{p.ini}}</div>
+                  <div style="min-width: 0"><b style="font-size: 15px; display: block">{{p.nombre}}</b><span style="font-size: 12.5px; color: #a8bcc7">{{p.alias}} · {{p.nivel}}</span></div>
+                </button>
+                <sc-if value="{{p.sigo}}" hint-placeholder-val="{{ false }}"><button type="button" class="so-btn so-borde so-mini" onClick="{{p.alternar}}">Siguiendo</button></sc-if>
+                <sc-if value="{{p.noSigo}}" hint-placeholder-val="{{ true }}"><button type="button" class="so-btn so-celeste so-mini" onClick="{{p.alternar}}">Seguir</button></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{sinResultados}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 34px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+            <img src="/_blob/4010fd3499bbee975e81dcc77c49dee4" alt="El mono buscando con binoculares" style="width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5))">
+            <b style="font-size: 18px; font-weight: 900">No encontramos a «{{consulta}}»</b>
+            <span style="font-size: 14px; color: #a8bcc7">Capaz todavía no usa la app. Mandale tu perfil y que te siga.</span>
+            <button type="button" class="so-btn so-celeste" onClick="{{abrirCompartir}}" style="margin-top: 6px">Invitarlo</button>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- ============================================================ CONTACTOS -->
+    <sc-if value="{{esContactos}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px; background: #151f26; border-bottom: 1px solid #24333c">
+          <button type="button" class="so-fab" onClick="{{irAmigos}}" aria-label="Volver" style="width: 44px; height: 44px; background: #1e2b33; border-color: transparent"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 900">Desde tus contactos</h2>
+        </div>
+        <div style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: #0f2f3f; border: 1px solid rgba(53,184,232,.35)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#8fdcf7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+            <span style="font-size: 13px; color: #a8bcc7; line-height: 1.4">Los números se usan sólo para ver quién ya está en la app. Tu agenda no se guarda.</span>
+          </div>
+          <p class="so-caps" style="margin-top: 8px">Ya están en la app · 3</p>
+          <sc-for list="{{contactosEnApp}}" as="p" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 6px 0">
+              <div style="width: 48px; height: 48px; border-radius: 15px; background: {{p.fondo}}; display: grid; place-items: center; font-weight: 900; font-size: 17px; color: #fff; flex: none">{{p.ini}}</div>
+              <div style="flex: 1; min-width: 0"><b style="font-size: 15px; display: block">{{p.nombre}}</b><span style="font-size: 12.5px; color: #a8bcc7">En tu agenda como «{{p.agenda}}»</span></div>
+              <sc-if value="{{p.sigo}}" hint-placeholder-val="{{ false }}"><button type="button" class="so-btn so-borde so-mini" onClick="{{p.alternar}}">Siguiendo</button></sc-if>
+              <sc-if value="{{p.noSigo}}" hint-placeholder-val="{{ true }}"><button type="button" class="so-btn so-celeste so-mini" onClick="{{p.alternar}}">Seguir</button></sc-if>
+            </div>
+          </sc-for>
+          <p class="so-caps" style="margin-top: 14px">Invitalos a la app</p>
+          <sc-for list="{{contactosFuera}}" as="c" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 6px 0">
+              <div style="width: 48px; height: 48px; border-radius: 50%; background: #1e2b33; display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #a8bcc7; flex: none">{{c.ini}}</div>
+              <div style="flex: 1; min-width: 0"><b style="font-size: 15px; display: block">{{c.nombre}}</b><span style="font-size: 12.5px; color: #6f8794">{{c.numero}}</span></div>
+              <sc-if value="{{c.invitado}}" hint-placeholder-val="{{ false }}"><span class="so-chip" style="background: #0f2a1f; color: #43c98b">Invitado</span></sc-if>
+              <sc-if value="{{c.noInvitado}}" hint-placeholder-val="{{ true }}"><button type="button" class="so-btn so-borde so-mini" onClick="{{c.invitar}}">Invitar</button></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============================================================ EL PERFIL DE OTRO -->
+    <sc-if value="{{esRuso}}" hint-placeholder-val="{{ false }}">
+      <div style="position: relative">
+        <div style="position: absolute; left: 0; right: 0; top: 0; height: 520px; pointer-events: none; background: radial-gradient(70% 45% at 50% 12%, rgba(138,134,242,.42), transparent 70%), radial-gradient(60% 40% at 50% 96%, rgba(53,184,232,.16), transparent 70%), linear-gradient(180deg, #15172b 0%, #0d1418 55%)"></div>
+        <div style="position: relative; display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 0">
+          <button type="button" class="so-fab" onClick="{{volverDeRuso}}" aria-label="Volver"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 900">El Ruso</h2>
+          <button type="button" class="so-fab" onClick="{{abrirCompartir}}" aria-label="Compartir este perfil"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg></button>
+        </div>
+        <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 16px 0">
+          <div style="width: 124px; height: 124px; border-radius: 26px; background: linear-gradient(160deg, #8a86f2, #a97bf0); border: 3px solid rgba(255,255,255,.78); display: grid; place-items: center; box-shadow: 0 0 36px -6px rgba(138,134,242,.95)"><span style="font-size: 46px; font-weight: 900; color: #ffffff; letter-spacing: -.04em; text-shadow: 0 2px 0 rgba(0,0,0,.25)">ER</span></div>
+          <span class="so-oro so-destello" style="display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 7px; border-radius: 999px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; font-size: 12.5px"><span style="display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(43,20,5,.55); color: #ffe082; font-size: 13px; text-shadow: none; box-shadow: inset 0 1px 2px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.25)">5</span>Rutero</span>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center">
+            <span class="so-caps" style="font-size: 11px">@ruso_tbf · desde 2026</span>
+            <sc-if value="{{sigoRuso}}" hint-placeholder-val="{{ false }}"><span class="so-chip" style="background: #0f2a1f; color: #43c98b"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Amigos</span></sc-if>
+            <sc-if value="{{noSigoRuso}}" hint-placeholder-val="{{ true }}"><span class="so-chip" style="background: #0f2f3f; color: #8fdcf7">Te sigue</span></sc-if>
+          </div>
+        </div>
+
+        <div style="position: relative; padding: 18px 16px 0; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #24333c; border-radius: 16px; background: linear-gradient(180deg, #1b2830 0%, #151f26 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); overflow: hidden">
+            <button type="button" onClick="{{verSiguiendoRuso}}" style="font-family: inherit; color: inherit; background: transparent; border: 0; border-right: 1px solid #24333c; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer"><b style="font-size: 24px; font-weight: 900; letter-spacing: -.02em">40</b><span style="font-size: 12.5px; font-weight: 800; color: #a8bcc7">Siguiendo</span></button>
+            <button type="button" onClick="{{verSeguidoresRuso}}" style="font-family: inherit; color: inherit; background: transparent; border: 0; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer"><b style="font-size: 24px; font-weight: 900; letter-spacing: -.02em">{{seguidoresRuso}}</b><span style="font-size: 12.5px; font-weight: 800; color: #a8bcc7">Seguidores</span></button>
+          </div>
+
+          <sc-if value="{{noSigoRuso}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <button type="button" class="so-btn so-celeste" onClick="{{seguirRuso}}" style="width: 100%"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"></path></svg>Seguir</button>
+              <span style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; color: #6f8794"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M7 17l-3 3M17 17l3 3M5 14l5 5M19 14l-5 5"></path></svg>Seguilo y ya pueden desafiarse en los juegos</span>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{sigoRuso}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; gap: 10px">
+                <button type="button" class="so-btn so-borde" onClick="{{dejarRuso}}" style="flex: 1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#43c98b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Siguiendo</button>
+                <sc-if value="{{charlaSinPedir}}" hint-placeholder-val="{{ true }}"><button type="button" class="so-btn so-borde-marca" onClick="{{abrirCharla}}" style="flex: 1"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Conversar</button></sc-if>
+                <sc-if value="{{charlaPedida}}" hint-placeholder-val="{{ false }}"><button type="button" class="so-btn so-apagado" style="flex: 1; font-size: 12px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Invitación enviada</button></sc-if>
+              </div>
+              <button type="button" class="so-btn so-violeta" onClick="{{abrirDesafio}}" style="width: 100%; min-height: 56px; font-size: 15px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M7 17l-3 3M17 17l3 3M5 14l5 5M19 14l-5 5"></path></svg>Desafiar</button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{sigoRuso}}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; justify-content: space-between; align-items: center"><p class="so-caps">Vos y El Ruso</p>
+                <div style="display: flex; padding: 3px; border-radius: 10px; background: #151f26; border: 1px solid #24333c">
+                  <button type="button" onClick="{{verSemana}}" style="font-family: inherit; border: 0; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 900; letter-spacing: .08em; background: {{semanaFondo}}; color: {{semanaTinta}}">SEMANA</button>
+                  <button type="button" onClick="{{verSiempre}}" style="font-family: inherit; border: 0; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 900; letter-spacing: .08em; background: {{siempreFondo}}; color: {{siempreTinta}}">SIEMPRE</button>
+                </div>
+              </div>
+              <div style="border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(180deg, #1b2830 0%, #151f26 100%); border: 1px solid #24333c; box-shadow: inset 0 1px 0 rgba(255,255,255,.07)">
+                <div style="display: flex; align-items: center; justify-content: space-between">
+                  <div style="display: flex; align-items: center; gap: 8px"><div style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(160deg, #35b8e8, #5b9cf2); display: grid; place-items: center; font-weight: 900; font-size: 12px; color: #fff">TB</div><b style="font-size: 13px; color: #8fdcf7">Vos</b></div>
+                  <span style="font-size: 12px; font-weight: 900; color: #6f8794">{{marcador}}</span>
+                  <div style="display: flex; align-items: center; gap: 8px"><b style="font-size: 13px; color: #c9a8ff">El Ruso</b><div style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(160deg, #8a86f2, #a97bf0); display: grid; place-items: center; font-weight: 900; font-size: 12px; color: #fff">ER</div></div>
+                </div>
+                <sc-for list="{{comparacion}}" as="c" hint-placeholder-count="4">
+                  <div style="display: flex; flex-direction: column; gap: 6px">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 15px; font-weight: 900; color: {{c.tintaYo}}">{{c.yo}}</b><span style="font-size: 11px; font-weight: 900; letter-spacing: .1em; color: #a8bcc7">{{c.juego}}</span><b style="font-size: 15px; font-weight: 900; color: {{c.tintaEl}}">{{c.el}}</b></div>
+                    <div style="display: flex; gap: 4px; height: 10px">
+                      <div style="flex: 1; display: flex; justify-content: flex-end; background: #0d1418; border-radius: 5px 0 0 5px; overflow: hidden"><div style="width: {{c.anchoYo}}; background: #35b8e8; border-radius: 5px 0 0 5px; box-shadow: 0 0 10px -2px rgba(53,184,232,.9)"></div></div>
+                      <div style="flex: 1; display: flex; background: #0d1418; border-radius: 0 5px 5px 0; overflow: hidden"><div style="width: {{c.anchoEl}}; background: #a97bf0; border-radius: 0 5px 5px 0; box-shadow: 0 0 10px -2px rgba(169,123,240,.9)"></div></div>
+                    </div>
+                    <span style="font-size: 11px; color: #6f8794; text-align: center">{{c.que}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+
+          <p class="so-caps" style="margin-top: 10px">Resumen</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+            <div style="border: 2px solid #f2b93a; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: rgba(21,31,38,.85); box-shadow: 0 0 18px -8px #f2b93a"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M10 3h4l2 8-4 2zM22 3h-4l-2 8 4 2z" fill="#a8501c"></path><circle cx="16" cy="21" r="9" fill="#a8501c"></circle><circle cx="16" cy="20" r="9" fill="#f7a53c"></circle><circle cx="16" cy="20" r="5" fill="#ffe082"></circle></svg><div><span style="font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: #f2b93a">NIVEL</span><b style="display: block; font-size: 18px; font-weight: 900; line-height: 1.1">Rutero</b></div></div>
+            <div style="border: 2px solid #5b9cf2; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: rgba(21,31,38,.85); box-shadow: 0 0 18px -8px #5b9cf2"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g style="color:#2a5fb0" transform="translate(0 2)"><path fill="currentColor" d="M4 24a12 12 0 0 1 24 0v3H4z"></path></g><g style="color:#5b9cf2"><path fill="currentColor" d="M4 24a12 12 0 0 1 24 0v3H4z"></path></g><path d="M16 23l6-9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path><circle cx="16" cy="23" r="2.2" fill="#fff"></circle></svg><div><span style="font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: #5b9cf2">KILÓMETROS</span><b style="display: block; font-size: 18px; font-weight: 900; line-height: 1.1">61.200</b></div></div>
+            <div style="border: 2px solid #a97bf0; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: rgba(21,31,38,.85); box-shadow: 0 0 18px -8px #a97bf0"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g style="color:#6d46c4" transform="translate(0 2)"><path fill="currentColor" d="M18 3 6 18h8l-2 11 14-17h-8z"></path></g><g style="color:#a97bf0"><path fill="currentColor" d="M18 3 6 18h8l-2 11 14-17h-8z"></path></g></svg><div><span style="font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: #a97bf0">EXP</span><b style="display: block; font-size: 18px; font-weight: 900; line-height: 1.1">18.900</b></div></div>
+            <div style="border: 2px solid #35b8e8; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: rgba(21,31,38,.85); box-shadow: 0 0 18px -8px #35b8e8"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><g style="color:#1a6f9a" transform="translate(0 2)"><path fill="currentColor" d="M16 3a9 9 0 0 1 9 9c0 7-9 17-9 17S7 19 7 12a9 9 0 0 1 9-9z"></path></g><g style="color:#35b8e8"><path fill="currentColor" d="M16 3a9 9 0 0 1 9 9c0 7-9 17-9 17S7 19 7 12a9 9 0 0 1 9-9z"></path></g><circle cx="16" cy="12" r="3.2" fill="#fff"></circle></svg><div><span style="font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: #35b8e8">VIAJES</span><b style="display: block; font-size: 18px; font-weight: 900; line-height: 1.1">512</b></div></div>
+          </div>
+
+          <button type="button" onClick="{{irLogros}}" style="font-family: inherit; color: inherit; background: transparent; border: 0; padding: 10px 0 0; display: flex; justify-content: space-between; align-items: center; cursor: pointer"><span class="so-caps">Logros</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#6f8794" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+          <div style="display: flex; justify-content: space-between; padding: 0 4px">
+            <sc-for list="{{susInsignias}}" as="b" hint-placeholder-count="4">
+              <div style="position: relative; width: 66px; height: 70px; display: grid; place-items: center">
+                <svg viewBox="0 0 24 24" width="56" height="56" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h18v11l-9 8-9-8z" fill="#0d1418"></path><path d="M4 4h16v9.5l-8 7-8-7z" fill="{{b.color}}"></path><rect x="5" y="5" width="2" height="8" fill="rgba(255,255,255,.35)"></rect><rect x="5" y="5" width="6" height="2" fill="rgba(255,255,255,.35)"></rect>
+                  <g fill="#fff" display="{{b.dKm}}"><rect x="6" y="9" width="8" height="6"></rect><rect x="14" y="11" width="4" height="4"></rect><rect x="7" y="15" width="2" height="2"></rect><rect x="15" y="15" width="2" height="2"></rect></g>
+                  <g fill="#fff" display="{{b.dViajes}}"><rect x="8" y="6" width="2" height="12"></rect><rect x="10" y="6" width="6" height="2"></rect><rect x="10" y="8" width="7" height="3"></rect><rect x="10" y="11" width="6" height="2"></rect></g>
+                  <g fill="#fff" display="{{b.dRepartos}}"><rect x="7" y="8" width="10" height="9"></rect><rect x="11" y="8" width="2" height="9" fill="{{b.color}}"></rect><rect x="7" y="11" width="10" height="1" fill="{{b.color}}"></rect></g>
+                  <g fill="#fff" display="{{b.dNocturnos}}"><rect x="9" y="6" width="5" height="1"></rect><rect x="8" y="7" width="2" height="1"></rect><rect x="7" y="8" width="2" height="3"></rect><rect x="7" y="11" width="2" height="3"></rect><rect x="8" y="14" width="2" height="2"></rect><rect x="10" y="16" width="5" height="1"></rect><rect x="14" y="15" width="3" height="1"></rect><rect x="15" y="14" width="2" height="1"></rect></g>
+                  <g fill="#fff" display="{{b.dLugares}}"><rect x="10" y="5" width="4" height="1"></rect><rect x="9" y="6" width="6" height="1"></rect><rect x="8" y="7" width="8" height="4"></rect><rect x="9" y="11" width="6" height="1"></rect><rect x="10" y="12" width="4" height="2"></rect><rect x="11" y="14" width="2" height="3"></rect><rect x="11" y="8" width="2" height="2" fill="{{b.color}}"></rect></g>
+                  <g fill="#fff" display="{{b.dReportes}}"><rect x="11" y="6" width="2" height="2"></rect><rect x="10" y="8" width="4" height="3"></rect><rect x="9" y="11" width="6" height="3"></rect><rect x="7" y="15" width="10" height="2"></rect><rect x="10" y="10" width="4" height="1" fill="{{b.color}}"></rect><rect x="9" y="13" width="6" height="1" fill="{{b.color}}"></rect></g>
+                </svg>
+                <b style="position: absolute; bottom: -2px; left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #0d1418, 0 -2px 0 #0d1418, 2px 0 0 #0d1418, -2px 0 0 #0d1418">{{b.meta}}</b>
+              </div>
+            </sc-for>
+          </div>
+          <button type="button" style="font-family: inherit; background: transparent; border: 0; color: #6f8794; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 22px 0 28px; font-size: 12px; font-weight: 900; letter-spacing: .12em; cursor: pointer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"></path></svg>REPORTAR USUARIO</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============================================================ LOGROS DE OTRO -->
+    <sc-if value="{{esLogros}}" hint-placeholder-val="{{ false }}">
+      <div style="position: relative">
+        <div style="position: absolute; left: 0; right: 0; top: 0; height: 360px; pointer-events: none; background: radial-gradient(80% 50% at 50% 0%, rgba(169,123,240,.38), transparent 65%), linear-gradient(180deg, #171a30 0%, #0d1418 70%)"></div>
+        <div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 12px 0">
+          <button type="button" class="so-fab" onClick="{{irRuso}}" aria-label="Volver"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 900">Logros de El Ruso</h2>
+        </div>
+        <div style="position: relative; padding: 20px 16px 0; display: flex; flex-direction: column; gap: 12px">
+          <p class="so-caps">Récords</p>
+          <div class="so-scroll" style="display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 4px 16px 8px">
+            <div style="flex: none; width: 150px; border-radius: 16px; padding: 14px 12px 12px; display: flex; flex-direction: column; gap: 2px; background: linear-gradient(160deg, #4f8fe0, #2a5fb0); box-shadow: 0 0 22px -8px #4f8fe0, inset 0 1px 0 rgba(255,255,255,.25)"><span style="font-size: 40px; font-weight: 900; letter-spacing: -.04em; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35)">410</span><span style="font-size: 13px; font-weight: 800; color: #fff">Camioncito</span><span style="font-size: 11px; color: rgba(255,255,255,.75)">12 oct 2026</span></div>
+            <div style="flex: none; width: 150px; border-radius: 16px; padding: 14px 12px 12px; display: flex; flex-direction: column; gap: 2px; background: linear-gradient(160deg, #35b8e8, #1a6f9a); box-shadow: 0 0 22px -8px #35b8e8, inset 0 1px 0 rgba(255,255,255,.25)"><span style="font-size: 40px; font-weight: 900; letter-spacing: -.04em; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35)">1.860</span><span style="font-size: 13px; font-weight: 800; color: #fff">Cruzá, Mono</span><span style="font-size: 11px; color: rgba(255,255,255,.75)">8 oct 2026</span></div>
+            <div style="flex: none; width: 150px; border-radius: 16px; padding: 14px 12px 12px; display: flex; flex-direction: column; gap: 2px; background: linear-gradient(160deg, #a97bf0, #6d46c4); box-shadow: 0 0 22px -8px #a97bf0, inset 0 1px 0 rgba(255,255,255,.25)"><span style="font-size: 40px; font-weight: 900; letter-spacing: -.04em; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35)">23</span><span style="font-size: 13px; font-weight: 800; color: #fff">Racha en la trivia</span><span style="font-size: 11px; color: rgba(255,255,255,.75)">16 oct 2026</span></div>
+          </div>
+          <p class="so-caps" style="margin-top: 8px">Logros</p>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 10px; padding-bottom: 28px">
+            <sc-for list="{{susLogros}}" as="b" hint-placeholder-count="6">
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center">
+                <div style="position: relative; width: 84px; height: 88px; display: grid; place-items: center">
+                  <svg viewBox="0 0 24 24" width="74" height="74" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h18v11l-9 8-9-8z" fill="#0d1418"></path><path d="M4 4h16v9.5l-8 7-8-7z" fill="{{b.color}}"></path><rect x="5" y="5" width="2" height="8" fill="rgba(255,255,255,.35)"></rect><rect x="5" y="5" width="6" height="2" fill="rgba(255,255,255,.35)"></rect>
+                    <g fill="#fff" display="{{b.dKm}}"><rect x="6" y="9" width="8" height="6"></rect><rect x="14" y="11" width="4" height="4"></rect><rect x="7" y="15" width="2" height="2"></rect><rect x="15" y="15" width="2" height="2"></rect></g>
+                    <g fill="#fff" display="{{b.dViajes}}"><rect x="8" y="6" width="2" height="12"></rect><rect x="10" y="6" width="6" height="2"></rect><rect x="10" y="8" width="7" height="3"></rect><rect x="10" y="11" width="6" height="2"></rect></g>
+                    <g fill="#fff" display="{{b.dRepartos}}"><rect x="7" y="8" width="10" height="9"></rect><rect x="11" y="8" width="2" height="9" fill="{{b.color}}"></rect><rect x="7" y="11" width="10" height="1" fill="{{b.color}}"></rect></g>
+                    <g fill="#fff" display="{{b.dNocturnos}}"><rect x="9" y="6" width="5" height="1"></rect><rect x="8" y="7" width="2" height="1"></rect><rect x="7" y="8" width="2" height="3"></rect><rect x="7" y="11" width="2" height="3"></rect><rect x="8" y="14" width="2" height="2"></rect><rect x="10" y="16" width="5" height="1"></rect><rect x="14" y="15" width="3" height="1"></rect><rect x="15" y="14" width="2" height="1"></rect></g>
+                    <g fill="#fff" display="{{b.dLugares}}"><rect x="10" y="5" width="4" height="1"></rect><rect x="9" y="6" width="6" height="1"></rect><rect x="8" y="7" width="8" height="4"></rect><rect x="9" y="11" width="6" height="1"></rect><rect x="10" y="12" width="4" height="2"></rect><rect x="11" y="14" width="2" height="3"></rect><rect x="11" y="8" width="2" height="2" fill="{{b.color}}"></rect></g>
+                    <g fill="#fff" display="{{b.dReportes}}"><rect x="11" y="6" width="2" height="2"></rect><rect x="10" y="8" width="4" height="3"></rect><rect x="9" y="11" width="6" height="3"></rect><rect x="7" y="15" width="10" height="2"></rect><rect x="10" y="10" width="4" height="1" fill="{{b.color}}"></rect><rect x="9" y="13" width="6" height="1" fill="{{b.color}}"></rect></g>
+                  </svg>
+                  <b style="position: absolute; bottom: -2px; left: 0; right: 0; text-align: center; font-size: 22px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #0d1418, 0 -2px 0 #0d1418, 2px 0 0 #0d1418, -2px 0 0 #0d1418">{{b.meta}}</b>
+                </div>
+                <b style="font-size: 14px; font-weight: 900">{{b.nombre}}</b>
+                <span style="font-size: 12px; font-weight: 800; color: #6f8794">{{b.escalon}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ============================================================ SIGUIENDO Y SEGUIDORES -->
+    <sc-if value="{{esSeguidos}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 14px 12px 0; background: #151f26">
+          <button type="button" class="so-fab" onClick="{{volverDeSeguidos}}" aria-label="Volver" style="width: 44px; height: 44px; background: #1e2b33; border-color: transparent"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 900">{{duenoLista}}</h2>
+        </div>
+        <div style="display: flex; background: #151f26; border-bottom: 1px solid #24333c; padding: 6px 16px 0">
+          <button type="button" onClick="{{pestanaSiguiendo}}" style="flex: 1; font-family: inherit; background: transparent; border: 0; border-bottom: 3px solid {{bordeSiguiendo}}; color: {{tintaSiguiendo}}; padding: 12px 0 10px; font-size: 12.5px; font-weight: 900; letter-spacing: .1em; cursor: pointer">SIGUIENDO · {{nSiguiendo}}</button>
+          <button type="button" onClick="{{pestanaSeguidores}}" style="flex: 1; font-family: inherit; background: transparent; border: 0; border-bottom: 3px solid {{bordeSeguidores}}; color: {{tintaSeguidores}}; padding: 12px 0 10px; font-size: 12.5px; font-weight: 900; letter-spacing: .1em; cursor: pointer">SEGUIDORES · {{nSeguidores}}</button>
+        </div>
+        <div style="padding: 8px 16px 24px; display: flex; flex-direction: column">
+          <sc-for list="{{lista}}" as="p" hint-placeholder-count="6">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #1e2b33">
+              <button type="button" onClick="{{p.abrir}}" style="font-family: inherit; color: inherit; background: transparent; border: 0; padding: 0; display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; cursor: pointer">
+                <div style="width: 48px; height: 48px; border-radius: 15px; background: {{p.fondo}}; display: grid; place-items: center; font-weight: 900; font-size: 17px; color: #fff; flex: none">{{p.ini}}</div>
+                <div style="min-width: 0"><b style="font-size: 15px; display: block">{{p.nombre}}</b><span style="font-size: 12.5px; color: #a8bcc7">{{p.nivel}} · {{p.km}}</span></div>
+              </button>
+              <sc-if value="{{p.sigo}}" hint-placeholder-val="{{ true }}"><button type="button" class="so-btn so-borde so-mini" onClick="{{p.alternar}}">Siguiendo</button></sc-if>
+              <sc-if value="{{p.noSigo}}" hint-placeholder-val="{{ false }}"><button type="button" class="so-btn so-celeste so-mini" onClick="{{p.alternar}}">Seguir</button></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+  </div>
+
+  <!-- ============================================================ EL ZÓCALO -->
+  <div style="height: 64px; padding: 0 6px; background: #0d1418; border-top: 1px solid #24333c; display: flex; align-items: center; justify-content: space-around; flex: none; position: relative; z-index: 2">
+    <div style="width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 5 L26 27 L16 22 L6 27 Z" fill="#1a6f9a" transform="translate(0 2)"></path><path d="M16 5 L26 27 L16 22 L6 27 Z" fill="#35b8e8"></path><path d="M16 5 L26 27 L16 22 Z" fill="#8fdcf7" opacity=".55"></path></svg></div>
+    <div style="width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M9 10h14a6 6 0 0 1 6 6l-1 7a3.5 3.5 0 0 1-6 2l-2-3h-8l-2 3a3.5 3.5 0 0 1-6-2l-1-7a6 6 0 0 1 6-6z" fill="#6d46c4" transform="translate(0 2)"></path><path d="M9 10h14a6 6 0 0 1 6 6l-1 7a3.5 3.5 0 0 1-6 2l-2-3h-8l-2 3a3.5 3.5 0 0 1-6-2l-1-7a6 6 0 0 1 6-6z" fill="#a97bf0"></path><path d="M10.5 14v6M7.5 17h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"></path><circle cx="22" cy="15.5" r="1.6" fill="#fff"></circle><circle cx="25" cy="18.5" r="1.6" fill="#fff"></circle></svg></div>
+    <div style="width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="18" r="11" fill="#b6362b"></circle><circle cx="16" cy="16" r="11" fill="#f0736a"></circle><circle cx="16" cy="16" r="5" fill="#fff"></circle><path d="M16 5v6M16 21v6M5 16h6M21 16h6" stroke="#fff" stroke-width="3.2"></path></svg></div>
+    <div style="width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; border: 2.5px solid rgba(53,184,232,.55); background: #0f2f3f; box-sizing: border-box"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="18" r="12" fill="#3f3aa0"></circle><circle cx="16" cy="16" r="12" fill="#6b64d9"></circle><circle cx="10" cy="16" r="2.1" fill="#fff"></circle><circle cx="16" cy="16" r="2.1" fill="#fff"></circle><circle cx="22" cy="16" r="2.1" fill="#fff"></circle></svg></div>
+  </div>
+
+  <!-- ============================================================ HOJA: COMPARTIR TU PERFIL -->
+  <sc-if value="{{hojaCompartir}}" hint-placeholder-val="{{ false }}">
+    <div class="so-anima" style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end">
+      <button type="button" onClick="{{cerrarHoja}}" aria-label="Cerrar" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(5,9,12,.72); cursor: pointer; animation: so-aparecer .2s ease-out"></button>
+      <div style="position: relative; border-radius: 24px 24px 0 0; background: #151f26; border-top: 1px solid #27373f; padding: 10px 18px 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: so-subir .28s cubic-bezier(.2,.8,.2,1)">
+        <div style="width: 44px; height: 5px; border-radius: 3px; background: #27373f"></div>
+        <b style="font-size: 18px; font-weight: 900; align-self: flex-start">{{tituloCompartir}}</b>
+        <div style="position: relative; width: 250px; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; background: linear-gradient(170deg, #f4f9fc 0%, #dfeaf1 100%); box-shadow: 0 0 0 4px {{qrAro}}, 0 0 40px -6px {{qrLuz}}">
+          <div style="position: relative; width: 196px; height: 196px; display: grid; grid-template-columns: repeat(25, minmax(0, 1fr))">
+            <sc-for list="{{qr}}" as="m" hint-placeholder-count="625"><div style="background: {{m.c}}"></div></sc-for>
+            <div style="position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 14px; background: {{qrFondo}}; border: 4px solid #f4f9fc; display: grid; place-items: center; font-weight: 900; font-size: 17px; color: #fff">{{qrIni}}</div>
+          </div>
+          <div style="text-align: center; color: #0d1418"><b style="font-size: 17px; font-weight: 900; display: block">{{qrAlias}}</b><span style="font-size: 12px; color: #4a6070; font-weight: 700">Escaneá con la cámara para seguirlo en la app</span></div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%">
+          <button type="button" onClick="{{copiarEnlace}}" style="font-family: inherit; color: #eaf1f5; background: #1e2b33; border: 1px solid #27373f; border-radius: 14px; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; font-weight: 800"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#8fdcf7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"></path><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"></path></svg>{{textoCopiar}}</button>
+          <button type="button" style="font-family: inherit; color: #eaf1f5; background: #1e2b33; border: 1px solid #27373f; border-radius: 14px; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; font-weight: 800"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#8fdcf7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"></path><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1.3-1.3 2 1-.5 1.5c-3.5.5-8-4-7.5-7.5l1.5-.5 1 2z"></path></svg>WhatsApp</button>
+          <button type="button" style="font-family: inherit; color: #eaf1f5; background: #1e2b33; border: 1px solid #27373f; border-radius: 14px; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; font-weight: 800"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#8fdcf7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg>Más</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============================================================ HOJA: DESAFIAR -->
+  <sc-if value="{{hojaDesafio}}" hint-placeholder-val="{{ false }}">
+    <div class="so-anima" style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end">
+      <button type="button" onClick="{{cerrarHoja}}" aria-label="Cerrar" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(5,9,12,.72); cursor: pointer; animation: so-aparecer .2s ease-out"></button>
+      <div style="position: relative; border-radius: 24px 24px 0 0; background: #151f26; border-top: 1px solid #27373f; padding: 10px 16px 22px; display: flex; flex-direction: column; gap: 14px; animation: so-subir .28s cubic-bezier(.2,.8,.2,1)">
+        <div style="width: 44px; height: 5px; border-radius: 3px; background: #27373f; align-self: center"></div>
+        <div style="display: flex; align-items: center; gap: 12px">
+          <div style="width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(160deg, #8a86f2, #a97bf0); display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #fff; flex: none">ER</div>
+          <div><b style="font-size: 19px; font-weight: 900; display: block">Desafiar a El Ruso</b><span style="font-size: 13px; color: #a8bcc7">Le llega como invitación y juega cuando pueda.</span></div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <sc-for list="{{juegos}}" as="j" hint-placeholder-count="4">
+            <button type="button" onClick="{{j.elegir}}" aria-pressed="{{j.pulsado}}" style="position: relative; font-family: inherit; color: #eaf1f5; text-align: left; cursor: pointer; border-radius: 16px; padding: 12px; min-height: 118px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; background: {{j.fondo}}; border: 2px solid {{j.borde}}; box-shadow: {{j.luz}}">
+              <span style="font-size: 10.5px; font-weight: 900; letter-spacing: .14em; color: {{j.color}}">{{j.etiqueta}}</span>
+              <b style="font-size: 17px; font-weight: 900; line-height: 1.1">{{j.nombre}}</b>
+              <span style="font-size: 12px; color: #a8bcc7; line-height: 1.3">{{j.regla}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <sc-if value="{{hayJuego}}" hint-placeholder-val="{{ true }}"><button type="button" class="so-btn so-violeta" onClick="{{enviarDesafio}}" style="width: 100%; min-height: 56px; font-size: 15px">{{textoEnviar}}</button></sc-if>
+        <sc-if value="{{sinJuego}}" hint-placeholder-val="{{ false }}"><button type="button" class="so-btn so-apagado" style="width: 100%; min-height: 56px">Elegí un juego</button></sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============================================================ DESAFÍO ENVIADO -->
+  <sc-if value="{{hojaEnviado}}" hint-placeholder-val="{{ false }}">
+    <div class="so-anima" style="position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(70% 50% at 50% 38%, rgba(255,200,80,.16), transparent 70%), radial-gradient(80% 60% at 50% 0%, rgba(169,123,240,.40), transparent 65%), linear-gradient(180deg, #171a30 0%, #0d1418 62%); animation: so-aparecer .25s ease-out">
+      <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; animation: so-saltar .5s cubic-bezier(.2,.8,.2,1)">
+        <div style="position: relative; max-width: 300px; text-align: center; border-radius: 16px; padding: 12px 18px 14px; background: #f5843a; border-bottom: 4px solid #a8501c; box-shadow: inset 0 1px 0 rgba(255,255,255,.35)">
+          <b style="font-size: 20px; font-weight: 900; color: #2b1405; display: block">¡Desafío enviado!</b>
+          <span style="font-size: 14px; color: rgba(43,20,5,.78); font-weight: 700">Te avisamos cuando El Ruso lo juegue.</span>
+          <span style="position: absolute; left: 50%; bottom: -12px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: #a8501c"></span>
+        </div>
+        <div style="position: relative; width: 210px; height: 210px; margin-top: 10px">
+          <div style="position: absolute; left: 40px; right: 40px; bottom: 8px; height: 20px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.65), transparent)"></div>
+          <img src="/_blob/bcdd64f4e8eee91fdf60720fb15e2562" alt="El mono con el joystick" style="position: relative; width: 210px; height: 210px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0,0,0,.6))">
+        </div>
+      </div>
+      <div style="width: 100%; max-width: 330px; margin-top: 16px; border-radius: 18px; padding: 14px; display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.22)">
+        <div style="width: 52px; height: 52px; border-radius: 15px; background: {{enviadoFondo}}; display: grid; place-items: center; flex: none"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M7 17l-3 3M17 17l3 3M5 14l5 5M19 14l-5 5"></path></svg></div>
+        <div style="flex: 1; min-width: 0"><span style="font-size: 10.5px; font-weight: 900; letter-spacing: .14em; color: {{enviadoColor}}">{{enviadoEtiqueta}}</span><b style="font-size: 16px; font-weight: 900; display: block">{{enviadoJuego}}</b><span style="font-size: 12.5px; color: #a8bcc7">{{enviadoRegla}}</span></div>
+      </div>
+      <button type="button" class="so-btn so-celeste" onClick="{{cerrarHoja}}" style="width: 100%; max-width: 330px; margin-top: 18px">Listo</button>
+    </div>
+  </sc-if>
+
+  <!-- ============================================================ HOJA: INVITAR A CONVERSAR -->
+  <sc-if value="{{hojaCharla}}" hint-placeholder-val="{{ false }}">
+    <div class="so-anima" style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end">
+      <button type="button" onClick="{{cerrarHoja}}" aria-label="Cerrar" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(5,9,12,.72); cursor: pointer; animation: so-aparecer .2s ease-out"></button>
+      <div style="position: relative; border-radius: 24px 24px 0 0; background: #151f26; border-top: 1px solid #27373f; padding: 10px 16px 22px; display: flex; flex-direction: column; gap: 14px; animation: so-subir .28s cubic-bezier(.2,.8,.2,1)">
+        <div style="width: 44px; height: 5px; border-radius: 3px; background: #27373f; align-self: center"></div>
+        <b style="font-size: 19px; font-weight: 900">Invitar a conversar</b>
+        <div style="display: flex; align-items: flex-end; gap: 8px">
+          <div style="position: relative; width: 92px; height: 96px; flex: none">
+            <div style="position: absolute; left: 12px; right: 12px; bottom: 4px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent)"></div>
+            <img src="/_blob/8549b76ddd8d757e7b159551ae0ff35d" alt="El mono tomando mate" style="position: relative; width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45))">
+          </div>
+          <div style="flex: 1; min-width: 0; position: relative; border-radius: 14px; padding: 11px 14px 12px; background: rgba(245,132,58,.16); border: 1px solid rgba(245,132,58,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); margin-bottom: 14px">
+            <span style="position: absolute; left: -9px; bottom: 20px; border: 8px solid transparent; border-left: 0; border-right-color: rgba(245,132,58,.5)"></span>
+            <b style="font-size: 16px; font-weight: 900; color: #ffb078; display: block">El Ruso tiene que aceptar</b>
+            <span style="font-size: 13px; color: #a8bcc7">Hasta que diga que sí, no le llega ningún mensaje.</span>
+          </div>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #6f8794">Un saludo para presentarte (opcional)</span>
+          <textarea rows="2" placeholder="¡Hola! Te vi en el ranking de la trivia" style="font-family: inherit; font-size: 15px; color: #eaf1f5; background: #0d1418; border: 1px solid #27373f; border-radius: 12px; padding: 12px; resize: none"></textarea>
+        </label>
+        <button type="button" class="so-btn so-celeste" onClick="{{enviarCharla}}" style="width: 100%">Enviar invitación</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============================================================ AVISO -->
+  <sc-if value="{{hayAviso}}" hint-placeholder-val="{{ false }}">
+    <div class="so-anima" style="position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 14px; background: #eaf1f5; color: #0d1418; font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 10px 30px -10px rgba(0,0,0,.8); animation: so-aparecer .2s ease-out"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1a6f9a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>{{aviso}}</div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"pantalla":{"editor":"enum","options":["perfil","amigos","buscar","contactos","ruso","logros","seguidos"],"default":"perfil"},"sigue":{"editor":"boolean","default":false},"hoja":{"editor":"enum","options":["no","compartir","desafiar","enviado","charla"],"default":"no"},"juego":{"editor":"enum","options":["ninguno","trivia","donde","camioncito","cruza"],"default":"ninguno"},"consulta":{"editor":"text","default":""},"pendientes":{"editor":"boolean","default":false},"pestana":{"editor":"enum","options":["siguiendo","seguidores"],"default":"siguiendo"},"alto":{"editor":"int","default":1180},"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  personas() {
+    return [
+      { id: 'ruso', nombre: 'El Ruso', alias: '@ruso_tbf', ini: 'ER', nivel: 'Nivel 5 · Rutero', km: '61.200 km', fondo: 'linear-gradient(160deg,#8a86f2,#a97bf0)' },
+      { id: 'chata', nombre: 'La Chata', alias: '@lachata', ini: 'LC', nivel: 'Nivel 3 · Fletero', km: '11.300 km', fondo: 'linear-gradient(160deg,#5b9cf2,#35b8e8)' },
+      { id: 'pancho', nombre: 'Pancho Flete', alias: '@pancho_flete', ini: 'PF', nivel: 'Nivel 2 · Repartidor', km: '4.100 km', fondo: 'linear-gradient(160deg,#4f8fe0,#2a5fb0)' },
+      { id: 'gringo', nombre: 'Gringo 1114', alias: '@gringo1114', ini: 'G1', nivel: 'Nivel 1 · Novato', km: '640 km', fondo: 'linear-gradient(160deg,#6b64d9,#3f3aa0)' },
+      { id: 'marcela', nombre: 'Marcela R.', alias: '@marce_ruta', ini: 'MR', nivel: 'Nivel 4 · Transportista', km: '27.900 km', fondo: 'linear-gradient(160deg,#c9a8ff,#8a86f2)' },
+      { id: 'tito', nombre: 'Tito Ramírez', alias: '@tito_r', ini: 'TR', nivel: 'Nivel 6 · Veterano', km: '98.400 km', fondo: 'linear-gradient(160deg,#35b8e8,#1a6f9a)' },
+      { id: 'rulo', nombre: 'Rulo del Oeste', alias: '@rulo_oeste', ini: 'RO', nivel: 'Nivel 3 · Fletero', km: '14.050 km', fondo: 'linear-gradient(160deg,#5b9cf2,#6b64d9)' },
+      { id: 'russo', nombre: 'Ruben Russo', alias: '@rrusso', ini: 'RR', nivel: 'Nivel 2 · Repartidor', km: '3.300 km', fondo: 'linear-gradient(160deg,#8a86f2,#5346c4)' }
+    ];
+  }
+
+  insignias(tipo) {
+    if (tipo === 'mias') {
+      return [
+        { tipo: 'viajes', color: '#b56ad6', meta: '60', opacidad: 1 },
+        { tipo: 'km', color: '#a97bf0', meta: '9.700', opacidad: 1 },
+        { tipo: 'lugares', color: '#e8705f', meta: '7', opacidad: 1 },
+        { tipo: 'nocturnos', color: '#6f8794', meta: '1', opacidad: 0.45 }
+      ];
+    }
+    return [
+      { tipo: 'viajes', color: '#ffd970', meta: '1.000', nombre: 'Viajes', escalon: '8 de 10' },
+      { tipo: 'km', color: '#f2c14e', meta: '66.000', nombre: 'Kilómetros', escalon: '41 de 70' },
+      { tipo: 'repartos', color: '#d9a63a', meta: '1.000', nombre: 'Repartos', escalon: '7 de 10' },
+      { tipo: 'nocturnos', color: '#35b8e8', meta: '180', nombre: 'Nocturnos', escalon: '9 de 10' },
+      { tipo: 'lugares', color: '#a97bf0', meta: '60', nombre: 'Lugares', escalon: '5 de 10' },
+      { tipo: 'reportes', color: '#8a86f2', meta: '30', nombre: 'Reportes', escalon: '4 de 10' }
+    ];
+  }
+
+  renderVals() {
+    const s = this.state || {};
+    const p = this.props || {};
+    const set = (cambio) => this.setState(cambio);
+
+    const pantalla = s.pantalla ?? p.pantalla ?? 'perfil';
+    const hoja = s.hoja ?? p.hoja ?? 'no';
+    const juego = s.juego ?? (p.juego && p.juego !== 'ninguno' ? p.juego : null);
+    const consulta = s.consulta ?? p.consulta ?? '';
+    const pestana = s.pestana ?? p.pestana ?? 'siguiendo';
+    const sigo = Object.assign({ ruso: !!p.sigue, chata: true, pancho: true, gringo: true, tito: false, marcela: false, rulo: false, russo: false }, s.sigo || {});
+    const descartadas = s.descartadas || {};
+    const invitados = s.invitados || {};
+    const charlaPedida = !!s.charlaPedida;
+    const periodo = s.periodo || 'semana';
+    const pendientes = s.pendientes ?? !!p.pendientes;
+    const charlaResuelta = s.charlaResuelta || null;
+    const listaDe = s.listaDe || 'yo';
+    const desde = s.desde || 'perfil';
+
+    const ir = (nueva, extra) => () => set(Object.assign({ pantalla: nueva, hoja: 'no' }, extra || {}));
+    const alternar = (id) => () => set({ sigo: Object.assign({}, sigo, { [id]: !sigo[id] }) });
+    const gente = this.personas();
+    const conAcciones = (x) => Object.assign({}, x, {
+      sigo: !!sigo[x.id], noSigo: !sigo[x.id], alternar: alternar(x.id),
+      abrir: x.id === 'ruso' ? ir('ruso', { desde: pantalla }) : () => {}
+    });
+
+    const misSiguiendo = 12 + (sigo.tito ? 1 : 0) + (sigo.marcela ? 1 : 0) + (sigo.rulo ? 1 : 0) + (sigo.russo ? 1 : 0) - (sigo.ruso ? 0 : 1);
+
+    const ver = (si) => (si ? 'inline' : 'none');
+    const insigniaCon = (b) => Object.assign({}, b, { dKm: ver(b.tipo === 'km'), dViajes: ver(b.tipo === 'viajes'), dRepartos: ver(b.tipo === 'repartos'), dNocturnos: ver(b.tipo === 'nocturnos'), dLugares: ver(b.tipo === 'lugares'), dReportes: ver(b.tipo === 'reportes') });
+
+    // sugerencias: cada una con su motivo
+    const motivos = { tito: 'Está en tus contactos', marcela: 'La siguen 3 de tus amigos', rulo: 'Te sigue', russo: 'Cerca tuyo en el ranking de la trivia' };
+    const sugerencias = ['tito', 'marcela', 'rulo', 'russo'].filter((id) => !descartadas[id]).map((id) => {
+      const x = gente.find((g) => g.id === id);
+      return Object.assign(conAcciones(x), { motivo: motivos[id], descartar: () => set({ descartadas: Object.assign({}, descartadas, { [id]: true }) }) });
+    });
+
+    // buscar
+    const q = consulta.trim().toLowerCase().replace(/^@/, '');
+    const resultados = q.length >= 2 ? gente.filter((g) => g.nombre.toLowerCase().includes(q) || g.alias.toLowerCase().includes(q)).map(conAcciones) : [];
+
+    // la lista de seguidos y seguidores
+    const nombresDeLista = pestana === 'siguiendo'
+      ? (listaDe === 'yo' ? ['ruso', 'chata', 'pancho', 'gringo'] : ['tito', 'chata', 'marcela', 'pancho', 'rulo'])
+      : (listaDe === 'yo' ? ['chata', 'pancho', 'rulo', 'gringo'] : ['chata', 'russo', 'marcela', 'gringo', 'pancho']);
+    const lista = nombresDeLista.filter((id) => listaDe === 'yo' || id !== 'ruso').map((id) => conAcciones(gente.find((g) => g.id === id)));
+
+    // vos y él
+    const filas = periodo === 'semana'
+      ? [
+          { juego: 'TRIVIA', yo: 1240, el: 2050, que: 'EXP de la semana' },
+          { juego: '¿DÓNDE ESTOY?', yo: 9650, el: 14300, que: 'EXP de la semana' },
+          { juego: 'CAMIONCITO', yo: 320, el: 410, que: 'Récord' },
+          { juego: 'CRUZÁ, MONO', yo: 2090, el: 1860, que: 'Récord' }
+        ]
+      : [
+          { juego: 'TRIVIA', yo: 18400, el: 26900, que: 'EXP total' },
+          { juego: '¿DÓNDE ESTOY?', yo: 21300, el: 19050, que: 'EXP total' },
+          { juego: 'CAMIONCITO', yo: 320, el: 410, que: 'Récord' },
+          { juego: 'CRUZÁ, MONO', yo: 2090, el: 1860, que: 'Récord' }
+        ];
+    const fmt = (n) => n.toLocaleString('es-AR');
+    let gano = 0, pierdo = 0;
+    const comparacion = filas.map((f) => {
+      const tope = Math.max(f.yo, f.el) || 1;
+      if (f.yo > f.el) gano++; else if (f.el > f.yo) pierdo++;
+      return {
+        juego: f.juego, que: f.que, yo: fmt(f.yo), el: fmt(f.el),
+        anchoYo: Math.round((f.yo / tope) * 100) + '%', anchoEl: Math.round((f.el / tope) * 100) + '%',
+        tintaYo: f.yo >= f.el ? '#8fdcf7' : '#a8bcc7', tintaEl: f.el >= f.yo ? '#c9a8ff' : '#a8bcc7'
+      };
+    });
+
+    // los juegos para desafiar
+    const catalogo = [
+      { id: 'trivia', etiqueta: 'TRIVIA', nombre: 'Trivia del camionero', regla: 'Las mismas 10 preguntas para los dos', color: '#c9a8ff', base: '#a97bf0' },
+      { id: 'donde', etiqueta: 'GUESSR', nombre: '¿Dónde estoy?', regla: 'Las mismas 5 fotos para los dos', color: '#8fdcf7', base: '#2a6f94' }
+    ];
+    const juegos = catalogo.map((j) => {
+      const on = juego === j.id;
+      return Object.assign({}, j, {
+        pulsado: on ? 'true' : 'false',
+        fondo: on ? 'rgba(255,255,255,.06)' : 'linear-gradient(180deg,#1b2830 0%,#151f26 100%)',
+        borde: on ? j.base : '#24333c',
+        luz: on ? '0 0 0 1px ' + j.base + ', 0 0 24px -4px ' + j.base : 'inset 0 1px 0 rgba(255,255,255,.07)',
+        elegir: () => set({ juego: j.id })
+      });
+    });
+    const elegido = catalogo.find((j) => j.id === juego) || catalogo[0];
+
+    // el QR: un dibujo con forma de QR (no codifica nada todavía)
+    const n = 25;
+    const esMarca = (x, y) => {
+      const en = (cx, cy) => x >= cx && x < cx + 7 && y >= cy && y < cy + 7;
+      const marco = (cx, cy) => { const dx = x - cx, dy = y - cy; return dx === 0 || dy === 0 || dx === 6 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4); };
+      if (en(0, 0)) return marco(0, 0) ? 1 : 0;
+      if (en(n - 7, 0)) return marco(n - 7, 0) ? 1 : 0;
+      if (en(0, n - 7)) return marco(0, n - 7) ? 1 : 0;
+      return -1;
+    };
+    const qr = [];
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const m = esMarca(x, y);
+        const borde = (x === 7 || y === 7 || x === n - 8 || y === n - 8) && m === -1 && (x < 8 || y < 8 || x > n - 9 && y < 8 || y > n - 9 && x < 8);
+        const centro = x >= 9 && x <= 15 && y >= 9 && y <= 15;
+        const lleno = m === 1 || (m === -1 && !borde && !centro && ((x * 7 + y * 13 + x * y * 3) % 5 < 2));
+        qr.push({ c: lleno ? '#0d1418' : 'transparent' });
+      }
+    }
+    const qrDeRuso = pantalla === 'ruso';
+
+    const aviso = s.aviso || null;
+    const avisar = (texto) => { set({ aviso: texto }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ aviso: null }), 2200); };
+
+    return {
+      alto: p.alto ?? 1180,
+      esPerfil: pantalla === 'perfil', esAmigos: pantalla === 'amigos', esBuscar: pantalla === 'buscar', esContactos: pantalla === 'contactos',
+      esRuso: pantalla === 'ruso', esLogros: pantalla === 'logros', esSeguidos: pantalla === 'seguidos',
+
+      irPerfil: ir('perfil'), irAmigos: ir('amigos'), irBuscar: ir('buscar'), irContactos: ir('contactos'), irRuso: ir('ruso'), irLogros: ir('logros'),
+      volverDeRuso: ir(desde === 'ruso' ? 'perfil' : desde),
+      verSiguiendoMios: ir('seguidos', { listaDe: 'yo', pestana: 'siguiendo' }), verSeguidoresMios: ir('seguidos', { listaDe: 'yo', pestana: 'seguidores' }),
+      verSiguiendoRuso: ir('seguidos', { listaDe: 'ruso', pestana: 'siguiendo' }), verSeguidoresRuso: ir('seguidos', { listaDe: 'ruso', pestana: 'seguidores' }),
+      volverDeSeguidos: ir(listaDe === 'yo' ? 'perfil' : 'ruso'),
+
+      misSiguiendo,
+      amigosFila: ['ruso', 'chata', 'pancho', 'gringo', 'tito', 'marcela'].filter((id) => sigo[id]).map((id) => {
+        const x = conAcciones(gente.find((g) => g.id === id));
+        return Object.assign(x, { corto: x.nombre.split(' ')[0] === 'El' || x.nombre.split(' ')[0] === 'La' ? x.nombre : x.nombre.split(' ')[0], aro: id === 'ruso' ? '#a97bf0' : '#27373f' });
+      }),
+      misInsignias: this.insignias('mias').map(insigniaCon),
+      susInsignias: this.insignias('suyas').slice(0, 4).map(insigniaCon),
+      susLogros: this.insignias('suyas').map(insigniaCon),
+
+      hayPendientes: pendientes,
+      charlaPendiente: pendientes && !charlaResuelta,
+      charlaAceptada: charlaResuelta === 'si',
+      aceptarCharla: () => { set({ charlaResuelta: 'si' }); },
+      rechazarCharla: () => { set({ charlaResuelta: 'no' }); avisar('Listo: no le llega nada'); },
+
+      sugerencias,
+
+      consulta,
+      alEscribir: (e) => set({ consulta: e.target.value }),
+      borrarConsulta: () => set({ consulta: '' }),
+      hayConsulta: consulta.length > 0,
+      sinConsulta: q.length < 2,
+      recientes: ['El Ruso', 'Tito Ramírez', '@marce_ruta'].map((t) => ({ texto: t, usar: () => set({ consulta: t }) })),
+      resultados,
+      hayResultados: resultados.length > 0,
+      sinResultados: q.length >= 2 && resultados.length === 0,
+      cuantosResultados: resultados.length === 1 ? '1 camionero' : resultados.length + ' camioneros',
+
+      contactosEnApp: ['tito', 'chata', 'rulo'].map((id) => Object.assign(conAcciones(gente.find((g) => g.id === id)), { agenda: { tito: 'Tito gomería', chata: 'Chata Ríos', rulo: 'Rulo (cuñado)' }[id] })),
+      contactosFuera: [
+        { id: 'a', nombre: 'Carlos Depósito', numero: '11 •••• 4521', ini: 'CD' },
+        { id: 'b', nombre: 'Mecánico Sosa', numero: '11 •••• 0987', ini: 'MS' },
+        { id: 'c', nombre: 'Negro Fernández', numero: '351 ••• 2210', ini: 'NF' },
+        { id: 'd', nombre: 'Playa Barracas', numero: '11 •••• 7744', ini: 'PB' }
+      ].map((c) => Object.assign({}, c, { invitado: !!invitados[c.id], noInvitado: !invitados[c.id], invitar: () => { set({ invitados: Object.assign({}, invitados, { [c.id]: true }) }); avisar('Invitación lista para mandar'); } })),
+
+      sigoRuso: !!sigo.ruso, noSigoRuso: !sigo.ruso,
+      seguidoresRuso: sigo.ruso ? 113 : 112,
+      seguirRuso: () => { set({ sigo: Object.assign({}, sigo, { ruso: true }) }); avisar('Ya son amigos: pueden desafiarse'); },
+      dejarRuso: alternar('ruso'),
+      charlaSinPedir: !charlaPedida, charlaPedida,
+      abrirCharla: () => set({ hoja: 'charla' }),
+      enviarCharla: () => { set({ hoja: 'no', charlaPedida: true }); avisar('Invitación enviada'); },
+      abrirDesafio: () => set({ hoja: 'desafiar' }),
+
+      periodo,
+      verSemana: () => set({ periodo: 'semana' }), verSiempre: () => set({ periodo: 'siempre' }),
+      semanaFondo: periodo === 'semana' ? '#27373f' : 'transparent', semanaTinta: periodo === 'semana' ? '#eaf1f5' : '#6f8794',
+      siempreFondo: periodo === 'siempre' ? '#27373f' : 'transparent', siempreTinta: periodo === 'siempre' ? '#eaf1f5' : '#6f8794',
+      comparacion,
+      marcador: gano + ' a ' + pierdo,
+
+      duenoLista: listaDe === 'yo' ? 'Tobías' : 'El Ruso',
+      pestanaSiguiendo: () => set({ pestana: 'siguiendo' }), pestanaSeguidores: () => set({ pestana: 'seguidores' }),
+      bordeSiguiendo: pestana === 'siguiendo' ? '#35b8e8' : 'transparent', tintaSiguiendo: pestana === 'siguiendo' ? '#8fdcf7' : '#6f8794',
+      bordeSeguidores: pestana === 'seguidores' ? '#35b8e8' : 'transparent', tintaSeguidores: pestana === 'seguidores' ? '#8fdcf7' : '#6f8794',
+      nSiguiendo: listaDe === 'yo' ? misSiguiendo : 40,
+      nSeguidores: listaDe === 'yo' ? 8 : (sigo.ruso ? 113 : 112),
+      lista,
+
+      hojaCompartir: hoja === 'compartir', hojaDesafio: hoja === 'desafiar', hojaEnviado: hoja === 'enviado', hojaCharla: hoja === 'charla',
+      abrirCompartir: () => set({ hoja: 'compartir' }),
+      cerrarHoja: () => set({ hoja: 'no' }),
+      tituloCompartir: qrDeRuso ? 'Compartir el perfil de El Ruso' : 'Compartir tu perfil',
+      qr,
+      qrIni: qrDeRuso ? 'ER' : 'TB',
+      qrFondo: qrDeRuso ? 'linear-gradient(160deg,#8a86f2,#a97bf0)' : 'linear-gradient(160deg,#35b8e8,#5b9cf2)',
+      qrAlias: qrDeRuso ? '@ruso_tbf' : '@tobias_tbf',
+      qrAro: qrDeRuso ? 'rgba(138,134,242,.55)' : 'rgba(53,184,232,.55)',
+      qrLuz: qrDeRuso ? 'rgba(138,134,242,.8)' : 'rgba(53,184,232,.8)',
+      textoCopiar: s.copiado ? '¡Copiado!' : 'Copiar enlace',
+      copiarEnlace: () => { set({ copiado: true }); avisar('Enlace copiado'); },
+
+      juegos,
+      hayJuego: !!juego, sinJuego: !juego,
+      textoEnviar: juego ? 'Desafiar en ' + elegido.nombre : 'Desafiar',
+      enviarDesafio: () => set({ hoja: 'enviado' }),
+      enviadoEtiqueta: elegido.etiqueta, enviadoJuego: elegido.nombre, enviadoRegla: elegido.regla, enviadoColor: elegido.color,
+      enviadoFondo: 'linear-gradient(160deg,' + elegido.base + ',#27373f)',
+
+      hayAviso: !!aviso, aviso
+    };
+  }
+}
+</script>
+</body>
+</html>
