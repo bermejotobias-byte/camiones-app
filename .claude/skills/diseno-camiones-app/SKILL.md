@@ -1285,3 +1285,85 @@ queda detrás de ¿QUÉ RUTA ES?), porque con `hfov` 90 un teléfono parado most
 
 **Lo que enseñó:** una pantalla con un mapa **no se mira con `zoom`** en el navegador del panel (manda
 toques reales y pone pines); y con *reducir movimiento* no se anima nada de esta sección.
+
+---
+
+## 23. Lo social — el pase colgado y las pantallas de los camioneros — 23/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-23-lo-social-parte-1-design.md`, prototipo aprobado en
+`docs/diseno/prototipo-social/lienzo/` (un tablero `.dc.html` por pantalla, es la medida) y la
+decisión en AD-60. El marcado está en `js/social/pase.js` y `js/social/pantallas.js`, el aspecto en
+las secciones `.pase` y `.social` (clases `pase-*` y `so-*`) de `app.css`. **La estructura se copia de
+Duolingo y el tema se cambia**, como en todo lo demás. **Lo social es oscuro en los dos temas**, como
+Juegos (§21) y ¿DÓNDE ESTOY? (§22): fondo `#0d1418`; en el perfil con tema claro el bloque social queda
+oscuro arriba y lo de abajo (metas, la cuenta) sigue claro.
+
+**El pase colgado** (`CarnetC.dc.html`, el modelo 3; `CarnetA` y `CarnetB` no se eligieron) es el
+encabezado del perfil y reemplaza al cuadrado del avatar. Cuelga de una **cinta de 30 × 68** a rayas
+de 14 px en dos tonos del color del pase, con un **mosquetón de 44 × 20** y su argolla. La tarjeta mide
+**252 × 338, radio 20**. Se **hamaca ±1,2° en 6 s** (`transform-origin: 50% 0`), un **destello
+holográfico** cruza el frente cada 4,5 s, y al tocarlo **se da vuelta** con `rotateY(180deg)` en
+0,7 s (`cubic-bezier(.2, .8, .2, 1)`, `perspective: 1300px`, `backface-visibility: hidden`).
+Un `<button>` es el blanco del toque; el giro va adentro.
+
+- **Frente:** la ranura, *PASE DE CAMIONERO* (10 px, 900, tracking .26em), la foto de **124 × 124,
+  radio 26**, borde blanco de 3 px y halo del color (por ahora la inicial a 48 px, sobre un
+  degradado), el nombre a 21 px / 900, la **chapa de nivel en oro**, `@alias · desde AAAA`, el
+  código de barras (34 barras de 1 a 3 px) y `N.º 0042` en mono.
+- **Dorso:** cuatro cifras (sigue, seguidores, viajes, logros), el camión (modelo) y los
+  kilómetros, y la línea tipo pasaporte en dos renglones de 28 caracteres.
+- **El código de barras y la línea tipo pasaporte son decorativos.** Salen de datos reales del
+  titular —el número y el alias— para que el dibujo diga "documento" con sus caracteres, pero no
+  codifican nada y ningún lector los entiende (el mismo criterio que la MRZ del carnet, §14).
+- **El color sale del alias**: un hash FNV-1a del alias en minúsculas elige uno de **cuatro juegos
+  de la rampa fría** (`--cool-1` a `--cool-4`), que llegan al CSS como variables `--pase-cinta1`,
+  `--pase-cinta2`, `--pase-fondo`, `--pase-fondo-dorso`, `--pase-foto` y `--pase-halo`. El celeste
+  y el índigo son los del lienzo; **el azul y el violeta los armó quien construyó, dentro de la rampa**.
+  Sin las variables (la página pública) queda el celeste.
+- **Qué lleva el de otro:** alias y marca y modelo del camión. **Nunca nombre completo ni patente**, y
+  la web no dibuja la patente si no es `esVos`. Sin camión dice *"Sin camión"*; un campo vacío se
+  muestra, no se esconde. **Sin alias** el frente dice *"Elegí tu alias para que te encuentren"* con
+  un botón, y no tiene número, dorso ni giro.
+- **Con *reducir movimiento*** (`pase-quieto`): sin hamaca, sin destello y sin transición; tocar
+  cambia de cara de golpe. **La página pública del enlace usa el mismo frente con `pase-quieto` y sin
+  JavaScript**: el pase es la misma pieza en la app y en la web, no un dibujo aparte.
+
+**Las pantallas** (cada una es un tablero del lienzo):
+
+- **Tu perfil** (`Main`): el pase; *Siguiendo* y *Seguidores* como cifras que se tocan; AGREGAR AMIGOS
+  y el botón del QR; Resumen en cuatro fichas (nivel, km, EXP, viajes); la fila Amigos (hasta 12
+  caras, VER TODOS); Logros. Sin la red, **en lugar de cifras en cero** dice *"No llegaron tus
+  seguidores ni tus amigos…"* con REINTENTAR: un cero que miente es peor que un aviso.
+- **El perfil de otro** (`Otro` y `Amigo`): el pase, las chapas, SEGUIR / SIGUIENDO, Resumen, Logros y
+  REPORTAR USUARIO. Sin título visible (el centro de la cabecera es de la cinta; hay un `h2` oculto
+  para el lector de pantalla). **Chapas:** AMIGOS en verde `#43c98b` cuando lo seguís (con
+  SIGUIENDO); *Te sigue* en celeste `#8fdcf7` sólo si él te sigue y vos no; ninguna si nadie sigue a
+  nadie. **Sin DESAFIAR, sin Conversar y sin *Vos y él***: son de las partes 2 y 3, y la pantalla no
+  promete lo que todavía no hay.
+- **Logros de otro** (`Logros`): los tres récords siempre —el que no jugó va con "—" y *Sin récord
+  todavía*— con su fecha en hora de Buenos Aires, y la grilla de seis logros con *n de 10*, que si no
+  llegó se dibuja bloqueada.
+- **Siguiendo y seguidores** (`Seguidos`): dos pestañas que quedan en el hash, filas con cara, nivel y
+  km, y VER MÁS. Tu propia fila no lleva botón.
+- **Encontrá a tus amigos** (`Amigos`): el mono de binoculares a 120 px con su globo, cuatro filas
+  (contactos, buscar, compartir, QR) y las sugerencias de amistad con su motivo y su cruz.
+- **Buscar** (`Buscar`): el campo con neón, *Buscaste hace poco*, los resultados y el vacío con
+  INVITARLO. Mismo principio que §21: **el campo se dibuja una sola vez y no se redibuja mientras se
+  escribe**, porque una redibujada cierra el teclado de Android; sólo cambia el cuerpo.
+- **Compartir** (`Compartir`): una hoja con una tarjeta de **250** y el QR de **196 px**, con el centro
+  de 52 px (la inicial sobre el color) y el aro y la luz del color del pase; Copiar enlace, WhatsApp y
+  Más. En una pantalla baja la hoja scrollea y no se sale.
+- **La hoja de reportar**: cuatro motivos y, sólo con *Otro*, un texto de hasta 280 letras.
+
+**El QR no es decoración: tiene que leerse.** El centro tapa módulos y la corrección es **H**; cambiar
+el tamaño del centro o la corrección sin correr `social-compartir.test.mjs` es romper un código que
+se imprime o se muestra en una pantalla.
+
+**Lo que no se hace con un texto que el lienzo no fija:** no prometer desafíos (*"desafiarse en los
+juegos"* se sacó; el globo del mono dice *"mirá sus logros y sus récords"*). La redacción de lo que
+falta va en el tono de la app, con voseo, y el motivo de una sugerencia con N = 1 dice *"La sigue 1 de
+tus amigos"*.
+
+**La lección:** una hoja que se redibuja repite su animación de subida (pasa con la de reportar y con
+la del contacto en Amigos); es menor, pero cualquier pantalla social nueva con una hoja abierta tiene
+que pensar qué la redibuja.

@@ -713,3 +713,31 @@ de una ruta**. Se decidió **sólo Panoramax**.
 (Atalaya, sobre la Ruta 2, entre ellos), así que el primer banco no tiene ninguna foto con parador
 y el campo existe en el banco sin usarse. Y el banco son **10 fotos para dos días**: después del
 18/10/2026 el juego no tiene fotos que dar hasta que se aprueben más.
+
+## 11. Los reportes de usuarios — lo social, parte 1
+
+**Tabla:** `ReportesDeUsuario`, en la base de la app (AD-60). No es un dataset externo: es lo que
+escriben los camioneros cuando tocan REPORTAR USUARIO en el perfil de otro. Cada fila es `(quién, a
+quién, motivo, texto, cuándo)`, con el motivo entre *Ofensivo* (nombre o foto), *Suplanta* (se hace
+pasar por otro), *Spam* y *Otro*, y un texto de hasta 280 letras.
+
+### L-12 · Los reportes de usuarios no tienen quién los lea
+
+**Detectado el 24/10/2026, sin resolver.** La app guarda los reportes y **no hay panel, cola ni
+persona que los mire**: ni el servidor ni la web tienen una pantalla para leerlos, y nada avisa cuando
+llega uno. La única forma de leerlos es consultar la tabla.
+
+- **Reportar sirve para que el dato quede**, no para que algo pase. Un alias ofensivo o una cuenta que
+  se hace pasar por otra siguen visibles y seguibles después de ser reportados, por una persona o por
+  cien.
+- **Tampoco hay bloquear.** Queda para antes de las partes 2 y 3 de lo social, cuando cualquiera que te
+  siga podrá desafiarte e invitarte al chat. Hasta entonces, reportar es lo único que puede hacer el
+  camionero.
+- **Los reportes recibidos sobreviven a que la cuenta se borre** (la referencia queda en `NULL`), para
+  que borrarse no sirva para limpiar un historial. Los que la cuenta hizo se borran con ella.
+- **No hay umbral ni acción automática.** La app no esconde ni suspende a nadie por tener reportes, a
+  diferencia de los reportes de la calle (AD-49, `docs/reportes.md`), que se validan con confirmaciones
+  de otros.
+
+Se retoma cuando haya a quién ponerle la moderación: es una decisión de producto (quién lee, con qué
+plazo, qué puede hacer), no sólo una pantalla.

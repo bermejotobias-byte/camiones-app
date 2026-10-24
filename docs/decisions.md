@@ -4057,3 +4057,187 @@ un mínimo de 50 no dejaba acercar. La ayuda *Arrastrá para mirar alrededor* y 
   la web** (medidos el 18/10/2026, después de los arreglos de la revisión final).
 - **Falta el teléfono**: el giro con el dedo, el capó del auto, pellizcar el mapa, el pin pegado y
   los datos móviles.
+
+---
+
+## AD-60 · Lo social, parte 1: seguir de un lado, el pase con su número y el enlace que no se rompe
+
+**Fecha:** 24/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-23-lo-social-parte-1-design.md` ·
+**Prototipo:** `docs/diseno/prototipo-social/` · **Rama:** `lo-social`, apilada sobre `donde-estoy`
+(que está sobre `juegos-y-trivia-v2` y `trivia-del-camionero`)
+
+### Qué se decidió
+
+La primera de cuatro partes de lo social: **seguir a otros camioneros y ver su perfil**. Siguen la 2
+(desafíos entre amigos, sólo en la trivia y en ¿DÓNDE ESTOY?), la 3 (el chat privado) y la 4 (los
+grupos con su liga). El perfil se arma alrededor del **pase colgado**, un carnet que cuelga de una
+cinta y se da vuelta al tocarlo. Se puede seguir, dejar de seguir, buscar por alias, recibir
+sugerencias, reportar y compartir el perfil por enlace, WhatsApp o QR. Endpoints bajo `/api/social` y
+la página pública `GET /u/{n.º de socio}`.
+
+### Amigos es seguir, y seguir es de un lado
+
+Como en Duolingo y por decisión del usuario (*"si te agrego ya somos amigos"*): `Seguimiento` es
+`(quién sigue, a quién, cuándo)`, con **el par como clave primaria** para que dos SEGUIR seguidos no
+dejen dos filas. **Amigos es seguirse en cualquier sentido**: si A sigue a B, son amigos, sin que B
+tenga que aceptar. Esta parte sólo lo muestra (el chip AMIGOS, la fila de caras, *Te sigue*); lo usan
+las partes 2 y 3. El chat no se abre solo: llegará como invitación que el otro acepta. **Seguir no paga
+EXP**: si pagara, se seguiría y dejaría de seguir para cobrar.
+
+- **Seguir es idempotente.** Volver a seguir a quien ya seguís da `Ok` aunque estés en el tope, y si
+  dos pedidos llegan a la vez el choque con la clave (SQLite 1555) también es `Ok`: lo pedido ya está
+  hecho. Dejar de seguir a quien no seguís, o a quien no existe, da 204.
+- **Sin alias no hay perfil social.** Una cuenta sin alias no se puede seguir, no aparece en listas,
+  búsqueda ni sugerencias, no cuenta en las cifras y no tiene enlace. Lo único que ve ella misma es su
+  pase pidiéndole que elija el alias.
+- **Tope de 2000 seguidos por cuenta** (`Social.TopeDeSeguidos`), con un 409 de `codigo: "tope"`.
+  **Excepción aceptada y comentada en el código**: el tope es una consulta previa, así que dos SEGUIR a
+  la vez desde 1999 pueden dejar 2001. Una transacción serializable no vale para pasarse por uno.
+- **Las sugerencias** salen por prioridad (*te sigue*, *la siguen N de tus amigos*, *cerca tuyo en el
+  ranking semanal* de la trivia o de ¿DÓNDE ESTOY?, 3 puestos arriba y 3 abajo), hasta 10, sin vos, sin
+  los que ya seguís y sin los que descartaste. **Descartar es para siempre**, guardado en el servidor.
+  **Excepción aceptada**: en *amigos en común* el empate de N se desempata por `Id`, no por alias; es
+  determinista pero no alfabético.
+- **El orden del ranking vive una sola vez.** Para *cerca tuyo* se sacó de `TriviaRanking.Armar` a
+  `Ordenar` y se sumó `TriviaRanking.Vecinos` (dominio, con test); los dos lectores de ranking la usan.
+  Los vecinos se cuentan en **filas**, no en puestos, para que un empate de muchos no pase de 6.
+
+### El número de socio y el contador que sólo sube
+
+El número del pase (`N.º 0042`, con cuatro dígitos como mínimo) es **el orden de alta**: el primer
+camionero registrado es el 1. Nace con el perfil (`DriverProfile.NumeroDeSocio`), **no cambia nunca** y
+lo garantiza un **índice único**, no una consulta previa. La migración `LoSocial` numera a las cuentas
+que ya existían por `CreatedAt` (empate por `Id`) **antes** de crear el índice.
+
+**Por qué no `MAX + 1`, que fue lo primero que se escribió y lo que pedía la spec.** Si se borra la
+cuenta del socio más alto, el siguiente que nace recibe ese mismo número, y el `/u/<n>` o el QR que el
+que se fue ya había compartido pasa a abrir el perfil de otra persona. Lo señaló el reporte del primer
+lote y se resolvió antes de seguir. Hoy el número sale de **`ContadorDeSocios`**: una fila (`Id = 1`,
+con un `CHECK`) y `Ultimo`, que sólo sube; la migración `ContadorDeSocios` la arranca en
+`COALESCE(MAX(NumeroDeSocio), 0)`. `NumeradorDeSocios` lo pide con **una sola sentencia**, un upsert con
+`RETURNING`, **dentro de la misma transacción que guarda el perfil**: si guardar falla el número no se
+gasta, y como la primera escritura toma el candado de SQLite, dos altas a la vez no reciben el mismo.
+El reintento por el índice único queda por si el contador quedó atrás de un número en uso. Costo: una
+tabla más. Un test que fallaba con `MAX + 1` fija que borrar al más alto no le da su número al próximo.
+
+### El enlace va por número, no por alias
+
+El enlace y el QR son `<dirección del backend>/u/<n.º de socio>`. **El alias se puede cambiar**
+(`PUT /api/profile`) y un enlace o un QR ya compartidos no se pueden romper cuando lo cambie; el
+número no cambia. La API, en cambio, direcciona por alias, porque lo que se lee es el perfil que se
+está mirando. Límites aceptados:
+
+- **El enlace apunta a la dirección del backend del momento.** Con el túnel de la demo, deja de andar
+  cuando se baja el túnel. Se acepta hasta que haya servidor propio (`docs/deploy.md`).
+- **El enlace no abre la app, abre una página web.** Que abra la app (App Links de Android) necesita un
+  dominio propio y verificado, que hoy no hay.
+- En el navegador, si la dirección del backend es relativa, el enlace usa `location.origin`: un `/u/42`
+  suelto no sirve para mandarlo.
+
+### La página pública, medida por IP
+
+`/u/{n.º}` es **una página suelta** que sirve la API, sin sesión y sin JavaScript: el frente del pase
+quieto (`pase-quieto`), el resumen (nivel, km, EXP y viajes), el camión o *"Sin camión"* y *"Seguilo en
+la app: buscá @alias"*. Reusa `/app.css`, **sin `style` ni `<style>`**. Sale siempre de la versión *de
+otro* del perfil, así que no trae nombre completo, patente, mail, nacimiento ni teléfono, y **todo
+texto, el fijo también, pasa por `HtmlEncode`**. Un número que no existe, o una cuenta sin alias, es un
+404 también en HTML.
+
+**Es la única excepción a *"lo que no es `/api` no se mide"* de AD-50.** Es la única página que se sirve
+sin sesión y con datos de un camionero: recorrer `/u/1`, `/u/2`, `/u/3`… es la forma de levantar a todos
+los socios. Va a la canasta de **lectura** (300 por minuto), por IP, que a una persona abriendo un
+enlace le sobra; `/u` a secas sigue sin medirse. Lo demás de lo social va por la regla general:
+**`/api/social/buscar`, sólo exacto, es la canasta de búsqueda** (40) y las escrituras (seguir, dejar,
+descartar, reportar) la de escritura. Un test de `RateLimitPlan` fija las tres reglas.
+
+### Qué ve cada uno
+
+El pase tuyo lleva tu nombre completo (o el alias si no lo cargaste) y tu patente en el dorso. **El de
+otro lleva sólo su alias y la marca y el modelo de su camión** —lo decidió el usuario—: el servidor no
+manda nombre ni patente, y la web dibuja la patente sólo si `esVos`, aunque algún día llegara. Los tests
+de privacidad **no miran el JSON crudo** (System.Text.Json escapa las tildes y un `Contains` con acento
+pasaría siempre): recorren los valores ya leídos, y para no ser vacuos el mismo pedido con la sesión del
+dueño **sí** encuentra el nombre y la patente. Los campos de cada record que viaja están fijados por
+nombre y en orden: si se agrega uno, el test frena hasta mirarlo. La EXP del Resumen es la del libro
+general, no la de la trivia (AD-57).
+
+### No se cruza la agenda, y no hay hash
+
+La fila **Invitar desde tus contactos** abre el selector de la agenda que ya existía (AD-42): sin
+permiso, se elige **un** contacto y se devuelve sólo ese. Con él elegido, una hoja ofrece **INVITAR POR
+WHATSAPP** (`wa.me/<número>?text=…`) y **OTRA APP** (el menú de compartir de Android). **No se manda
+nada solo.** El nombre y el número del contacto **nunca salen del teléfono**: sólo viajan en el `wa.me`
+que abre WhatsApp, y el log dice el host, nunca el número.
+
+**Lo que no se hace, por decisión del usuario (opción *c*, 23/10/2026): cruzar la agenda contra las
+cuentas** (*Ya están en la app*, *Está en tus contactos*). Hoy ninguna cuenta tiene teléfono, cargarlo
+sin verificar deja que cualquiera ponga el de otro, y verificarlo pide un proveedor de SMS pago. Entra
+cuando las cuentas tengan **teléfono verificado**, con su propio diseño y su AD; el tablero
+`Contactos.dc.html` del lienzo es la dirección. Por lo mismo **no se escribió ningún hash ni cruce a
+medias**: sin cuentas con teléfono no hay contra qué compararlo, y la agenda del camionero no sale del
+teléfono. La normalización del número para `wa.me` (`NumeroDeWhatsApp` en el dominio y
+`numeroParaWhatsApp` en la web) comparte un fixture de 16 casos; **rechazar un número válido es peor que
+aceptar uno raro** (AD-43), así que un número sin forma de celular no se rechaza: la hoja ofrece sólo
+OTRA APP.
+
+### Dos pedidos nuevos de la cáscara
+
+`openExternal` (`ACTION_VIEW`, sólo http o https, validado con `Uri.TryCreate`) y `shareText`
+(`ACTION_SEND` con `text/plain` dentro de `CreateChooser`). Son costura nativa-web nueva, así que siguen
+lo que enseñaron AD-42 y AD-43: **log en `Cascara` antes y después de lanzar el Intent**,
+`ActivityNotFoundException` atrapada y **sin `ResolveActivity` previo**. En el navegador, el primero es
+`window.open(url, '_blank', 'noopener')` y el segundo `navigator.share`, o copia el texto si no existe;
+`compartirTexto` **tira un error si no pudo ni compartir ni copiar**, para no avisar *"copiado"* sin que
+haya pasado. AD-59 dejó los enlaces de afuera de ¿DÓNDE ESTOY? sólo en el navegador porque la cáscara no
+abría urls externas; con este puente ya se podría, pero esos enlaces no se tocaron en esta parte.
+
+### El QR, de una biblioteca a la que no se le cree
+
+`qrcode-generator` **1.4.4** (Kazuhiko Arase, MIT), un solo archivo en `wwwroot/vendor/qrcode/` con su
+`LICENSE`, cargado como script clásico antes de `app.js` (AD-21: sin npm). Se bajó del registro de npm,
+la integridad sha512 coincidió, y se revisó que no usa red, `eval` ni DOM. Se genera en el teléfono, con
+corrección **H**, y en el centro va la inicial sobre el color del pase. **No se le cree a la
+biblioteca:** `tests/web/qr-leer.mjs` es un lector hecho según la norma (formato, máscara, zigzag,
+bloques entrelazados, modo byte) que **exige que los síndromes de Reed-Solomon den cero en cada bloque**,
+de la versión 1 a la 10, y lee lo que **dibuja la hoja**, rearmado desde el SVG. Además mide cuántas
+palabras tapa la inicial del centro contra la mitad de la corrección de cada bloque, con una IP de la
+red local, con un dominio y con un túnel largo. La app no trae lector: se escanea con la cámara de
+cualquier teléfono.
+
+### Lo que no hay
+
+- **No hay bloquear.** Queda para **antes de las partes 2 y 3**, porque en ellas cualquiera que te siga
+  puede desafiarte e invitarte al chat. Mientras tanto, lo único que se puede hacer con alguien que
+  molesta es reportarlo.
+- **No hay moderación de reportes.** REPORTAR USUARIO guarda `(quién, a quién, motivo, texto, cuándo)`
+  (los motivos son *Ofensivo*, *Suplanta*, *Spam* y *Otro*, con hasta 280 letras; un mismo camionero no
+  repite el mismo motivo contra la misma persona, y el repetido no pisa el texto del primero), **pero no
+  existe un panel ni nadie que los lea**. Reportar sirve para que el dato quede. Los reportes que
+  *recibió* una cuenta sobreviven a que se borre (`SetNull`), para que borrarse no limpie un historial;
+  los que *hizo* se van con ella. Limitación nueva: L-12 en `docs/data-sources.md`.
+- **No hay desafíos, chat, grupos ni ligas**, ni muro de novedades, ni notificaciones push, ni editor de
+  avatar (la foto del pase es la inicial sobre un color). Por lo mismo el perfil de otro **no promete
+  desafiarlo**: se sacó el renglón *"desafiarse en los juegos"* del lienzo, y el globo del mono de
+  *Encontrá a tus amigos* dice *"mirá sus logros y sus récords"*.
+
+### Consecuencias
+
+- **Tablas nuevas:** `Seguimientos` (clave compuesta), `SugerenciasDescartadas` (clave compuesta),
+  `ReportesDeUsuario` (índice único por `(quién, a quién, motivo)`) y `ContadorDeSocios`; migraciones
+  `LoSocial` y `ContadorDeSocios`. Borrar la cuenta se lleva en cascada lo que siguió, los que lo
+  siguieron, sus descartes y los reportes que hizo.
+- **El color del pase** sale de un hash FNV-1a del alias en minúsculas sobre cuatro juegos de la rampa
+  fría. El 1 (celeste) y el 3 (índigo) son los del lienzo; **el 2 y el 4 los armó el implementador dentro
+  de la rampa, porque el lienzo no los fija**. Cuando exista la ranura *fondo* del avatar, sale de ahí.
+- **El enrutador de la web aprendió argumentos** (`js/enrutar.js`, `partirHash`): `#camionero/<alias>`,
+  `#camionero/<alias>/logros`, `#seguidos/<alias>/siguiendo` (o `/seguidores`), `#amigos` y
+  `#amigos/buscar`. Las pantallas sociales están **fuera de `NECESITAN_CUENTA`**: el invitado ve perfiles
+  y busca; SEGUIR y REPORTAR le abren la hoja de cuenta con su motivo (*"Para seguir camioneros necesitás
+  una cuenta"*), sin que salga ningún pedido y sin un 401.
+- **Lo social es oscuro en los dos temas**, como Juegos y ¿DÓNDE ESTOY?. En el perfil con tema claro, el
+  bloque social queda oscuro arriba y lo de abajo (metas, la cuenta) sigue claro.
+- **Los tests son 1274 en .NET (648 unitarios y 626 de integración) y 1709 en la web**, medidos el
+  24/10/2026 con GraphHopper levantado (los 15 de ruteo corren, ninguno omitido).
+- **Probado en el teléfono por el usuario el 24/10/2026, que lo dio por bueno**: el selector de
+  contactos (elegir y cancelar), WhatsApp con número y sin número, Más, el QR leído con otra cámara, el
+  enlace abierto en el navegador, el pase con su giro y la hamaca.

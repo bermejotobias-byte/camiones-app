@@ -36,6 +36,18 @@ mostrar los 386 archivos— y **no se borra**: es el único lugar con los 181
 commits uno por uno, cuyos mensajes cargan buena parte del porqué
 (`git log cuentas-de-usuario`).
 
+**Punta al 24/10/2026: Lo social, parte 1, construida en la rama `lo-social`** (AD-60), **apilada
+sobre `donde-estoy`** (que está sobre `juegos-y-trivia-v2` y `trivia-del-camionero`): cuando esas
+entren a `main` hay que rebasar con `git rebase --onto`, como se hizo con las anteriores. Seguir de un lado
+(`/api/social`), el pase colgado, el número de socio desde un contador que sólo sube, buscar y las
+sugerencias, reportar, compartir por enlace (`/u/<n.º>`), WhatsApp y QR, e invitar desde un contacto de
+la agenda sin cruzarla. **Probada por el usuario en el teléfono el 24/10/2026 y dada por buena**. Tests:
+**648 unitarios, 626 de integración y 1709 web**, 1274 en .NET. Lo que **no** hay y queda anotado:
+**Bloquear** (tiene que resolverse antes de la parte 2), la moderación de los reportes (L-12) y el
+cruce de la agenda (espera cuentas con teléfono verificado). **Siguen las partes 2 (desafíos entre
+amigos, sólo en la trivia y ¿DÓNDE ESTOY?), 3 (el chat privado) y 4 (grupos y ligas)**, cada una con su
+spec. Las trampas: CLAUDE.md. La skill de diseño tiene su §23.
+
 **Punta al 16/10/2026: Juegos y la trivia v2, construida en la rama `juegos-y-trivia-v2`**
 (AD-58), **sin push ni PR**: la rama se armó encima de `trivia-del-camionero` (la v1, todavía sin
 fusionar), así que cuando la v1 entre a `main` hay que rebasar esta sobre `main`. La punta del
