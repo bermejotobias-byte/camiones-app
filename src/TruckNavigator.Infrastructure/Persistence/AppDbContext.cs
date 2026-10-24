@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Pois;
 using TruckNavigator.Domain.Progression;
@@ -79,6 +80,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ReporteDeUsuario> ReportesDeUsuario => Set<ReporteDeUsuario>();
 
     public DbSet<ContadorDeSocios> ContadorDeSocios => Set<ContadorDeSocios>();
+
+    public DbSet<LigaGrupo> LigaGrupos => Set<LigaGrupo>();
+
+    public DbSet<LigaMiembro> LigaMiembros => Set<LigaMiembro>();
+
+    public DbSet<LigaResultado> LigaResultados => Set<LigaResultado>();
+
+    public DbSet<Duelo> Duelos => Set<Duelo>();
+
+    public DbSet<DueloPreguntaDada> DueloPreguntas => Set<DueloPreguntaDada>();
+
+    public DbSet<DueloFotoRespuesta> DueloFotos => Set<DueloFotoRespuesta>();
 
     /// <summary>
     /// Guarda un instante como ticks UTC en lugar de texto.
@@ -682,5 +695,137 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         contador.ToTable(t => t.HasCheckConstraint("CK_ContadorDeSocios_UnaFila", "\"Id\" = 1"));
         contador.HasKey(c => c.Id);
         contador.Property(c => c.Id).ValueGeneratedNever();
+
+        // ------------------------------------------------- COMPETIR (24/10/2026)
+
+        var ligaGrupo = modelBuilder.Entity<LigaGrupo>();
+
+        ligaGrupo.HasKey(g => g.Id);
+        ligaGrupo.Property(g => g.Semana).HasConversion(DiaIso).HasMaxLength(10);
+        ligaGrupo.Property(g => g.CreadoAt).HasConversion(UtcTicks);
+        ligaGrupo.Property(g => g.CerradoAt).HasConversion(NullableUtcTicks);
+
+        // Los grupos con lugar de una semana y un juego, y los que faltan cerrar.
+        ligaGrupo.HasIndex(g => new { g.Juego, g.Semana, g.Franja });
+
+        var ligaMiembro = modelBuilder.Entity<LigaMiembro>();
+
+        ligaMiembro.HasKey(m => new { m.GrupoId, m.DriverId });
+        ligaMiembro.Property(m => m.Semana).HasConversion(DiaIso).HasMaxLength(10);
+        ligaMiembro.Property(m => m.EntroAt).HasConversion(UtcTicks);
+
+        // La garantia de los 15: un lugar por miembro, del 1 al 15, y nadie en dos grupos de la
+        // misma semana y juego. Las pone la base: una consulta previa no frena a dos que entran a la vez.
+        ligaMiembro.HasIndex(m => new { m.GrupoId, m.Lugar }).IsUnique();
+        ligaMiembro.HasIndex(m => new { m.Juego, m.Semana, m.DriverId }).IsUnique();
+        ligaMiembro.ToTable(t => t.HasCheckConstraint(
+            "CK_LigaMiembro_Lugar", $"\"Lugar\" BETWEEN 1 AND {Liga.Tamanio}"));
+
+        ligaMiembro.HasOne<LigaGrupo>()
+            .WithMany()
+            .HasForeignKey(m => m.GrupoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Borrar la cuenta libera el lugar en la liga.
+        ligaMiembro.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(m => m.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var ligaResultado = modelBuilder.Entity<LigaResultado>();
+
+        // Una fila por miembro: calcular el cierre dos veces no duplica nada.
+        ligaResultado.HasKey(r => new { r.GrupoId, r.DriverId });
+        ligaResultado.Property(r => r.Semana).HasConversion(DiaIso).HasMaxLength(10);
+        ligaResultado.Property(r => r.VistoAt).HasConversion(NullableUtcTicks);
+
+        // Los cierres de un camionero que todavia no vio, y su historia por juego.
+        ligaResultado.HasIndex(r => new { r.DriverId, r.Juego, r.Semana });
+
+        ligaResultado.HasOne<LigaGrupo>()
+            .WithMany()
+            .HasForeignKey(r => r.GrupoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        ligaResultado.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var duelo = modelBuilder.Entity<Duelo>();
+
+        duelo.HasKey(d => d.Id);
+        duelo.Property(d => d.CreadoAt).HasConversion(UtcTicks);
+        duelo.Property(d => d.VenceAt).HasConversion(UtcTicks);
+        duelo.Property(d => d.CerradoAt).HasConversion(NullableUtcTicks);
+
+        // Un duelo abierto por par y por juego: la garantia es este indice, no una consulta previa.
+        // El par va ordenado (Duelo.Par) para que A desafie a B y B desafie a A choquen. Estado 0 es Abierto.
+        duelo.HasIndex(d => new { d.Juego, d.ParMenor, d.ParMayor })
+            .IsUnique()
+            .HasFilter("\"Estado\" = 0");
+
+        // Las listas de cada lado y el tope de enviados abiertos.
+        duelo.HasIndex(d => new { d.RetadorId, d.Estado });
+        duelo.HasIndex(d => new { d.RetadoId, d.Estado });
+
+        // Borrar la cuenta se lleva los duelos de los dos lados: el historial del par se va con ella.
+        duelo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.RetadorId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        duelo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.RetadoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var dueloPregunta = modelBuilder.Entity<DueloPreguntaDada>();
+
+        dueloPregunta.HasKey(p => p.Id);
+        dueloPregunta.Property(p => p.Codigo).HasMaxLength(8);
+        dueloPregunta.Property(p => p.Orden).HasMaxLength(4);
+        dueloPregunta.Property(p => p.Nivel).HasConversion<string>().HasMaxLength(8);
+        dueloPregunta.Property(p => p.DadaAt).HasConversion(UtcTicks);
+        dueloPregunta.Property(p => p.VenceAt).HasConversion(UtcTicks);
+        dueloPregunta.Property(p => p.Escrito).HasMaxLength(Trivia.LargoMaximoEscrito);
+
+        // Como en la trivia: pedir las opciones y mandar una escrita a la vez, o la opcion y la cruz,
+        // no pueden pagar las dos. El UPDATE lleva WHERE ... IS NULL y el segundo no toca nada.
+        dueloPregunta.Property(p => p.OpcionesAt).HasConversion(NullableUtcTicks).IsConcurrencyToken();
+        dueloPregunta.Property(p => p.RespondidaAt).HasConversion(NullableUtcTicks).IsConcurrencyToken();
+
+        // Una pregunta por jugador y por numero del duelo.
+        dueloPregunta.HasIndex(p => new { p.DueloId, p.DriverId, p.Numero }).IsUnique();
+
+        dueloPregunta.HasOne<Duelo>()
+            .WithMany()
+            .HasForeignKey(p => p.DueloId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        dueloPregunta.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(p => p.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var dueloFoto = modelBuilder.Entity<DueloFotoRespuesta>();
+
+        dueloFoto.HasKey(f => f.Id);
+        dueloFoto.Property(f => f.Codigo).HasMaxLength(16);
+        dueloFoto.Property(f => f.RutaElegida).HasMaxLength(16);
+        dueloFoto.Property(f => f.RespondidaAt).HasConversion(UtcTicks);
+
+        // Una respuesta por jugador y por lugar del duelo: la garantia contra el doble toque.
+        dueloFoto.HasIndex(f => new { f.DueloId, f.DriverId, f.Orden }).IsUnique();
+
+        dueloFoto.HasOne<Duelo>()
+            .WithMany()
+            .HasForeignKey(f => f.DueloId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        dueloFoto.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(f => f.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

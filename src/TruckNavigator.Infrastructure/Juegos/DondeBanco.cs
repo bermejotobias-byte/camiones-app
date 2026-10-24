@@ -1,14 +1,15 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
 
 namespace TruckNavigator.Infrastructure.Juegos;
 
 /// <summary>Una foto del banco de ¿DONDE ESTOY? (spec §6).</summary>
 /// <param name="Codigo">D1, D2...</param>
-/// <param name="Dia">La fecha de Buenos Aires en que sale.</param>
-/// <param name="Orden">1 a 5 dentro del dia.</param>
+/// <param name="Dia">La fecha de Buenos Aires en que sale. Nula en una foto de duelo.</param>
+/// <param name="Orden">1 a 5 dentro del dia. Nulo en una foto de duelo.</param>
 /// <param name="Provincia">El codigo ISO (AR-X).</param>
 /// <param name="Rutas">La ruta o las rutas del tramo: cualquiera vale.</param>
 /// <param name="Punto">Donde se saco la foto.</param>
@@ -17,9 +18,14 @@ namespace TruckNavigator.Infrastructure.Juegos;
 /// <param name="Archivo">El JPEG, con nombre neutro (d01.jpg).</param>
 /// <param name="Vista">Como arranca el visor.</param>
 /// <param name="Credito">Autor, licencia y de donde vino: viaja recien en el resultado.</param>
+/// <param name="Duelo">
+/// Si es una foto propia de los duelos (lo social, parte 2): va sin dia ni orden y nunca sale en la
+/// partida del dia. Las del dia pasan a los duelos solas, <see cref="DueloReglas.DiasHastaElDuelo"/>
+/// dias despues de su dia (<see cref="DondeBanco.ParaDuelos"/>).
+/// </param>
 public sealed record DondeFotoBanco(
-    string Codigo, DateOnly Dia, int Orden, string Provincia, IReadOnlyList<string> Rutas, DondePunto Punto,
-    string Lugar, string? Parador, string Archivo, DondeVista Vista, DondeCredito Credito);
+    string Codigo, DateOnly? Dia, int? Orden, string Provincia, IReadOnlyList<string> Rutas, DondePunto Punto,
+    string Lugar, string? Parador, string Archivo, DondeVista Vista, DondeCredito Credito, bool Duelo = false);
 
 /// <summary>
 /// Rumbo y cabeceo iniciales del visor, el cabeceo minimo (para no mirar el capo) y el azimut:
@@ -61,7 +67,8 @@ public sealed partial class DondeBanco
             .GroupBy(f => f.Codigo, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _porDia = Fotos
-            .GroupBy(f => f.Dia)
+            .Where(f => !f.Duelo && f.Dia is not null)
+            .GroupBy(f => f.Dia!.Value)
             .ToDictionary(g => g.Key, g => g.OrderBy(f => f.Orden).ToList());
     }
 
@@ -72,6 +79,25 @@ public sealed partial class DondeBanco
 
     /// <summary>Las fotos del dia, por orden. Vacio si ese dia no hay.</summary>
     public IReadOnlyList<DondeFotoBanco> Del(DateOnly dia) => _porDia.TryGetValue(dia, out var fotos) ? fotos : [];
+
+    /// <summary>
+    /// Las fotos que pueden salir en un duelo hoy: las propias de los duelos y las del dia que ya
+    /// tienen <see cref="DueloReglas.DiasHastaElDuelo"/> dias o mas (antes, las tienen frescas los que
+    /// la jugaron). Primero las de duelo, en el orden del banco, y despues las del dia por fecha.
+    /// </summary>
+    public IReadOnlyList<DondeFotoBanco> ParaDuelos(DateOnly hoy)
+    {
+        var hasta = hoy.AddDays(-DueloReglas.DiasHastaElDuelo);
+
+        return
+        [
+            .. Fotos.Where(f => f.Duelo),
+            .. Fotos
+                .Where(f => !f.Duelo && f.Dia is { } dia && dia <= hasta)
+                .OrderBy(f => f.Dia)
+                .ThenBy(f => f.Orden)
+        ];
+    }
 
     public DondeFotoBanco? Buscar(string codigo) => _porCodigo.GetValueOrDefault(codigo);
 
@@ -114,7 +140,7 @@ public sealed partial class DondeBanco
     {
         var problemas = new List<string>();
 
-        foreach (var dia in fotos.GroupBy(f => f.Dia).OrderBy(g => g.Key))
+        foreach (var dia in fotos.Where(f => !f.Duelo && f.Dia is not null).GroupBy(f => f.Dia!.Value).OrderBy(g => g.Key))
         {
             var fecha = dia.Key.ToString("yyyy-MM-dd");
             if (dia.Count() != Donde.FotosPorDia)
@@ -122,7 +148,7 @@ public sealed partial class DondeBanco
                 problemas.Add($"El dia {fecha} tiene {dia.Count()} fotos: van {Donde.FotosPorDia}.");
             }
 
-            foreach (var orden in dia.GroupBy(f => f.Orden).Where(g => g.Count() > 1))
+            foreach (var orden in dia.Where(f => f.Orden is not null).GroupBy(f => f.Orden!.Value).Where(g => g.Count() > 1))
             {
                 problemas.Add($"El dia {fecha}: el orden {orden.Key} esta repetido ({string.Join(", ", orden.Select(f => f.Codigo))}).");
             }
@@ -149,9 +175,29 @@ public sealed partial class DondeBanco
                 continue;
             }
 
-            if (f.Orden is < 1 or > Donde.FotosPorDia)
+            if (f.Duelo)
             {
-                problemas.Add($"{f.Codigo}: el orden {f.Orden} no va; va de 1 a {Donde.FotosPorDia}.");
+                // Una foto de duelo no es de ningun dia: si lleva uno saldria tambien en la partida del dia.
+                if (f.Dia is not null || f.Orden is not null)
+                {
+                    problemas.Add($"{f.Codigo}: es una foto de duelo y no lleva dia ni orden.");
+                }
+            }
+            else
+            {
+                if (f.Dia is null)
+                {
+                    problemas.Add($"{f.Codigo}: le falta el dia (una foto sin dia tiene que declararse de duelo).");
+                }
+
+                if (f.Orden is null)
+                {
+                    problemas.Add($"{f.Codigo}: le falta el orden dentro del dia.");
+                }
+                else if (f.Orden is < 1 or > Donde.FotosPorDia)
+                {
+                    problemas.Add($"{f.Codigo}: el orden {f.Orden} no va; va de 1 a {Donde.FotosPorDia}.");
+                }
             }
 
             if (!(f.Vista.Azimut >= 0 && f.Vista.Azimut < 360))

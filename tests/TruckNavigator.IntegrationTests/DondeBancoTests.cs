@@ -1,4 +1,5 @@
 using System.Text;
+using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Infrastructure.Juegos;
 
@@ -435,6 +436,150 @@ public sealed class DondeBancoTests : IDisposable
         Assert.False(mapa.Contiene("AR-T", new DondePunto(-27.0, -65.0)));
         Assert.True(mapa.Contiene("AR-T", new DondePunto(-27.2, -63.2)));
         Assert.False(mapa.Contiene("AR-T", new DondePunto(-27.2, -64.0)));
+    }
+
+    // ---------------------------------------------------------------- fotos de duelo (24/10/2026)
+
+    /// <summary>Una foto propia de los duelos: sin dia ni orden, marcada.</summary>
+    private static DondeFotoBanco FotoDeDuelo(int n) => Foto(n, 1) with { Dia = null, Orden = null, Duelo = true };
+
+    [Fact]
+    public void Una_foto_de_duelo_sin_dia_ni_orden_entra()
+    {
+        var fotos = DiaCompleto();
+        fotos.Add(FotoDeDuelo(6));
+        fotos.Add(FotoDeDuelo(7));
+
+        Assert.Empty(Validar(fotos));
+    }
+
+    [Fact]
+    public void Una_foto_de_duelo_pasa_los_mismos_candados_de_archivo_lugar_y_licencia()
+    {
+        var mala = FotoDeDuelo(6) with
+        {
+            Archivo = "d99.jpg",
+            Punto = AlEste(-27.0, 500),
+            Credito = new DondeCredito("Alguien", "CC-BY-NC-4.0", "https://x", "Panoramax", "id-6")
+        };
+
+        var problemas = Validar([.. DiaCompleto(), mala]);
+
+        Assert.Contains(problemas, p => p.StartsWith("D6:") && p.Contains("d99.jpg"));
+        Assert.Contains(problemas, p => p.StartsWith("D6:") && p.Contains("licencia"));
+        Assert.Contains(problemas, p => p.StartsWith("D6:") && p.Contains("RN 9"));
+    }
+
+    [Fact]
+    public void Una_foto_de_duelo_con_dia_no_entra()
+    {
+        // Con dia saldria tambien en la partida del dia: la foto se jugaria dos veces.
+        var fotos = DiaCompleto();
+        fotos.Add(FotoDeDuelo(6) with { Dia = Dia.AddDays(1) });
+        fotos.Add(FotoDeDuelo(7) with { Orden = 3 });
+
+        var problemas = Validar(fotos);
+
+        Assert.Contains(problemas, p => p.StartsWith("D6:") && p.Contains("duelo") && p.Contains("dia"));
+        Assert.Contains(problemas, p => p.StartsWith("D7:") && p.Contains("duelo") && p.Contains("orden"));
+    }
+
+    [Fact]
+    public void Una_del_dia_sin_dia_no_entra()
+    {
+        var fotos = DiaCompleto();
+        fotos[2] = fotos[2] with { Dia = null };
+        fotos[3] = fotos[3] with { Orden = null };
+
+        var problemas = Validar(fotos);
+
+        Assert.Contains(problemas, p => p.StartsWith("D3:") && p.Contains("le falta el dia"));
+        Assert.Contains(problemas, p => p.StartsWith("D4:") && p.Contains("le falta el orden"));
+        // Y el dia al que le quedan cuatro no esta completo.
+        Assert.Contains(problemas, p => p.Contains("2026-10-20") && p.Contains("4 fotos"));
+    }
+
+    [Fact]
+    public void Las_de_duelo_no_cuentan_para_las_cinco_del_dia_ni_salen_en_Del()
+    {
+        var fotos = DiaCompleto();
+        fotos.Add(FotoDeDuelo(6));
+        var banco = new DondeBanco(fotos, _imagenes);
+
+        Assert.Equal(["D1", "D2", "D3", "D4", "D5"], banco.Del(Dia).Select(f => f.Codigo));
+        Assert.Equal("d06.jpg", banco.Buscar("D6")!.Archivo);
+        Assert.True(banco.Buscar("D6")!.Duelo);
+        Assert.All(Enumerable.Range(0, 3), i => Assert.DoesNotContain(banco.Del(Dia.AddDays(i)), f => f.Duelo));
+    }
+
+    [Fact]
+    public void Para_duelos_van_las_de_duelo_y_las_del_dia_con_14_dias()
+    {
+        var del17 = Enumerable.Range(1, 5).Select(i => Foto(i, i) with { Dia = new DateOnly(2026, 10, 17) }).ToList();
+        var del18 = Enumerable.Range(6, 5).Select(i => Foto(i, i - 5) with { Dia = new DateOnly(2026, 10, 18) }).ToList();
+        var banco = new DondeBanco([.. del17, .. del18, FotoDeDuelo(11), FotoDeDuelo(12)], _imagenes);
+
+        // 31/10: las del 17/10 cumplen los 14 dias justos; las del 18/10 todavia no.
+        Assert.Equal(
+            ["D11", "D12", "D1", "D2", "D3", "D4", "D5"],
+            banco.ParaDuelos(new DateOnly(2026, 10, 31)).Select(f => f.Codigo));
+
+        // 01/11: las dos.
+        Assert.Equal(
+            ["D11", "D12", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10"],
+            banco.ParaDuelos(new DateOnly(2026, 11, 1)).Select(f => f.Codigo));
+
+        // 30/10: ni las del 17 (llevan 13 dias): solo las de duelo.
+        Assert.Equal(["D11", "D12"], banco.ParaDuelos(new DateOnly(2026, 10, 30)).Select(f => f.Codigo));
+    }
+
+    [Fact]
+    public void Para_duelos_sin_fotos_de_duelo_y_sin_dias_viejos_no_hay_nada()
+    {
+        var banco = new DondeBanco(DiaCompleto(), _imagenes);
+
+        Assert.Empty(banco.ParaDuelos(Dia.AddDays(DueloReglas.DiasHastaElDuelo - 1)));
+        Assert.Equal(5, banco.ParaDuelos(Dia.AddDays(DueloReglas.DiasHastaElDuelo)).Count);
+    }
+
+    /// <remarks>
+    /// El fixture es el que arma <c>entradaDelBanco(..., { duelo: true })</c> en <c>data/donde/fotos.mjs</c>
+    /// (tests/web/donde-fotos-script.test.mjs): lo que escribe <c>importar --duelo</c>, el banco lo lee y lo valida.
+    /// </remarks>
+    [Fact]
+    public void Lee_la_entrada_de_duelo_que_escribe_el_script_de_fotos()
+    {
+        using var json = File.OpenRead(Path.Combine(RaizDelRepo(), "tests", "fixtures", "donde-banco-entrada-duelo.json"));
+
+        var foto = Assert.Single(DondeBanco.Leer(json));
+
+        Assert.True(foto.Duelo);
+        Assert.Null(foto.Dia);
+        Assert.Null(foto.Orden);
+        Assert.Equal("D2", foto.Codigo);
+        Assert.Equal("d02.jpg", foto.Archivo);
+        Assert.Equal(["RN 38"], foto.Rutas);
+    }
+
+    [Fact]
+    public void Lee_una_entrada_de_duelo_sin_dia_ni_orden_y_una_del_dia_sin_la_marca()
+    {
+        const string json = """
+            {"fotos":[
+              {"codigo":"D1","duelo":true,"provincia":"AR-T","rutas":["RN 9"],"punto":{"lat":-27.0,"lon":-65.0},
+               "lugar":"Tafi","parador":null,"archivo":"d01.jpg","vista":{"yaw":0,"pitch":0,"minPitch":-15,"azimut":10},
+               "credito":{"autor":"A","licencia":"CC0","enlace":"https://x","fuente":"Panoramax","idEnFuente":"x"}},
+              {"codigo":"D2","dia":"2026-10-20","orden":1,"provincia":"AR-T","rutas":["RN 9"],"punto":{"lat":-27.0,"lon":-65.0},
+               "lugar":"Tafi","parador":null,"archivo":"d02.jpg","vista":{"yaw":0,"pitch":0,"minPitch":-15,"azimut":10},
+               "credito":{"autor":"A","licencia":"CC0","enlace":"https://x","fuente":"Panoramax","idEnFuente":"x"}}
+            ]}
+            """;
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+
+        var fotos = DondeBanco.Leer(stream);
+
+        Assert.Equal((true, null, null), (fotos[0].Duelo, fotos[0].Dia, fotos[0].Orden));
+        Assert.Equal((false, new DateOnly(2026, 10, 20), 1), (fotos[1].Duelo, fotos[1].Dia, fotos[1].Orden));
     }
 
     // ---------------------------------------------------------------- ayudas

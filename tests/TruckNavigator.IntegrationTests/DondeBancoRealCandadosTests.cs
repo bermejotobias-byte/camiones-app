@@ -48,7 +48,7 @@ public sealed class DondeBancoRealCandadosTests
         await db.SaveChangesAsync();
 
         var fugas = new List<string>();
-        foreach (var dia in banco.Fotos.Select(f => f.Dia).Distinct().OrderBy(d => d))
+        foreach (var dia in banco.Fotos.Where(f => f.Dia is not null).Select(f => f.Dia!.Value).Distinct().OrderBy(d => d))
         {
             var fijo = new DondeDia(() => dia);
             var juego = new DondeJuego(db, banco, mapa, fijo, new DondeRankingReader(db, fijo));
@@ -56,7 +56,7 @@ public sealed class DondeBancoRealCandadosTests
 
             foreach (var foto in banco.Del(dia))
             {
-                var vista = await juego.FotoAsync(yo, foto.Orden, ahora);
+                var vista = await juego.FotoAsync(yo, foto.Orden!.Value, ahora);
                 var estado = await juego.EstadoAsync(yo, ahora);
                 Assert.NotNull(vista);
 
@@ -79,7 +79,7 @@ public sealed class DondeBancoRealCandadosTests
                     .Select(s => $"{foto.Codigo} ({dia:yyyy-MM-dd}): antes de contestar viaja su {s.Que} '{s.Valor}'."));
 
                 // Se contesta en el punto exacto para que la siguiente se pueda pedir.
-                await juego.ContestarAsync(yo, dia, foto.Orden, foto.Punto.Lat, foto.Punto.Lon, ahora);
+                await juego.ContestarAsync(yo, dia, foto.Orden!.Value, foto.Punto.Lat, foto.Punto.Lon, ahora);
             }
         }
 

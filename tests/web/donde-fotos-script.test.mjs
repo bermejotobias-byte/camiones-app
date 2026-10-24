@@ -12,16 +12,29 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
   quitarMetadatos, dimensionesJpeg, normalizarRef, candidatasDe, ralear,
-  entradaDelBanco, asignarDias, paginaDeRevision, TOLERANCIA_CANDIDATA_M
+  entradaDelBanco, asignarDias, paginaDeRevision, TOLERANCIA_CANDIDATA_M, lugaresDeImportacion, opciones
 } from '../../data/donde/fotos.mjs';
 
-const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../fixtures');
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const FIXTURES = join(AQUI, '../fixtures');
+const SCRIPT = join(AQUI, '../../data/donde/fotos.mjs');
+
+/** Corre un comando y devuelve su salida; si sale con error, rechaza con stdout y stderr. */
+const ejecutar = (comando, args) => new Promise((resolver, rechazar) => {
+  execFile(comando, args, (error, stdout, stderr) => {
+    if (error) rechazar(Object.assign(error, { stdout, stderr }));
+    else resolver({ stdout, stderr });
+  });
+});
 
 // ---------------------------------------------------------------- un JPEG de prueba
 
@@ -292,4 +305,123 @@ test('entradaDelBanco corta si la foto no trae azimut: sin él la brújula del j
   assert.throws(() => entradaDelBanco(base, lugar), /azimut/);
   assert.throws(() => entradaDelBanco({ ...base, azimut: null }, lugar), /azimut/);
   assert.throws(() => entradaDelBanco({ ...base, azimut: 'norte' }, lugar), /azimut/);
+});
+
+// ---------------------------------------------------------------- importar para duelos (lo social, parte 2)
+
+const APROBADA = {
+  id: '7c4b1015-40a3-43b1-af44-1b99ea28260c',
+  provincia: 'AR-X',
+  punto: { lat: -31.24372, lon: -64.4843 },
+  ruta: 'RN 38',
+  refs: [],
+  rutas: ['RN38'],
+  lugar: '  Valle de Punilla, cerca de Cosquin ',
+  parador: '',
+  vista: { yaw: 338, pitch: -5, minPitch: -20 },
+  azimut: 338,
+  autor: 'Bastian Greshake Tzovaras',
+  licencia: 'CC-BY-SA-4.0',
+  enlace: 'https://api.panoramax.xyz/#focus=pic&pic=7c4b1015-40a3-43b1-af44-1b99ea28260c',
+  sd: 'https://panoramax.example/sd.jpg'
+};
+
+test('entradaDelBanco de duelo escribe lo que lee el servidor: sin día ni orden y con duelo: true (el fixture de DondeBancoTests)', () => {
+  const fixture = JSON.parse(readFileSync(join(FIXTURES, 'donde-banco-entrada-duelo.json'), 'utf8'));
+
+  const entrada = entradaDelBanco(APROBADA, { codigo: 'D2', archivo: 'd02.jpg', duelo: true });
+
+  assert.deepEqual(entrada, fixture.fotos[0]);
+  assert.deepEqual(Object.keys(entrada), Object.keys(fixture.fotos[0]));
+  assert.equal(entrada.duelo, true);
+  assert.equal('dia' in entrada, false);
+  assert.equal('orden' in entrada, false);
+});
+
+test('entradaDelBanco del día no lleva la marca de duelo, y una de duelo con día u orden corta', () => {
+  const delDia = entradaDelBanco(APROBADA, { codigo: 'D1', dia: '2026-10-20', orden: 1, archivo: 'd01.jpg' });
+
+  assert.equal('duelo' in delDia, false);
+  assert.equal(delDia.dia, '2026-10-20');
+  assert.throws(() => entradaDelBanco(APROBADA, { codigo: 'D2', archivo: 'd02.jpg', duelo: true, dia: '2026-10-20' }), /duelo/);
+  assert.throws(() => entradaDelBanco(APROBADA, { codigo: 'D2', archivo: 'd02.jpg', duelo: true, orden: 2 }), /duelo/);
+});
+
+test('lugaresDeImportacion: con días reparte de a cinco; con --duelo todas son de duelo; las dos cosas juntas o ninguna cortan', () => {
+  assert.deepEqual(lugaresDeImportacion(2, ['2026-10-20'], false), [
+    { dia: '2026-10-20', orden: 1 }, { dia: '2026-10-20', orden: 2 }
+  ]);
+  assert.deepEqual(lugaresDeImportacion(3, [], true), [{ duelo: true }, { duelo: true }, { duelo: true }]);
+  assert.throws(() => lugaresDeImportacion(3, ['2026-10-20'], true), /duelo/);
+  assert.throws(() => lugaresDeImportacion(3, [], false), /día|--duelo/);
+});
+
+test('opciones: --duelo es una bandera y no se come el argumento que sigue', () => {
+  const { sueltos, opts } = opciones(['aprobadas.json', '--duelo', '--banco', 'b.json']);
+
+  assert.deepEqual(sueltos, ['aprobadas.json']);
+  assert.equal(opts.duelo, true);
+  assert.equal(opts.banco, 'b.json');
+  assert.deepEqual(opciones(['a.json', '--banco', 'b.json', '--duelo']).opts, { banco: 'b.json', duelo: true });
+});
+
+test('importar_con_duelo_escribe_sin_dia_ni_orden: el comando entero, contra un Panoramax de juguete', async () => {
+  const servidor = createServer((_pedido, respuesta) => {
+    respuesta.writeHead(200, { 'Content-Type': 'image/jpeg' });
+    respuesta.end(conMetadatos);
+  });
+  await new Promise((listo) => servidor.listen(0, '127.0.0.1', listo));
+  const carpeta = mkdtempSync(join(tmpdir(), 'duelo-'));
+
+  try {
+    const url = `http://127.0.0.1:${servidor.address().port}/sd.jpg`;
+    writeFileSync(join(carpeta, 'aprobadas.json'), JSON.stringify([{ ...APROBADA, sd: url }]));
+    // El banco ya tiene una foto del día: la de duelo toma el número que sigue y no toca la otra.
+    const existente = entradaDelBanco(APROBADA, { codigo: 'D1', dia: '2026-10-20', orden: 1, archivo: 'd01.jpg' });
+    writeFileSync(join(carpeta, 'banco.json'), JSON.stringify({ fotos: [existente] }));
+
+    const { stdout } = await ejecutar(process.execPath, [
+      SCRIPT, 'importar', join(carpeta, 'aprobadas.json'), '--duelo',
+      '--banco', join(carpeta, 'banco.json'), '--imagenes', join(carpeta, 'imagenes')
+    ]);
+
+    const banco = JSON.parse(readFileSync(join(carpeta, 'banco.json'), 'utf8'));
+    assert.equal(banco.fotos.length, 2);
+    assert.deepEqual(banco.fotos[0], existente);
+    const nueva = banco.fotos[1];
+    assert.equal(nueva.codigo, 'D2');
+    assert.equal(nueva.archivo, 'd02.jpg');
+    assert.equal(nueva.duelo, true);
+    assert.equal('dia' in nueva, false);
+    assert.equal('orden' in nueva, false);
+    assert.match(stdout, /de duelo/);
+
+    // La imagen se bajó sin un solo metadato, como las del día.
+    const jpeg = readFileSync(join(carpeta, 'imagenes', 'd02.jpg'));
+    assert.deepEqual(jpeg, limpio);
+    assert.equal(jpeg.includes(Buffer.from('Exif')), false);
+  } finally {
+    servidor.close();
+    rmSync(carpeta, { recursive: true, force: true });
+  }
+});
+
+test('importar --duelo junto con días corta sin tocar el banco', async () => {
+  const carpeta = mkdtempSync(join(tmpdir(), 'duelo-'));
+
+  try {
+    writeFileSync(join(carpeta, 'aprobadas.json'), JSON.stringify([APROBADA]));
+    writeFileSync(join(carpeta, 'banco.json'), JSON.stringify({ fotos: [] }));
+
+    await assert.rejects(
+      ejecutar(process.execPath, [
+        SCRIPT, 'importar', join(carpeta, 'aprobadas.json'), '2026-10-20', '--duelo',
+        '--banco', join(carpeta, 'banco.json'), '--imagenes', join(carpeta, 'imagenes')
+      ]),
+      (error) => /duelo/.test(error.stderr) && error.code === 1
+    );
+    assert.deepEqual(JSON.parse(readFileSync(join(carpeta, 'banco.json'), 'utf8')), { fotos: [] });
+  } finally {
+    rmSync(carpeta, { recursive: true, force: true });
+  }
 });

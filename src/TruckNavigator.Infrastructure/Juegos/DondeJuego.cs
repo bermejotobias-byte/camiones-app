@@ -106,8 +106,8 @@ public sealed class DondeJuego(
 
         var estados = fotos
             .Select(f => respuestas.TryGetValue(f.Codigo, out var r)
-                ? new DondeFotoEstado(f.Orden, true, r.Acerto, r.Exp)
-                : new DondeFotoEstado(f.Orden, false, null, null))
+                ? new DondeFotoEstado(f.Orden!.Value, true, r.Acerto, r.Exp)
+                : new DondeFotoEstado(f.Orden!.Value, false, null, null))
             .ToList();
 
         var expHoy = respuestas.Values.Sum(r => r.Exp);
@@ -220,9 +220,9 @@ public sealed class DondeJuego(
         {
             Id = Guid.NewGuid(),
             DriverId = driverId,
-            Dia = foto.Dia,
+            Dia = foto.Dia!.Value,
             Codigo = foto.Codigo,
-            Orden = foto.Orden,
+            Orden = foto.Orden!.Value,
             Lat = pegado.Punto.Lat,
             Lon = pegado.Punto.Lon,
             RutaElegida = pegado.Ref,
@@ -305,15 +305,15 @@ public sealed class DondeJuego(
     }
 
     private DondeFotoVista Vista(DondeFotoBanco foto) => new(
-        foto.Orden,
+        foto.Orden!.Value,
         foto.Provincia,
         mapa.Provincia(foto.Provincia)?.Nombre ?? foto.Provincia,
         // Con el dia en la url: la imagen se cachea, y la foto 1 de manana no es la de hoy.
-        $"/api/juegos/donde/fotos/{foto.Dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}/{foto.Orden}/imagen",
+        $"/api/juegos/donde/fotos/{foto.Dia!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}/{foto.Orden}/imagen",
         foto.Vista,
-        foto.Dia);
+        foto.Dia.Value);
 
     private DondeResultado Resultado(DondeFotoBanco foto, DondeRespuesta r) => new(
-        foto.Orden, r.RutaElegida, foto.Rutas, r.Acerto, r.DistanciaMetros, r.Exp,
+        foto.Orden!.Value, r.RutaElegida, foto.Rutas, r.Acerto, r.DistanciaMetros, r.Exp,
         foto.Punto, new DondePunto(r.Lat, r.Lon), foto.Lugar, foto.Parador, foto.Credito, Vista(foto));
 }

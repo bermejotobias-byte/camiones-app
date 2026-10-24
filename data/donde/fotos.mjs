@@ -22,6 +22,11 @@
  *       como dNN.jpg con el número siguiente y agrega la entrada al banco. Las cinco
  *       primeras van al primer día con orden 1 a 5, las cinco siguientes al segundo.
  *
+ *   importar <aprobadas.json> --duelo [--banco <json>] [--imagenes <carpeta>]
+ *       Lo mismo, pero las aprobadas entran como fotos de duelo (lo social, parte 2): sin día
+ *       ni orden y con "duelo": true, para que salgan sólo en los duelos de ¿DÓNDE ESTOY? y
+ *       nunca en la partida del día. Mismo dNN.jpg siguiente, mismo borrado de metadatos.
+ *
  * Las candidatas y la página van a una carpeta de trabajo (el scratchpad), NUNCA al
  * repositorio: llevan el id de Panoramax, y con él la API devuelve la posición. Lo
  * único que entra al repo es lo que escribe `importar`: el banco
@@ -239,14 +244,31 @@ export function asignarDias(cuantas, dias) {
   return Array.from({ length: cuantas }, (_, i) => ({ dia: dias[Math.floor(i / 5)], orden: (i % 5) + 1 }));
 }
 
+/**
+ * Dónde va cada aprobada al importar: con días, las cinco primeras al primero (asignarDias);
+ * con `duelo`, todas como fotos de duelo, que no son de ningún día. Las dos cosas juntas, o
+ * ninguna, cortan: una foto de duelo con día saldría también en la partida del día.
+ */
+export function lugaresDeImportacion(cuantas, dias, duelo) {
+  if (duelo) {
+    if (dias.length) throw new Error('--duelo no lleva días: una foto de duelo no es de ningún día.');
+    return Array.from({ length: cuantas }, () => ({ duelo: true }));
+  }
+  if (!dias.length) throw new Error('Falta al menos un día (2026-10-20) o --duelo.');
+  return asignarDias(cuantas, dias);
+}
+
 const numero = (v) => typeof v === 'number' && Number.isFinite(v);
 
 /**
  * La entrada del banco para una aprobada, en el formato que lee DondeBanco.Leer
  * (tests/fixtures/donde-banco-entrada.json). Corta si falta algo que el banco exige.
  */
-export function entradaDelBanco(aprobada, { codigo, dia, orden, archivo }) {
+export function entradaDelBanco(aprobada, { codigo, dia, orden, archivo, duelo = false }) {
   const quien = aprobada.id ?? codigo;
+  if (duelo && (dia !== undefined || orden !== undefined)) {
+    throw new Error(`${quien}: una foto de duelo no lleva día ni orden.`);
+  }
   const rutas = (aprobada.rutas ?? []).map((r) => normalizarUnRef(String(r)));
   if (!rutas.length || rutas.some((r) => !r)) {
     throw new Error(`${quien}: las rutas ${JSON.stringify(aprobada.rutas)} no son del formato (RN 9, RP E53).`);
@@ -271,8 +293,8 @@ export function entradaDelBanco(aprobada, { codigo, dia, orden, archivo }) {
   const parador = String(aprobada.parador ?? '').trim();
   return {
     codigo,
-    dia,
-    orden,
+    // Una foto de duelo no es de ningún día: va marcada y sin día ni orden (DondeBanco la valida así).
+    ...(duelo ? { duelo: true } : { dia, orden }),
     provincia: aprobada.provincia,
     rutas: [...new Set(rutas)],
     punto: { lat: aprobada.punto.lat, lon: aprobada.punto.lon },
@@ -437,12 +459,16 @@ async function pedir(url, tipo = 'json') {
 
 // ---------------------------------------------------------------- comandos
 
-function opciones(args) {
+/** Las opciones que no llevan valor: `--duelo` no se come el argumento que sigue. */
+const BANDERAS = new Set(['duelo']);
+
+export function opciones(args) {
   const sueltos = [];
   const opts = {};
   for (let i = 0; i < args.length; i++) {
-    if (args[i].startsWith('--')) opts[args[i].slice(2)] = args[++i];
-    else sueltos.push(args[i]);
+    if (!args[i].startsWith('--')) sueltos.push(args[i]);
+    else if (BANDERAS.has(args[i].slice(2))) opts[args[i].slice(2)] = true;
+    else opts[args[i].slice(2)] = args[++i];
   }
   return { sueltos, opts };
 }
@@ -520,10 +546,10 @@ async function importar(archivo, dias, opts) {
   const rutaBanco = opts.banco ?? BANCO;
   const carpeta = opts.imagenes ?? IMAGENES;
   const banco = existsSync(rutaBanco) ? leerJson(rutaBanco) : { fotos: [] };
-  const lugares = asignarDias(aprobadas.length, dias);
+  const lugares = lugaresDeImportacion(aprobadas.length, dias, Boolean(opts.duelo));
 
   for (const { dia, orden } of lugares) {
-    if (banco.fotos.some((f) => f.dia === dia && f.orden === orden)) {
+    if (dia !== undefined && banco.fotos.some((f) => f.dia === dia && f.orden === orden)) {
       throw new Error(`El banco ya tiene la foto ${orden} del ${dia}.`);
     }
   }
@@ -547,7 +573,8 @@ async function importar(archivo, dias, opts) {
     }
     writeFileSync(join(carpeta, entrada.archivo), limpia);
     banco.fotos.push(entrada);
-    console.log(`  ${entrada.archivo} (${entrada.codigo}, ${entrada.dia} n.º ${entrada.orden}): ${limpia.length} bytes`);
+    const donde = entrada.duelo ? 'de duelo' : `${entrada.dia} n.º ${entrada.orden}`;
+    console.log(`  ${entrada.archivo} (${entrada.codigo}, ${donde}): ${limpia.length} bytes`);
     await espera(PAUSA_MS);
   }
 
@@ -560,12 +587,13 @@ async function main() {
   const { sueltos, opts } = opciones(resto);
   if (comando === 'buscar' && sueltos[0]) return buscar(sueltos[0], sueltos[1], opts);
   if (comando === 'revisar') return revisar(sueltos, opts);
-  if (comando === 'importar' && sueltos.length >= 2) return importar(sueltos[0], sueltos.slice(1), opts);
+  if (comando === 'importar' && sueltos.length >= (opts.duelo ? 1 : 2)) return importar(sueltos[0], sueltos.slice(1), opts);
   console.error([
     'Uso:',
     '  node data/donde/fotos.mjs buscar <codigo> [oeste,sur,este,norte] --salida <carpeta> [--max N] [--por-celda N]',
     '  node data/donde/fotos.mjs revisar <candidatas.json...> --salida <carpeta>',
-    '  node data/donde/fotos.mjs importar <aprobadas.json> <dia1> [dia2...] [--banco <json>] [--imagenes <carpeta>]'
+    '  node data/donde/fotos.mjs importar <aprobadas.json> <dia1> [dia2...] [--banco <json>] [--imagenes <carpeta>]',
+    '  node data/donde/fotos.mjs importar <aprobadas.json> --duelo [--banco <json>] [--imagenes <carpeta>]'
   ].join('\n'));
   process.exitCode = 2;
 }

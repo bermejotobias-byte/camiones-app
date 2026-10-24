@@ -143,6 +143,279 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.Duelo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("CerradoAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Contenido")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreadoAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Juego")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ParMayor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ParMenor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RetadoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RetadorId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("VenceAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RetadoId", "Estado");
+
+                    b.HasIndex("RetadorId", "Estado");
+
+                    b.HasIndex("Juego", "ParMenor", "ParMayor")
+                        .IsUnique()
+                        .HasFilter("\"Estado\" = 0");
+
+                    b.ToTable("Duelos");
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.DueloFotoRespuesta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Acerto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("DistanciaMetros")
+                        .HasColumnType("REAL");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DueloId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Exp")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Lat")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Lon")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("RespondidaAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RutaElegida")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriverId");
+
+                    b.HasIndex("DueloId", "DriverId", "Orden")
+                        .IsUnique();
+
+                    b.ToTable("DueloFotos");
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.DueloPreguntaDada", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Correcta")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("DadaAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DueloId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Escrito")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Exp")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nivel")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("OpcionesAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Orden")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PorTiempo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("RespondidaAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("VenceAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriverId");
+
+                    b.HasIndex("DueloId", "DriverId", "Numero")
+                        .IsUnique();
+
+                    b.ToTable("DueloPreguntas");
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.LigaGrupo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("CerradoAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CreadoAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Franja")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Juego")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Semana")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Juego", "Semana", "Franja");
+
+                    b.ToTable("LigaGrupos");
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.LigaMiembro", b =>
+                {
+                    b.Property<Guid>("GrupoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("EntroAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Juego")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Lugar")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Semana")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("GrupoId", "DriverId");
+
+                    b.HasIndex("DriverId");
+
+                    b.HasIndex("GrupoId", "Lugar")
+                        .IsUnique();
+
+                    b.HasIndex("Juego", "Semana", "DriverId")
+                        .IsUnique();
+
+                    b.ToTable("LigaMiembros", t =>
+                        {
+                            t.HasCheckConstraint("CK_LigaMiembro_Lugar", "\"Lugar\" BETWEEN 1 AND 15");
+                        });
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.LigaResultado", b =>
+                {
+                    b.Property<Guid>("GrupoId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Exp")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Juego")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Premiado")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Puesto")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Semana")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("VistoAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("GrupoId", "DriverId");
+
+                    b.HasIndex("DriverId", "Juego", "Semana");
+
+                    b.ToTable("LigaResultados");
+                });
+
             modelBuilder.Entity("TruckNavigator.Domain.Juegos.DondeRespuesta", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1212,6 +1485,81 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                     b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.Duelo", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RetadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RetadorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.DueloFotoRespuesta", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TruckNavigator.Domain.Competir.Duelo", null)
+                        .WithMany()
+                        .HasForeignKey("DueloId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.DueloPreguntaDada", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TruckNavigator.Domain.Competir.Duelo", null)
+                        .WithMany()
+                        .HasForeignKey("DueloId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.LigaMiembro", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TruckNavigator.Domain.Competir.LigaGrupo", null)
+                        .WithMany()
+                        .HasForeignKey("GrupoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TruckNavigator.Domain.Competir.LigaResultado", b =>
+                {
+                    b.HasOne("TruckNavigator.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TruckNavigator.Domain.Competir.LigaGrupo", null)
+                        .WithMany()
+                        .HasForeignKey("GrupoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
