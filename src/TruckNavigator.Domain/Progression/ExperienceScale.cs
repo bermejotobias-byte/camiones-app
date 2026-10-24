@@ -77,8 +77,8 @@ public static class ExperienceScale
     public const int ReportVotesPaidPerDay = 10;
 
     /// <summary>
-    /// EXP que paga un escalon de esa pista: <see cref="PerTier"/>, salvo los de la trivia, que
-    /// pagan cero.
+    /// EXP que paga un escalon de esa pista: <see cref="PerTier"/>, salvo los de la trivia y los
+    /// de la liga semanal, que pagan cero.
     /// </summary>
     /// <remarks>
     /// Decision del usuario del 16/10/2026: la EXP de la trivia es propia de la trivia y sale
@@ -86,7 +86,8 @@ public static class ExperienceScale
     /// escalon pagara, el ranking dejaria de medir cuanto se sabe, y la trivia no suma al
     /// nivel ni a la EXP del perfil.
     /// </remarks>
-    public static int ForTier(string trackCode) => TrackCatalog.EsDeLaTrivia(trackCode) ? 0 : PerTier;
+    public static int ForTier(string trackCode) =>
+        TrackCatalog.EsDeLaTrivia(trackCode) || TrackCatalog.EsDeLaLiga(trackCode) ? 0 : PerTier;
 
     /// <summary>EXP que paga un viaje cerrado.</summary>
     public static int ForTrip(double creditedMeters)

@@ -296,7 +296,9 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
         Assert.Equal(120, perfil.Exp);
         Assert.Equal(0, perfil.Kilometros);
         Assert.DoesNotContain(perfil.Pistas, p => TrackCatalog.EsDeLaTrivia(p.Code));
-        Assert.Equal(TrackCatalog.All.Count(t => !TrackCatalog.EsDeLaTrivia(t.Code)), perfil.Pistas.Count);
+        Assert.DoesNotContain(perfil.Pistas, p => TrackCatalog.EsDeLaLiga(p.Code));
+        Assert.Equal(TrackCatalog.All.Count(t => !TrackCatalog.EsDeLaTrivia(t.Code) && !TrackCatalog.EsDeLaLiga(t.Code)), perfil.Pistas.Count);
+        Assert.Equal(6, perfil.Pistas.Count);
         Assert.Contains(perfil.Pistas, p => p.Code == "viajes" && p.TiersReached == 3);
         var record = Assert.Single(perfil.Records);
         Assert.Equal(("viborita", 42L, T0), (record.Code, record.Value, record.AchievedAt));

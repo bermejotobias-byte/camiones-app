@@ -24,7 +24,8 @@ public class TrackCatalogTests
     {
         Assert.Equal(
             ["kilometraje", "viajes", "repartos", "nocturnos", "lugares", "reportes",
-             "trivia-correctas", "trivia-partidas", "trivia-rachas", "trivia-categorias"],
+             "trivia-correctas", "trivia-partidas", "trivia-rachas", "trivia-categorias",
+             "liga-trivia-podios", "liga-trivia-lider", "liga-donde-podios", "liga-donde-lider"],
             TrackCatalog.All.Select(t => t.Code));
     }
 

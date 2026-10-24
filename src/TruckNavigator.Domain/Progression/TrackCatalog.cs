@@ -1,3 +1,4 @@
+using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
 
 namespace TruckNavigator.Domain.Progression;
@@ -47,6 +48,25 @@ public static class TrackCatalog
     /// </summary>
     public static bool EsDeLaTrivia(string code) =>
         code is TriviaCorrect or TriviaGames or TriviaStreaks or TriviaCategories;
+
+    /// <summary>Codigo de la pista de las veces que se quedo en el top 3 de la liga de la Trivia.</summary>
+    public const string LigaTriviaPodios = "liga-trivia-podios";
+
+    /// <summary>Codigo de la pista de las veces que se quedo primero en la liga de la Trivia.</summary>
+    public const string LigaTriviaLider = "liga-trivia-lider";
+
+    /// <summary>Codigo de la pista de las veces que se quedo en el top 3 de la liga de ¿DONDE ESTOY?.</summary>
+    public const string LigaDondePodios = "liga-donde-podios";
+
+    /// <summary>Codigo de la pista de las veces que se quedo primero en la liga de ¿DONDE ESTOY?.</summary>
+    public const string LigaDondeLider = "liga-donde-lider";
+
+    /// <summary>
+    /// Si la pista es una de las cuatro de la liga semanal (lo social, parte 2). Como las de la
+    /// trivia, sus escalones desbloquean su recompensa y pagan cero de EXP.
+    /// </summary>
+    public static bool EsDeLaLiga(string code) =>
+        code is LigaTriviaPodios or LigaTriviaLider or LigaDondePodios or LigaDondeLider;
 
     /// <summary>Las del banco de la v1. Al arrancar se cambian por las del banco que se cargo.</summary>
     private const int CategoriasDeFabrica = 10;
@@ -124,7 +144,15 @@ public static class TrackCatalog
             Make(TriviaCorrect,    [10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000]),
             Make(TriviaGames,      [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
             Make(TriviaStreaks,    [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
-            Make(TriviaCategories, Trivia.EscalonesDeCategorias(categoriasDeLaTrivia))
+            Make(TriviaCategories, Trivia.EscalonesDeCategorias(categoriasDeLaTrivia)),
+
+            // Las cuatro de la liga semanal (lo social, parte 2, 24/10/2026): dos por juego, y la
+            // misma escalera para las cuatro porque cuentan semanas. Las alimenta el cierre de la
+            // liga y sus escalones no pagan EXP (ExperienceScale.ForTier).
+            Make(LigaTriviaPodios, Liga.EscaleraDeLogros),
+            Make(LigaTriviaLider,  Liga.EscaleraDeLogros),
+            Make(LigaDondePodios,  Liga.EscaleraDeLogros),
+            Make(LigaDondeLider,   Liga.EscaleraDeLogros)
         };
 
         return tracks.ToDictionary(track => track.Code);

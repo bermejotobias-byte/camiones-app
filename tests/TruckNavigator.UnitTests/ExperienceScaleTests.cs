@@ -116,13 +116,41 @@ public class ExperienceScaleTests
             Assert.Equal(0, ExperienceScale.ForTier(codigo));
         }
 
-        var otras = TrackCatalog.All.Where(t => !t.Code.StartsWith("trivia-", StringComparison.Ordinal)).ToList();
-        Assert.Equal(TrackCatalog.All.Count - 4, otras.Count);
+        var otras = TrackCatalog.All
+            .Where(t => !t.Code.StartsWith("trivia-", StringComparison.Ordinal) && !t.Code.StartsWith("liga-", StringComparison.Ordinal))
+            .ToList();
+        Assert.Equal(TrackCatalog.All.Count - 8, otras.Count);
 
         foreach (var track in otras)
         {
             Assert.False(TrackCatalog.EsDeLaTrivia(track.Code), track.Code);
             Assert.Equal(ExperienceScale.PerTier, ExperienceScale.ForTier(track.Code));
         }
+    }
+
+    /// <remarks>
+    /// Lo social, parte 2 (24/10/2026): las cuatro pistas de la liga semanal desbloquean insignias y
+    /// skins, y pagan cero como las de la trivia. Si pagaran, ganar la liga se cobraria dos veces.
+    /// </remarks>
+    [Fact]
+    public void Los_logros_de_la_liga_no_pagan()
+    {
+        var delaLiga = new[]
+        {
+            TrackCatalog.LigaTriviaPodios, TrackCatalog.LigaTriviaLider,
+            TrackCatalog.LigaDondePodios, TrackCatalog.LigaDondeLider
+        };
+
+        foreach (var codigo in delaLiga)
+        {
+            Assert.True(TrackCatalog.EsDeLaLiga(codigo), codigo);
+            Assert.False(TrackCatalog.EsDeLaTrivia(codigo), codigo);
+            Assert.Equal(0, ExperienceScale.ForTier(codigo));
+        }
+
+        // Y son esas cuatro y nada mas: ninguna otra pista queda sin pagar por error.
+        var sinPagar = TrackCatalog.All.Where(t => ExperienceScale.ForTier(t.Code) == 0).Select(t => t.Code).ToList();
+        Assert.Equal(8, sinPagar.Count);
+        Assert.All(delaLiga, c => Assert.Contains(c, sinPagar));
     }
 }

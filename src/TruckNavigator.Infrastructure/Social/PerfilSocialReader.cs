@@ -245,7 +245,7 @@ public sealed class PerfilSocialReader(AppDbContext db, ProgressionReader progre
 
         var nivel = await progreso.GetProgressAsync(perfil.Id, ct);
         var pistas = (await progreso.GetTracksAsync(perfil.Id, ct))
-            .Where(p => !TrackCatalog.EsDeLaTrivia(p.Code))
+            .Where(p => !TrackCatalog.EsDeLaTrivia(p.Code) && !TrackCatalog.EsDeLaLiga(p.Code))
             .ToList();
         var records = await progreso.GetRecordsAsync(perfil.Id, ct);
 
