@@ -20,19 +20,29 @@
     "Charla.dc.html": { "x": 940, "y": 3450, "w": 390, "h": 844, "title": "Invitar a conversar" },
     "CarnetA.dc.html": { "x": 0, "y": 4640, "w": 390, "h": 844, "title": "Modelo 1 · La credencial (tocala: se da vuelta)", "is_interactive": true },
     "CarnetB.dc.html": { "x": 470, "y": 4640, "w": 390, "h": 844, "title": "Modelo 2 · La licencia a todo el ancho", "is_interactive": true },
-    "CarnetC.dc.html": { "x": 940, "y": 4640, "w": 390, "h": 844, "title": "Modelo 3 · El pase colgado (tocalo: se da vuelta)", "is_interactive": true }
+    "CarnetC.dc.html": { "x": 940, "y": 4640, "w": 390, "h": 844, "title": "Modelo 3 · El pase colgado (tocalo: se da vuelta)", "is_interactive": true },
+    "Competir.dc.html": { "x": 0, "y": 5827, "w": 390, "h": 1120, "title": "Competir: la liga de la Trivia (se juega)", "is_interactive": true },
+    "LigaDonde.dc.html": { "x": 470, "y": 5827, "w": 390, "h": 1120, "title": "La liga de ¿Dónde estoy?" },
+    "Rankings.dc.html": { "x": 940, "y": 5827, "w": 390, "h": 1120, "title": "Rankings: día, semana, mes y año" },
+    "Duelos.dc.html": { "x": 1410, "y": 5827, "w": 390, "h": 1120, "title": "Tus duelos" },
+    "DueloRecibido.dc.html": { "x": 1880, "y": 5827, "w": 390, "h": 844, "title": "Te desafiaron: antes de jugar" },
+    "DueloResultado.dc.html": { "x": 2350, "y": 5827, "w": 390, "h": 1120, "title": "El resultado del duelo" },
+    "Aviso.dc.html": { "x": 2820, "y": 5827, "w": 390, "h": 844, "title": "Al terminar una partida: cómo vas en la liga" },
+    "Cierre.dc.html": { "x": 3290, "y": 5827, "w": 390, "h": 844, "title": "El cierre de la semana: el premio" }
   },
   "order": [
     "Main.dc.html", "Pendientes.dc.html", "Amigos.dc.html", "Buscar.dc.html", "Contactos.dc.html", "Compartir.dc.html",
     "Otro.dc.html", "Amigo.dc.html", "Logros.dc.html", "Seguidos.dc.html",
     "Desafiar.dc.html", "Enviado.dc.html", "Charla.dc.html",
-    "CarnetA.dc.html", "CarnetB.dc.html", "CarnetC.dc.html"
+    "CarnetA.dc.html", "CarnetB.dc.html", "CarnetC.dc.html",
+    "Competir.dc.html", "LigaDonde.dc.html", "Rankings.dc.html", "Duelos.dc.html", "DueloRecibido.dc.html", "DueloResultado.dc.html", "Aviso.dc.html", "Cierre.dc.html"
   ],
   "notes": {
     "fila-mio": { "x": 0, "y": -300, "text": "Tu perfil y cómo encontrar amigos", "kind": "title1", "maxW": 2740 },
     "fila-otro": { "x": 0, "y": 1300, "text": "El perfil de otro: público, y amigos con seguirlo", "kind": "title1", "maxW": 1800 },
     "fila-desafio": { "x": 0, "y": 3150, "text": "Desafiar y conversar", "kind": "title1", "maxW": 1330 },
-    "fila-carnet": { "x": 0, "y": 4340, "text": "El encabezado del perfil, con el lenguaje del carnet: tres modelos", "kind": "title1", "maxW": 1330 }
+    "fila-carnet": { "x": 0, "y": 4340, "text": "El encabezado del perfil, con el lenguaje del carnet: tres modelos", "kind": "title1", "maxW": 1330 },
+    "fila-competir": { "x": 0, "y": 5527, "text": "Competir: ligas de 15, rankings y duelos entre amigos", "kind": "title1", "maxW": 3680 }
   },
   "designSystems": []
 }

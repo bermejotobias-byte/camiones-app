@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Competir: ligas, rankings y duelos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cp-scroll{scrollbar-width:none}.cp-scroll::-webkit-scrollbar{display:none}
+.cp-btn{font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;min-height:52px;padding:0 18px;font-size:14px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;line-height:1;border:0;color:#eaf1f5;text-decoration:none}
+.cp-violeta{background:#a97bf0;color:#1c0b38;border-bottom:4px solid #6d46c4;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 26px -6px rgba(169,123,240,.85)}
+.cp-celeste{background:#35b8e8;color:#04222f;border-bottom:4px solid #1a6f9a;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 24px -6px rgba(53,184,232,.8)}
+.cp-naranja{background:#f5843a;color:#2b1405;border-bottom:4px solid #a8501c;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 26px -6px rgba(245,132,58,.85)}
+.cp-borde{background:transparent;border:2px solid #27373f;border-bottom-width:4px;color:#eaf1f5}
+.cp-mini{min-height:36px;padding:0 14px;border-radius:11px;font-size:12px;border-bottom-width:3px}
+.cp-caps{font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#6f8794;margin:0}
+.cp-chip{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;line-height:1.3}
+.cp-satin{background:linear-gradient(180deg,#1b2830 0%,#151f26 100%);border:1px solid #24333c;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.cp-oro{color:#2b1405;text-shadow:0 1px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.28) 20%,rgba(0,0,0,.22) 46%,rgba(255,255,255,.42) 64%,rgba(255,255,255,.06) 82%,rgba(0,0,0,.34) 100%),linear-gradient(90deg,#e8781f 0%,#f7a53c 32%,#ffe082 58%,#f2b93a 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 1px rgba(0,0,0,.4),0 0 18px -2px rgba(255,200,80,.85)}
+.cp-plata{color:#0e161b;text-shadow:0 1px 0 rgba(255,255,255,.6);background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.28) 20%,rgba(0,0,0,.22) 46%,rgba(255,255,255,.42) 64%,rgba(255,255,255,.06) 82%,rgba(0,0,0,.34) 100%),linear-gradient(90deg,#8ea4b3 0%,#eef4f8 42%,#b5c6d1 68%,#e3ecf1 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 0 0 1px rgba(0,0,0,.4),0 0 16px -2px rgba(215,230,240,.7)}
+.cp-bronce{color:#2b1405;text-shadow:0 1px 0 rgba(255,255,255,.4);background:linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,.2) 20%,rgba(0,0,0,.25) 46%,rgba(255,255,255,.32) 64%,rgba(255,255,255,.04) 82%,rgba(0,0,0,.36) 100%),linear-gradient(90deg,#8a3f14 0%,#c46a2e 35%,#e8a36a 60%,#b05a24 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),0 0 0 1px rgba(0,0,0,.4),0 0 16px -2px rgba(232,163,106,.7)}
+@keyframes cp-aparecer{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes cp-rayos{to{transform:rotate(360deg)}}
+@keyframes cp-saltar{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+@keyframes cp-caer{0%{transform:translateY(-40px) rotate(0)}100%{transform:translateY(900px) rotate(540deg)}}
+@media (prefers-reduced-motion: reduce){.cp-anima,.cp-anima *{animation:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; height: {{alto}}px; box-sizing: border-box; background: #0b1116; color: #eaf1f5; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative; line-height: 1.35">
+
+  <!-- ============================================================ LA PANTALLA COMPETIR -->
+  <sc-if value="{{esCompetir}}" hint-placeholder-val="{{ true }}">
+    <div class="cp-scroll" style="flex: 1; min-height: 0; overflow-y: auto; position: relative">
+      <div style="position: relative; overflow: hidden; padding-bottom: 14px">
+        <div style="position: absolute; inset: 0; pointer-events: none; background: {{luz}}"></div>
+        <div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 12px 0">
+          <button type="button" aria-label="Volver a Juegos" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #eaf1f5; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); padding: 0; flex: none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+          <div style="flex: 1; min-width: 0"><span style="font-size: 11px; font-weight: 900; letter-spacing: .22em; color: {{tintaJuego}}">{{etiquetaJuego}}</span><h1 style="margin: 0; font-size: 26px; font-weight: 900; line-height: 1.05">Competir</h1></div>
+        </div>
+        <!-- el juego -->
+        <div style="position: relative; display: flex; gap: 8px; padding: 14px 16px 0">
+          <sc-for list="{{juegos}}" as="j" hint-placeholder-count="2">
+            <button type="button" onClick="{{j.elegir}}" aria-pressed="{{j.pulsado}}" style="flex: 1; font-family: inherit; cursor: pointer; border-radius: 12px; padding: 9px 10px; font-size: 12px; font-weight: 900; letter-spacing: .1em; background: {{j.fondo}}; color: {{j.tinta}}; border: 2px solid {{j.borde}}; box-shadow: {{j.luz}}">{{j.nombre}}</button>
+          </sc-for>
+        </div>
+        <!-- las pestañas -->
+        <div style="position: relative; display: flex; margin: 14px 16px 0; padding: 4px; border-radius: 14px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08)">
+          <sc-for list="{{pestanas}}" as="t" hint-placeholder-count="3">
+            <button type="button" onClick="{{t.elegir}}" aria-pressed="{{t.pulsado}}" style="flex: 1; font-family: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 10px 0; font-size: 12.5px; font-weight: 900; letter-spacing: .1em; background: {{t.fondo}}; color: {{t.tinta}}; position: relative">{{t.nombre}}<sc-if value="{{t.hayBurbuja}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 4px; right: 10px; min-width: 18px; height: 18px; border-radius: 9px; background: #f5843a; color: #2b1405; font-size: 10.5px; display: grid; place-items: center">{{t.burbuja}}</span></sc-if></button>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- ======================== LIGA -->
+      <sc-if value="{{enLiga}}" hint-placeholder-val="{{ true }}">
+        <div class="cp-anima" style="padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 14px; animation: cp-aparecer .25s ease-out">
+          <div class="cp-satin" style="border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; border-color: {{bordeJuego}}; box-shadow: 0 0 0 1px {{bordeJuego}}, 0 0 26px -10px {{tintaJuego}}, inset 0 1px 0 rgba(255,255,255,.07)">
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <div><span class="cp-caps" style="color: {{tintaJuego}}">Liga de la semana</span><b style="display: block; font-size: 19px; font-weight: 900">{{nombreLiga}}</b></div>
+              <span class="cp-chip" style="background: rgba(255,255,255,.08); color: #eaf1f5"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M9 2h6"></path></svg>Cierra en {{cierra}}</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{premios}}" as="p" hint-placeholder-count="3">
+                <div style="border-radius: 14px; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10)">
+                  <span class="{{p.clase}}" style="display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 15px; font-weight: 900">{{p.puesto}}</span>
+                  <div style="display: flex; gap: 5px; align-items: center">
+                    <svg viewBox="0 0 24 24" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h18v11l-9 8-9-8z" fill="#0d1418"></path><path d="M4 4h16v9.5l-8 7-8-7z" fill="{{p.color}}"></path><rect x="5" y="5" width="2" height="8" fill="rgba(255,255,255,.35)"></rect><g fill="#fff"><rect x="9" y="7" width="6" height="2"></rect><rect x="8" y="9" width="8" height="3"></rect><rect x="10" y="12" width="4" height="2"></rect><rect x="11" y="14" width="2" height="3"></rect><rect x="9" y="16" width="6" height="1"></rect></g></svg>
+                    <span style="width: 24px; height: 24px; border-radius: 7px; border: 1.5px dashed {{p.color}}; display: grid; place-items: center; font-size: 13px; font-weight: 900; color: {{p.color}}">?</span>
+                  </div>
+                  <span style="font-size: 10px; font-weight: 800; color: #a8bcc7; text-align: center; line-height: 1.25">Insignia y skin exclusivo</span>
+                </div>
+              </sc-for>
+            </div>
+            <span style="font-size: 12px; color: #6f8794; text-align: center">15 camioneros de tu nivel · gana la EXP de {{juegoCorto}} de la semana</span>
+          </div>
+
+          <!-- el mono avisa -->
+          <div style="display: flex; align-items: flex-end; gap: 6px">
+            <div style="flex: 1; min-width: 0; position: relative; border-radius: 14px; padding: 10px 14px 11px; background: rgba(245,132,58,.16); border: 1px solid rgba(245,132,58,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); margin-bottom: 10px">
+              <b style="font-size: 15px; font-weight: 900; color: #ffb078; display: block">{{monoTitulo}}</b>
+              <span style="font-size: 12.5px; color: #a8bcc7">{{monoTexto}}</span>
+              <span style="position: absolute; right: -9px; bottom: 16px; border: 8px solid transparent; border-right: 0; border-left-color: rgba(245,132,58,.5)"></span>
+            </div>
+            <div style="position: relative; width: 74px; height: 80px; flex: none">
+              <div style="position: absolute; left: 10px; right: 10px; bottom: 4px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent)"></div>
+              <img src="/_blob/bcdd64f4e8eee91fdf60720fb15e2562" alt="El mono con el joystick" style="position: relative; width: 74px; height: 74px; object-fit: contain">
+            </div>
+          </div>
+
+          <!-- la tabla de 15 -->
+          <div class="cp-satin" style="border-radius: 18px; overflow: hidden">
+            <sc-for list="{{tabla}}" as="f" hint-placeholder-count="15">
+              <div style="display: flex; flex-direction: column">
+                <sc-if value="{{f.lineaPremio}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; padding: 4px 14px; background: rgba(245,132,58,.10)"><span style="flex: 1; height: 1px; background: rgba(245,132,58,.45)"></span><span style="font-size: 10px; font-weight: 900; letter-spacing: .14em; color: #ffb078">ZONA DE PREMIOS</span><span style="flex: 1; height: 1px; background: rgba(245,132,58,.45)"></span></div></sc-if>
+                <div style="display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: {{f.fondo}}; box-shadow: {{f.luz}}; position: relative">
+                  <sc-if value="{{f.medalla}}" hint-placeholder-val="{{ false }}"><span class="{{f.clase}}" style="width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 900; flex: none">{{f.puesto}}</span></sc-if>
+                  <sc-if value="{{f.sinMedalla}}" hint-placeholder-val="{{ true }}"><span style="width: 28px; text-align: center; font-size: 14px; font-weight: 900; color: #6f8794; flex: none">{{f.puesto}}</span></sc-if>
+                  <div style="width: 38px; height: 38px; border-radius: 12px; background: {{f.avatar}}; display: grid; place-items: center; font-weight: 900; font-size: 14px; color: #fff; flex: none">{{f.ini}}</div>
+                  <div style="flex: 1; min-width: 0"><b style="font-size: 14.5px; font-weight: 800; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{f.tinta}}">{{f.alias}}</b><sc-if value="{{f.esAmigo}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; color: #43c98b">Amigo</span></sc-if></div>
+                  <b style="font-size: 15px; font-weight: 900; color: {{f.tintaExp}}">{{f.exp}} EXP</b>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          <span style="font-size: 12px; color: #6f8794; text-align: center">La EXP de los duelos no suma a la liga</span>
+        </div>
+      </sc-if>
+
+      <!-- ======================== RANKING -->
+      <sc-if value="{{enRanking}}" hint-placeholder-val="{{ false }}">
+        <div class="cp-anima" style="padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 14px; animation: cp-aparecer .25s ease-out">
+          <div style="display: flex; gap: 6px">
+            <sc-for list="{{periodos}}" as="p" hint-placeholder-count="4">
+              <button type="button" onClick="{{p.elegir}}" aria-pressed="{{p.pulsado}}" style="flex: 1; font-family: inherit; cursor: pointer; border-radius: 999px; padding: 8px 0; font-size: 11.5px; font-weight: 900; letter-spacing: .1em; background: {{p.fondo}}; color: {{p.tinta}}; border: 1.5px solid {{p.borde}}">{{p.nombre}}</button>
+            </sc-for>
+          </div>
+          <span style="font-size: 12.5px; color: #a8bcc7; text-align: center">{{textoPeriodo}}</span>
+          <!-- el podio -->
+          <div style="display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; align-items: end">
+            <sc-for list="{{podio}}" as="p" hint-placeholder-count="3">
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+                <div style="width: {{p.lado}}px; height: {{p.lado}}px; border-radius: 18px; background: {{p.avatar}}; display: grid; place-items: center; font-weight: 900; font-size: 20px; color: #fff; box-shadow: 0 0 0 3px #0b1116, 0 0 0 5px {{p.aro}}, 0 0 24px -4px {{p.aro}}">{{p.ini}}</div>
+                <b style="font-size: 13px; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.alias}}</b>
+                <div class="{{p.clase}}" style="width: 100%; height: {{p.alto}}px; border-radius: 12px 12px 6px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px"><span style="font-size: 22px; font-weight: 900; line-height: 1">{{p.puesto}}</span><span style="font-size: 11px; font-weight: 900">{{p.exp}}</span></div>
+              </div>
+            </sc-for>
+          </div>
+          <div class="cp-satin" style="border-radius: 18px; overflow: hidden">
+            <sc-for list="{{listaRanking}}" as="f" hint-placeholder-count="7">
+              <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid #1e2b33">
+                <span style="width: 28px; text-align: center; font-size: 14px; font-weight: 900; color: #6f8794">{{f.puesto}}</span>
+                <div style="width: 36px; height: 36px; border-radius: 11px; background: {{f.avatar}}; display: grid; place-items: center; font-weight: 900; font-size: 13px; color: #fff; flex: none">{{f.ini}}</div>
+                <b style="flex: 1; font-size: 14.5px; font-weight: 800">{{f.alias}}</b>
+                <b style="font-size: 14.5px; font-weight: 900; color: #a8bcc7">{{f.exp}}</b>
+              </div>
+            </sc-for>
+          </div>
+          <!-- tu fila, siempre a la vista -->
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; background: rgba(53,184,232,.10); border: 1px solid rgba(53,184,232,.9); box-shadow: 0 0 0 1px rgba(53,184,232,.55), 0 0 22px -4px rgba(53,184,232,.75)">
+            <span style="width: 28px; text-align: center; font-size: 14px; font-weight: 900; color: #8fdcf7">{{tuPuesto}}</span>
+            <div style="width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(160deg,#35b8e8,#5b9cf2); display: grid; place-items: center; font-weight: 900; font-size: 13px; color: #fff; flex: none">TB</div>
+            <b style="flex: 1; font-size: 14.5px; font-weight: 900; color: #8fdcf7">Vos</b>
+            <b style="font-size: 14.5px; font-weight: 900; color: #8fdcf7">{{tuExp}}</b>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ======================== DUELOS -->
+      <sc-if value="{{enDuelos}}" hint-placeholder-val="{{ false }}">
+        <div class="cp-anima" style="padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 12px; animation: cp-aparecer .25s ease-out">
+          <button type="button" class="cp-btn cp-violeta" style="width: 100%"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M7 17l-3 3M17 17l3 3M5 14l5 5M19 14l-5 5"></path></svg>Desafiar a un amigo</button>
+          <span style="font-size: 12px; color: #6f8794; text-align: center">{{reglaDuelo}} · No gasta ruedas ni suma a la liga</span>
+
+          <p class="cp-caps" style="margin-top: 6px">Para jugar · {{nParaJugar}}</p>
+          <sc-for list="{{paraJugar}}" as="d" hint-placeholder-count="1">
+            <button type="button" onClick="{{d.abrir}}" class="cp-satin" style="font-family: inherit; color: inherit; cursor: pointer; text-align: left; border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 12px; border-color: rgba(245,132,58,.55); box-shadow: 0 0 22px -10px rgba(245,132,58,.9)">
+              <div style="width: 46px; height: 46px; border-radius: 14px; background: {{d.avatar}}; display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #fff; flex: none">{{d.ini}}</div>
+              <div style="flex: 1; min-width: 0"><b style="font-size: 15px; display: block">{{d.alias}} te desafió</b><span style="font-size: 12.5px; color: #a8bcc7">{{d.detalle}}</span></div>
+              <span class="cp-btn cp-naranja cp-mini">Jugar</span>
+            </button>
+          </sc-for>
+
+          <p class="cp-caps" style="margin-top: 6px">Esperando al otro · {{nEsperando}}</p>
+          <sc-for list="{{esperando}}" as="d" hint-placeholder-count="1">
+            <div class="cp-satin" style="border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 12px">
+              <div style="width: 46px; height: 46px; border-radius: 14px; background: {{d.avatar}}; display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #fff; flex: none">{{d.ini}}</div>
+              <div style="flex: 1; min-width: 0"><b style="font-size: 15px; display: block">{{d.alias}}</b><span style="font-size: 12.5px; color: #a8bcc7">{{d.detalle}}</span></div>
+              <span class="cp-chip" style="background: rgba(255,255,255,.08); color: #a8bcc7">{{d.estado}}</span>
+            </div>
+          </sc-for>
+
+          <p class="cp-caps" style="margin-top: 6px">Terminados</p>
+          <sc-for list="{{terminados}}" as="d" hint-placeholder-count="3">
+            <button type="button" onClick="{{d.abrir}}" class="cp-satin" style="font-family: inherit; color: inherit; cursor: pointer; text-align: left; border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 12px">
+              <div style="width: 46px; height: 46px; border-radius: 14px; background: {{d.avatar}}; display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #fff; flex: none">{{d.ini}}</div>
+              <div style="flex: 1; min-width: 0"><b style="font-size: 15px; display: block">{{d.alias}}</b><span style="font-size: 12.5px; color: #a8bcc7">{{d.marcador}} · historial {{d.historial}}</span></div>
+              <span class="cp-chip" style="background: {{d.chipFondo}}; color: {{d.chipTinta}}">{{d.resultado}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <!-- ============================================================ TE DESAFIARON -->
+  <sc-if value="{{esRecibido}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden">
+      <div style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 45% at 50% 22%, {{brilloJuego}}, transparent 70%), radial-gradient(60% 40% at 50% 100%, rgba(245,132,58,.14), transparent 70%), linear-gradient(180deg, #121a2c 0%, #0b1116 70%)"></div>
+      <div style="position: relative; display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 0">
+        <button type="button" onClick="{{volver}}" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #eaf1f5; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); padding: 0"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+        <span class="cp-chip" style="background: rgba(255,255,255,.08); color: #eaf1f5"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M9 2h6"></path></svg>Vence en 41 h</span>
+      </div>
+      <div style="position: relative; text-align: center; padding: 18px 16px 0"><span style="font-size: 12px; font-weight: 900; letter-spacing: .22em; color: {{tintaJuego}}">DUELO · {{etiquetaJuego}}</span><h1 style="margin: 4px 0 0; font-size: 26px; font-weight: 900">La Chata te desafió</h1></div>
+      <div style="position: relative; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 26px 16px 0">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><div style="width: 96px; height: 96px; border-radius: 26px; background: linear-gradient(160deg,#5b9cf2,#35b8e8); border: 3px solid rgba(255,255,255,.8); display: grid; place-items: center; font-weight: 900; font-size: 34px; color: #fff; box-shadow: 0 0 30px -6px rgba(91,156,242,.9)">LC</div><b style="font-size: 15px">La Chata</b><span class="cp-chip" style="background: #0f2a1f; color: #43c98b">Ya jugó</span></div>
+        <div class="cp-oro" style="width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 900; flex: none">VS</div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><div style="width: 96px; height: 96px; border-radius: 26px; background: linear-gradient(160deg,#35b8e8,#5b9cf2); border: 3px solid rgba(255,255,255,.8); display: grid; place-items: center; font-weight: 900; font-size: 34px; color: #fff; box-shadow: 0 0 30px -6px rgba(53,184,232,.9)">TB</div><b style="font-size: 15px">Vos</b><span class="cp-chip" style="background: rgba(255,255,255,.08); color: #a8bcc7">Te toca</span></div>
+      </div>
+      <div style="position: relative; margin: 26px 16px 0; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.18)">
+        <sc-for list="{{reglasRecibido}}" as="r" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 10px"><span style="width: 26px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.08); display: grid; place-items: center; color: {{tintaJuego}}; flex: none"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span><span style="font-size: 14px; font-weight: 700">{{r.texto}}</span></div>
+        </sc-for>
+      </div>
+      <div style="position: relative; text-align: center; padding: 14px 20px 0; font-size: 13px; color: #a8bcc7">Su resultado se ve cuando termines</div>
+      <div style="position: relative; margin-top: auto; padding: 0 16px 22px; display: flex; flex-direction: column; gap: 10px">
+        <button type="button" class="cp-btn cp-violeta" onClick="{{jugarDuelo}}" style="width: 100%; min-height: 56px; font-size: 15px">Jugar el duelo</button>
+        <button type="button" class="cp-btn cp-borde" onClick="{{volver}}" style="width: 100%">Rechazar</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============================================================ EL RESULTADO DEL DUELO -->
+  <sc-if value="{{esResultado}}" hint-placeholder-val="{{ false }}">
+    <div class="cp-scroll" style="flex: 1; min-height: 0; overflow-y: auto; position: relative">
+      <div style="position: absolute; left: 0; right: 0; top: 0; height: 560px; pointer-events: none; background: radial-gradient(70% 50% at 50% 30%, rgba(255,200,80,.18), transparent 70%), radial-gradient(80% 60% at 50% 0%, {{brilloJuego}}, transparent 65%), linear-gradient(180deg, #171a30 0%, #0b1116 70%)"></div>
+      <div class="cp-anima" style="position: absolute; left: 0; right: 0; top: 0; height: 560px; overflow: hidden; pointer-events: none">
+        <sc-for list="{{confeti}}" as="c" hint-placeholder-count="16"><span style="position: absolute; left: {{c.x}}%; top: -20px; width: 8px; height: 12px; border-radius: 2px; background: {{c.color}}; animation: cp-caer {{c.dur}}s linear {{c.delay}}s infinite"></span></sc-for>
+      </div>
+      <div style="position: relative; display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 0">
+        <button type="button" onClick="{{volver}}" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #eaf1f5; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); padding: 0"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+        <span class="cp-chip" style="background: rgba(255,255,255,.08); color: {{tintaJuego}}">DUELO · {{etiquetaJuego}}</span>
+      </div>
+      <div class="cp-anima" style="position: relative; text-align: center; padding: 14px 16px 0; animation: cp-saltar .5s cubic-bezier(.2,.8,.2,1)"><h1 style="margin: 0; font-size: 30px; font-weight: 900; color: #ffb078; letter-spacing: -.01em">¡Ganaste el duelo!</h1><span style="font-size: 14px; color: #a8bcc7">Contra La Chata, por {{diferencia}}</span></div>
+      <div style="position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 22px 16px 0">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 80px; height: 80px; border-radius: 22px; background: linear-gradient(160deg,#35b8e8,#5b9cf2); border: 3px solid rgba(255,255,255,.85); display: grid; place-items: center; font-weight: 900; font-size: 28px; color: #fff; box-shadow: 0 0 0 4px rgba(255,200,80,.55), 0 0 34px -4px rgba(255,200,80,.9)">TB</div><b style="font-size: 14px">Vos</b><span style="font-size: 26px; font-weight: 900; color: #ffe082">{{expYo}}</span><span style="font-size: 10.5px; font-weight: 900; letter-spacing: .12em; color: #6f8794">EXP</span></div>
+        <span style="font-size: 15px; font-weight: 900; color: #6f8794">VS</span>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 80px; height: 80px; border-radius: 22px; background: linear-gradient(160deg,#5b9cf2,#35b8e8); border: 3px solid rgba(255,255,255,.5); display: grid; place-items: center; font-weight: 900; font-size: 28px; color: #fff; opacity: .85">LC</div><b style="font-size: 14px">La Chata</b><span style="font-size: 26px; font-weight: 900; color: #a8bcc7">{{expElla}}</span><span style="font-size: 10.5px; font-weight: 900; letter-spacing: .12em; color: #6f8794">EXP</span></div>
+      </div>
+      <div style="position: relative; padding: 20px 16px 0; display: flex; flex-direction: column; gap: 10px">
+        <p class="cp-caps">{{tituloDetalle}}</p>
+        <div class="cp-satin" style="border-radius: 18px; overflow: hidden">
+          <sc-for list="{{detalle}}" as="r" hint-placeholder-count="5">
+            <div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 9px 14px; border-top: 1px solid #1e2b33">
+              <span style="font-size: 13.5px; font-weight: 800; color: {{r.tintaYo}}">{{r.yo}}</span>
+              <span style="font-size: 11px; font-weight: 900; letter-spacing: .1em; color: #6f8794; text-align: center">{{r.que}}</span>
+              <span style="font-size: 13.5px; font-weight: 800; color: {{r.tintaElla}}; text-align: right">{{r.ella}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 0 0"><span class="cp-caps">Historial</span><b style="font-size: 16px; font-weight: 900">Vos 4 – 2 La Chata</b></div>
+        <span style="font-size: 12px; color: #6f8794; text-align: center">La EXP del duelo no suma a la liga ni a los rankings</span>
+      </div>
+      <div style="position: relative; padding: 18px 16px 26px; display: flex; gap: 10px">
+        <button type="button" class="cp-btn cp-naranja" style="flex: 1">Revancha</button>
+        <button type="button" class="cp-btn cp-borde" onClick="{{volver}}" style="flex: 1">Listo</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============================================================ AL TERMINAR UNA PARTIDA -->
+  <sc-if value="{{esAviso}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column">
+      <div style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 45% at 50% 20%, {{brilloJuego}}, transparent 70%), linear-gradient(180deg, #121a2c 0%, #0b1116 70%)"></div>
+      <div style="position: relative; text-align: center; padding: 34px 16px 0"><span style="font-size: 12px; font-weight: 900; letter-spacing: .22em; color: {{tintaJuego}}">{{etiquetaJuego}} · PARTIDA TERMINADA</span><h1 style="margin: 6px 0 0; font-size: 28px; font-weight: 900">+ 1.240 EXP</h1></div>
+      <div style="position: relative; display: flex; align-items: flex-end; gap: 6px; padding: 22px 16px 0">
+        <div style="position: relative; width: 104px; height: 112px; flex: none">
+          <div style="position: absolute; left: 14px; right: 14px; bottom: 4px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent)"></div>
+          <img src="/_blob/5b0b0f16ec6af8a76d0d5a44b21c58ca" alt="El mono festejando" style="position: relative; width: 104px; height: 104px; object-fit: contain">
+        </div>
+        <div style="flex: 1; min-width: 0; position: relative; border-radius: 16px; padding: 12px 14px 13px; background: #f5843a; border-bottom: 4px solid #a8501c; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); margin-bottom: 16px">
+          <span style="position: absolute; left: -9px; bottom: 20px; border: 8px solid transparent; border-left: 0; border-right-color: #f5843a"></span>
+          <b style="font-size: 18px; font-weight: 900; color: #2b1405; display: block">¡Subiste al 3.º puesto!</b>
+          <span style="font-size: 13.5px; color: rgba(43,20,5,.78); font-weight: 700">Entraste a la zona de premios de tu liga</span>
+        </div>
+      </div>
+      <div class="cp-satin" style="position: relative; margin: 8px 16px 0; border-radius: 18px; overflow: hidden">
+        <sc-for list="{{vecinos}}" as="f" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: {{f.fondo}}; box-shadow: {{f.luz}}">
+            <span class="{{f.clase}}" style="width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 900; flex: none; color: {{f.tintaPuesto}}">{{f.puesto}}</span>
+            <div style="width: 36px; height: 36px; border-radius: 11px; background: {{f.avatar}}; display: grid; place-items: center; font-weight: 900; font-size: 13px; color: #fff; flex: none">{{f.ini}}</div>
+            <b style="flex: 1; font-size: 14.5px; font-weight: 800; color: {{f.tinta}}">{{f.alias}}</b>
+            <b style="font-size: 14.5px; font-weight: 900; color: {{f.tinta}}">{{f.exp}}</b>
+          </div>
+        </sc-for>
+      </div>
+      <div style="position: relative; text-align: center; padding: 12px 20px 0; font-size: 13px; color: #a8bcc7">Te faltan <b style="color: #ffb078">310 EXP</b> para el 2.º · la liga cierra en 2 d 6 h</div>
+      <div style="position: relative; margin-top: auto; padding: 0 16px 22px; display: flex; flex-direction: column; gap: 10px">
+        <button type="button" class="cp-btn cp-celeste" style="width: 100%">Continuar</button>
+        <button type="button" class="cp-btn cp-borde" onClick="{{verLiga}}" style="width: 100%">Ver la liga</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============================================================ EL CIERRE DE LA SEMANA -->
+  <sc-if value="{{esCierre}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden">
+      <div style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 50% at 50% 34%, rgba(255,200,80,.20), transparent 70%), radial-gradient(80% 60% at 50% 0%, {{brilloJuego}}, transparent 65%), linear-gradient(180deg, #171a30 0%, #0b1116 70%)"></div>
+      <div class="cp-anima" style="position: absolute; left: 50%; top: 150px; width: 640px; height: 640px; margin-left: -320px; margin-top: -200px; pointer-events: none; background: repeating-conic-gradient(from 0deg, rgba(255,224,130,.08) 0 5deg, transparent 5deg 14deg); -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 70%); mask-image: radial-gradient(closest-side, #000 20%, transparent 70%); animation: cp-rayos 40s linear infinite"></div>
+      <div class="cp-anima" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none">
+        <sc-for list="{{confeti}}" as="c" hint-placeholder-count="16"><span style="position: absolute; left: {{c.x}}%; top: -20px; width: 8px; height: 12px; border-radius: 2px; background: {{c.color}}; animation: cp-caer {{c.dur}}s linear {{c.delay}}s infinite"></span></sc-for>
+      </div>
+      <div style="position: relative; text-align: center; padding: 40px 16px 0"><span style="font-size: 12px; font-weight: 900; letter-spacing: .22em; color: {{tintaJuego}}">LIGA DE LA SEMANA · {{etiquetaJuego}}</span><h1 class="cp-anima" style="margin: 8px 0 0; font-size: 30px; font-weight: 900; color: #ffb078; animation: cp-saltar .5s cubic-bezier(.2,.8,.2,1)">¡Quedaste 2.º!</h1><span style="font-size: 14px; color: #a8bcc7">De 15 camioneros, con 5.190 EXP</span></div>
+      <div class="cp-anima" style="position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 18px; padding: 30px 16px 0; animation: cp-saltar .6s .15s cubic-bezier(.2,.8,.2,1) both">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+          <div style="position: relative; width: 112px; height: 118px; display: grid; place-items: center; filter: drop-shadow(0 0 20px rgba(215,230,240,.6))">
+            <svg viewBox="0 0 24 24" width="104" height="104" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h18v11l-9 8-9-8z" fill="#0d1418"></path><path d="M4 4h16v9.5l-8 7-8-7z" fill="#c9d6de"></path><rect x="5" y="5" width="2" height="8" fill="rgba(255,255,255,.55)"></rect><rect x="5" y="5" width="6" height="2" fill="rgba(255,255,255,.55)"></rect><g fill="#4a6070"><rect x="9" y="7" width="6" height="2"></rect><rect x="8" y="9" width="8" height="3"></rect><rect x="10" y="12" width="4" height="2"></rect><rect x="11" y="14" width="2" height="3"></rect><rect x="9" y="16" width="6" height="1"></rect></g></svg>
+            <b style="position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #0d1418, 0 -2px 0 #0d1418, 2px 0 0 #0d1418, -2px 0 0 #0d1418">2.º</b>
+          </div>
+          <span class="cp-plata" style="border-radius: 999px; padding: 4px 12px; font-size: 11px; font-weight: 900; letter-spacing: .08em">INSIGNIA DE PLATA</span>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+          <div style="width: 104px; height: 118px; border-radius: 22px; border: 2px dashed rgba(201,168,255,.75); background: rgba(169,123,240,.10); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 0 26px -8px rgba(169,123,240,.9)"><span style="font-size: 40px; font-weight: 900; color: #c9a8ff; line-height: 1">?</span><span style="font-size: 10px; font-weight: 900; letter-spacing: .1em; color: #c9a8ff; text-align: center">SEMANA 43</span></div>
+          <span class="cp-chip" style="background: #241a3a; color: #c9a8ff; padding: 6px 12px">SKIN EXCLUSIVO</span>
+        </div>
+      </div>
+      <div style="position: relative; text-align: center; padding: 18px 26px 0; font-size: 13px; color: #a8bcc7">El skin se ve en el editor del avatar cuando esté. La insignia ya está en tu perfil.</div>
+      <div style="position: relative; margin-top: auto; padding: 0 16px 22px; display: flex; gap: 10px">
+        <button type="button" class="cp-btn cp-naranja" style="flex: 1">Recibir premio</button>
+        <button type="button" class="cp-btn cp-borde" aria-label="Compartir" style="width: 56px; padding: 0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg></button>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vista":{"editor":"enum","options":["competir","recibido","resultado","aviso","cierre"],"default":"competir"},"juego":{"editor":"enum","options":["trivia","donde"],"default":"trivia"},"pestana":{"editor":"enum","options":["liga","ranking","duelos"],"default":"liga"},"periodo":{"editor":"enum","options":["dia","semana","mes","anio"],"default":"semana"},"alto":{"editor":"int","default":1120},"$preview":{"width":390,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const p = this.props || {};
+    const set = (x) => this.setState(x);
+    const vista = s.vista ?? p.vista ?? 'competir';
+    const juego = s.juego ?? p.juego ?? 'trivia';
+    const pestana = s.pestana ?? p.pestana ?? 'liga';
+    const periodo = s.periodo ?? p.periodo ?? 'semana';
+    const trivia = juego === 'trivia';
+    const color = trivia ? '#a97bf0' : '#35b8e8';
+    const tinta = trivia ? '#c9a8ff' : '#8fdcf7';
+
+    const gente = [
+      ['Marcela R.', 'MR', 'linear-gradient(160deg,#c9a8ff,#8a86f2)'], ['Tito Ramírez', 'TR', 'linear-gradient(160deg,#35b8e8,#1a6f9a)'],
+      ['Vos', 'TB', 'linear-gradient(160deg,#35b8e8,#5b9cf2)'], ['Rulo del Oeste', 'RO', 'linear-gradient(160deg,#5b9cf2,#6b64d9)'],
+      ['Gringo 1114', 'G1', 'linear-gradient(160deg,#6b64d9,#3f3aa0)'], ['La Chata', 'LC', 'linear-gradient(160deg,#5b9cf2,#35b8e8)'],
+      ['Negro F.', 'NF', 'linear-gradient(160deg,#8a86f2,#5346c4)'], ['Pancho Flete', 'PF', 'linear-gradient(160deg,#4f8fe0,#2a5fb0)'],
+      ['Sosa Camiones', 'SC', 'linear-gradient(160deg,#35b8e8,#5b9cf2)'], ['Ruben Russo', 'RR', 'linear-gradient(160deg,#8a86f2,#5346c4)'],
+      ['Lalo 1620', 'L1', 'linear-gradient(160deg,#5b9cf2,#35b8e8)'], ['Mirta Fletes', 'MF', 'linear-gradient(160deg,#c9a8ff,#a97bf0)'],
+      ['Toto Ruta 5', 'T5', 'linear-gradient(160deg,#4f8fe0,#2a5fb0)'], ['Cacho Scania', 'CS', 'linear-gradient(160deg,#6b64d9,#3f3aa0)'],
+      ['El Turco', 'ET', 'linear-gradient(160deg,#35b8e8,#1a6f9a)']
+    ];
+    const amigos = { 'La Chata': true, 'Pancho Flete': true, 'Gringo 1114': true };
+    const base = trivia ? [6120, 5190, 4880, 4310, 3950, 3400, 2980, 2410, 2100, 1650, 1220, 880, 520, 260, 90] : [41200, 38900, 36100, 30250, 27800, 22100, 19400, 15800, 12300, 9900, 7400, 5100, 2900, 1200, 0];
+    const fmt = (n) => n.toLocaleString('es-AR');
+    const medallas = ['cp-oro', 'cp-plata', 'cp-bronce'];
+    const tabla = gente.map((g, i) => {
+      const esVos = g[0] === 'Vos';
+      return {
+        puesto: String(i + 1), alias: g[0], ini: g[1], avatar: g[2], exp: fmt(base[i]),
+        medalla: i < 3, sinMedalla: i >= 3, clase: medallas[i] || '', lineaPremio: i === 3,
+        esAmigo: !!amigos[g[0]],
+        fondo: esVos ? 'rgba(53,184,232,.12)' : (i % 2 ? 'rgba(255,255,255,.02)' : 'transparent'),
+        luz: esVos ? 'inset 0 0 0 1.5px rgba(53,184,232,.9), 0 0 22px -6px rgba(53,184,232,.8)' : 'none',
+        tinta: esVos ? '#8fdcf7' : '#eaf1f5', tintaExp: esVos ? '#8fdcf7' : (i < 3 ? '#ffe082' : '#a8bcc7')
+      };
+    });
+
+    const periodoNombres = { dia: 'DÍA', semana: 'SEMANA', mes: 'MES', anio: 'AÑO' };
+    const factor = { dia: 0.18, semana: 1, mes: 3.9, anio: 41 }[periodo];
+    const textos = { dia: 'Contra todos los camioneros · hoy, hasta las 0 h', semana: 'Contra todos los camioneros · de lunes a domingo', mes: 'Contra todos los camioneros · octubre', anio: 'Contra todos los camioneros · 2026' };
+    const ranking = [['El Turco', 'ET', 'linear-gradient(160deg,#35b8e8,#1a6f9a)'], ['Mirta Fletes', 'MF', 'linear-gradient(160deg,#c9a8ff,#a97bf0)'], ['Tito Ramírez', 'TR', 'linear-gradient(160deg,#35b8e8,#1a6f9a)'], ['Cacho Scania', 'CS', 'linear-gradient(160deg,#6b64d9,#3f3aa0)'], ['Marcela R.', 'MR', 'linear-gradient(160deg,#c9a8ff,#8a86f2)'], ['Ruben Russo', 'RR', 'linear-gradient(160deg,#8a86f2,#5346c4)'], ['Lalo 1620', 'L1', 'linear-gradient(160deg,#5b9cf2,#35b8e8)'], ['La Chata', 'LC', 'linear-gradient(160deg,#5b9cf2,#35b8e8)'], ['Rulo del Oeste', 'RO', 'linear-gradient(160deg,#5b9cf2,#6b64d9)'], ['Toto Ruta 5', 'T5', 'linear-gradient(160deg,#4f8fe0,#2a5fb0)']];
+    const rBase = trivia ? [9800, 9120, 8700, 8150, 7900, 7420, 7010, 6600, 6200, 5900] : [69800, 66100, 64200, 60500, 58800, 55100, 52400, 50000, 47600, 45300];
+    const r = ranking.map((g, i) => ({ puesto: String(i + 1), alias: g[0], ini: g[1], avatar: g[2], exp: fmt(Math.round(rBase[i] * factor)) }));
+    const orden = [1, 0, 2];
+    const podio = orden.map((i) => ({ ...r[i], clase: medallas[i], lado: i === 0 ? 76 : 62, alto: i === 0 ? 92 : (i === 1 ? 72 : 58), aro: i === 0 ? '#ffe082' : (i === 1 ? '#eef4f8' : '#e8a36a') }));
+
+    const duelos = {
+      paraJugar: [{ alias: 'La Chata', ini: 'LC', avatar: 'linear-gradient(160deg,#5b9cf2,#35b8e8)', detalle: trivia ? '10 preguntas · vence en 41 h' : '5 fotos · vence en 41 h', abrir: () => set({ vista: 'recibido' }) }],
+      esperando: [{ alias: 'El Ruso', ini: 'ER', avatar: 'linear-gradient(160deg,#8a86f2,#a97bf0)', detalle: trivia ? 'Hiciste 1.180 EXP · vence en 30 h' : 'Hiciste 14.300 EXP · vence en 30 h', estado: 'Esperando' }],
+      terminados: [
+        { alias: 'La Chata', ini: 'LC', avatar: 'linear-gradient(160deg,#5b9cf2,#35b8e8)', marcador: trivia ? '1.420 a 1.240' : '18.400 a 16.900', historial: '4 – 2', resultado: 'Ganaste', chipFondo: '#0f2a1f', chipTinta: '#43c98b', abrir: () => set({ vista: 'resultado' }) },
+        { alias: 'Pancho Flete', ini: 'PF', avatar: 'linear-gradient(160deg,#4f8fe0,#2a5fb0)', marcador: trivia ? '760 a 980' : '9.100 a 12.200', historial: '1 – 3', resultado: 'Perdiste', chipFondo: '#2f1614', chipTinta: '#f0736a', abrir: () => set({ vista: 'resultado' }) },
+        { alias: 'Gringo 1114', ini: 'G1', avatar: 'linear-gradient(160deg,#6b64d9,#3f3aa0)', marcador: trivia ? '1.100 a 1.100' : '11.000 a 11.000', historial: '2 – 2', resultado: 'Empate', chipFondo: 'rgba(255,255,255,.08)', chipTinta: '#a8bcc7', abrir: () => set({ vista: 'resultado' }) }
+      ]
+    };
+
+    const detalle = trivia
+      ? [['✓ 140', 'Pregunta 1', '✓ 140'], ['✓ 280', 'Pregunta 2', '✗ 0'], ['✓ 140', 'Pregunta 3', '✓ 280'], ['✗ 0', 'Pregunta 4', '✗ 0'], ['✓ 280', 'Pregunta 5', '✓ 140']]
+      : [['4.650 · 5 km', 'Foto 1', '5.000 · exacto'], ['3.900 · 18 km', 'Foto 2', '0 · otra ruta'], ['5.000 · exacto', 'Foto 3', '4.210 · 9 km'], ['2.800 · 41 km', 'Foto 4', '3.100 · 33 km'], ['4.050 · 12 km', 'Foto 5', '4.590 · 6 km']];
+    const ganaYo = (a, b) => (parseInt(String(a).replace(/\D/g, '') || '0', 10) >= parseInt(String(b).replace(/\D/g, '') || '0', 10));
+
+    const confeti = [];
+    for (let i = 0; i < 16; i++) confeti.push({ x: (i * 37) % 100, color: ['#ffe082', '#f7a53c', '#c9a8ff', '#8fdcf7', '#eef4f8'][i % 5], dur: 3 + (i % 5) * 0.6, delay: (i % 7) * 0.4 });
+
+    const tuyos = { dia: ['#41', '220'], semana: ['#27', fmt(trivia ? 4880 : 36100)], mes: ['#33', fmt(trivia ? 15200 : 121000)], anio: ['#58', fmt(trivia ? 18400 : 21300)] }[periodo];
+
+    return {
+      alto: p.alto ?? 1120,
+      esCompetir: vista === 'competir', esRecibido: vista === 'recibido', esResultado: vista === 'resultado', esAviso: vista === 'aviso', esCierre: vista === 'cierre',
+      volver: () => set({ vista: 'competir' }), verLiga: () => set({ vista: 'competir', pestana: 'liga' }), jugarDuelo: () => set({ vista: 'resultado' }),
+      etiquetaJuego: trivia ? 'TRIVIA DEL CAMIONERO' : '¿DÓNDE ESTOY?', juegoCorto: trivia ? 'la Trivia' : '¿Dónde estoy?',
+      tintaJuego: tinta, bordeJuego: trivia ? 'rgba(169,123,240,.6)' : 'rgba(53,184,232,.6)',
+      brilloJuego: trivia ? 'rgba(169,123,240,.40)' : 'rgba(53,184,232,.36)',
+      luz: trivia ? 'radial-gradient(60% 80% at 85% 10%, rgba(169,123,240,.38), transparent 70%), linear-gradient(180deg, #15132b 0%, #0f1424 60%, #0b1116 100%)' : 'radial-gradient(60% 80% at 85% 10%, rgba(53,184,232,.32), transparent 70%), linear-gradient(180deg, #0f1c26 0%, #0e1822 60%, #0b1116 100%)',
+      juegos: [['trivia', 'TRIVIA', '#a97bf0'], ['donde', '¿DÓNDE ESTOY?', '#35b8e8']].map(([id, nombre, c]) => {
+        const on = id === juego;
+        return { nombre, pulsado: on ? 'true' : 'false', fondo: on ? 'rgba(255,255,255,.08)' : 'transparent', tinta: on ? '#ffffff' : '#a8bcc7', borde: on ? c : '#24333c', luz: on ? '0 0 0 1px ' + c + ', 0 0 20px -6px ' + c : 'none', elegir: () => set({ juego: id }) };
+      }),
+      pestanas: [['liga', 'LIGA', 0], ['ranking', 'RANKING', 0], ['duelos', 'DUELOS', 1]].map(([id, nombre, n]) => {
+        const on = id === pestana;
+        return { nombre, pulsado: on ? 'true' : 'false', fondo: on ? '#27373f' : 'transparent', tinta: on ? '#ffffff' : '#6f8794', hayBurbuja: n > 0 && !on, burbuja: String(n), elegir: () => set({ pestana: id }) };
+      }),
+      enLiga: pestana === 'liga', enRanking: pestana === 'ranking', enDuelos: pestana === 'duelos',
+      nombreLiga: trivia ? 'Liga de la Trivia' : 'Liga de ¿Dónde estoy?', cierra: '2 d 6 h',
+      premios: [['1', '#ffe082', 'cp-oro'], ['2', '#d7e2e9', 'cp-plata'], ['3', '#e8a36a', 'cp-bronce']].map(([puesto, c, clase]) => ({ puesto, color: c, clase })),
+      monoTitulo: '¡Estás 3.º, en el podio!', monoTexto: trivia ? 'Te faltan 310 EXP para pasar a Tito.' : 'Te faltan 2.800 EXP para pasar a Tito.',
+      tabla,
+      periodos: ['dia', 'semana', 'mes', 'anio'].map((id) => { const on = id === periodo; return { nombre: periodoNombres[id], pulsado: on ? 'true' : 'false', fondo: on ? tinta : 'transparent', tinta: on ? '#0b1116' : '#a8bcc7', borde: on ? tinta : '#27373f', elegir: () => set({ periodo: id }) }; }),
+      textoPeriodo: textos[periodo], podio, listaRanking: r.slice(3), tuPuesto: tuyos[0], tuExp: tuyos[1],
+      reglaDuelo: trivia ? 'Las mismas 10 preguntas para los dos' : '5 fotos del duelo, las mismas para los dos',
+      paraJugar: duelos.paraJugar, esperando: duelos.esperando, terminados: duelos.terminados,
+      nParaJugar: String(duelos.paraJugar.length), nEsperando: String(duelos.esperando.length),
+      reglasRecibido: (trivia ? ['10 preguntas, las mismas que jugó ella', 'No gasta ruedas', 'No suma a la liga ni a los rankings'] : ['5 fotos del duelo, distintas de las del día', 'Sin reloj, como siempre', 'No suma a la liga ni a los rankings']).map((texto) => ({ texto })),
+      diferencia: trivia ? '180 EXP' : '1.500 EXP', expYo: trivia ? '1.420' : '18.400', expElla: trivia ? '1.240' : '16.900',
+      tituloDetalle: trivia ? 'Pregunta por pregunta' : 'Foto por foto',
+      detalle: detalle.map(([yo, que, ella]) => ({ yo, que, ella, tintaYo: ganaYo(yo, ella) ? '#43c98b' : '#a8bcc7', tintaElla: ganaYo(ella, yo) ? '#43c98b' : '#a8bcc7' })),
+      vecinos: [tabla[0], tabla[1], tabla[2], tabla[3]].map((f, i) => ({ ...f, clase: medallas[i] || '', tintaPuesto: i < 3 ? '' : '#6f8794' })),
+      confeti
+    };
+  }
+}
+</script>
+</body>
+</html>
