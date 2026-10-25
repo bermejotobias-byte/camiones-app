@@ -5,38 +5,19 @@ using TruckNavigator.Infrastructure.Persistence;
 namespace TruckNavigator.Infrastructure.Juegos;
 
 /// <summary>
-/// El ranking de ¿DONDE ESTOY? (spec §7.5): la EXP de hoy o la de la semana, top 30 y tu fila
-/// aunque estes afuera.
+/// Los vecinos de la tabla semanal de ¿DONDE ESTOY? para las sugerencias de amistad (lo social del
+/// 23/10/2026). Es lo unico que queda de lo que fue el ranking de ¿DONDE ESTOY?: las tablas de hoy
+/// y de la semana, las de Competir y el puesto del final del dia salen de
+/// <see cref="Competir.RankingDeJuego"/>, para que haya un solo puesto.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Suma la EXP de cada respuesta, que vive en su fila (<see cref="DondeRespuesta.Exp"/>) y no
-/// en el libro general. Mira el dia de la partida (<see cref="DondeRespuesta.Dia"/>), no el
-/// instante: el dia es el de juego (<see cref="DondeDia"/>), y la semana va de lunes a domingo.
-/// </para>
-/// <para>
-/// El dia se guarda como texto yyyy-MM-dd, asi que el rango se compara como texto en SQL: en
-/// ese formato el orden del texto es el de las fechas, y un test lo fija.
-/// </para>
-/// <para>
-/// Agrupa en la base y trae solo (camionero, EXP); el orden, los empates y el recorte los
-/// decide <see cref="TriviaRanking"/>, el mismo de la trivia.
-/// </para>
+/// Suma la EXP de cada respuesta, que vive en su fila (<see cref="DondeRespuesta.Exp"/>), por el dia
+/// de la partida (<see cref="DondeRespuesta.Dia"/>), no por el instante: la semana va de lunes a
+/// domingo de los dias de juego (<see cref="DondeDia"/>). El orden y los vecinos los decide
+/// <see cref="TriviaRanking"/>, el mismo de la trivia.
 /// </remarks>
 public sealed class DondeRankingReader(AppDbContext db, DondeDia dia)
 {
-    public Task<TriviaTabla> HoyAsync(Guid yo, DateTimeOffset ahora, CancellationToken ct = default)
-    {
-        var hoy = dia.De(ahora);
-        return LeerAsync(yo, hoy, hoy, ct);
-    }
-
-    public Task<TriviaTabla> SemanaAsync(Guid yo, DateTimeOffset ahora, CancellationToken ct = default)
-    {
-        var (lunes, domingo) = Semana(ahora);
-        return LeerAsync(yo, lunes, domingo, ct);
-    }
-
     /// <summary>
     /// Los que estan hasta <paramref name="puestos"/> filas arriba y abajo de la tuya en el ranking
     /// de esta semana, en el orden de la tabla y sin vos. Lo usan las sugerencias de amistad
@@ -56,9 +37,6 @@ public sealed class DondeRankingReader(AppDbContext db, DondeDia dia)
         var lunes = hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7));
         return (lunes, lunes.AddDays(6));
     }
-
-    private async Task<TriviaTabla> LeerAsync(Guid yo, DateOnly desde, DateOnly hasta, CancellationToken ct) =>
-        TriviaRanking.Armar(await PuntajesAsync(desde, hasta, ct), yo);
 
     private async Task<List<TriviaPuntaje>> PuntajesAsync(DateOnly desde, DateOnly hasta, CancellationToken ct)
     {

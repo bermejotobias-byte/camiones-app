@@ -1,6 +1,8 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
+using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Persistence;
 
 namespace TruckNavigator.Infrastructure.Juegos;
@@ -90,7 +92,7 @@ public sealed class DondeDia(Func<DateOnly?>? fijo = null)
 /// </para>
 /// </remarks>
 public sealed class DondeJuego(
-    AppDbContext db, DondeBanco banco, DondeMapaArchivo mapa, DondeDia dia, DondeRankingReader ranking)
+    AppDbContext db, DondeBanco banco, DondeMapaArchivo mapa, DondeDia dia, RankingDeJuego ranking)
 {
     /// <summary>
     /// Hasta cuantos metros del toque se busca una ruta. El telefono ya manda el pin pegado, asi que
@@ -111,7 +113,9 @@ public sealed class DondeJuego(
             .ToList();
 
         var expHoy = respuestas.Values.Sum(r => r.Exp);
-        var puestoHoy = expHoy > 0 ? (await ranking.HoyAsync(driverId, ahora, ct)).Yo?.Puesto : null;
+        var puestoHoy = expHoy > 0
+            ? (await ranking.LeerAsync(JuegoDeCompetir.Donde, PeriodoDeRanking.Dia, driverId, ahora, ct)).Yo?.Puesto
+            : null;
 
         return new DondeEstadoVista(
             hoy,

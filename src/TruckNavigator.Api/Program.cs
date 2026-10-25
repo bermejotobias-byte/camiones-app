@@ -25,6 +25,7 @@ using TruckNavigator.Domain.Trips;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure;
+using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Email;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Juegos;
@@ -140,6 +141,7 @@ builder.Services.AddSingleton(DondeBanco.Cargar(mapaDeDonde, Path.Combine(AppCon
 // para probar las fotos de otro dia; en Production la configuracion no lo pisa.
 builder.Services.AddSingleton(new DondeDia(DondeEndpoints.DiaFijado(builder.Configuration, builder.Environment.IsDevelopment())));
 builder.Services.AddScoped<DondeRankingReader>();
+builder.Services.AddScoped<RankingDeJuego>();
 builder.Services.AddScoped<DondeJuego>();
 
 // Los cierres y galibos validados por la comunidad entran a cada calculo de

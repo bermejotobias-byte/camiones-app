@@ -3,6 +3,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using TruckNavigator.Domain.Juegos;
+using TruckNavigator.Domain.Users;
+using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Persistence;
@@ -595,7 +597,7 @@ public sealed class DondeJuegoTests : IAsyncLifetime
     private DondeJuego Juego(AppDbContext db, DondeBanco banco, DondeDia? dia = null)
     {
         dia ??= new DondeDia();
-        return new DondeJuego(db, banco, _mapa, dia, new DondeRankingReader(db, dia));
+        return new DondeJuego(db, banco, _mapa, dia, new RankingDeJuego(db, dia));
     }
 
     private static string Json(DondeResultado? r) => JsonSerializer.Serialize(r, JsonSerializerOptions.Web);
@@ -613,6 +615,10 @@ public sealed class DondeJuegoTests : IAsyncLifetime
             EmailConfirmed = true,
             SecurityStamp = Guid.NewGuid().ToString()
         });
+        // Con alias: sin el, la cuenta no entra a ningun ranking (Competir, 24/10/2026).
+        var perfil = new DriverProfile { Id = id };
+        perfil.SetAlias("cam" + id.ToString("N")[..8]);
+        _db.DriverProfiles.Add(perfil);
         await _db.SaveChangesAsync();
         return id;
     }

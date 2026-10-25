@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using TruckNavigator.Domain.Juegos;
+using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Persistence;
@@ -51,7 +52,7 @@ public sealed class DondeBancoRealCandadosTests
         foreach (var dia in banco.Fotos.Where(f => f.Dia is not null).Select(f => f.Dia!.Value).Distinct().OrderBy(d => d))
         {
             var fijo = new DondeDia(() => dia);
-            var juego = new DondeJuego(db, banco, mapa, fijo, new DondeRankingReader(db, fijo));
+            var juego = new DondeJuego(db, banco, mapa, fijo, new RankingDeJuego(db, fijo));
             var ahora = new DateTimeOffset(dia.Year, dia.Month, dia.Day, 15, 0, 0, TimeSpan.FromHours(-3));
 
             foreach (var foto in banco.Del(dia))
