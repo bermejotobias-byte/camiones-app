@@ -58,6 +58,9 @@ public sealed class DondeRechazo(string codigo, string mensaje) : Exception(mens
     /// <summary>Hoy no hay una foto con ese numero.</summary>
     public const string NoExiste = "no-existe";
 
+    /// <summary>El duelo se cancelo, se rechazo, vencio o ya terminaron los dos: no se contesta (solo duelos).</summary>
+    public const string Cerrado = "duelo-cerrado";
+
     public string Codigo { get; } = codigo;
 }
 
@@ -155,7 +158,13 @@ public sealed class DondeJuego(
     /// La ruta del JPEG si es un nombre suelto adentro de la carpeta del banco; si no, <c>null</c>.
     /// El banco real ya lo exige al cargar (dNN.jpg); esto es la guardia del lado que sirve archivos.
     /// </summary>
-    private string? ArchivoDentroDeLaCarpeta(string archivo)
+    private string? ArchivoDentroDeLaCarpeta(string archivo) => ArchivoDentroDeLaCarpeta(banco.CarpetaImagenes, archivo);
+
+    /// <summary>
+    /// La guardia, sin estado: tambien la usa el duelo de ¿DONDE ESTOY? (<c>DueloDonde</c>), que sirve los
+    /// mismos JPEG con las mismas condiciones de carpeta.
+    /// </summary>
+    internal static string? ArchivoDentroDeLaCarpeta(string carpetaImagenes, string archivo)
     {
         if (string.IsNullOrEmpty(archivo)
             || archivo.IndexOfAny(['/', '\\']) >= 0
@@ -164,7 +173,7 @@ public sealed class DondeJuego(
             return null;
         }
 
-        var carpeta = Path.GetFullPath(banco.CarpetaImagenes);
+        var carpeta = Path.GetFullPath(carpetaImagenes);
         if (!Path.EndsInDirectorySeparator(carpeta))
         {
             carpeta += Path.DirectorySeparatorChar;
@@ -213,14 +222,7 @@ public sealed class DondeJuego(
         var provincia = mapa.Provincia(foto.Provincia)
             ?? throw new InvalidOperationException($"La provincia {foto.Provincia} de {foto.Codigo} no esta en el mapa.");
 
-        var pegado = DondeMapa.Pegar(provincia, new DondePunto(lat, lon));
-        if (pegado is null || !(pegado.DistanciaMetros <= DistanciaMaximaAlToque))
-        {
-            throw new DondeRechazo(DondeRechazo.Lejos, "Ahi no hay ninguna ruta: toca sobre una.");
-        }
-
-        var acerto = foto.Rutas.Contains(pegado.Ref, StringComparer.Ordinal);
-        var distancia = Donde.Distancia(pegado.Punto.Lat, pegado.Punto.Lon, foto.Punto.Lat, foto.Punto.Lon);
+        var puntaje = Puntuar(foto, provincia, lat, lon);
 
         var respuesta = new DondeRespuesta
         {
@@ -229,12 +231,12 @@ public sealed class DondeJuego(
             Dia = foto.Dia!.Value,
             Codigo = foto.Codigo,
             Orden = foto.Orden!.Value,
-            Lat = pegado.Punto.Lat,
-            Lon = pegado.Punto.Lon,
-            RutaElegida = pegado.Ref,
-            Acerto = acerto,
-            DistanciaMetros = distancia,
-            Exp = acerto ? Donde.Exp(distancia, provincia.DiagonalMetros) : 0,
+            Lat = puntaje.Pegado.Lat,
+            Lon = puntaje.Pegado.Lon,
+            RutaElegida = puntaje.Ruta,
+            Acerto = puntaje.Acerto,
+            DistanciaMetros = puntaje.Distancia,
+            Exp = puntaje.Exp,
             RespondidaAt = ahora
         };
 
@@ -280,6 +282,30 @@ public sealed class DondeJuego(
         {
             log?.LogWarning(ex, "No se pudo entrar a la liga de ¿DONDE ESTOY? ({Camionero})", driverId);
         }
+    }
+
+    /// <summary>Lo que vale un toque: el pin pegado a la ruta, si acerto, a cuantos metros del punto real y la EXP.</summary>
+    internal sealed record Puntaje(DondePunto Pegado, string Ruta, bool Acerto, double Distancia, int Exp);
+
+    /// <summary>
+    /// Pega el pin a la ruta mas cercana de la provincia, decide si acerto (solo cuentan las rutas de la
+    /// foto, no las <see cref="DondeRuta.OtrasRefs"/>) y paga por la curva con la distancia de gran circulo
+    /// entre el pin pegado y el punto real. Un toque a mas de <see cref="DistanciaMaximaAlToque"/> de toda
+    /// ruta es un <see cref="DondeRechazo"/> <see cref="DondeRechazo.Lejos"/>. Compartido con el duelo
+    /// (<c>DueloDonde</c>): el calculo es el mismo.
+    /// </summary>
+    internal static Puntaje Puntuar(DondeFotoBanco foto, DondeProvincia provincia, double lat, double lon)
+    {
+        var pegado = DondeMapa.Pegar(provincia, new DondePunto(lat, lon));
+        if (pegado is null || !(pegado.DistanciaMetros <= DistanciaMaximaAlToque))
+        {
+            throw new DondeRechazo(DondeRechazo.Lejos, "Ahi no hay ninguna ruta: toca sobre una.");
+        }
+
+        var acerto = foto.Rutas.Contains(pegado.Ref, StringComparer.Ordinal);
+        var distancia = Donde.Distancia(pegado.Punto.Lat, pegado.Punto.Lon, foto.Punto.Lat, foto.Punto.Lon);
+
+        return new Puntaje(pegado.Punto, pegado.Ref, acerto, distancia, acerto ? Donde.Exp(distancia, provincia.DiagonalMetros) : 0);
     }
 
     private bool EsHoy(DateOnly diaDeLaFoto, DateTimeOffset ahora) => diaDeLaFoto == dia.De(ahora);
