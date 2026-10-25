@@ -179,3 +179,35 @@ export function mensajeDeDesafio(error, alias = '') {
       : 'No se pudo mandar el desafío. Probá de nuevo.';
   }
 }
+
+/**
+ * Los dos juegos que se pueden desafiar, tal como los dice la hoja *Desafiar* del lienzo
+ * (Main.dc.html, `catalogo`): la etiqueta, el nombre, la regla y los dos colores. Camioncito y Cruzá,
+ * Mono tienen récord, no EXP: no se desafían (spec §3).
+ */
+export const JUEGOS_PARA_DESAFIAR = [
+  { id: 'trivia', etiqueta: 'TRIVIA', nombre: 'Trivia del camionero', regla: 'Las mismas 10 preguntas para los dos', color: '#c9a8ff', base: '#a97bf0' },
+  { id: 'donde', etiqueta: 'GUESSR', nombre: '¿Dónde estoy?', regla: 'Las mismas 5 fotos para los dos', color: '#8fdcf7', base: '#2a6f94' }
+];
+
+/** El confeti del lienzo: dieciséis piezas fijas (nada al azar: se ve igual cada vez y se puede probar). */
+export const CONFETI = Array.from({ length: 16 }, (_, i) => ({
+  x: (i * 37) % 100,
+  color: ['#ffe082', '#f7a53c', '#c9a8ff', '#8fdcf7', '#eef4f8'][i % 5],
+  dur: 3 + (i % 5) * 0.6,
+  delay: (i % 7) * 0.4
+}));
+
+/** Cómo termina un duelo desde tu lado: el título, la bajada y el color, para la pantalla del resultado. */
+export function titularDelResultado(duelo) {
+  const vos = Number(duelo.vos?.exp ?? 0);
+  const el = Number(duelo.rival?.exp ?? 0);
+  const alias = duelo.rival?.alias ?? '';
+  const diferencia = `${Math.abs(vos - el).toLocaleString('es-AR')} EXP`;
+
+  switch (duelo.resultado) {
+    case 'gano': return { titulo: '¡Ganaste el duelo!', bajada: `Contra ${alias}, por ${diferencia}`, color: '#ffb078' };
+    case 'perdio': return { titulo: 'Perdiste el duelo', bajada: `Contra ${alias}, por ${diferencia}`, color: '#f0736a' };
+    default: return { titulo: '¡Empataron!', bajada: `Contra ${alias}, con ${vos.toLocaleString('es-AR')} EXP cada uno`, color: '#eaf1f5' };
+  }
+}

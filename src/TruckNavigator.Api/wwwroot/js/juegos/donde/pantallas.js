@@ -85,8 +85,9 @@ export function tiraDeLaBrujula(rumbo) {
  * La foto 360 a pantalla completa: salir, qué foto del día es (los puntos dicen cuáles
  * acertaste), la provincia, la brújula, la EXP de hoy y el botón del mapa. El visor se monta
  * en `[data-visor]` y la brújula gira en `[data-tira]`; arranca en el rumbo de la vista.
+ * `etiquetaExp` es lo que dice la cajita de la EXP: "EXP HOY" en el día, "EXP DEL DUELO" en un duelo.
  */
-export function pantallaFoto({ foto, estado }) {
+export function pantallaFoto({ foto, estado, etiquetaExp = 'EXP HOY' }) {
   const fotos = estado?.fotos ?? [];
   const titulo = `FOTO ${foto.orden} DE ${fotos.length}`;
   const puntos = fotos
@@ -104,7 +105,7 @@ export function pantallaFoto({ foto, estado }) {
         <div class="dd-vidrio dd-provincia">${PROVINCIA}${e((foto.provinciaNombre ?? '').toLocaleUpperCase('es'))}</div>
       </div>
       <div class="dd-vidrio dd-brujula" data-brujula>${brujula}<i class="dd-brujula-marca"></i></div>
-      <div class="dd-vidrio dd-exp-hoy"><div class="dd-etiqueta">EXP HOY</div><div class="dd-exp-valor">${conMiles(estado?.expHoy ?? 0)}</div></div>
+      <div class="dd-vidrio dd-exp-hoy"><div class="dd-etiqueta">${e(etiquetaExp)}</div><div class="dd-exp-valor">${conMiles(estado?.expHoy ?? 0)}</div></div>
       <div class="dd-ayuda">${ARRASTRAR}Arrastrá para mirar alrededor</div>
       <button type="button" class="dd-btn dd-donde" data-accion="mapa">${MAPA}¿QUÉ RUTA ES?</button>
     </div>`;
@@ -168,8 +169,9 @@ function lineaDeCredito(credito, prefijo = 'Foto 360', enlaces = true) {
  * distancia, la EXP y el crédito. `ultima` cambia el botón: después de la quinta viene el final
  * del día, no otra foto.
  * `enlaces` (por omisión sí) hace del crédito un enlace a la foto: falso adentro de la app Android.
+ * `textoUltima` es lo que dice el botón después de la última foto (en un duelo, el resultado).
  */
-export function hojaResultado(resultado, { ultima = false, enlaces = true } = {}) {
+export function hojaResultado(resultado, { ultima = false, enlaces = true, textoUltima = 'VER EL FINAL DEL DÍA' } = {}) {
   const correctas = resultado.rutas ?? [];
   const titulo = resultado.acerto
     ? `¡Es la ${rutaCorta(resultado.rutaElegida)}!`
@@ -193,7 +195,7 @@ export function hojaResultado(resultado, { ultima = false, enlaces = true } = {}
         <div class="dd-ficha dd-ficha-exp"><div class="dd-etiqueta">EXP</div><div class="dd-ficha-valor">+ ${conMiles(resultado.exp)}</div></div>
       </div>
       ${lineaDeCredito(resultado.credito, undefined, enlaces)}
-      <button type="button" class="dd-btn dd-celeste" data-accion="siguiente">${ultima ? 'VER EL FINAL DEL DÍA' : 'SIGUIENTE FOTO'}</button>
+      <button type="button" class="dd-btn dd-celeste" data-accion="siguiente">${ultima ? e(textoUltima) : 'SIGUIENTE FOTO'}</button>
     </div>`;
 }
 

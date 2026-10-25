@@ -344,8 +344,8 @@ test('DESAFIAR A UN AMIGO abre la lista de amigos de la parte 1', async (t) => {
   assert.doesNotMatch(host.innerHTML, /role="dialog"/);
 });
 
-test('desafiar manda el alias y el juego, avisa y vuelve a pedir los duelos', async (t) => {
-  const { host, tocar, pedidos, oks } = await montar(t, { args: ['donde', 'duelos'] });
+test('desafiar manda el alias y el juego, muestra Desafío enviado y vuelve a pedir los duelos', async (t) => {
+  const { host, tocar, pedidos } = await montar(t, { args: ['donde', 'duelos'] });
 
   tocar('desafiar');
   await vaciar();
@@ -354,8 +354,12 @@ test('desafiar manda el alias y el juego, avisa y vuelve a pedir los duelos', as
 
   assert.deepEqual(pedidos.find((p) => p[0] === 'desafiar'), ['desafiar', 'la_chata', 'donde']);
   assert.equal(cuenta(pedidos, 'duelos'), 2, 'la lista se vuelve a pedir');
-  assert.deepEqual(oks, ['Desafiaste a la_chata']);
-  assert.doesNotMatch(host.innerHTML, /role="dialog"/);
+  assert.match(host.innerHTML, /¡Desafío enviado!/);
+  assert.match(host.innerHTML, /la_chata lo ve en Te están esperando/, 'no promete un aviso que la app no manda');
+  assert.doesNotMatch(host.innerHTML, /class="so-hoja"/, 'la lista de amigos se cerró');
+
+  tocar('cerrar-enviado');
+  assert.doesNotMatch(host.innerHTML, /Desafío enviado/, 'LISTO cierra la confirmación');
 });
 
 test('un doble toque en el mismo amigo manda un solo desafío', async (t) => {

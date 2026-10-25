@@ -15,6 +15,8 @@ import { signOut } from '../api.js';
 import { tuPerfil } from '../social/pantallas.js';
 import { montarPase } from '../social/pase.js';
 import { abrirHojaDeCompartir } from '../social/compartir.js';
+import { teEstanEsperando } from '../competir/duelo.js';
+import { relojDelServidor } from '../juegos/trivia/reglas.js';
 import { rutaA } from '../enrutar.js';
 import {
   html, raw, icon, wire, q, render, withBusy, debounce, escapeHtml,
@@ -134,6 +136,10 @@ export function profileView(host, { go }) {
   let socialSinRed = false;
   let soltarPase = () => {};
 
+  // Los duelos (parte 2): *Te están esperando* sale de los de *Para jugar*. Si no llegan, el perfil se
+  // arma igual, sin esa sección: no es lo mismo que no haber traído lo social.
+  let duelos = null;
+
   // Nivel, meta y progreso llegan calculados del servidor. No se derivan aca: la
   // regla vive en el dominio y el cliente solo la muestra.
   let progress = null;
@@ -174,8 +180,11 @@ export function profileView(host, { go }) {
     social = null;
     amigos = [];
     socialSinRed = false;
+    duelos = null;
 
     if (!profile?.alias) return;
+
+    const pedidoDeDuelos = api.duelos().catch(() => null);
 
     try {
       [social, amigos] = await Promise.all([api.socialPerfil(profile.alias), api.socialAmigos()]);
@@ -183,6 +192,8 @@ export function profileView(host, { go }) {
       console.error('No llego lo social del perfil:', error);
       socialSinRed = true;
     }
+
+    duelos = await pedidoDeDuelos;
   }
 
   /**
@@ -265,6 +276,7 @@ export function profileView(host, { go }) {
       seguidores: () => alias && go(rutaA('seguidos', alias, 'seguidores')),
       logros: () => alias && go(rutaA('camionero', alias, 'logros')),
       abrir: () => go(rutaA('camionero', boton.dataset.alias)),
+      duelo: () => boton.dataset.id && go(rutaA('duelo', boton.dataset.id)),
       'reintentar-social': async () => { await cargarSocial(); draw(); },
       compartir: () => social && abrirHojaDeCompartir(social),
       amigos: () => go('amigos'),
@@ -284,6 +296,12 @@ export function profileView(host, { go }) {
      Perfil y progresion
   ------------------------------------------------------------------------ */
 
+  /** *Te están esperando*: los duelos de Para jugar, contra el reloj del servidor. Sin ninguno, nada. */
+  function esperandoTuJuego() {
+    if (!duelos?.paraJugar?.length) return '';
+    return teEstanEsperando(duelos.paraJugar, { ahoraMs: relojDelServidor(duelos.ahora)() });
+  }
+
   function profileMarkup() {
     const avatar = AVATARS.find((a) => a.id === profile.avatarId) ?? AVATARS[0];
 
@@ -302,7 +320,7 @@ export function profileView(host, { go }) {
         <!-- El encabezado es el pase colgado (lienzo de lo social, CarnetC.dc.html),
              con Siguiendo y Seguidores, AGREGAR AMIGOS, el resumen, los amigos y los
              logros: social/pantallas.js. Reemplaza al cuadrado del avatar. -->
-        ${raw(tuPerfil(perfilSocial(), { amigos, sinRed: socialSinRed }))}
+        ${raw(tuPerfil(perfilSocial(), { amigos, sinRed: socialSinRed, esperando: esperandoTuJuego() }))}
 
         <button class="btn btn-outline btn-duo btn-block" id="to-history">
           ${raw(icon('history', 18))} Ver mis viajes

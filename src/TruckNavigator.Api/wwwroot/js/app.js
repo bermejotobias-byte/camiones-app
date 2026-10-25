@@ -32,6 +32,7 @@ import { viboritaView } from './views/viborita.js';
 import { cruzaView } from './views/cruza.js';
 import { triviaView } from './views/trivia.js';
 import { competirView } from './views/competir.js';
+import { dueloView } from './views/duelo.js';
 import { triviaMetasView } from './views/trivia-metas.js';
 import { dondeView } from './views/donde.js';
 import { finViajeView } from './views/fin-viaje.js';
@@ -105,6 +106,10 @@ const ROUTES = {
   // Competir: la liga, los rankings y los duelos. `competir/<trivia|donde>/<liga|ranking|duelos>`.
   // Publica: el invitado ve los rankings y la tarjeta de la liga; DUELOS le pide la cuenta (AD-51).
   competir: competirView,
+
+  // Un duelo, `duelo/<id>`: jugarlo y su resultado. Pide cuenta (NECESITAN_CUENTA): el invitado no
+  // tiene duelos y el servidor no conoce su sesion.
+  duelo: dueloView,
   'trivia-metas': triviaMetasView,
   donde: dondeView,
   fin: finViajeView,
@@ -160,7 +165,8 @@ const NECESITAN_CUENTA = {
   cruza: 'juegos',
   trivia: 'juegos',
   'trivia-metas': 'juegos',
-  donde: 'juegos'
+  donde: 'juegos',
+  duelo: 'duelos'
 };
 
 applyTheme();

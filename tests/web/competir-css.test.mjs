@@ -199,3 +199,122 @@ test('tu fila queda a la vista abajo en el ranking: es pegajosa', () => {
 test('el enlace de una sola columna de Juegos está definido', () => {
   coincide(css, /\.juegos \.jg-enlaces\.es-uno\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
 });
+
+/* ============================================================================================== */
+/* Task 11: Te desafiaron, el resultado, la hoja Desafiar, Desafío enviado, Vos y él y Te están   */
+/* esperando                                                                                       */
+/* ============================================================================================== */
+
+const U = await import('../../src/TruckNavigator.Api/wwwroot/js/competir/duelo.js');
+const T = await import('../../src/TruckNavigator.Api/wwwroot/js/juegos/trivia/pantallas.js');
+const main = readFileSync(new URL('../../docs/diseno/prototipo-social/lienzo/Main.dc.html', import.meta.url), 'utf8');
+const mainN = sinEspacios(main);
+
+const clasesDeLasDos = (html) =>
+  [...new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => /^(cp|so)-/.test(c) || /^tv-duelo/.test(c)))];
+
+const abierto = (c = {}) => D.dueloDe(c);
+
+const variantesDeDuelo = {
+  'te desafiaron': U.pantallaRecibido(abierto(), { ahoraMs: D.AHORA_MS }),
+  'te desafiaron (donde)': U.pantallaRecibido(abierto({ juego: 'donde', total: 5 }), { ahoraMs: D.AHORA_MS }),
+  'te desafiaron (retador)': U.pantallaRecibido(abierto({ sosElRetador: true, rival: D.lado('la_chata', { empezo: true }) }), { ahoraMs: D.AHORA_MS, enviando: true }),
+  'esperando': U.pantallaEsperando(abierto({ sosElRetador: true, vos: D.lado('tobias_tbf', { empezo: true, termino: true, exp: 5 }), rival: D.lado('el_ruso') }), { ahoraMs: D.AHORA_MS }),
+  'resultado ganado': U.pantallaResultado(D.terminadoDe('la_chata', 1420, 1240, 'gano'), D.detalleDeTrivia([[1, true, 6, false, 0]])),
+  'resultado perdido': U.pantallaResultado(D.terminadoDe('la_chata', 1, 2, 'perdio', { juego: 'donde', total: 5 }), D.detalleDeDonde([[1, 1, 100, true, 2, 0, true]])),
+  'resultado empatado': U.pantallaResultado(D.terminadoDe('la_chata', 1, 1, 'empate'), D.detalleDeTrivia([])),
+  'sin duelo': U.pantallaSinDuelo(abierto({ estado: 'cancelado' })),
+  'cargando el duelo': U.cargandoElDuelo(),
+  'fallo del duelo': U.falloDelDuelo('No llegó'),
+  'hoja de desafiar': U.hojaDeDesafiar({ alias: 'el_ruso', nombre: 'El Ruso', elegido: 'trivia', abiertos: { trivia: null, donde: abierto() } }),
+  'hoja de desafiar con abierto': U.hojaDeDesafiar({ alias: 'el_ruso', nombre: 'El Ruso', elegido: 'trivia', abiertos: { trivia: abierto(), donde: null } }),
+  'hoja de desafiar sin fotos': U.hojaDeDesafiar({ alias: 'el_ruso', nombre: 'El Ruso', sinFotos: new Set(['donde']), enviando: true }),
+  'desafío enviado': U.hojaEnviado(abierto({ rival: D.lado('el_ruso') })),
+  'vos y él': U.vosYEl({ alias: 'ruso_tbf', datos: D.vosYElDe(), yo: 'tobias_tbf' }),
+  'vos y él cargando': U.vosYEl({ alias: 'ruso_tbf', estado: 'cargando' }),
+  'vos y él sin red': U.vosYEl({ alias: 'ruso_tbf', estado: 'sin-red' }),
+  'desafiar y su hint': U.botonDeDesafiar() + U.pistaDeDesafiar(),
+  'te están esperando': U.teEstanEsperando([abierto(), abierto({ juego: 'donde', total: 5, sosElRetador: true })], { ahoraMs: D.AHORA_MS }),
+  'la pregunta de un duelo': T.pantallaPartida({ pregunta: D.preguntaDe(2, { ahoraMs: D.AHORA_MS }), resultado: null, segundos: 30, fraccion: 1, ahoraMs: D.AHORA_MS, duelo: true }),
+  'la última pregunta de un duelo': T.pantallaPartida({ pregunta: D.preguntaDe(10, { ahoraMs: D.AHORA_MS }), resultado: { ...D.respuestaDe({ terminaste: true }), fin: true, racha: 0 }, texto: 'x', segundos: 3, fraccion: 0.1, ahoraMs: D.AHORA_MS, duelo: true })
+};
+
+for (const [nombre, html] of Object.entries(variantesDeDuelo)) {
+  for (const clase of clasesDeLasDos(html)) {
+    test(`${nombre}: app.css define .${clase}`, () => {
+      coincide(css, new RegExp(`\\.${clase}(?![a-zA-Z0-9-])`), `falta la clase .${clase}`);
+    });
+  }
+}
+
+test('cada clase de los duelos está en app.css (las de todas las pantallas juntas)', () => {
+  const todas = clasesDeLasDos(Object.values(variantesDeDuelo).join(''));
+  assert.ok(todas.length > 90, `se leyeron pocas clases (${todas.length})`);
+  const faltan = todas.filter((c) => !new RegExp(`\\.${c}(?![a-zA-Z0-9-])`).test(css));
+  assert.deepEqual(faltan, [], 'clases de los duelos sin definir en app.css');
+});
+
+const sacarPuntoYComa = (n) => n.replace(/;}/g, '}');
+
+test('los valores de Te desafiaron y del resultado son los del lienzo', () => {
+  const valores = [
+    // Te desafiaron
+    'radial-gradient(60%40%at50%100%,rgba(245,132,58,.14),transparent70%)', 'linear-gradient(180deg,#121a2c0%,#0b111670%)',
+    'width:96px;height:96px;border-radius:26px', 'border:3pxsolidrgba(255,255,255,.8)', 'width:54px;height:54px;border-radius:50%',
+    'border:1pxsolidrgba(255,255,255,.16)', 'background:rgba(255,255,255,.07)', 'box-shadow:inset01px0rgba(255,255,255,.18)',
+    'width:26px;height:26px;border-radius:8px', 'min-height:56px;font-size:15px',
+    // el resultado
+    'height:560px', 'radial-gradient(70%50%at50%30%,rgba(255,200,80,.18),transparent70%)', 'linear-gradient(180deg,#171a300%,#0b111670%)',
+    'width:80px;height:80px;border-radius:22px', 'border:3pxsolidrgba(255,255,255,.5)', 'opacity:.85',
+    '0004pxrgba(255,200,80,.55),0034px-4pxrgba(255,200,80,.9)', 'font-size:30px;font-weight:900;color:#ffb078',
+    'border-top:1pxsolid#1e2b33', '#ffe082'
+  ];
+
+  for (const v of valores.flatMap((x) => x.split(';'))) {
+    assert.ok(lienzoN.includes(v), `el lienzo no tiene "${v}": el test se inventó el valor`);
+    assert.ok(cssN.includes(v), `app.css no tiene "${v}" que sí tiene el lienzo`);
+  }
+});
+
+test('las animaciones del resultado son las del lienzo y "reducir movimiento" las apaga', () => {
+  const clave = (n, nombre) => sacarPuntoYComa(n.match(new RegExp(`@keyframes${nombre}\\{(?:[^{}]*\\{[^}]*\\})+\\}`))[0]);
+  for (const nombre of ['cp-saltar', 'cp-caer']) {
+    assert.equal(clave(cssN, nombre), clave(lienzoN, nombre), `@keyframes ${nombre} difiere del lienzo`);
+  }
+  coincide(css, /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.competir \.cp-anima/);
+});
+
+test('los botones de la parte 1 que entran con los duelos tienen lo que dice Main.dc.html', () => {
+  for (const clase of ['.so-violeta', '.so-apagado']) {
+    const delLienzo = declaraciones(main, clase);
+    const deLaApp = declaraciones(css, clase);
+    for (const d of delLienzo) assert.ok(deLaApp.has(d), `${clase}: al CSS le falta "${d}" del lienzo`);
+  }
+});
+
+test('los valores de la hoja Desafiar, Desafío enviado, Vos y él y Te están esperando son los de Main.dc.html', () => {
+  const valores = [
+    // la hoja Desafiar
+    'grid-template-columns:repeat(2,minmax(0,1fr))', 'min-height:118px', 'font-size:10.5px;font-weight:900;letter-spacing:.14em',
+    'rgba(255,255,255,.06)',
+    // Desafío enviado
+    'radial-gradient(70%50%at50%38%,rgba(255,200,80,.16),transparent70%)', 'radial-gradient(80%60%at50%0%,rgba(169,123,240,.40),transparent65%)',
+    'linear-gradient(180deg,#171a300%,#0d141862%)', 'max-width:300px', 'border-bottom:4pxsolid#a8501c', 'background:#f5843a',
+    'border:1pxsolidrgba(255,255,255,.18)', 'box-shadow:inset01px0rgba(255,255,255,.22)', 'max-width:330px', 'width:52px;height:52px;border-radius:15px',
+    // Vos y él
+    '0010px-2pxrgba(53,184,232,.9)', '0010px-2pxrgba(169,123,240,.9)', 'background:#35b8e8', 'background:#a97bf0', 'height:10px', 'background:#0d1418',
+    'border:1pxsolid#24333c', '#8fdcf7', '#c9a8ff',
+    // Te están esperando
+    'border:1pxsolidrgba(169,123,240,.40)', '0022px-10pxrgba(169,123,240,.9)', 'background:#241a3a'
+  ];
+
+  for (const v of valores.flatMap((x) => x.split(';'))) {
+    assert.ok(mainN.includes(v), `Main.dc.html no tiene "${v}": el test se inventó el valor`);
+    assert.ok(cssN.includes(v), `app.css no tiene "${v}" que sí tiene el lienzo`);
+  }
+});
+
+test('el mono de Desafío enviado mide lo que el lienzo (210)', () => {
+  assert.ok(mainN.includes('width:210px;height:210px'));
+  assert.match(variantesDeDuelo['desafío enviado'], /--mascota-lado:210px/);
+});

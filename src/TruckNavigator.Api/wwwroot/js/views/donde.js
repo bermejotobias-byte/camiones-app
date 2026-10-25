@@ -16,13 +16,14 @@
  *  - Salir no pierde nada: no hay reloj ni ruedas. La cruz vuelve a Juegos sin preguntar.
  */
 
-import { api, currentApiBase } from '../api.js';
+import { api } from '../api.js';
 import { isNative, vibrate } from '../platform.js';
 import { escapeHtml as e } from '../ui.js';
 import { cargarImagen, crearVisor } from '../juegos/donde/visor.js';
 import { crearMapa, mostrarResultado, margenDelResultado } from '../juegos/donde/mapa.js';
 import { pantallaFoto, chromeDelMapa, hojaResultado, pantallaFinDelDia, tiraDeLaBrujula, AYUDA_MS } from '../juegos/donde/pantallas.js';
 import { abrirAlVolver } from '../juegos/trivia/eleccion.js';
+import { mapaDe, recuadroDe } from '../juegos/donde/datos.js';
 
 /**
  * Los enlaces de afuera (el crédito de la foto, el © de OpenStreetMap) sólo en el navegador. La
@@ -35,39 +36,6 @@ const CARGANDO = '<div class="dd-cargando" aria-busy="true"></div>';
 
 /** El código del 400 cuando el pin no quedó sobre ninguna ruta (DondeRechazo.Lejos). El texto es para una persona. */
 const LEJOS_DE_TODA_RUTA = 'lejos';
-
-/* ------------------------------------------------------------------ el mapa de cada provincia */
-
-// El GeoJSON de una provincia pesa y no cambia: se baja una vez por sesión. No viaja en el APK,
-// así que en la app Android se pide a la base del backend, como la API. Una falla no se guarda.
-const mapas = new Map();
-let provincias = null;
-
-function pedirJson(ruta) {
-  return fetch(currentApiBase() + ruta).then((r) => {
-    if (!r.ok) throw new Error(`${ruta}: ${r.status}`);
-    return r.json();
-  });
-}
-
-function mapaDe(codigo) {
-  if (!mapas.has(codigo)) {
-    const pedido = pedirJson(`/data/donde/${encodeURIComponent(codigo)}.geojson`);
-    mapas.set(codigo, pedido);
-    pedido.catch(() => { if (mapas.get(codigo) === pedido) mapas.delete(codigo); });
-  }
-  return mapas.get(codigo);
-}
-
-/** El rectángulo de `provincias.json` (Tierra del Fuego sin Malvinas), o `null` si no llegó. */
-function recuadroDe(codigo) {
-  if (!provincias) {
-    const pedido = pedirJson('/data/donde/provincias.json');
-    provincias = pedido;
-    pedido.catch(() => { if (provincias === pedido) provincias = null; });
-  }
-  return provincias.then((lista) => lista.find((p) => p.codigo === codigo)?.bbox ?? null, () => null);
-}
 
 /* ------------------------------------------------------------------ la vista */
 

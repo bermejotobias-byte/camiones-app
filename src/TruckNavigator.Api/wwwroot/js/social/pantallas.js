@@ -14,6 +14,7 @@
 import { escapeHtml as e } from '../ui.js';
 import { insignia } from '../logros.js';
 import { colorDelPase, iniciales, pase } from './pase.js';
+import { insigniaDeLiga, METAL } from '../competir/insignias.js';
 
 const numero = (n) => Number(n ?? 0).toLocaleString('es-AR');
 
@@ -105,9 +106,11 @@ const cara = (alias, nombre, clase = 'so-cara') =>
  * la fila Amigos y los logros. Lo demás del perfil (metas, la cuenta) sigue abajo, en profile.js.
  *
  * Sin alias no hay perfil social: el pase lo pide, y no hay cifras, ni amigos, ni enlace.
+ * `esperando` es *Te están esperando* (competir/duelo.js, parte 2), ya armado: entra entre AGREGAR AMIGOS
+ * y el Resumen, como en `Pendientes.dc.html`, y sólo con alias.
  * Compartir, el QR y AGREGAR AMIGOS se dibujan acá y los conectan las tareas que siguen.
  */
-export function tuPerfil(perfil, { amigos = [], sinRed = false } = {}) {
+export function tuPerfil(perfil, { amigos = [], sinRed = false, esperando = '' } = {}) {
   const conAlias = Boolean(perfil?.alias) && !sinRed;
   const titulo = String(perfil?.nombreAMostrar ?? '').split(/\s+/)[0] || 'Mi perfil';
 
@@ -158,6 +161,7 @@ export function tuPerfil(perfil, { amigos = [], sinRed = false } = {}) {
       <div class="so-cuerpo">
         ${aviso}
         ${social}
+        ${conAlias ? esperando : ''}
         ${resumen(perfil)}
         ${filaAmigos}
         ${logros}
@@ -177,8 +181,11 @@ export function tuPerfil(perfil, { amigos = [], sinRed = false } = {}) {
  * - `puedeSeguir` es falso cuando el perfil es el tuyo: no hay a quién seguir ni reportar.
  *   El invitado sí ve SEGUIR: al tocarlo, la vista le ofrece la cuenta.
  * - `enviando`: mientras viaja el pedido, el botón no responde a otro toque.
+ * - `desafio` (parte 2): `{ boton, seccion, pista }`, ya armados por competir/duelo.js. Con amigos van
+ *   DESAFIAR y *Vos y él* (`Amigo.dc.html`); sin serlo, el hint de que seguir los habilita
+ *   (`Otro.dc.html`). Sin `desafio` (o en tu propio perfil) no hay nada de eso. Conversar es de la parte 3.
  */
-export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false } = {}) {
+export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desafio = null } = {}) {
   const alias = e(perfil.alias);
   const chip = perfil.loSeguis
     ? `<span class="so-chip so-chip-amigos">${DIBUJO.tilde(11)}Amigos</span>`
@@ -188,6 +195,10 @@ export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false } = {
   const boton = !puedeSeguir ? '' : perfil.loSeguis
     ? `<button type="button" class="so-btn so-borde so-ancho" data-accion="dejar" data-alias="${alias}"${espera}>${DIBUJO.tilde(18, '#43c98b')}Siguiendo</button>`
     : `<button type="button" class="so-btn so-celeste so-ancho" data-accion="seguir" data-alias="${alias}"${espera}>${DIBUJO.agregar}Seguir</button>`;
+
+  // Desafiar es entre amigos (seguirse en cualquier sentido, parte 1 §6); a quien no lo es, se le dice cómo.
+  const deDuelos = !desafio || !puedeSeguir ? ''
+    : perfil.sonAmigos ? `${desafio.boton}${desafio.seccion}` : (desafio.pista ?? '');
 
   return `
     <section class="social so-otro">
@@ -202,6 +213,7 @@ export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false } = {
         ${chip ? `<div class="so-chips">${chip}</div>` : ''}
         ${cifras(perfil)}
         ${boton}
+        ${deDuelos}
         ${resumen(perfil)}
         <button type="button" class="so-titulo-fila so-titulo-boton" data-accion="logros"><span class="so-caps">Logros</span>${DIBUJO.chevron}</button>
         ${filaDeInsignias(perfil)}
@@ -266,8 +278,38 @@ export function logrosAjenos(perfil) {
         <div class="so-records">${records}</div>
         <p class="so-caps">Logros</p>
         <div class="so-grilla">${logros}</div>
+        ${ligasDe(perfil)}
       </div>
     </section>`;
+}
+
+/**
+ * Las insignias de la liga (spec 2026-10-24-lo-social-parte-2 §6): las seis de `perfil.ligas`, tres
+ * por juego, cada una en su metal con cuántas veces se ganó; con cero queda en silueta gris, como un
+ * logro bloqueado. Sin `ligas` (un servidor viejo) la sección no está.
+ */
+export function ligasDe(perfil) {
+  const ligas = perfil?.ligas ?? [];
+  if (!ligas.length) return '';
+
+  const veces = (n) => (n === 1 ? '1 vez' : `${numero(n)} veces`);
+  const grupo = (juego, nombre) => {
+    const celdas = [1, 2, 3].map((puesto) => {
+      const l = ligas.find((x) => x.juego === juego && x.puesto === puesto) ?? { veces: 0 };
+      return `
+        <div class="so-logro so-liga">
+          ${insigniaDeLiga(puesto, l.veces, { tamanio: 74 })}
+          <b>${METAL[puesto].nombre[0].toUpperCase()}${METAL[puesto].nombre.slice(1)}</b>
+          <span>${l.veces ? veces(l.veces) : 'Todavía no'}</span>
+        </div>`;
+    }).join('');
+    return `
+      <div class="so-ligas-grupo"><p class="so-caps">${nombre}</p><div class="so-grilla">${celdas}</div></div>`;
+  };
+
+  return `
+        <p class="so-caps">Ligas</p>
+        <div class="so-ligas">${grupo('trivia', 'Liga de la Trivia')}${grupo('donde', 'Liga de ¿Dónde estoy?')}</div>`;
 }
 
 const NOMBRES_DE_PISTA = {

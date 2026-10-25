@@ -24,6 +24,7 @@ const fuentes = [
   'src/TruckNavigator.Infrastructure/Competir/DueloDonde.cs',
   'src/TruckNavigator.Infrastructure/Juegos/TriviaPartidas.cs',
   'src/TruckNavigator.Infrastructure/Juegos/DondeJuego.cs',
+  'src/TruckNavigator.Infrastructure/Juegos/DondeBanco.cs',
   'src/TruckNavigator.Domain/Competir/Liga.cs'
 ].map(leer);
 
@@ -151,3 +152,99 @@ export function terminadoDe(alias, vosExp, elExp, resultado, cambios = {}) {
 /** Una `ListaDeDuelos`. */
 export const listaDe = ({ paraJugar = [], esperando = [], terminados = [] } = {}) =>
   conForma('ListaDeDuelos', { paraJugar, esperando, terminados, ahora: AHORA });
+
+/* --- jugar un duelo ------------------------------------------------------------------------- */
+
+/** Una `DueloPreguntaVista`: sin opciones, sin pistas y sin la correcta (AD-57 y AD-58). */
+export function preguntaDe(numero = 1, cambios = {}) {
+  const ahora = cambios.ahoraMs ?? Date.now();
+  const { ahoraMs, ...resto } = cambios;
+  return conForma('DueloPreguntaVista', {
+    id: `pregunta-${numero}`,
+    numero,
+    total: 10,
+    categoria: 'Rutas',
+    nivel: 'Media',
+    texto: '¿Cuál es la capital de Chubut?',
+    opciones: null,
+    foto: null,
+    dadaAt: new Date(ahora).toISOString(),
+    venceAt: new Date(ahora + 30_000).toISOString(),
+    ahora: new Date(ahora).toISOString(),
+    ...resto
+  });
+}
+
+/** Un `DueloTriviaResultado`. */
+export function respuestaDe(cambios = {}) {
+  return conForma('DueloTriviaResultado', {
+    correcta: true,
+    correctaEn: 2,
+    respuesta: 'Rawson',
+    escrita: true,
+    porTiempo: false,
+    exp: 6,
+    expDelDuelo: 6,
+    terminaste: false,
+    duelo: null,
+    credito: null,
+    ahora: new Date().toISOString(),
+    ...cambios
+  });
+}
+
+/** El detalle de la Trivia: `DueloTriviaDetalle { preguntas }`. */
+export const detalleDeTrivia = (filas) =>
+  conForma('DueloTriviaDetalle', {
+    preguntas: filas.map(([numero, vosCorrecta, vosExp, elCorrecta, elExp]) =>
+      conForma('DueloPreguntaComparada', { numero, vosCorrecta, vosExp, elCorrecta, elExp }))
+  });
+
+/** El detalle de ¿Dónde estoy?: `DueloDondeDetalle { fotos }`. */
+export const detalleDeDonde = (filas) =>
+  conForma('DueloDondeDetalle', {
+    fotos: filas.map(([orden, vosExp, vosMetros, vosAcerto, elExp, elMetros, elAcerto]) =>
+      conForma('DueloFotoComparada', { orden, vosExp, vosMetros, vosAcerto, elExp, elMetros, elAcerto, lugar: 'Tafí del Valle' }))
+  });
+
+const VISTA = { yaw: 10, pitch: 0, minPitch: -20, azimut: 30 };
+
+/** Una `DueloFotoVista`: la imagen lleva el id del duelo y el orden. */
+export function fotoDeDuelo(orden, cambios = {}) {
+  return conForma('DueloFotoVista', {
+    orden,
+    total: 5,
+    provincia: 'AR-X',
+    provinciaNombre: 'Córdoba',
+    imagen: `/api/duelos/11111111-1111-1111-1111-111111111111/fotos/${orden}/imagen`,
+    vista: conForma('DondeVista', { ...VISTA }),
+    ...cambios
+  });
+}
+
+/** Un `DondeResultado` (lo mismo que contesta el día). */
+export function resultadoDeFoto(orden, cambios = {}) {
+  return conForma('DondeResultado', {
+    orden,
+    rutaElegida: 'RN 38',
+    rutas: ['RN 38'],
+    acerto: true,
+    distanciaMetros: 3100,
+    exp: 4212,
+    punto: { lat: -31.9, lon: -64.1 },
+    pinPegado: { lat: -32, lon: -64.3 },
+    lugar: 'Valle de Punilla',
+    parador: null,
+    credito: { autor: 'Bastian', licencia: 'CC-BY-SA-4.0', enlace: 'https://panoramax.xyz/x', fuente: 'Panoramax', idEnFuente: 'x' },
+    foto: { orden, provincia: 'AR-X', provinciaNombre: 'Córdoba', imagen: 'x', vista: { ...VISTA }, dia: '2026-10-25' },
+    ...cambios
+  });
+}
+
+/** Un `VosYEl`: una fila por juego, la Trivia primero. */
+export function vosYElDe(cambios = {}) {
+  const fila = (juego, extra = {}) => conForma('VosYElJuego', {
+    juego, vosSemana: 1240, elSemana: 2050, vosSiempre: 18400, elSiempre: 26900, historial: historial(4, 2), ...extra
+  });
+  return conForma('VosYEl', { juegos: cambios.juegos ?? [fila('trivia'), fila('donde', { vosSemana: 9650, elSemana: 14300, vosSiempre: 21300, elSiempre: 19050, historial: historial(1, 3, 1) })] });
+}

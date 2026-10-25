@@ -187,9 +187,14 @@ export function botonDeOpciones(pregunta, { apagado = false } = {}) {
   return `<button type="button" class="tv-boton-opciones" data-accion="opciones" ${apagado || conPista ? 'disabled' : ''}>${LISTA}<span>OPCIONES</span><b>+15”</b></button>`;
 }
 
+/**
+ * La pregunta en juego. Con `duelo` es la de un duelo (spec 2026-10-24-lo-social-parte-2 §7): la misma
+ * pantalla, pero sin ruedas, sin racha y sin el botón de pista —el cupo de pistas es diario y un duelo
+ * tiene que ser igual para los dos—, con "n de 10" arriba y "VER EL RESULTADO" al final.
+ */
 export function pantallaPartida({
-  pregunta, categoria = null, ruedas, racha, resultado = null, elegida = null, texto = '', pista = null,
-  segundos, fraccion = 1, aviso = null, enviando = false, ahoraMs
+  pregunta, categoria = null, ruedas = [], racha = 0, resultado = null, elegida = null, texto = '', pista = null,
+  segundos, fraccion = 1, aviso = null, enviando = false, ahoraMs, duelo = false
 }) {
   const cat = categoria ?? categoriaDe([], pregunta.categoria);
   const respondida = Boolean(resultado);
@@ -241,7 +246,7 @@ export function pantallaPartida({
 
   // El lugar de la pista va aparte: la vista lo cambia solo, sin tocar el casillero.
   // Con la pregunta contestada no hay pista que pedir; tampoco vencida (el servidor corta en venceAt).
-  const lugarDePista = respondida
+  const lugarDePista = respondida || duelo
     ? ''
     : `<div class="tv-pista-lugar">${pista ? (pista.texto ? globoDePista(pista) : globoSinPista(pista)) : ''}</div>`;
 
@@ -254,14 +259,14 @@ export function pantallaPartida({
       </div>
       <div class="tv-acciones">
         ${botonDeOpciones(pregunta, { apagado })}
-        ${botonDePista(pregunta, { vencida })}
+        ${duelo ? '' : botonDePista(pregunta, { vencida })}
       </div>
       <p class="tv-exp-linea">Escribiendo <b>+${expPorCorrecta(pregunta.nivel, true)} EXP</b> · Con opciones +${expPorCorrecta(pregunta.nivel, false)}</p>
     </div>`;
 
   const conOpciones = `
     <div class="tv-opciones ${pregunta.foto ? 'tv-dos' : ''}">${opciones}</div>
-    ${respondida ? '' : `<div class="tv-con-opciones"><span>Con opciones: +${expPorCorrecta(pregunta.nivel, false)} EXP</span>${botonDePista(pregunta, { chico: true, vencida })}</div>`}`;
+    ${respondida ? '' : `<div class="tv-con-opciones"><span>Con opciones: +${expPorCorrecta(pregunta.nivel, false)} EXP</span>${duelo ? '' : botonDePista(pregunta, { chico: true, vencida })}</div>`}`;
 
   const era = respondida ? `<div class="tv-era"><span>ERA</span><b>${e(resultado.respuesta ?? '')}</b></div>` : '';
 
@@ -285,9 +290,14 @@ export function pantallaPartida({
   if (aviso) {
     pie = `<div class="tv-aviso" role="alert"><span>${e(aviso)}</span><button type="button" class="tv-siguiente" data-accion="reintentar">REINTENTAR</button></div>`;
   } else if (respondida) {
-    const accion = resultado.fin ? '<button type="button" class="tv-siguiente" data-accion="fin">VER CÓMO TE FUE</button>'
+    const accion = resultado.fin ? `<button type="button" class="tv-siguiente" data-accion="fin">${duelo ? 'VER EL RESULTADO' : 'VER CÓMO TE FUE'}</button>`
       : '<button type="button" class="tv-siguiente" data-accion="siguiente">SIGUIENTE</button>';
-    const textoDelPie = resultado.correcta
+    const textoDelPie = duelo
+      // Un duelo no tiene racha ni ruedas: dice cuánto sumó esta pregunta al duelo.
+      ? (resultado.correcta
+        ? `<span class="tv-pie-texto">Sumaste <b>${resultado.exp} EXP</b> al duelo.</span>`
+        : `${mascota('error', { escala: 1, clase: 'tv-mono-chico' })}<span class="tv-pie-texto">${resultado.porTiempo ? 'Se acabó el tiempo. ' : ''}Esta no suma.</span>`)
+      : resultado.correcta
       ? `<span class="tv-pie-texto">Racha de <b>${resultado.racha}</b>.</span>`
       : `${mascota('error', { escala: 1, clase: 'tv-mono-chico' })}<span class="tv-pie-texto">${resultado.porTiempo ? 'Se acabó el tiempo. ' : ''}Se pinchó una rueda. <b>Te quedan ${infladas}.</b></span>`;
     pie = `<div class="tv-pie">${textoDelPie}${accion}</div>`;
@@ -298,9 +308,11 @@ export function pantallaPartida({
   return `
     <div class="tv-partida">
       <div class="tv-cabecera">
-        <button type="button" class="tv-cruz" data-accion="salir" aria-label="Terminar la partida">${CRUZ}</button>
-        <div class="tv-ruedas" aria-label="${infladas} ruedas de 5">${filaDeRuedas(ruedas, ahoraMs, { pinchandose: respondida && !resultado.correcta })}</div>
-        <div class="tv-racha ${rachaApagada ? 'es-cortada' : ''}" aria-label="Racha de ${racha}">${RAYO}${racha}</div>
+        <button type="button" class="tv-cruz" data-accion="salir" aria-label="${duelo ? 'Salir del duelo' : 'Terminar la partida'}">${CRUZ}</button>
+        ${duelo
+    ? `<div class="tv-ruedas tv-duelo-n" aria-label="Pregunta ${pregunta.numero} de ${pregunta.total}">${pregunta.numero} de ${pregunta.total}</div><span class="tv-duelo-vacio" aria-hidden="true"></span>`
+    : `<div class="tv-ruedas" aria-label="${infladas} ruedas de 5">${filaDeRuedas(ruedas, ahoraMs, { pinchandose: respondida && !resultado.correcta })}</div>
+        <div class="tv-racha ${rachaApagada ? 'es-cortada' : ''}" aria-label="Racha de ${racha}">${RAYO}${racha}</div>`}
       </div>
       <div class="tv-franja" style="--cat:${cat.color};--cat-sombra:${cat.sombra}">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${e(cat.icono)}"></path></svg>

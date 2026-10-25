@@ -21,16 +21,16 @@ import { api } from '../api.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { rutaA } from '../enrutar.js';
 import { state } from '../store.js';
-import { toastError, toastOk } from '../ui.js';
+import { toastError } from '../ui.js';
 import { relojDelServidor } from '../juegos/trivia/reglas.js';
 import { abrirAlVolver } from '../juegos/trivia/eleccion.js';
 import { pantallaCompetir, hojaDeAmigos } from '../competir/pantallas.js';
+import { hojaEnviado } from '../competir/duelo.js';
 import { juegoDe, pestanaDe, mensajeDeDesafio, PERIODOS } from '../competir/reglas.js';
 
 const porDefecto = {
   hojaDeCuenta,
   avisar: toastError,
-  avisarOk: toastOk,
   // Sólo "sin alias" si el perfil ya llegó y no lo trae: un perfil que todavía no cargó no es una cuenta sin alias.
   sinAlias: () => Boolean(state.profile) && !state.profile.alias,
   // El hash cambia sin remontar la vista: `go()` volvería a pedir todo.
@@ -60,6 +60,7 @@ export function competirView(host, { go, puede = () => ({ perfil: true }), args 
   let duelos;                     // ListaDeDuelos | null | undefined
   let reloj = () => Date.now();
   let hoja = null;                // null | { amigos, enviando, sinFotos }
+  let enviado = null;             // null | DueloVista: Desafío enviado
   let vivo = true;
 
   const claveDeRanking = () => `${juego}:${periodo}`;
@@ -84,7 +85,7 @@ export function competirView(host, { go, puede = () => ({ perfil: true }), args 
       puede,
       sinAlias: conCuenta && d.sinAlias(),
       ahoraMs: reloj()
-    }) + (hoja ? hojaDeAmigos({ juego, ...hoja }) : '');
+    }) + (hoja ? hojaDeAmigos({ juego, ...hoja }) : '') + (enviado ? hojaEnviado(enviado) : '');
 
     const nodo = host.querySelector?.('.cp-scroll');
     if (nodo && scroll) nodo.scrollTop = scroll;
@@ -229,9 +230,11 @@ export function competirView(host, { go, puede = () => ({ perfil: true }), args 
     dibujar();
 
     try {
-      await api.desafiar(alias, juegoDelDesafio);
+      const nuevo = await api.desafiar(alias, juegoDelDesafio);
+      if (!vivo) return;
       hoja = null;
-      d.avisarOk(`Desafiaste a ${alias}`);
+      // Desafío enviado: la confirmación del lienzo, que dice dónde lo va a ver el otro.
+      enviado = nuevo;
       duelos = undefined;
       dibujar();
       await cargarDuelos();
@@ -270,6 +273,7 @@ export function competirView(host, { go, puede = () => ({ perfil: true }), args 
     desafiar: abrirHojaDeAmigos,
     'desafiar-a': (b) => desafiarA(b.dataset.alias),
     'cerrar-hoja': () => { hoja = null; dibujar(); },
+    'cerrar-enviado': () => { enviado = null; dibujar(); },
     'buscar-amigos': () => go('amigos'),
     'reintentar-amigos': () => { hoja = { ...hoja, amigos: null }; dibujar(); cargarAmigos(); }
   };

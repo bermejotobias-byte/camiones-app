@@ -32,7 +32,7 @@ const RELOJ = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" strok
 const ESPADAS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M7 17l-3 3M17 17l3 3M5 14l5 5M19 14l-5 5"></path></svg>';
 
 /** La cara chica de una fila: la inicial sobre el color del pase de ese alias (parte 1). */
-const cara = (alias, clase, estilo = '') =>
+export const cara = (alias, clase, estilo = '') =>
   `<span class="${clase}" style="${estilo}background:${colorDelPase(alias).foto}">${e(iniciales(alias))}</span>`;
 
 const MEDALLA = { 1: 'cp-oro', 2: 'cp-plata', 3: 'cp-bronce' };
