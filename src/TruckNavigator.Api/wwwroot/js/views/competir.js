@@ -26,6 +26,7 @@ import { relojDelServidor } from '../juegos/trivia/reglas.js';
 import { abrirAlVolver } from '../juegos/trivia/eleccion.js';
 import { pantallaCompetir, hojaDeAmigos } from '../competir/pantallas.js';
 import { hojaEnviado } from '../competir/duelo.js';
+import { mostrarCierres } from '../competir/cierre.js';
 import { juegoDe, pestanaDe, mensajeDeDesafio, PERIODOS } from '../competir/reglas.js';
 
 const porDefecto = {
@@ -290,6 +291,8 @@ export function competirView(host, { go, puede = () => ({ perfil: true }), args 
   cargarLoQueFalta();
   // Los duelos se piden siempre (con cuenta): la burbuja de DUELOS cuenta los que esperan.
   cargarDuelos();
+  // El cierre de la semana: la primera vez que se entra acá después de ganar (RECIBIR PREMIO lo marca visto).
+  mostrarCierres({ puede });
 
   return () => {
     vivo = false;

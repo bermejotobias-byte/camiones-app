@@ -20,7 +20,7 @@ import { colorDelPase, iniciales } from '../social/pase.js';
 import { escudoDeLiga, METAL } from './insignias.js';
 import {
   JUEGOS, juegoDe, pestanaDe, ordinal, faltaParaElCierre, venceEn, textoDelGlobo, textoDelPeriodo,
-  textoDelHistorial, contenidoDelDuelo, CHIP_DE_RESULTADO, PERIODOS
+  textoDelHistorial, contenidoDelDuelo, CHIP_DE_RESULTADO, PERIODOS, CONFETI, MINIMO_PARA_PREMIO, vecinosDeLiga
 } from './reglas.js';
 
 const numero = (n) => Number(n ?? 0).toLocaleString('es-AR');
@@ -443,6 +443,134 @@ export function pantallaCompetir({
       <div class="cp-scroll">
         ${cabeza({ juego: j.id, pestana: p, burbuja })}
         ${cuerpo}
+      </div>
+    </div>`;
+}
+
+/* --- cómo vas al terminar una partida (Aviso.dc.html) ------------------------------------------ */
+
+/** Lo que dice el globo del mono según cómo cambiaste de puesto con esta partida. Bajar no se dice (spec §6). */
+function textoDelAviso(antes, despues) {
+  const puesto = ordinal(despues.puesto);
+  const deCuantos = `de ${numero(despues.miembros)} en tu liga`;
+
+  // Entraste con esta partida: antes no figurabas en ningún grupo.
+  if (!antes || antes.entraste === false) {
+    return { titulo: '¡Entraste a la liga de esta semana!', texto: `Vas ${puesto} de ${numero(despues.miembros)}` };
+  }
+
+  if (despues.puesto < antes.puesto) {
+    // La zona de premios sólo se promete si el grupo llega a tener premio (spec §6: con 5 o más al cierre).
+    const alPodio = despues.puesto <= 3 && antes.puesto > 3 && despues.miembros >= MINIMO_PARA_PREMIO;
+    return { titulo: `¡Subiste al ${puesto} puesto!`, texto: alPodio ? 'Entraste a la zona de premios de tu liga' : `Vas ${puesto} ${deCuantos}` };
+  }
+
+  if (despues.puesto === antes.puesto) return { titulo: `Seguís ${puesto}`, texto: deCuantos };
+
+  // Bajaste (alguien juntó más en el medio): no se festeja ni se nombra; la tabla lo dice.
+  return { titulo: `Vas ${puesto}`, texto: deCuantos };
+}
+
+/** Un vecino de la tabla: la medalla o el número, la cara, el alias y la EXP. Se toca para abrir su perfil. */
+function filaDeAviso(f) {
+  const medalla = f.puesto <= 3
+    ? `<span class="cp-medalla ${MEDALLA[f.puesto]}">${f.puesto}</span>`
+    : `<span class="cp-puesto">${f.puesto}</span>`;
+
+  return `
+        <button type="button" class="cp-aviso-fila${f.soyYo ? ' es-yo' : ''}" data-accion="abrir" data-alias="${e(f.alias)}">
+          ${medalla}
+          ${cara(f.alias, 'cp-cara cp-cara-chica')}
+          <b class="cp-aviso-alias">${f.soyYo ? 'Vos' : e(f.alias)}</b>
+          <b class="cp-aviso-exp">${numero(f.exp)}</b>
+        </button>`;
+}
+
+/**
+ * *Cómo vas en la liga*, el bloque de `Aviso.dc.html` que va dentro de los finales de la Trivia y del
+ * día de ¿Dónde estoy?: el mono festejando con su globo (entraste, subiste o seguís, nunca bajaste),
+ * tus vecinos en la tabla, lo que te falta para el de arriba y para el cierre, y VER LA LIGA.
+ *
+ * - `antes` y `despues`: el `liga` que trae el final (`LigaAntesYDespues`). Sin `despues` (un servidor
+ *   viejo, una cuenta sin alias, un grupo que no existe) no se dibuja nada, ni un hueco.
+ * - `filas` y `cierraAt`: la tabla y la hora del cierre, de `/api/juegos/{juego}/liga`. Llegan después
+ *   que el final (es otro pedido): sin ellas, el aviso sale igual, sin vecinos ni hora.
+ */
+export function avisoDeLiga({ antes = null, despues = null, juego = 'trivia', filas = null, cierraAt = null, ahoraMs = Date.now() } = {}) {
+  if (!despues) return '';
+
+  const j = juegoDe(juego);
+  const { titulo, texto } = textoDelAviso(antes, despues);
+  const vecinos = vecinosDeLiga(filas);
+
+  let falta = '';
+  if (despues.faltanParaElDeArriba != null && despues.puestoDelDeArriba != null) {
+    falta = `Te faltan <b>${numero(despues.faltanParaElDeArriba)} EXP</b> para el ${ordinal(despues.puestoDelDeArriba)}`;
+  } else if (despues.puesto === 1) {
+    falta = 'Vas primero en tu liga';
+  }
+  if (cierraAt) falta += `${falta ? ' · ' : ''}la liga cierra en ${faltaParaElCierre(cierraAt, ahoraMs)}`;
+
+  return `
+      <section class="cp-aviso es-${j.id}">
+        <div class="cp-aviso-mono">
+          <div class="cp-aviso-dibujo"><span class="cp-mono-sombra"></span>${mascota('festejo', { escala: 1.625 })}</div>
+          <div class="cp-aviso-globo"><i class="cp-aviso-cola"></i><b>${e(titulo)}</b><span>${e(texto)}</span></div>
+        </div>
+        ${vecinos.length ? `<div class="cp-aviso-tabla">${vecinos.map(filaDeAviso).join('')}
+        </div>` : ''}
+        ${falta ? `<p class="cp-aviso-falta">${falta}</p>` : ''}
+        <button type="button" class="cp-btn cp-borde cp-ancho" data-accion="ver-liga" data-juego="${j.id}">Ver la liga</button>
+      </section>`;
+}
+
+/* --- el cierre de la semana (Cierre.dc.html) --------------------------------------------------- */
+
+const SHARE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg>';
+
+/**
+ * *El cierre de la semana*: el puesto, la insignia del metal del puesto, el skin como un "?" (hasta que
+ * exista el editor del avatar), RECIBIR PREMIO y compartir. `cierre` es el `CierreConPremio` del
+ * servidor. El skin dice *LIGA DE LA TRIVIA* o *LIGA DE ¿DÓNDE ESTOY?* y no la semana: es por puesto y
+ * por juego (spec §13). El skin se gana una vez: si ya lo tenías, lo dice. `quieto` apaga el confeti y
+ * los rayos ("reducir movimiento").
+ */
+export function pantallaCierre(cierre, { quieto = false } = {}) {
+  const j = juegoDe(cierre.juego);
+  const metal = METAL[cierre.puesto] ?? METAL[3];
+  const clase = MEDALLA[cierre.puesto] ?? 'cp-bronce';
+
+  const efectos = quieto ? '' : `
+      <div class="cp-rayos cp-anima" aria-hidden="true"></div>
+      <div class="cp-confeti cp-confeti-cierre cp-anima" aria-hidden="true">${CONFETI.map((c) => `<span style="left:${c.x}%;background:${c.color};animation:cp-caer ${c.dur}s linear ${c.delay}s infinite"></span>`).join('')}</div>`;
+
+  const skin = cierre.skinNuevo
+    ? `<div class="cp-skin-tarjeta"><span class="cp-skin-interrogacion">?</span><span class="cp-skin-etiqueta">${j.liga.toLocaleUpperCase('es')}</span></div>
+          <span class="cp-chip cp-skin-chip">SKIN EXCLUSIVO</span>`
+    : `<div class="cp-skin-tarjeta es-repetido"><span class="cp-skin-interrogacion">?</span><span class="cp-skin-etiqueta">${j.liga.toLocaleUpperCase('es')}</span></div>
+          <span class="cp-chip cp-chip-gris cp-skin-chip">YA LO TENÉS</span>`;
+
+  return `
+    <div class="cp-cierre es-${j.id}" role="dialog" aria-modal="true" aria-label="El cierre de la semana">
+      <div class="cp-cierre-luz"></div>${efectos}
+      <div class="cp-cierre-titulo">
+        <span class="cp-etiqueta-juego">LIGA DE LA SEMANA · ${j.nombre}</span>
+        <h1 class="cp-anima">¡Quedaste ${ordinal(cierre.puesto)}!</h1>
+        <span>De ${numero(cierre.miembros)} camioneros, con ${numero(cierre.exp)} EXP</span>
+      </div>
+      <div class="cp-cierre-premios cp-anima">
+        <div class="cp-cierre-lado">
+          <div class="cp-cierre-insignia" style="filter:drop-shadow(0 0 20px ${metal.halo})">${escudoDeLiga(metal.color, 104, metal.copa, 0.55)}<b class="cp-cierre-puesto">${ordinal(cierre.puesto)}</b></div>
+          <span class="${clase} cp-cierre-chip">INSIGNIA DE ${metal.nombre.toUpperCase()}</span>
+        </div>
+        <div class="cp-cierre-lado">
+          ${skin}
+        </div>
+      </div>
+      <p class="cp-cierre-nota">El skin se ve en el editor del avatar cuando esté. La insignia ya está en tu perfil.</p>
+      <div class="cp-cierre-botones">
+        <button type="button" class="cp-btn cp-naranja" data-accion="recibir-premio">Recibir premio</button>
+        <button type="button" class="cp-btn cp-borde cp-cierre-compartir" data-accion="compartir-cierre" aria-label="Compartir">${SHARE}</button>
       </div>
     </div>`;
 }

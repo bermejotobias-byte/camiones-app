@@ -248,3 +248,31 @@ export function vosYElDe(cambios = {}) {
   });
   return conForma('VosYEl', { juegos: cambios.juegos ?? [fila('trivia'), fila('donde', { vosSemana: 9650, elSemana: 14300, vosSiempre: 21300, elSiempre: 19050, historial: historial(1, 3, 1) })] });
 }
+
+/* --- el final de una partida y el cierre ------------------------------------------------------ */
+
+/** Un `PuestoEnLiga`: dónde estás en la liga. `faltan` y `arriba` son lo que te falta para el de arriba y su puesto. */
+export function puestoEnLigaDe({ entraste = true, puesto, miembros, exp = 1000, faltan = null, arriba = null }) {
+  return conForma('PuestoEnLiga', {
+    entraste, puesto, miembros, exp, faltanParaElDeArriba: faltan, puestoDelDeArriba: arriba
+  });
+}
+
+/** Un `LigaAntesYDespues`, como lo trae el final de la Trivia o el del día de ¿Dónde estoy?. */
+export const ligaAntesYDespues = (antes, despues) =>
+  conForma('LigaAntesYDespues', { antes: antes && puestoEnLigaDe(antes), despues: puestoEnLigaDe(despues) });
+
+/** Un `CierreConPremio`: el segundo puesto de la Trivia de un grupo de 15, con su skin nuevo. */
+export function cierreDe(cambios = {}) {
+  return conForma('CierreConPremio', {
+    grupoId: '22222222-2222-2222-2222-222222222222',
+    juego: 'trivia',
+    semana: '2026-10-19',
+    puesto: 2,
+    miembros: 15,
+    exp: 5190,
+    skin: 'liga-trivia-2',
+    skinNuevo: true,
+    ...cambios
+  });
+}

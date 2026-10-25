@@ -16,6 +16,7 @@ import { escapeHtml as e } from '../../ui.js';
 import {
   rutaCorta, numeroDeRuta, esNacional, kmOm, conMiles, faltaParaMañana, licenciaLegible
 } from './reglas.js';
+import { avisoDeLiga } from '../../competir/pantallas.js';
 
 /** Los colores del prototipo para el estado de cada foto y la ruta elegida. */
 export const COLOR = {
@@ -216,7 +217,7 @@ function filaDelRanking(f) {
  * crédito de cada una. Las miniaturas se llenan desde la vista (`[data-miniatura]`): la imagen
  * pide cuenta y no se puede poner a mano en el marcado. `enlaces`, como en `hojaResultado`.
  */
-export function pantallaFinDelDia({ estado, resultados, ranking, periodo, enlaces = true }) {
+export function pantallaFinDelDia({ estado, resultados, ranking, periodo, enlaces = true, vecinos = null }) {
   const fotos = estado?.fotos ?? [];
   const aciertos = fotos.filter((f) => f.acerto).length;
   const minis = fotos.map((f) => `
@@ -231,6 +232,13 @@ export function pantallaFinDelDia({ estado, resultados, ranking, periodo, enlace
     : filas.length === 0 && !yoAfuera
       ? `<p class="dd-vacio">Todavía nadie sumó EXP ${periodo === 'semana' ? 'esta semana' : 'hoy'}.</p>`
       : `${filas.map(filaDelRanking).join('')}${yoAfuera ? `<div class="dd-corte">…</div>${filaDelRanking(yoAfuera)}` : ''}`;
+
+  // Cómo vas en la liga (parte 2): `estado.liga` es el antes y después del día; `vecinos` es la liga de la
+  // semana, que llega después y le suma la tabla. Sin `liga` no se dibuja nada.
+  const liga = avisoDeLiga({
+    ...(estado?.liga ?? {}), juego: 'donde', filas: vecinos?.filas ?? null, cierraAt: vecinos?.cierraAt ?? null,
+    ahoraMs: vecinos?.ahora ? Date.parse(vecinos.ahora) : Date.now()
+  });
 
   const pestana = (id, texto) =>
     `<button type="button" data-accion="periodo" data-periodo="${id}" class="${periodo === id ? 'es-activa' : ''}">${texto}</button>`;
@@ -257,6 +265,7 @@ export function pantallaFinDelDia({ estado, resultados, ranking, periodo, enlace
         <div class="dd-fin-nota">rutas acertadas</div>
         <div class="dd-fin-exp"><span class="dd-etiqueta">EXP DEL DÍA</span><div>${conMiles(estado?.expHoy ?? 0)}</div></div>
       </div>
+      ${liga}
       <div class="dd-ranking">
         <div class="dd-pestanas">${pestana('hoy', 'HOY')}${pestana('semana', 'SEMANA')}</div>
         ${lista}

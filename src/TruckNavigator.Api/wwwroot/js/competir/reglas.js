@@ -211,3 +211,27 @@ export function titularDelResultado(duelo) {
     default: return { titulo: '¡Empataron!', bajada: `Contra ${alias}, con ${vos.toLocaleString('es-AR')} EXP cada uno`, color: '#eaf1f5' };
   }
 }
+
+/**
+ * Cuántos camioneros hacen falta en el grupo para que haya premio al cierre (Liga.MinimoParaPremio,
+ * spec §6). Un test compara este número con el de C#: si el servidor lo cambia, la web se entera.
+ */
+export const MINIMO_PARA_PREMIO = 5;
+
+/** Los camioneros que se muestran junto a vos en el aviso: los cuatro primeros si estás en el podio; si no, el de arriba, vos y el de abajo. */
+export function vecinosDeLiga(filas) {
+  const lista = filas ?? [];
+  const yo = lista.findIndex((f) => f.soyYo);
+  if (yo < 0) return [];
+  if (lista[yo].puesto <= 3) return lista.slice(0, 4);
+  return lista.slice(Math.max(0, yo - 1), yo + 2);
+}
+
+/**
+ * El texto que se comparte del cierre: el puesto, de cuántos, la liga y el enlace a tu perfil
+ * (`/u/<n.º de socio>`, spec §13). No lleva el alias: el enlace ya es tu perfil.
+ */
+export function mensajeDelCierre(cierre, enlace) {
+  const j = juegoDe(cierre.juego);
+  return `Quedé ${ordinal(cierre.puesto)} de ${numero(cierre.miembros)} en la liga de ${j.corto} de esta semana en la app de camioneros. Mi perfil: ${enlace}`;
+}

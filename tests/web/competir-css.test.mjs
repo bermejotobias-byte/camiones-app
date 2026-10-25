@@ -128,7 +128,7 @@ test('los metales y los botones tienen, declaración por declaración, lo que di
 
   for (const [clase] of pares) {
     const delLienzo = declaraciones(lienzo, clase);
-    const deLaApp = declaraciones(css, `.competir ${clase}`);
+    const deLaApp = declaraciones(css, clase);
     assert.ok(delLienzo.size > 0, clase);
     for (const d of delLienzo) assert.ok(deLaApp.has(d), `${clase}: al CSS le falta "${d}" del lienzo`);
   }
@@ -136,7 +136,7 @@ test('los metales y los botones tienen, declaración por declaración, lo que di
 
 test('el botón del lienzo tiene sus medidas', () => {
   const delLienzo = declaraciones(lienzo, '.cp-btn');
-  const deLaApp = declaraciones(css, '.competir .cp-btn');
+  const deLaApp = declaraciones(css, '.cp-btn');
   // font-family y cursor los pone la regla de `.competir button` y el propio botón.
   for (const d of delLienzo) {
     if (/^(font-family|cursor):/.test(d)) continue;
@@ -317,4 +317,108 @@ test('los valores de la hoja Desafiar, Desafío enviado, Vos y él y Te están e
 test('el mono de Desafío enviado mide lo que el lienzo (210)', () => {
   assert.ok(mainN.includes('width:210px;height:210px'));
   assert.match(variantesDeDuelo['desafío enviado'], /--mascota-lado:210px/);
+});
+
+const Z = await import('../../src/TruckNavigator.Api/wwwroot/js/juegos/donde/pantallas.js');
+
+/* ============================================================================================== */
+/* Task 12: cómo vas en la liga al terminar una partida y el cierre de la semana                  */
+/* ============================================================================================== */
+
+const finDeLaTrivia = (extra = {}) => ({
+  correctas: 15, respondidas: 20, estrellas: 2, exp: 30, expSemanaAntes: 935, expSemanaDespues: 965, mejorRacha: 9,
+  nuevoRecord: false, record: 9, puestoAntes: 5, puestoDespues: 3, ruedas: [], proximaRuedaAt: null, ahora: D.AHORA, ...extra
+});
+
+const ligaDelFin = D.ligaAntesYDespues({ puesto: 4, miembros: 15 }, { puesto: 3, miembros: 15, faltan: 310, arriba: 2 });
+const avisoDe = (antes, despues, extra = {}) => P.avisoDeLiga({
+  antes: antes && D.puestoEnLigaDe(antes), despues: D.puestoEnLigaDe(despues), juego: 'trivia', ahoraMs: D.AHORA_MS, ...extra
+});
+
+const variantesDeAviso = {
+  'aviso al entrar': avisoDe({ entraste: false, puesto: 15, miembros: 1 }, { puesto: 6, miembros: 9, faltan: 5, arriba: 5 }),
+  'aviso al subir con vecinos': avisoDe({ puesto: 4, miembros: 15 }, { puesto: 3, miembros: 15, faltan: 310, arriba: 2 }, { filas: D.tablaDeLigaDe(15, 3), cierraAt: '2026-11-02T03:00:00+00:00' }),
+  'aviso afuera del podio con vecinos': avisoDe({ puesto: 10, miembros: 15 }, { puesto: 9, miembros: 15, faltan: 5, arriba: 8 }, { filas: D.tablaDeLigaDe(15, 9) }),
+  'aviso seguís primero (donde)': avisoDe({ puesto: 1, miembros: 4 }, { puesto: 1, miembros: 4 }, { juego: 'donde', filas: D.tablaDeLigaDe(4, 1) }),
+  'final de la trivia con aviso': T.pantallaFin({ fin: finDeLaTrivia({ liga: ligaDelFin }), meta: null, quieto: true, ahoraMs: D.AHORA_MS, vecinos: D.ligaDe() }),
+  'final del día con aviso': Z.pantallaFinDelDia({
+    estado: { dia: '2026-10-25', fotos: [], expHoy: 5, liga: ligaDelFin, ahora: D.AHORA }, resultados: [], ranking: null, periodo: 'hoy', vecinos: D.ligaDe({ juego: 'donde' })
+  }),
+  'cierre de plata': P.pantallaCierre(D.cierreDe({ puesto: 2 })),
+  'cierre de oro (donde)': P.pantallaCierre(D.cierreDe({ puesto: 1, juego: 'donde', skin: 'liga-donde-1' })),
+  'cierre de bronce con skin repetido': P.pantallaCierre(D.cierreDe({ puesto: 3, skinNuevo: false })),
+  'cierre sin movimiento': P.pantallaCierre(D.cierreDe({}), { quieto: true })
+};
+
+for (const [nombre, html] of Object.entries(variantesDeAviso)) {
+  for (const clase of clasesDeLasDos(html)) {
+    test(`${nombre}: app.css define .${clase}`, () => {
+      coincide(css, new RegExp(`\\.${clase}(?![a-zA-Z0-9-])`), `falta la clase .${clase}`);
+    });
+  }
+}
+
+test('cada clase del aviso y del cierre está en app.css (las de todas juntas)', () => {
+  const todas = clasesDeLasDos(Object.values(variantesDeAviso).join(''));
+  assert.ok(todas.length > 40, `se leyeron pocas clases (${todas.length})`);
+  const faltan = todas.filter((c) => !new RegExp(`\\.${c}(?![a-zA-Z0-9-])`).test(css));
+  assert.deepEqual(faltan, [], 'clases del aviso y del cierre sin definir en app.css');
+});
+
+test('los botones, las medallas y las caras que comparten Competir, el aviso y el cierre no dependen de .competir', () => {
+  // El aviso vive adentro de .trivia y .donde, y el cierre en un modal sobre el body: si estas reglas
+  // colgaran de .competir, ahí saldrían crudas (sin metal, sin botón).
+  for (const clase of ['cp-btn', 'cp-oro', 'cp-plata', 'cp-bronce', 'cp-medalla', 'cp-cara', 'cp-puesto', 'cp-naranja', 'cp-borde', 'cp-ancho', 'cp-chip', 'cp-chip-gris', 'cp-mono-sombra']) {
+    assert.ok(new RegExp(`(^|\\n)\\.${clase}[\\s,{]`).test(css), `.${clase} tiene que estar sin ámbito`);
+    assert.ok(!new RegExp(`\\.competir \\.${clase}[\\s,{]`).test(css), `.${clase} no puede colgar de .competir`);
+  }
+});
+
+test('los valores del aviso son los de Aviso.dc.html (Competir.dc.html, estado aviso)', () => {
+  const valores = [
+    'width:104px;height:112px', 'background:#f5843a', 'border-bottom:4pxsolid#a8501c', 'box-shadow:inset01px0rgba(255,255,255,.35)',
+    'margin-bottom:16px', 'font-size:18px;font-weight:900;color:#2b1405', 'font-size:13.5px', 'rgba(43,20,5,.78)',
+    'border-radius:18px', 'padding:10px14px', 'rgba(53,184,232,.12)', 'inset0001.5pxrgba(53,184,232,.9),0022px-6pxrgba(53,184,232,.8)'
+  ];
+
+  for (const v of valores.flatMap((x) => x.split(';'))) {
+    assert.ok(lienzoN.includes(v), `el lienzo no tiene "${v}": el test se inventó el valor`);
+    assert.ok(cssN.includes(v), `app.css no tiene "${v}" que sí tiene el lienzo`);
+  }
+});
+
+test('los valores del cierre son los de Cierre.dc.html (rayos, confeti, insignia y skin)', () => {
+  const valores = [
+    'radial-gradient(70%50%at50%34%,rgba(255,200,80,.20),transparent70%)',
+    'top:150px', 'width:640px;height:640px', 'margin-left:-320px;margin-top:-200px',
+    'repeating-conic-gradient(from0deg,rgba(255,224,130,.08)05deg,transparent5deg14deg)',
+    'radial-gradient(closest-side,#00020%,transparent70%)', 'animation:cp-rayos40slinearinfinite',
+    'width:112px;height:118px', 'text-shadow:02px0#0d1418,0-2px0#0d1418,2px00#0d1418,-2px00#0d1418',
+    'width:104px;height:118px;border-radius:22px', 'border:2pxdashed', 'rgba(201,168,255,.75)', 'rgba(169,123,240,.10)',
+    '0026px-8px', 'rgba(169,123,240,.9)', 'font-size:40px;font-weight:900;color:#c9a8ff', 'font-size:10px;font-weight:900;letter-spacing:.1em',
+    'background:#241a3a;color:#c9a8ff', 'width:56px', 'font-size:30px;font-weight:900;color:#ffb078', 'font-size:13px;color:#a8bcc7'
+  ];
+
+  for (const v of valores.flatMap((x) => x.split(';'))) {
+    assert.ok(lienzoN.includes(v), `el lienzo no tiene "${v}": el test se inventó el valor`);
+    assert.ok(cssN.includes(v), `app.css no tiene "${v}" que sí tiene el lienzo`);
+  }
+
+  // La luz de la insignia de cada puesto sale de METAL; la de la plata es la del lienzo.
+  assert.ok(lienzoN.includes('drop-shadow(0020pxrgba(215,230,240,.6))'));
+  assert.match(P.pantallaCierre(D.cierreDe({ puesto: 2 })), /drop-shadow\(0 0 20px rgba\(215,230,240,\.6\)\)/);
+});
+
+test('la animación de los rayos es la del lienzo, y "reducir movimiento" la apaga', () => {
+  assert.ok(lienzoN.includes('@keyframescp-rayos{to{transform:rotate(360deg)}}'));
+  assert.ok(sacarPuntoYComa(cssN).includes('@keyframescp-rayos{to{transform:rotate(360deg)}}'));
+  coincide(css, /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.cp-cierre \.cp-anima/);
+});
+
+test('el modal del cierre queda debajo de la hoja de compartir y encima del zócalo', () => {
+  const capa = Number(css.match(/\.cp-capa\s*\{[^}]*z-index:\s*(\d+)/)[1]);
+  const hoja = Number(css.match(/\.so-hoja\s*\{[^}]*z-index:\s*(\d+)/)[1]);
+  const zocalo = Number(css.match(/#dock\s*\{[^}]*z-index:\s*(\d+)/)[1]);
+  assert.ok(capa > zocalo, 'el cierre tapa el zócalo');
+  assert.ok(capa < hoja, 'la hoja de compartir se abre encima del cierre');
 });

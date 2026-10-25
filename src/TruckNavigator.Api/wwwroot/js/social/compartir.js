@@ -148,7 +148,9 @@ const porDefecto = {
 export function accionesDeCompartir(perfil, deps = {}) {
   const d = { ...porDefecto, ...deps };
   const enlace = enlaceDelPerfil(perfil.numeroDeSocio);
-  const mensaje = mensajeDeInvitacion(perfil.alias, enlace, { esVos: Boolean(perfil.esVos) });
+  // `deps.mensaje` (un texto, o una función del enlace) reemplaza al de la invitación: el cierre de la semana comparte tu puesto.
+  const propio = typeof d.mensaje === 'function' ? d.mensaje(enlace) : d.mensaje;
+  const mensaje = propio ?? mensajeDeInvitacion(perfil.alias, enlace, { esVos: Boolean(perfil.esVos) });
 
   return {
     enlace,

@@ -26,6 +26,7 @@ import {
   globoDePista, globoSinPista, botonDePista
 } from '../juegos/trivia/pantallas.js';
 import { tomarEleccion, abrirAlVolver } from '../juegos/trivia/eleccion.js';
+import { avisoDeLiga } from '../competir/pantallas.js';
 
 const CARGANDO = '<div class="tv-cargando" aria-busy="true"></div>';
 
@@ -47,6 +48,7 @@ export function triviaView(host, { go }) {
   let texto = '';                 // lo escrito en el casillero
   let pista = null;               // lo que dice el mono: { numero, texto } o { motivo }
   let fin = null;
+  let vecinos = null;             // la liga de la semana (/api/juegos/trivia/liga), para los vecinos del aviso del final
   let aviso = null;
   let reintentar = null;
   let enviando = false;
@@ -92,7 +94,7 @@ export function triviaView(host, { go }) {
         campo.focus();
         campo.setSelectionRange(texto.length, texto.length);
       }
-    } else host.innerHTML = pantallaFin({ fin, meta: metaMasCerca(pistas), quieto, ahoraMs: t });
+    } else host.innerHTML = pantallaFin({ fin, meta: metaMasCerca(pistas), quieto, ahoraMs: t, vecinos });
   }
 
   /**
@@ -364,6 +366,30 @@ export function triviaView(host, { go }) {
     api.progressTracks()
       .then((p) => { if (vivo && pantalla === 'fin') { pistas = p; actualizarMeta(); } })
       .catch(() => {});
+
+    // Cómo vas en la liga: el final ya trae el antes y el después; la tabla (los vecinos) es otro pedido.
+    if (fin?.liga) traerLaTabla();
+  }
+
+  /** La tabla de la liga para los vecinos del aviso. Si no llega, el aviso queda como está. */
+  function traerLaTabla() {
+    api.liga('trivia')
+      .then((liga) => {
+        if (!vivo || pantalla !== 'fin') return;
+        vecinos = liga;
+        actualizarAviso();
+      })
+      .catch(() => {});
+  }
+
+  /** Cuando llega la tabla se cambia SOLO el aviso: si no, el confeti cae de nuevo. */
+  function actualizarAviso() {
+    const nodo = host.querySelector('.cp-aviso');
+    if (!nodo) return;
+    nodo.outerHTML = avisoDeLiga({
+      ...fin.liga, juego: 'trivia', filas: vecinos?.filas ?? null, cierraAt: vecinos?.cierraAt ?? null,
+      ahoraMs: vecinos?.ahora ? Date.parse(vecinos.ahora) : ahora()
+    }).trim();
   }
 
   /** Cuando llegan las metas se cambia SOLO su tarjeta: si no, el confeti cae de nuevo. */
@@ -388,6 +414,8 @@ export function triviaView(host, { go }) {
     if (accion === 'volver' || accion === 'inicio') volverAJuegos();
     else if (accion === 'ranking') go(rutaA('competir', 'trivia', 'ranking'));
     else if (accion === 'metas') go('trivia-metas');
+    else if (accion === 'ver-liga') go(rutaA('competir', 'trivia', 'liga'));
+    else if (accion === 'abrir') go(rutaA('camionero', boton.dataset.alias));
     else if (accion === 'recargar') { pantalla = 'cargando'; dibujar(); cargar(); }
     else if (accion === 'salir') salir();
     else if (accion === 'siguiente') siguiente();

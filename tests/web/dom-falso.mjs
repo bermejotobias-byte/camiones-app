@@ -72,6 +72,13 @@ export class Nodo {
   set innerHTML(html) { this.hijos = partir(String(html), this); }
   get textContent() { return this.hijos.map((h) => (h instanceof Nodo ? h.textContent : h.texto)).join(''); }
   set textContent(v) { this.hijos = [{ texto: String(v) }]; }
+  /** Reemplaza este nodo, en su padre, por lo que dice el marcado (como el outerHTML del navegador). */
+  set outerHTML(html) {
+    if (!this.padre) return;
+    const nuevos = partir(String(html), this.padre);
+    const i = this.padre.hijos.indexOf(this);
+    this.padre.hijos.splice(i, 1, ...nuevos);
+  }
   todos() {
     const lista = [];
     const recorrer = (n) => { for (const h of n.hijos) if (h instanceof Nodo) { lista.push(h); recorrer(h); } };

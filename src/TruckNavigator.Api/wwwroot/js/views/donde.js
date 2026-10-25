@@ -17,6 +17,8 @@
  */
 
 import { api } from '../api.js';
+import { rutaA } from '../enrutar.js';
+import { avisoDeLiga } from '../competir/pantallas.js';
 import { isNative, vibrate } from '../platform.js';
 import { escapeHtml as e } from '../ui.js';
 import { cargarImagen, crearVisor } from '../juegos/donde/visor.js';
@@ -59,6 +61,7 @@ export function dondeView(host, { go }) {
   let falla = null;               // { texto, reintentar }
   let recargas = 0;               // las veces seguidas que un 404 de la foto volvió a pedir el día
   let fin = { resultados: [], ranking: null, periodo: 'hoy' };
+  let vecinos = null;             // la liga de la semana (/api/juegos/donde/liga), para los vecinos del aviso del final
   const miniaturas = new Map();   // orden → blob url; las libera el desmontaje
   const bajando = new Set();
   const miniaturasEnVuelo = new AbortController();   // las cancela el desmontaje
@@ -87,7 +90,7 @@ export function dondeView(host, { go }) {
           <button type="button" class="dd-btn dd-borde" data-accion="salir">VOLVER A JUEGOS</button>
         </div>`;
     } else if (pantalla === 'fin') {
-      host.innerHTML = pantallaFinDelDia({ estado, resultados: fin.resultados, ranking: fin.ranking, periodo: fin.periodo, enlaces: ENLACES });
+      host.innerHTML = pantallaFinDelDia({ estado, resultados: fin.resultados, ranking: fin.ranking, periodo: fin.periodo, enlaces: ENLACES, vecinos });
       pintarMiniaturas();
     }
   }
@@ -362,9 +365,32 @@ export function dondeView(host, { go }) {
       fin = { ...fin, resultados: resultados.filter(Boolean), ranking };
       pantalla = 'fin';
       dibujar();
+      // Cómo vas en la liga: el día ya trae el antes y el después; la tabla (los vecinos) es otro pedido.
+      if (estado.liga) traerLaTabla();
     } catch {
       if (vivo && mio === turno) mostrarFalla('No llegó el final del día. Revisá la conexión.', verFin);
     }
+  }
+
+  /** La tabla de la liga para los vecinos del aviso. Si no llega, el aviso queda como está. */
+  function traerLaTabla() {
+    api.liga('donde')
+      .then((liga) => {
+        if (!vivo || pantalla !== 'fin') return;
+        vecinos = liga;
+        actualizarAviso();
+      })
+      .catch(() => {});
+  }
+
+  /** Cuando llega la tabla se cambia SOLO el aviso: las miniaturas ya bajadas no se redibujan. */
+  function actualizarAviso() {
+    const nodo = host.querySelector('.cp-aviso');
+    if (!nodo) return;
+    nodo.outerHTML = avisoDeLiga({
+      ...estado.liga, juego: 'donde', filas: vecinos?.filas ?? null, cierraAt: vecinos?.cierraAt ?? null,
+      ahoraMs: vecinos?.ahora ? Date.parse(vecinos.ahora) : Date.now()
+    }).trim();
   }
 
   /** Cada miniatura con su foto: la imagen pide cuenta, así que se baja como la del visor. */
@@ -418,6 +444,8 @@ export function dondeView(host, { go }) {
     else if (accion === 'confirmar') confirmar();
     else if (accion === 'siguiente') siguiente();
     else if (accion === 'periodo') cambiarPeriodo(boton.dataset.periodo);
+    else if (accion === 'ver-liga') go(rutaA('competir', 'donde', 'liga'));
+    else if (accion === 'abrir') go(rutaA('camionero', boton.dataset.alias));
     else if (accion === 'reintentar') falla?.reintentar();
   }
 

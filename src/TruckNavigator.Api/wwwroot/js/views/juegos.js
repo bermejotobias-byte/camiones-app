@@ -14,6 +14,7 @@ import { pantallaJuegos, tocar } from '../juegos/tarjetas.js';
 import { alternarCategoria, faltaTexto } from '../juegos/trivia/reglas.js';
 import { guardarEleccion, tomarAbrir } from '../juegos/trivia/eleccion.js';
 import { crearFondo } from '../juegos/demos/fondos.js';
+import { mostrarCierres } from '../competir/cierre.js';
 
 export function juegosView(host, { go, puede }) {
   host.className = 'juegos';
@@ -204,6 +205,8 @@ export function juegosView(host, { go, puede }) {
 
   dibujar();
   cargar();
+  // Si ganó una liga la semana pasada, la primera vez que entra acá sale el cierre (una sola vez a cada ganador).
+  mostrarCierres({ puede });
 
   return () => {
     vivo = false;

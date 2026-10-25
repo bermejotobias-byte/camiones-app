@@ -11,11 +11,14 @@
 
 import { escapeHtml as e } from '../ui.js';
 
-/** El metal de cada puesto del podio: el color con que se pinta el escudo. */
+/**
+ * El metal de cada puesto del podio: el color con que se pinta el escudo, el de la copa cuando el
+ * escudo es grande (blanco no se lee sobre un oro claro) y la luz del filo del cierre.
+ */
 export const METAL = {
-  1: { nombre: 'oro', color: '#ffe082', adjetivo: 'de oro' },
-  2: { nombre: 'plata', color: '#c9d6de', adjetivo: 'de plata' },
-  3: { nombre: 'bronce', color: '#e8a36a', adjetivo: 'de bronce' }
+  1: { nombre: 'oro', color: '#ffe082', adjetivo: 'de oro', copa: '#7a4a08', halo: 'rgba(255,224,130,.6)' },
+  2: { nombre: 'plata', color: '#c9d6de', adjetivo: 'de plata', copa: '#4a6070', halo: 'rgba(215,230,240,.6)' },
+  3: { nombre: 'bronce', color: '#e8a36a', adjetivo: 'de bronce', copa: '#5c2a0a', halo: 'rgba(232,163,106,.6)' }
 };
 
 /** La copa del lienzo, en la grilla de 24, para pintarla con el color que pida cada dibujo. */
@@ -25,8 +28,8 @@ const COPA = '<rect x="9" y="7" width="6" height="2"/><rect x="8" y="9" width="8
  * El escudo con la copa, suelto (premios y cierre). `glifo` es el color de la copa: blanco sobre
  * oro y bronce, el gris azulado del lienzo sobre la plata del cierre, que es muy clara.
  */
-export function escudoDeLiga(color, tamanio = 24, glifo = '#fff') {
-  return `<svg viewBox="0 0 24 24" width="${tamanio}" height="${tamanio}" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h18v11l-9 8-9-8z" fill="#0d1418"></path><path d="M4 4h16v9.5l-8 7-8-7z" fill="${e(color)}"></path><rect x="5" y="5" width="2" height="8" fill="rgba(255,255,255,.35)"></rect><rect x="5" y="5" width="6" height="2" fill="rgba(255,255,255,.35)"></rect><g fill="${e(glifo)}">${COPA}</g></svg>`;
+export function escudoDeLiga(color, tamanio = 24, glifo = '#fff', luz = 0.35) {
+  return `<svg viewBox="0 0 24 24" width="${tamanio}" height="${tamanio}" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h18v11l-9 8-9-8z" fill="#0d1418"></path><path d="M4 4h16v9.5l-8 7-8-7z" fill="${e(color)}"></path><rect x="5" y="5" width="2" height="8" fill="rgba(255,255,255,${luz})"></rect><rect x="5" y="5" width="6" height="2" fill="rgba(255,255,255,${luz})"></rect><g fill="${e(glifo)}">${COPA}</g></svg>`;
 }
 
 /**

@@ -17,6 +17,7 @@ import { montarPase } from '../social/pase.js';
 import { abrirHojaDeCompartir } from '../social/compartir.js';
 import { teEstanEsperando } from '../competir/duelo.js';
 import { relojDelServidor } from '../juegos/trivia/reglas.js';
+import { mostrarCierres } from '../competir/cierre.js';
 import { rutaA } from '../enrutar.js';
 import {
   html, raw, icon, wire, q, render, withBusy, debounce, escapeHtml,
@@ -123,7 +124,7 @@ const bandera = (codigo) =>
 /** Las pistas de la trivia son de la trivia (AD-57): el perfil social no las cuenta. */
 const esDeLaTrivia = (code) => String(code).startsWith('trivia-');
 
-export function profileView(host, { go }) {
+export function profileView(host, { go, puede }) {
   let profile = null;
   let stats = null;
   let trips = [];
@@ -154,6 +155,9 @@ export function profileView(host, { go }) {
   host.className = 'screen';
 
   async function load() {
+    // El cierre de la semana, si ganó una liga: sale sobre el perfil la primera vez que se entra (una vez a cada ganador).
+    mostrarCierres({ puede });
+
     render(host, shell(html`<div class="center-note"><span class="spinner"></span></div>`));
     attachTop();
 

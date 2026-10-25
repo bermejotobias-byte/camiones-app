@@ -14,6 +14,7 @@ import {
   expPorCorrecta, categoriaDe, normalizar, distancia
 } from './reglas.js';
 import { filaDeRuedas, rueda, estadoDeRueda } from './ruedas.js';
+import { avisoDeLiga } from '../../competir/pantallas.js';
 
 const VOLVER = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>';
 const CRUZ = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
@@ -332,7 +333,11 @@ export function pantallaPartida({
 
 /* ------------------------------------------------------------------ fin */
 
-export function pantallaFin({ fin, meta, quieto, ahoraMs }) {
+/**
+ * El final de la partida. `fin.liga` (parte 2) trae cómo quedaste en la liga antes y después; `vecinos` es la
+ * liga de la semana (`/api/juegos/trivia/liga`), que llega después del final y le suma la tabla al aviso.
+ */
+export function pantallaFin({ fin, meta, quieto, ahoraMs, vecinos = null }) {
   const estrellas = [1, 2, 3].map((n) => {
     const clase = n <= fin.estrellas ? 'es-llena' : 'es-vacia';
     return `<svg class="tv-estrella ${clase} tv-estrella-${n}" viewBox="0 0 24 24" aria-hidden="true">${ESTRELLA}</svg>`;
@@ -358,6 +363,12 @@ export function pantallaFin({ fin, meta, quieto, ahoraMs }) {
       <div class="tv-barra-meta"><i style="width:${Math.round(meta.fraccion * 100)}%"></i><span>${meta.hecho} / ${meta.total} · te faltan ${meta.total - meta.hecho}</span></div>
     </div>` : '';
 
+  // Sin `liga` (un servidor viejo, una cuenta sin alias) no se dibuja nada.
+  const liga = avisoDeLiga({
+    ...(fin.liga ?? {}), juego: 'trivia', filas: vecinos?.filas ?? null, cierraAt: vecinos?.cierraAt ?? null,
+    ahoraMs: vecinos?.ahora ? Date.parse(vecinos.ahora) : ahoraMs
+  });
+
   const proxima = fin.proximaRuedaAt
     ? `<button type="button" class="tv-secundario" data-accion="inicio">${rueda('volviendo', 24, 0)}PRÓXIMA RUEDA <span data-falta="${e(fin.proximaRuedaAt)}">${faltaTexto(Date.parse(fin.proximaRuedaAt) - ahoraMs)}</span></button>`
     : '<button type="button" class="tv-secundario" data-accion="inicio">VOLVER A JUEGOS</button>';
@@ -382,6 +393,7 @@ export function pantallaFin({ fin, meta, quieto, ahoraMs }) {
           <div class="tv-ficha">${MEDALLA}<span class="tv-ficha-texto">${racha}</span></div>
           <div class="tv-ficha">${podio([], { yoPuesto: fin.puestoDespues })}<span class="tv-ficha-texto">${puesto}</span></div>
         </div>
+        ${liga}
         ${metaTarjeta}
         <div class="tv-fin-botones">
           <button type="button" class="tv-jugar" data-accion="ranking">VER EL RANKING</button>
