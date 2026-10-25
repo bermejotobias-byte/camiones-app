@@ -163,11 +163,13 @@ export function pantallaResultado(duelo, detalle, { quieto = false } = {}) {
   const perdio = duelo.resultado === 'perdio';
   const alias = e(duelo.rival.alias);
 
+  // En verde el mejor de la fila (los dos si empatan), pero nunca un cero: el verde es de lo correcto.
+  const mejor = (este, otro) => este > 0 && este >= otro ? 'es-mejor' : '';
   const filas = filasDelDetalle(duelo, detalle).map(([mio, que, suyo, miExp, suExp]) => `
           <div class="cp-detalle-fila">
-            <span class="${miExp >= suExp ? 'es-mejor' : ''}">${e(mio)}</span>
+            <span class="${mejor(miExp, suExp)}">${e(mio)}</span>
             <span class="cp-detalle-que">${que}</span>
-            <span class="${suExp >= miExp ? 'es-mejor' : ''}">${e(suyo)}</span>
+            <span class="${mejor(suExp, miExp)}">${e(suyo)}</span>
           </div>`).join('');
 
   const confeti = gano && !quieto

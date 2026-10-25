@@ -1367,3 +1367,52 @@ tus amigos"*.
 **La lección:** una hoja que se redibuja repite su animación de subida (pasa con la de reportar y con
 la del contacto en Amigos); es menor, pero cualquier pantalla social nueva con una hoja abierta tiene
 que pensar qué la redibuja.
+
+## 24. Competir — la liga, el ranking y los duelos — 25/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-24-lo-social-parte-2-design.md`, decisión en AD-61, prototipo
+aprobado en la fila *Competir* de `docs/diseno/prototipo-social/lienzo/` (`Competir`, `LigaDonde`,
+`Rankings`, `Duelos`, `DueloRecibido`, `DueloResultado`, `Aviso`, `Cierre`). El marcado está en
+`js/competir/` (`pantallas.js`, `duelo.js`, `cierre.js`, `insignias.js`) y las vistas en
+`views/competir.js` y `views/duelo.js`; el aspecto, en las clases `cp-*` de `app.css`. Oscuro en los
+dos temas, como lo social (§23).
+
+**Cada juego tiene su color y lo pinta todo**: la Trivia en violeta `#a97bf0` (tinta `#c9a8ff`) y
+¿DÓNDE ESTOY? en celeste `#35b8e8` (tinta `#8fdcf7`): el borde y el brillo de la tarjeta de la liga, el
+botón JUGAR y la pestaña elegida. **DESAFIAR A UN AMIGO va siempre en violeta**, como en el lienzo. Las
+primitivas (`cp-btn`, `cp-chip`, los metales `cp-oro`/`cp-plata`/`cp-bronce`, `cp-satin`) **no cuelgan de
+`.competir`**, porque el aviso vive adentro del final de cada juego y el cierre en un modal sobre el body.
+
+- **Competir** (`#competir/<juego>/<liga|ranking|duelos>`): elegir juego, tres pestañas, y cambiar de
+  juego, pestaña o período no recarga lo ya traído ni remonta (el hash se reescribe con
+  `replaceState`). Cada pestaña falla sola, con REINTENTAR.
+- **La liga:** la tarjeta con *Liga de la semana*, el reloj y los tres premios (insignia y "?" del
+  skin); el globo del mono en sus cuatro casos; la tabla con medallas, **la línea *ZONA DE PREMIOS*
+  debajo del 3.º**, tu fila en neón celeste y *Amigo* debajo del alias. **El reloj baja a su renglón
+  cuando no entra** (`flex-wrap` en `.cp-tarjeta-arriba`): el lienzo sólo probó *"2 d 6 h"*, y con
+  *"5 h 13 min"* o *Liga de ¿Dónde estoy?* el rótulo y el título se partían en tres.
+- **El ranking:** DÍA / SEMANA / MES / AÑO, el podio de tres con aros y tu fila pegada abajo aunque
+  estés fuera de los 30.
+- **Los duelos:** *Para jugar* (con la burbuja naranja en la pestaña), *Esperando al otro* y
+  *Terminados* con su chip. *Te desafiaron* pone a los dos frente a frente con *Ya jugó* / *Te toca*
+  y **nunca la EXP del otro** antes de terminar (el lienzo decía *"Hizo 1.240 EXP"*; se sacó).
+  RECHAZAR y CANCELAR piden confirmar con `askConfirm`.
+- **El resultado:** el titular, la EXP de cada uno, foto por foto o pregunta por pregunta, el historial,
+  REVANCHA y LISTO; confeti sólo si ganaste y nunca con *reducir movimiento*. **En cada fila va en verde
+  el mejor de los dos, pero nunca un cero**: dos ✗ 0 en verde se leían como aciertos, y el verde es de
+  lo correcto (§10).
+- **El aviso al terminar** (final de la trivia y del día de ¿DÓNDE ESTOY?): el mono festejando, el
+  globo (*"¡Entraste a la liga de esta semana!"*, *"¡Subiste al N.º!"*, *"Vas N.º"*: bajar no se
+  festeja ni se dice), los vecinos y VER LA LIGA. Se suma sobre `.cp-aviso` sin redibujar el final.
+- **El cierre:** un modal con rayos, confeti, la insignia del puesto, el skin como "?" con *"Liga de la
+  Trivia"* o *"Liga de ¿Dónde estoy?"* (no *"Semana 43"*: el skin es por puesto y juego), RECIBIR
+  PREMIO y compartir. Sale una vez; atrás lo cierra sin marcarlo.
+- **Logros:** la sección Ligas, con las seis insignias en el dibujo de `.logro` y *n veces*; gris si
+  nunca.
+
+**Lo que no se promete:** no hay notificaciones, así que *Desafío enviado* dice *"<alias> lo ve en Te
+están esperando"* y no *"Te avisamos"*.
+
+**La lección:** con el panel del navegador en segundo plano las animaciones de entrada no avanzan, y una
+captura muestra la pantalla vacía o a medio aparecer. Antes de dar algo por roto, medir con
+`document.getAnimations()` y la opacidad calculada.

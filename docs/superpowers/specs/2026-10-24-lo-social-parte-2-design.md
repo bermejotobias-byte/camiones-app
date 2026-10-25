@@ -406,8 +406,10 @@ Además de las marcadas en el texto:
   *"SEMANA 43"* como en el tablero: el skin es por puesto y por juego (§6), no por semana.
 - **Compartir el cierre** comparte un texto con el puesto y el enlace a tu perfil (`/u/<n.º>`), con la
   hoja de compartir de la parte 1.
-- **Borrar la cuenta** se lleva sus lugares en las ligas, sus resultados y sus duelos. En los duelos del
-  otro, el rival queda como *"Cuenta borrada"* y el historial del par se borra con ella.
+- **Borrar la cuenta** se lleva sus lugares en las ligas, sus resultados y sus duelos, **de los dos
+  lados y en cascada**, con el historial del par. (Esta línea decía que en los duelos del otro el rival
+  quedaba como *"Cuenta borrada"*; se cambió al construir: un duelo sin uno de los dos no tiene
+  resultado que mostrar. Ver AD-61.)
 - **Una AD nueva, AD-61**, para la liga y los duelos.
 
 ## 14. Cómo se verifica

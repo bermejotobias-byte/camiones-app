@@ -289,6 +289,818 @@
         "fuente": "Panoramax",
         "idEnFuente": "80472dcc-7832-46ba-94de-2c1e24e163a6"
       }
+    },
+    {
+      "codigo": "D11",
+      "duelo": true,
+      "provincia": "AR-B",
+      "rutas": [
+        "RN 22"
+      ],
+      "punto": {
+        "lat": -38.9076817,
+        "lon": -63.3527779
+      },
+      "lugar": "Al oeste de Juan Cousté, partido de Villarino",
+      "parador": null,
+      "archivo": "d11.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 81
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=0d82e414-821b-452b-8648-979809d90c1e",
+        "fuente": "Panoramax",
+        "idEnFuente": "0d82e414-821b-452b-8648-979809d90c1e"
+      }
+    },
+    {
+      "codigo": "D12",
+      "duelo": true,
+      "provincia": "AR-B",
+      "rutas": [
+        "RN 22"
+      ],
+      "punto": {
+        "lat": -38.9082811,
+        "lon": -63.3568173
+      },
+      "lugar": "Al oeste de Juan Cousté, partido de Villarino",
+      "parador": null,
+      "archivo": "d12.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 81
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=cb989900-bdbf-4548-98ce-3fb7a2fcb2b7",
+        "fuente": "Panoramax",
+        "idEnFuente": "cb989900-bdbf-4548-98ce-3fb7a2fcb2b7"
+      }
+    },
+    {
+      "codigo": "D13",
+      "duelo": true,
+      "provincia": "AR-B",
+      "rutas": [
+        "RN 22"
+      ],
+      "punto": {
+        "lat": -38.9065194,
+        "lon": -63.3450315
+      },
+      "lugar": "Al oeste de Juan Cousté, partido de Villarino",
+      "parador": null,
+      "archivo": "d13.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 81
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=6ccd14ca-90b2-45cf-956d-977a6af9bb8a",
+        "fuente": "Panoramax",
+        "idEnFuente": "6ccd14ca-90b2-45cf-956d-977a6af9bb8a"
+      }
+    },
+    {
+      "codigo": "D14",
+      "duelo": true,
+      "provincia": "AR-B",
+      "rutas": [
+        "RN 22"
+      ],
+      "punto": {
+        "lat": -38.9088917,
+        "lon": -63.3608973
+      },
+      "lugar": "Al oeste de Juan Cousté, partido de Villarino",
+      "parador": null,
+      "archivo": "d14.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 81
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=1a3db0bf-f538-4e36-b601-90255c174eab",
+        "fuente": "Panoramax",
+        "idEnFuente": "1a3db0bf-f538-4e36-b601-90255c174eab"
+      }
+    },
+    {
+      "codigo": "D15",
+      "duelo": true,
+      "provincia": "AR-E",
+      "rutas": [
+        "RN 174"
+      ],
+      "punto": {
+        "lat": -32.8644713,
+        "lon": -60.6444919
+      },
+      "lugar": "En las islas del Paraná, entre Rosario y Victoria",
+      "parador": null,
+      "archivo": "d15.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 82
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=a3249b44-caef-4461-b34b-085fa8725372",
+        "fuente": "Panoramax",
+        "idEnFuente": "a3249b44-caef-4461-b34b-085fa8725372"
+      }
+    },
+    {
+      "codigo": "D16",
+      "duelo": true,
+      "provincia": "AR-E",
+      "rutas": [
+        "RN 174"
+      ],
+      "punto": {
+        "lat": -32.8654878,
+        "lon": -60.6511235
+      },
+      "lugar": "En las islas del Paraná, entre Rosario y Victoria",
+      "parador": null,
+      "archivo": "d16.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 87
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=da60c530-1436-4a94-8035-a1501624e32c",
+        "fuente": "Panoramax",
+        "idEnFuente": "da60c530-1436-4a94-8035-a1501624e32c"
+      }
+    },
+    {
+      "codigo": "D17",
+      "duelo": true,
+      "provincia": "AR-E",
+      "rutas": [
+        "RN 174"
+      ],
+      "punto": {
+        "lat": -32.8663651,
+        "lon": -60.657837
+      },
+      "lugar": "En las islas del Paraná, entre Rosario y Victoria",
+      "parador": null,
+      "archivo": "d17.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 81
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=23673da4-5cce-48dc-9900-a9c55b27b86b",
+        "fuente": "Panoramax",
+        "idEnFuente": "23673da4-5cce-48dc-9900-a9c55b27b86b"
+      }
+    },
+    {
+      "codigo": "D18",
+      "duelo": true,
+      "provincia": "AR-M",
+      "rutas": [
+        "RN 143"
+      ],
+      "punto": {
+        "lat": -35.7329545,
+        "lon": -67.3146725
+      },
+      "lugar": "San Pedro del Atuel, General Alvear",
+      "parador": null,
+      "archivo": "d18.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 325
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=f64dad1a-025f-40bf-8b98-eee5f0e65699",
+        "fuente": "Panoramax",
+        "idEnFuente": "f64dad1a-025f-40bf-8b98-eee5f0e65699"
+      }
+    },
+    {
+      "codigo": "D19",
+      "duelo": true,
+      "provincia": "AR-M",
+      "rutas": [
+        "RP 220"
+      ],
+      "punto": {
+        "lat": -34.8469467,
+        "lon": -69.9171956
+      },
+      "lugar": "Cuadro Benegas, San Rafael",
+      "parador": null,
+      "archivo": "d19.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 357
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=3565f2e3-c4eb-4795-be34-93d4b23e8c68",
+        "fuente": "Panoramax",
+        "idEnFuente": "3565f2e3-c4eb-4795-be34-93d4b23e8c68"
+      }
+    },
+    {
+      "codigo": "D20",
+      "duelo": true,
+      "provincia": "AR-M",
+      "rutas": [
+        "RP 220"
+      ],
+      "punto": {
+        "lat": -34.8494276,
+        "lon": -69.9158012
+      },
+      "lugar": "Cuadro Benegas, San Rafael",
+      "parador": null,
+      "archivo": "d20.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 315
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=20540ab3-4a43-45b0-ab3b-ca8668fd3e8c",
+        "fuente": "Panoramax",
+        "idEnFuente": "20540ab3-4a43-45b0-ab3b-ca8668fd3e8c"
+      }
+    },
+    {
+      "codigo": "D21",
+      "duelo": true,
+      "provincia": "AR-M",
+      "rutas": [
+        "RP 220"
+      ],
+      "punto": {
+        "lat": -34.8510045,
+        "lon": -69.9131168
+      },
+      "lugar": "Cuadro Benegas, San Rafael",
+      "parador": null,
+      "archivo": "d21.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 127
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=7923d7f7-8e2e-4ef5-b8a1-0c189a555d6a",
+        "fuente": "Panoramax",
+        "idEnFuente": "7923d7f7-8e2e-4ef5-b8a1-0c189a555d6a"
+      }
+    },
+    {
+      "codigo": "D22",
+      "duelo": true,
+      "provincia": "AR-M",
+      "rutas": [
+        "RP 220"
+      ],
+      "punto": {
+        "lat": -34.8531159,
+        "lon": -69.9072814
+      },
+      "lugar": "Cuadro Benegas, San Rafael",
+      "parador": null,
+      "archivo": "d22.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 105
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=096e3502-f1e6-4796-b773-dae450174b55",
+        "fuente": "Panoramax",
+        "idEnFuente": "096e3502-f1e6-4796-b773-dae450174b55"
+      }
+    },
+    {
+      "codigo": "D23",
+      "duelo": true,
+      "provincia": "AR-Q",
+      "rutas": [
+        "RN 40"
+      ],
+      "punto": {
+        "lat": -40.7124827,
+        "lon": -71.70043
+      },
+      "lugar": "Cerca de Villa La Angostura",
+      "parador": null,
+      "archivo": "d23.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 149
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=531fccc3-a659-44cf-8456-91c389d66776",
+        "fuente": "Panoramax",
+        "idEnFuente": "531fccc3-a659-44cf-8456-91c389d66776"
+      }
+    },
+    {
+      "codigo": "D24",
+      "duelo": true,
+      "provincia": "AR-Q",
+      "rutas": [
+        "RN 40"
+      ],
+      "punto": {
+        "lat": -40.7067816,
+        "lon": -71.7014662
+      },
+      "lugar": "Cerca de Villa La Angostura",
+      "parador": null,
+      "archivo": "d24.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 173
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=6e531b42-55e1-4c49-9e3f-2e6bdc123f20",
+        "fuente": "Panoramax",
+        "idEnFuente": "6e531b42-55e1-4c49-9e3f-2e6bdc123f20"
+      }
+    },
+    {
+      "codigo": "D25",
+      "duelo": true,
+      "provincia": "AR-Q",
+      "rutas": [
+        "RN 40"
+      ],
+      "punto": {
+        "lat": -40.7039776,
+        "lon": -71.7039826
+      },
+      "lugar": "Cerca de Villa La Angostura",
+      "parador": null,
+      "archivo": "d25.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 136
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=c2a5d0e3-17ae-46ac-9ec1-b32ec2475616",
+        "fuente": "Panoramax",
+        "idEnFuente": "c2a5d0e3-17ae-46ac-9ec1-b32ec2475616"
+      }
+    },
+    {
+      "codigo": "D26",
+      "duelo": true,
+      "provincia": "AR-R",
+      "rutas": [
+        "RN 40"
+      ],
+      "punto": {
+        "lat": -41.9485897,
+        "lon": -71.5365833
+      },
+      "lugar": "El Bolsón",
+      "parador": null,
+      "archivo": "d26.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 190
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=e4523b1f-fcfa-4dba-8ff9-a9fd8e8585e9",
+        "fuente": "Panoramax",
+        "idEnFuente": "e4523b1f-fcfa-4dba-8ff9-a9fd8e8585e9"
+      }
+    },
+    {
+      "codigo": "D27",
+      "duelo": true,
+      "provincia": "AR-R",
+      "rutas": [
+        "RN 40"
+      ],
+      "punto": {
+        "lat": -41.9540052,
+        "lon": -71.5365803
+      },
+      "lugar": "El Bolsón",
+      "parador": null,
+      "archivo": "d27.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 173
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=aa765c90-3462-43bd-ae5a-24a4fad0e190",
+        "fuente": "Panoramax",
+        "idEnFuente": "aa765c90-3462-43bd-ae5a-24a4fad0e190"
+      }
+    },
+    {
+      "codigo": "D28",
+      "duelo": true,
+      "provincia": "AR-R",
+      "rutas": [
+        "RN 40"
+      ],
+      "punto": {
+        "lat": -41.9404275,
+        "lon": -71.5344459
+      },
+      "lugar": "El Bolsón",
+      "parador": null,
+      "archivo": "d28.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 199
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=ec5c55ba-4bb7-42b7-a730-d28e6df4f0db",
+        "fuente": "Panoramax",
+        "idEnFuente": "ec5c55ba-4bb7-42b7-a730-d28e6df4f0db"
+      }
+    },
+    {
+      "codigo": "D29",
+      "duelo": true,
+      "provincia": "AR-S",
+      "rutas": [
+        "RN 8"
+      ],
+      "punto": {
+        "lat": -33.6425548,
+        "lon": -62.3115451
+      },
+      "lugar": "Cerca de Maggiolo, General López",
+      "parador": null,
+      "archivo": "d29.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 308
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=1eb05aa6-e5b9-45ac-b8ab-2b1389968531",
+        "fuente": "Panoramax",
+        "idEnFuente": "1eb05aa6-e5b9-45ac-b8ab-2b1389968531"
+      }
+    },
+    {
+      "codigo": "D30",
+      "duelo": true,
+      "provincia": "AR-S",
+      "rutas": [
+        "RN 8"
+      ],
+      "punto": {
+        "lat": -33.6467118,
+        "lon": -62.3064328
+      },
+      "lugar": "Cerca de Maggiolo, General López",
+      "parador": null,
+      "archivo": "d30.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 128
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=996cf9da-9180-4e37-8299-63ddb70481b0",
+        "fuente": "Panoramax",
+        "idEnFuente": "996cf9da-9180-4e37-8299-63ddb70481b0"
+      }
+    },
+    {
+      "codigo": "D31",
+      "duelo": true,
+      "provincia": "AR-U",
+      "rutas": [
+        "RP 34"
+      ],
+      "punto": {
+        "lat": -43.1338834,
+        "lon": -71.6125175
+      },
+      "lugar": "Los Cipreses, cerca de Trevelin",
+      "parador": null,
+      "archivo": "d31.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 112
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=e65ee247-0eea-4ab0-9b22-10fd111470cd",
+        "fuente": "Panoramax",
+        "idEnFuente": "e65ee247-0eea-4ab0-9b22-10fd111470cd"
+      }
+    },
+    {
+      "codigo": "D32",
+      "duelo": true,
+      "provincia": "AR-U",
+      "rutas": [
+        "RP 16"
+      ],
+      "punto": {
+        "lat": -42.0811599,
+        "lon": -71.6129849
+      },
+      "lugar": "Lago Puelo",
+      "parador": null,
+      "archivo": "d32.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 205
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=77d4d9a1-2936-4d61-9659-989e2980b435",
+        "fuente": "Panoramax",
+        "idEnFuente": "77d4d9a1-2936-4d61-9659-989e2980b435"
+      }
+    },
+    {
+      "codigo": "D33",
+      "duelo": true,
+      "provincia": "AR-U",
+      "rutas": [
+        "RP 16"
+      ],
+      "punto": {
+        "lat": -42.0838982,
+        "lon": -71.6138139
+      },
+      "lugar": "Lago Puelo",
+      "parador": null,
+      "archivo": "d33.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 197
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=0b695052-3f67-44b0-bcde-c07489b9480d",
+        "fuente": "Panoramax",
+        "idEnFuente": "0b695052-3f67-44b0-bcde-c07489b9480d"
+      }
+    },
+    {
+      "codigo": "D34",
+      "duelo": true,
+      "provincia": "AR-F",
+      "rutas": [
+        "RN 38"
+      ],
+      "punto": {
+        "lat": -30.5755627,
+        "lon": -65.7339736
+      },
+      "lugar": "Castro Barros, departamento General Belgrano",
+      "parador": null,
+      "archivo": "d34.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 273
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=54468918-0d2b-44d8-8e82-73f2aa8e7d01",
+        "fuente": "Panoramax",
+        "idEnFuente": "54468918-0d2b-44d8-8e82-73f2aa8e7d01"
+      }
+    },
+    {
+      "codigo": "D35",
+      "duelo": true,
+      "provincia": "AR-F",
+      "rutas": [
+        "RN 38"
+      ],
+      "punto": {
+        "lat": -30.5751089,
+        "lon": -65.7411353
+      },
+      "lugar": "Castro Barros, departamento General Belgrano",
+      "parador": null,
+      "archivo": "d35.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 273
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=06031e94-7331-4337-b4d5-da77784a651f",
+        "fuente": "Panoramax",
+        "idEnFuente": "06031e94-7331-4337-b4d5-da77784a651f"
+      }
+    },
+    {
+      "codigo": "D36",
+      "duelo": true,
+      "provincia": "AR-Z",
+      "rutas": [
+        "RP 11"
+      ],
+      "punto": {
+        "lat": -50.4653851,
+        "lon": -73.0291454
+      },
+      "lugar": "Camino al glaciar Perito Moreno, Lago Argentino",
+      "parador": null,
+      "archivo": "d36.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 180
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=50fecfea-6efd-4481-8883-4bad4a24093a",
+        "fuente": "Panoramax",
+        "idEnFuente": "50fecfea-6efd-4481-8883-4bad4a24093a"
+      }
+    },
+    {
+      "codigo": "D37",
+      "duelo": true,
+      "provincia": "AR-Z",
+      "rutas": [
+        "RP 11"
+      ],
+      "punto": {
+        "lat": -50.4684237,
+        "lon": -73.0299546
+      },
+      "lugar": "Camino al glaciar Perito Moreno, Lago Argentino",
+      "parador": null,
+      "archivo": "d37.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 212
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=0189f49b-41c1-4d8e-ac91-fbda7686e022",
+        "fuente": "Panoramax",
+        "idEnFuente": "0189f49b-41c1-4d8e-ac91-fbda7686e022"
+      }
+    },
+    {
+      "codigo": "D38",
+      "duelo": true,
+      "provincia": "AR-Z",
+      "rutas": [
+        "RP 11"
+      ],
+      "punto": {
+        "lat": -50.4685319,
+        "lon": -73.0238846
+      },
+      "lugar": "Camino al glaciar Perito Moreno, Lago Argentino",
+      "parador": null,
+      "archivo": "d38.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 181
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=60774929-da5f-4920-9e00-b316cd53396e",
+        "fuente": "Panoramax",
+        "idEnFuente": "60774929-da5f-4920-9e00-b316cd53396e"
+      }
+    },
+    {
+      "codigo": "D39",
+      "duelo": true,
+      "provincia": "AR-Z",
+      "rutas": [
+        "RP 11"
+      ],
+      "punto": {
+        "lat": -50.4713607,
+        "lon": -73.0230045
+      },
+      "lugar": "Camino al glaciar Perito Moreno, Lago Argentino",
+      "parador": null,
+      "archivo": "d39.jpg",
+      "vista": {
+        "yaw": 0,
+        "pitch": 0,
+        "minPitch": -30,
+        "azimut": 196
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=4985c593-6436-4c32-8d62-a9e5c2726ae3",
+        "fuente": "Panoramax",
+        "idEnFuente": "4985c593-6436-4c32-8d62-a9e5c2726ae3"
+      }
     }
   ]
 }

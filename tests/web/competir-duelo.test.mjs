@@ -154,6 +154,9 @@ test('el_resultado_compara_pregunta_por_pregunta_y_foto_por_foto', () => {
   const fila2 = trivia.match(/<div class="cp-detalle-fila">[\s\S]*?Pregunta 2[\s\S]*?<\/div>/)[0];
   assert.match(fila2, /class="es-mejor">✓ 280/);
   assert.doesNotMatch(fila2, /class="es-mejor">✗ 0/);
+  // Un empate en cero no es un acierto: el verde es sólo para lo correcto (paleta, §10 de diseño).
+  const fila4 = trivia.split('<div class="cp-detalle-fila">').find((f) => f.includes('Pregunta 4'));
+  assert.doesNotMatch(fila4, /es-mejor/, 'dos sin puntos no se pintan de verde');
   assert.match(trivia, /Vos 4 – 2 la_chata/, 'el historial del par');
   assert.match(trivia, /La EXP del duelo no suma a la liga ni a los rankings/);
   assert.match(trivia, /data-accion="revancha">Revancha</);

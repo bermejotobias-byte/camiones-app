@@ -5430,92 +5430,7 @@ button { font-family: inherit; font-size: inherit; }
 
 .tv-barra-titulo h1 { font-size: 22px; font-weight: 900; }
 
-.tv-ranking .tv-volver {
-  border-radius: 12px;
-  border: 1px solid #24333c;
-  background: transparent;
-}
-
-/* --- el ranking ----------------------------------------------------------- */
-.tv-ranking {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: #0d1418;
-}
-
-/* GLOBAL / TRIVIA: la activa se llena de violeta; GLOBAL espera apagada. */
-.tv-pestanas {
-  flex: none;
-  margin: 0 16px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: #151f26;
-  border: 1px solid #24333c;
-}
-
-.tv-pestana {
-  min-height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 10px;
-  color: #a8bcc7;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: .06em;
-}
-
-.tv-pestana.es-activa { background: #a97bf0; color: #1a0f33; font-weight: 900; }
-.tv-pestana.es-apagada { color: #6f8794; cursor: not-allowed; }
-
-/* Esta semana / De siempre: la elegida lleva el subrayado violeta. */
-.tv-vistas {
-  flex: none;
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-  padding: 12px 16px 0;
-}
-
-.tv-vistas button {
-  padding: 0 0 4px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  color: #6f8794;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.tv-vistas button.es-activa { color: #eaf1f5; border-bottom-color: #a97bf0; }
-
-/* El podio grande: 210 de alto como minimo, el avatar de cada uno encima de su columna.
-   Con la corona la columna del oro mide 217: sin crecer, la corona pisaba el subrayado
-   de la vista elegida (en el prototipo desborda hacia arriba y no se nota). */
-.tv-ranking .tv-podio {
-  flex: none;
-  box-sizing: border-box;
-  min-height: 210px;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 16px 4px;
-}
-
-.tv-ranking .tv-podio-columna { gap: 6px; }
-.tv-ranking .tv-podio-columna > .tv-podio-oro .tv-podio-frente b { font-size: 30px; line-height: 1; }
-.tv-ranking .tv-podio-plata .tv-podio-frente b { font-size: 26px; line-height: 1; }
-.tv-ranking .tv-podio-bronce .tv-podio-frente b { font-size: 24px; line-height: 1; }
-.tv-ranking .tv-podio-frente > span { font-size: 12px; font-weight: 800; }
-
+/* --- el podio: el chico del final de la partida, y el grande con avatar y corona ---- */
 .tv-corona { flex: none; }
 
 .tv-avatar {
@@ -5549,63 +5464,6 @@ button { font-family: inherit; font-size: inherit; }
 }
 
 .tv-podio-alias.es-yo { color: #8fdcf7; font-weight: 900; }
-
-/* La lista: del 4.o para abajo, y tu fila de celeste aunque estes pasando el 30. */
-.tv-lista {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 8px 16px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-top: 1px solid #24333c;
-}
-
-.tv-fila {
-  flex: none;
-  box-sizing: border-box;
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 12px;
-}
-
-.tv-fila.es-yo { background: rgba(53, 184, 232, .14); box-shadow: inset 0 0 0 1px rgba(143, 220, 247, .35); }
-.tv-fila-puesto { width: 26px; flex: none; text-align: center; font-size: 15px; font-weight: 900; color: #a8bcc7; }
-.tv-fila-alias { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 800; }
-.tv-fila.es-yo .tv-fila-alias { color: #8fdcf7; font-weight: 900; }
-.tv-fila-correctas { flex: none; font-size: 14px; font-weight: 900; color: #c9a8ff; }
-
-/* El "..." entre el 30 y tu fila: hay gente en el medio que no se muestra. */
-.tv-lista-corte { flex: none; text-align: center; font-size: 18px; font-weight: 900; line-height: 1; color: #6f8794; }
-
-/* Sin nadie todavia: el mono y el primer puesto libre. */
-.tv-vacio {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 32px;
-  border-top: 1px solid #24333c;
-  text-align: center;
-}
-
-.tv-vacio p { font-size: 15px; font-weight: 800; color: #a8bcc7; text-wrap: balance; }
-
-.tv-nota {
-  flex: none;
-  padding: 10px 16px 18px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #6f8794;
-}
 
 /* --- las metas ------------------------------------------------------------ */
 .tv-metas {
@@ -7720,7 +7578,10 @@ button { font-family: inherit; font-size: inherit; }
   box-shadow: 0 0 0 1px var(--cp-borde), 0 0 26px -10px var(--cp-tinta), inset 0 1px 0 rgba(255, 255, 255, .07);
 }
 
-.competir .cp-tarjeta-arriba { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Con un reloj largo ("5 h 13 min") o el título de ¿Dónde estoy?, el reloj baja a su renglón en vez de
+   partir "Liga de la semana" y el título en tres (el lienzo sólo probó "2 d 6 h"). */
+.competir .cp-tarjeta-arriba { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
+.competir .cp-tarjeta-arriba > div { white-space: nowrap; }
 .competir .cp-tarjeta-arriba b { display: block; font-size: 19px; font-weight: 900; }
 
 .competir .cp-premios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

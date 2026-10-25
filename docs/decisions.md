@@ -4241,3 +4241,124 @@ cualquier teléfono.
 - **Probado en el teléfono por el usuario el 24/10/2026, que lo dio por bueno**: el selector de
   contactos (elegir y cancelar), WhatsApp con número y sin número, Más, el QR leído con otra cámara, el
   enlace abierto en el navegador, el pase con su giro y la hamaca.
+
+## AD-61 · Lo social, parte 2: competir por juego, una liga sin divisiones y duelos que no suman
+
+**Fecha:** 25/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-24-lo-social-parte-2-design.md` ·
+**Prototipo:** la fila *Competir* de `docs/diseno/prototipo-social/lienzo/` · **Rama:** `lo-social-2`,
+apilada sobre `lo-social`
+
+### Qué se decidió
+
+La segunda de cuatro partes de lo social: **contra quién jugar**, en los dos juegos que tienen EXP propia,
+la Trivia y ¿DÓNDE ESTOY?. Son tres cosas con públicos distintos: los **rankings** (todos los camioneros,
+de día, semana, mes y año), la **liga** (15 camioneros, por semana, con premio para los tres primeros) y
+los **duelos** (un amigo, una partida igual para los dos). Todo vive en la pantalla Competir
+(`#competir/<juego>/<liga|ranking|duelos>`), que reemplaza la pantalla de ranking de la trivia. Las
+reglas están en el dominio (`Domain/Competir`: `Competir`, `Liga`, `DueloReglas`), con sus números como
+constantes con nombre fijadas por test.
+
+### Un ranking por juego, no uno global
+
+La spec de la trivia (07/10/2026) anunciaba un ranking de toda la app. **No existe**: la EXP de la trivia
+(de 2 a 8 por correcta) y la de ¿DÓNDE ESTOY? (hasta 25.000 por día) no se pueden sumar sin que una se
+coma a la otra. Cada juego tiene el suyo, con su EXP propia (`TriviaRespuesta.Exp` y `DondeRespuesta.Exp`,
+nunca el libro general). Un solo lector, `RankingDeJuego`, sirve los cuatro períodos, la liga y el final
+del día de ¿DÓNDE ESTOY?. Los puestos son **estrictos**: a igual EXP va primero el que la juntó antes, para
+que la liga tenga un 1.º, un 2.º y un 3.º sin empates que repartir. Sólo cuentan las cuentas con alias,
+como todo lo social.
+
+### La liga: sin divisiones, se entra jugando, y se llena con pocos
+
+Del estudio de las ligas de Duolingo se copió la estructura —grupos de 15 por semana, la tabla con su
+*zona de premios*, el globo que dice qué te falta— y **no** las divisiones: el usuario pidió *"sin
+ascensos ni descensos por ahora"*. Hay una liga por juego, que se rearma cada lunes.
+
+- **Se entra con la primera respuesta de la semana** en ese juego, aunque valga 0. No hay botón de unirse,
+  y los duelos no hacen entrar. El servidor lo hace en el mismo pedido que guarda la respuesta.
+- **Parecidos si se puede, al azar si no.** La franja de cada uno sale de su EXP de las 4 semanas
+  anteriores (nuevo, o el cuartil); se busca primero un grupo de tu franja con lugar, después **cualquier
+  grupo con lugar, el más lleno primero**, y recién después uno nuevo. Ese segundo paso es lo que hace
+  andar la liga con veinte camioneros en la app: sin él, cada franja abriría su grupo y todos jugarían
+  casi solos. Con **menos de 20 con historia no hay franjas**: un cuartil entre ocho no dice nada.
+- **Los 15 los garantiza la base**: un índice único sobre `(grupo, lugar)` y otro sobre `(juego, semana,
+  camionero)`. El que choca reintenta con el paso siguiente. El test de la carrera usa un interceptor
+  (trampa de la parte 1).
+
+### El cierre es perezoso, y el premio pide 5
+
+La app no tiene tareas en segundo plano. **El cierre de una semana se calcula la primera vez que alguien lo
+necesita** después del domingo a las 24 h: al leer la liga, los cierres sin ver o un perfil
+(`PerfilSocialReader` cierra lo pendiente para que las insignias estén al día). Calcularlo dos veces da lo
+mismo, porque el resultado de cada miembro lleva un índice único. Cada grupo se cierra entero en **una
+transacción, que en SQLite es de escritura inmediata**: un segundo cierre espera su turno y lo encuentra
+hecho. Por eso la carrera que se prueba es la de antes del `BEGIN`, con un `DbTransactionInterceptor`.
+
+**Hay premio con 5 miembros o más.** En un grupo de 3 ganar no le cuesta nada a nadie. Como el llenado
+junta a todos mientras haya lugar, alcanza con que 5 jueguen ese juego en la semana. Los tres primeros
+ganan **la insignia cada vez** (se cuenta: *"3 veces de oro"*) y **el skin una sola vez**, que es
+`liga-<juego>-<puesto>`: es exclusivo porque sólo sale de la liga, no porque sea de esa semana. Las cuatro
+pistas nuevas de `TrackCatalog` (podios y liderazgos, por juego) avanzan por `ProgressionRecorder` con cero
+de EXP, como las metas de la trivia, y no se cuentan entre los logros generales del perfil. El premio se
+ve en un modal la primera vez que el ganador entra a Juegos, a Competir o a su perfil; RECIBIR PREMIO lo
+marca visto en el servidor.
+
+### Los duelos: tablas propias, y no suman a nada
+
+Por decisión del usuario, **un duelo no suma a la liga ni a los rankings**. Por eso tienen tablas propias
+(`Duelos`, `DueloPreguntas`, `DueloFotos`) y **nunca escriben** en `TriviaRespuesta` ni en
+`DondeRespuesta`: si un duelo guardara ahí, todo lector que suma esas tablas tendría que acordarse de
+excluirlo, y el primero que se olvidara lo metería en la liga. Tampoco gastan ruedas, ni dan pistas (el
+cupo es diario y uno llegaría con tres y el otro con ninguna), ni avanzan metas o la racha.
+
+- **Sólo entre amigos, mirado al desafiar.** El servidor lo rechaza aunque la pantalla no ofrezca el botón.
+  Si después uno deja de seguir al otro, el duelo abierto se termina igual.
+- **El contenido se sortea al desafiar**: 10 preguntas en Azar y todas las categorías, prefiriendo las que
+  ninguno vio en sus últimas 100; o 5 fotos. Cada uno juega cuando puede, en cualquier orden, y **vence a
+  las 48 h**, resuelto en el próximo pedido.
+- **Lo que no viaja es lo mismo que en el juego** (AD-57, AD-58, AD-59), y además **el resultado del otro
+  no viaja hasta que terminaste el tuyo**: ni su EXP, ni lo que contestó, ni su pin. La web tampoco lo
+  dibuja (*Te desafiaron* no dice *"Hizo 1.240 EXP"* como el lienzo), con un test que le manda un servidor
+  hostil. Las fotos del duelo llevan en la url el id del duelo y el orden, y la n+1 es 404 hasta contestar
+  la n.
+- **Los topes, porque no hay Bloquear**: un duelo abierto por par y por juego (un índice único filtrado
+  sobre el par ordenado con estado abierto) y 10 enviados abiertos por camionero. Rechazar y cancelar
+  valen mientras el desafiado no contestó nada. El desafío no lleva texto libre: no es un canal de
+  mensajes.
+- **Borrar la cuenta se lleva sus duelos en cascada**, de los dos lados, con el historial del par. La spec
+  decía que el rival quedaba como *"Cuenta borrada"*; se eligió la cascada porque un duelo sin uno de los
+  dos ya no tiene resultado que mostrar, y conservarlo obligaba a anular la clave del rival en tres tablas.
+
+### Las fotos de los duelos, y los 14 días
+
+¿DÓNDE ESTOY? tiene 5 fotos por día y el banco tenía 10. Los duelos sacan sus fotos de dos lados, los dos
+del usuario: **tandas propias** (`"duelo": true` en el banco, sin día ni orden, cargadas con
+`fotos.mjs importar --duelo` después de aprobarlas en la página de revisión) y **las fotos del día ya
+jugadas**, **14 días después de su día**: antes, la tienen fresca los que la jugaron. Al sortear van
+primero las que ninguno de los dos contestó nunca, después las que contestó uno solo, nunca una que
+contestaron los dos, y **no más de 2 por provincia**. Sin 5 posibles, DESAFIAR en ¿DÓNDE ESTOY? queda
+apagado y el mono lo explica (el servidor contesta `sin-fotos`).
+
+### La EXP de la trivia, sin tope también para competir
+
+El usuario lo decidió el 24/10/2026, y contesta la pregunta que dejó abierta la spec de la v2: **quien más
+juega, gana**. Un bot que contesta todo bien puede ganar la liga y el ranking de la Trivia; se acepta.
+¿DÓNDE ESTOY? tiene su techo natural de 5 fotos por día.
+
+### Consecuencias
+
+- **API**: `GET /api/juegos/{juego}/ranking?periodo=dia|semana|mes|anio` (que atiende también las formas
+  viejas de la app instalada), `GET /api/juegos/{juego}/liga`, `GET /api/juegos/ligas/cierres` y
+  `POST …/{grupo}/visto`, `/api/duelos` (desafiar, listar, leer, detalle, rechazar, cancelar y jugar los
+  dos juegos) y `GET /api/social/perfiles/{alias}/vos-y-el`. El final de la trivia y el del día de ¿DÓNDE
+  ESTOY? suman `liga` como campo **opcional**. Canastas de AD-50: leer a lectura; desafiar, rechazar,
+  cancelar y marcar visto a escritura; jugar un duelo a trivia.
+- **Tablas nuevas**: `LigaGrupos`, `LigaMiembros`, `LigaResultados`, `Duelos`, `DueloPreguntas` y
+  `DueloFotos`, en la migración `Competir`; el banco de fotos suma `duelo` y deja `dia` y `orden`
+  opcionales.
+- **Sin notificaciones**: un duelo nuevo se ve al abrir la app, en *Te están esperando* y en la burbuja de
+  DUELOS. Por eso *Desafío enviado* dice *"<alias> lo ve en Te están esperando"* y no *"Te avisamos"*.
+- **La hoja de amigos de Competir lista los 12 que trae `/api/social/amigos`**; a cualquier otro amigo se
+  lo desafía desde su perfil. Si alguien tiene más de 12, hay que paginarla.
+- **Lo que no hay**: Bloquear (antes del chat, parte 3), divisiones, notificaciones push, editor de avatar
+  (los skins se ven como un "?") y ranking global.
