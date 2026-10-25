@@ -116,6 +116,17 @@ public sealed class SocialService(
             .ExecuteDeleteAsync(ct);
     }
 
+    /// <summary>
+    /// Si <paramref name="a"/> y <paramref name="b"/> son amigos: uno sigue al otro, en cualquier sentido
+    /// ("si te agrego ya somos amigos"). Nadie es amigo de si mismo. Es la misma regla que
+    /// <c>SonAmigos</c> del perfil y de las filas de los rankings; la usan los duelos.
+    /// </summary>
+    public Task<bool> SonAmigosAsync(Guid a, Guid b, CancellationToken ct) =>
+        a == b
+            ? Task.FromResult(false)
+            : db.Seguimientos.AsNoTracking().AnyAsync(
+                s => (s.SeguidorId == a && s.SeguidoId == b) || (s.SeguidorId == b && s.SeguidoId == a), ct);
+
     /* ------------------------------------------------------------- buscar */
 
     /// <summary>
