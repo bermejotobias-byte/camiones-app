@@ -11,6 +11,7 @@ using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Persistence;
 using TruckNavigator.Infrastructure.Progression;
+using TruckNavigator.Infrastructure.Social;
 
 namespace TruckNavigator.IntegrationTests;
 
@@ -533,8 +534,45 @@ public sealed class LigaTests : IAsyncLifetime
         Assert.Null(await _liga.PuestoAsync(JuegoDeCompetir.Trivia, await CamioneroAsync("Nuevo"), Ahora, restar: 0));
     }
 
-    [Fact(Skip = "Un duelo no te hace entrar: se activa en la tarea 7, cuando exista el duelo de la Trivia")]
-    public Task Un_duelo_no_te_hace_entrar() => Task.CompletedTask;
+    [Fact]
+    public async Task Un_duelo_no_te_hace_entrar()
+    {
+        var yo = await CamioneroAsync("ElGaucho");
+        var ruso = await CamioneroAsync("ElRuso");
+        _db.Seguimientos.Add(new Seguimiento { SeguidorId = yo, SeguidoId = ruso });
+        await _db.SaveChangesAsync();
+
+        var banco = TriviaPartidasTests.BancoDePrueba();
+        var dia = new DondeDia();
+        var social = new SocialService(
+            _db, new PerfilSocialReader(_db, new ProgressionReader(_db)), new TriviaRankingReader(_db), new DondeRankingReader(_db, dia));
+        var duelos = new DueloService(_db, banco, new DondeBanco([], _carpeta), dia, social, new Random(3));
+        var trivia = new DueloTrivia(_db, banco, duelos, new Random(3));
+        var duelo = await duelos.DesafiarAsync(yo, "ElRuso", JuegoDeCompetir.Trivia, Ahora);
+
+        // Un duelo entero de los dos lados: ni uno ni otro entran a la liga de la semana.
+        foreach (var camionero in new[] { yo, ruso })
+        {
+            for (var n = 0; n < DueloReglas.PreguntasDeTrivia; n++)
+            {
+                var vista = (await trivia.SiguienteAsync(camionero, duelo.Id, Ahora))!;
+                var fila = await _db.DueloPreguntas.AsNoTracking().SingleAsync(p => p.Id == vista.Id);
+                await trivia.ResponderAsync(camionero, vista.Id, TriviaEnvio.Escrito(banco.Buscar(fila.Codigo)!.Correcta), Ahora);
+            }
+        }
+
+        Assert.Equal(EstadoDeDuelo.Terminado, (await _db.Duelos.AsNoTracking().SingleAsync()).Estado);
+        Assert.Empty(await _db.LigaMiembros.ToListAsync());
+        Assert.Empty(await _db.LigaGrupos.ToListAsync());
+        Assert.False((await _liga.LeerAsync(JuegoDeCompetir.Trivia, yo, Ahora)).Entraste);
+        Assert.False((await _liga.LeerAsync(JuegoDeCompetir.Donde, ruso, Ahora)).Entraste);
+
+        // El contraste: una respuesta de una partida normal si entra.
+        var partidas = Partidas(_db, _liga);
+        var arranque = await partidas.EmpezarAsync(yo, TriviaPartidasTests.Facil, Ahora);
+        await partidas.ResponderAsync(yo, arranque.Pregunta!.Id, -1, Ahora.AddSeconds(31));
+        Assert.True((await _liga.LeerAsync(JuegoDeCompetir.Trivia, yo, Ahora.AddSeconds(31))).Entraste);
+    }
 
     /* ------------------------------------------------------------- apoyo */
 

@@ -314,10 +314,14 @@ public sealed class DueloService(
         var vistas = await VistasAsync(driverId, [.. abiertos, .. terminados], ahora, ct);
         var porId = vistas.ToDictionary(v => v.Id);
 
+        // Un duelo cuyo rival (o yo) no tiene alias no existe para lo social: VistasAsync lo salto y no esta.
+        IEnumerable<DueloVista> Armadas(IEnumerable<Duelo> lista) =>
+            lista.Where(d => porId.ContainsKey(d.Id)).Select(d => porId[d.Id]);
+
         return new ListaDeDuelos(
-            [.. abiertos.Select(d => porId[d.Id]).Where(v => !v.Vos.Termino)],
-            [.. abiertos.Select(d => porId[d.Id]).Where(v => v.Vos.Termino)],
-            [.. terminados.Select(d => porId[d.Id])],
+            [.. Armadas(abiertos).Where(v => !v.Vos.Termino)],
+            [.. Armadas(abiertos).Where(v => v.Vos.Termino)],
+            [.. Armadas(terminados)],
             ahora);
     }
 

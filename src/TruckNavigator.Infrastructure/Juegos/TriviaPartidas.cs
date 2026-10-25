@@ -377,7 +377,7 @@ public sealed class TriviaPartidas(
 
             if (aTiempo)
             {
-                ComprobarModo(dada, envio);
+                ComprobarModo(dada.OpcionesAt is null, envio);
             }
 
             await ContestarAsync(partida, dada, aTiempo ? envio : TriviaEnvio.SinTiempo, aTiempo ? ahora : dada.VenceAt + Trivia.Gracia, ct);
@@ -586,11 +586,10 @@ public sealed class TriviaPartidas(
     /// El modo de la pregunta manda: con el casillero se escribe, con opciones se toca. -1 vale en
     /// los dos. Un texto que, sin los espacios de los bordes, no entra en el casillero
     /// (<see cref="Trivia.LargoMaximoEscrito"/>) tambien se rechaza: no se corrige ni se guarda.
+    /// Compartido con el duelo de la Trivia (<c>DueloTrivia</c>): el modo es el mismo.
     /// </summary>
-    private static void ComprobarModo(TriviaRespuesta dada, TriviaEnvio envio)
+    internal static void ComprobarModo(bool conCasillero, TriviaEnvio envio)
     {
-        var conCasillero = dada.OpcionesAt is null;
-
         if (envio.Texto is not null && envio.Texto.Trim().Length > Trivia.LargoMaximoEscrito)
         {
             throw new TriviaRechazo("Es demasiado largo", $"La respuesta escrita entra en {Trivia.LargoMaximoEscrito} letras.");
@@ -831,15 +830,12 @@ public sealed class TriviaPartidas(
         // ContestarAsync ya anulo las que no estan en el banco.
         var pregunta = banco.Buscar(dada.Codigo)!;
         var escrita = envio.Texto is not null;
-        var tocoAlgo = !escrita && envio.Elegida is >= 0 and < Trivia.Opciones;
+        var corregida = Corregir(pregunta, dada.Orden, envio);
 
-        dada.Elegida = tocoAlgo ? envio.Elegida : null;
-        // Se corrige lo mismo que se guarda: el texto recortado, nunca el crudo.
-        dada.Escrito = escrita ? Recortar(envio.Texto!) : null;
-        dada.PorTiempo = !escrita && !tocoAlgo;
-        dada.Correcta = escrita
-            ? TriviaCorrector.Acepta(dada.Escrito, pregunta.FormasAceptadas)
-            : tocoAlgo && TriviaSeleccion.EsCorrecta(dada.Orden, envio.Elegida!.Value);
+        dada.Elegida = corregida.Elegida;
+        dada.Escrito = corregida.Escrito;
+        dada.PorTiempo = corregida.PorTiempo;
+        dada.Correcta = corregida.Correcta;
         dada.RespondidaAt = momento;
         partida.Respondidas++;
 
@@ -896,6 +892,29 @@ public sealed class TriviaPartidas(
         }
 
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Como quedo corregida una respuesta: lo que se guarda y si es correcta.</summary>
+    internal sealed record Correccion(int? Elegida, string? Escrito, bool PorTiempo, bool Correcta);
+
+    /// <summary>
+    /// Corrige un envio contra la pregunta: lo escrito (recortado, que es lo que se guarda y lo que se
+    /// corrige) o la opcion tocada segun el orden mostrado; sin ninguna de las dos, tiempo agotado.
+    /// Compartido con el duelo de la Trivia (<c>DueloTrivia</c>): la correccion es la misma.
+    /// </summary>
+    internal static Correccion Corregir(TriviaPregunta pregunta, string orden, TriviaEnvio envio)
+    {
+        var escrita = envio.Texto is not null;
+        var tocoAlgo = !escrita && envio.Elegida is >= 0 and < Trivia.Opciones;
+        var escrito = escrita ? Recortar(envio.Texto!) : null;
+
+        return new Correccion(
+            tocoAlgo ? envio.Elegida : null,
+            escrito,
+            !escrita && !tocoAlgo,
+            escrita
+                ? TriviaCorrector.Acepta(escrito, pregunta.FormasAceptadas)
+                : tocoAlgo && TriviaSeleccion.EsCorrecta(orden, envio.Elegida!.Value));
     }
 
     private static string Recortar(string texto)
