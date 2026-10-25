@@ -1,0 +1,181 @@
+/**
+ * Las reglas de Competir que la pantalla necesita para dibujar (spec 2026-10-24-lo-social-parte-2
+ * §5, §6 y §7). Acá no se decide nada: el que cuenta la EXP, arma los grupos y fija el vencimiento
+ * es el servidor (Domain/Competir). Esto sólo pone en palabras lo que el servidor ya dijo.
+ *
+ * Es puro: recibe los datos tal como llegan de la API, en camelCase, y la hora como número. Sirve a
+ * las pantallas de Competir (competir/pantallas.js), al duelo (competir/duelo.js) y al aviso del
+ * final de cada partida.
+ */
+
+const numero = (n) => Number(n ?? 0).toLocaleString('es-AR');
+
+/** Los dos juegos que compiten, con su color del lienzo y los nombres que usa cada pantalla. */
+export const JUEGOS = {
+  trivia: {
+    id: 'trivia',
+    nombre: 'TRIVIA DEL CAMIONERO',
+    boton: 'TRIVIA',
+    liga: 'Liga de la Trivia',
+    corto: 'la Trivia',
+    color: '#a97bf0',
+    tinta: '#c9a8ff',
+    ruta: 'trivia'
+  },
+  donde: {
+    id: 'donde',
+    nombre: '¿DÓNDE ESTOY?',
+    boton: '¿DÓNDE ESTOY?',
+    liga: 'Liga de ¿Dónde estoy?',
+    corto: '¿Dónde estoy?',
+    color: '#35b8e8',
+    tinta: '#8fdcf7',
+    ruta: 'donde'
+  }
+};
+
+/** Un juego por su id; cualquier otra cosa cae en la Trivia (la ruta de fábrica). */
+export const juegoDe = (id) => JUEGOS[id] ?? JUEGOS.trivia;
+
+export const PESTANAS = ['liga', 'ranking', 'duelos'];
+export const PERIODOS = ['dia', 'semana', 'mes', 'anio'];
+
+export const pestanaDe = (id) => (PESTANAS.includes(id) ? id : 'liga');
+
+/** "5.º": el ordinal que usa toda la app. */
+export const ordinal = (n) => `${n}.º`;
+
+const MS_MINUTO = 60_000;
+const MS_HORA = 3_600_000;
+const MS_DIA = 86_400_000;
+
+/**
+ * Lo que falta para un instante, en la unidad que se lee de reojo: `"2 d 6 h"`, `"6 h 10 min"`,
+ * `"45 min"`, `"menos de 1 min"`. Los restos se truncan, y una unidad en cero no se escribe
+ * (`"2 d"`, `"6 h"`).
+ */
+export function faltaParaElCierre(cierraAtIso, ahoraMs) {
+  const ms = Date.parse(cierraAtIso) - ahoraMs;
+  if (!Number.isFinite(ms) || ms < MS_MINUTO) return 'menos de 1 min';
+
+  const dias = Math.floor(ms / MS_DIA);
+  const horas = Math.floor((ms % MS_DIA) / MS_HORA);
+  const minutos = Math.floor((ms % MS_HORA) / MS_MINUTO);
+
+  if (dias >= 1) return horas ? `${dias} d ${horas} h` : `${dias} d`;
+  if (horas >= 1) return minutos ? `${horas} h ${minutos} min` : `${horas} h`;
+  return `${minutos} min`;
+}
+
+/**
+ * El "Vence en 41 h" de un duelo: horas enteras mientras queda una hora o más, minutos después.
+ * Un duelo vencido no dice un número negativo.
+ */
+export function venceEn(venceAtIso, ahoraMs) {
+  const ms = Date.parse(venceAtIso) - ahoraMs;
+  if (!Number.isFinite(ms) || ms < MS_MINUTO) return 'menos de 1 min';
+
+  const horas = Math.floor(ms / MS_HORA);
+  return horas >= 1 ? `${horas} h` : `${Math.floor(ms / MS_MINUTO)} min`;
+}
+
+/**
+ * El globo del mono de la liga (spec §6), según `globo.tipo` del servidor. `faltan` es lo que te
+ * falta para pasar al de arriba (podio), para entrar al podio (afuera) o lo que le sacás al
+ * segundo (primero). Bajar de puesto no se dice acá: se ve en la tabla.
+ */
+export function textoDelGlobo(globo, juegoCorto) {
+  const faltan = numero(globo?.faltan);
+
+  switch (globo?.tipo) {
+    case 'primero':
+      return {
+        titulo: '¡Vas primero!',
+        texto: globo.alias ? `${globo.alias} está a ${faltan} EXP` : 'Todavía sos el único en la liga'
+      };
+    case 'podio':
+      return {
+        titulo: `¡Estás ${ordinal(globo.puesto)}, en el podio!`,
+        texto: `Te faltan ${faltan} EXP para pasar a ${globo.alias}`
+      };
+    case 'afuera':
+      return {
+        titulo: `Estás ${ordinal(globo.puesto)}`,
+        texto: `Te faltan ${faltan} EXP para entrar al podio`
+      };
+    default:
+      return {
+        titulo: `Todavía no jugaste ${juegoCorto} esta semana`,
+        texto: 'Jugá una partida y entrás a la liga de esta semana'
+      };
+  }
+}
+
+/** El puesto que tenés en la liga de la semana, o `null` si todavía no entraste (o no hay sesión). */
+export function puestoEnLiga(liga) {
+  if (!liga?.entraste) return null;
+  return liga.globo?.puesto ?? liga.filas?.find((f) => f.soyYo)?.puesto ?? null;
+}
+
+/** Lo que dice el enlace RANKING de la tarjeta de un juego en Juegos. */
+export function textoDeLaLiga(liga) {
+  if (!liga) return 'Mirá tu liga';
+  const puesto = puestoEnLiga(liga);
+  return puesto ? `Vas ${ordinal(puesto)} en tu liga` : 'Todavía no entraste a la liga';
+}
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** Qué mide cada período del ranking, con el mes y el año de Buenos Aires (UTC-3, sin horario de verano). */
+export function textoDelPeriodo(periodo, ahoraIso) {
+  const base = 'Contra todos los camioneros';
+  const ms = Date.parse(ahoraIso);
+  const local = new Date((Number.isFinite(ms) ? ms : Date.now()) - 3 * MS_HORA);
+
+  switch (periodo) {
+    case 'dia': return `${base} · hoy, hasta las 0 h`;
+    case 'mes': return `${base} · ${MESES[local.getUTCMonth()]}`;
+    case 'anio': return `${base} · ${local.getUTCFullYear()}`;
+    default: return `${base} · de lunes a domingo`;
+  }
+}
+
+/** "4 – 2" (ganados y perdidos del par), con los empates a continuación sólo si los hubo. */
+export function textoDelHistorial(historial) {
+  const h = historial ?? {};
+  const base = `${numero(h.ganados)} – ${numero(h.perdidos)}`;
+  const e = Number(h.empates ?? 0);
+  return e > 0 ? `${base} · ${e} ${e === 1 ? 'empate' : 'empates'}` : base;
+}
+
+/** Cuántas preguntas o fotos tiene un duelo, dicho como se dice. */
+export const contenidoDelDuelo = (duelo) =>
+  (duelo.juego === 'donde' ? `${duelo.total} fotos` : `${duelo.total} preguntas`);
+
+/**
+ * El resultado de un duelo terminado, para el chip de la lista y el título del resultado.
+ * `resultado` es el que manda el servidor desde TU lado: "gano", "perdio" o "empate".
+ */
+export const CHIP_DE_RESULTADO = {
+  gano: { texto: 'Ganaste', fondo: '#0f2a1f', tinta: '#43c98b' },
+  perdio: { texto: 'Perdiste', fondo: '#2f1614', tinta: '#f0736a' },
+  empate: { texto: 'Empate', fondo: 'rgba(255,255,255,.08)', tinta: '#a8bcc7' }
+};
+
+/**
+ * El texto de un desafío que el servidor no tomó (`motivo` del problema). `ya-hay-uno` no es un
+ * fallo: la vista abre el duelo que ya está (`problem.existente`) y esto sólo explica por qué.
+ */
+export function mensajeDeDesafio(error, alias = '') {
+  switch (error?.problem?.motivo) {
+    case 'sin-alias': return 'Elegí tu alias en tu perfil para desafiar.';
+    case 'a-uno-mismo': return 'No te podés desafiar a vos mismo.';
+    case 'ya-hay-uno': return 'Ya tienen un duelo abierto en este juego.';
+    case 'tope': return 'Ya tenés 10 desafíos esperando respuesta. Esperá a que jueguen o cancelá alguno.';
+    case 'sin-fotos': return `Todavía no hay fotos nuevas para un duelo con ${alias || 'tu amigo'}.`;
+    case 'no-es-amigo': return 'Sólo se desafía a un amigo.';
+    default: return error?.status === 0
+      ? 'No se pudo mandar el desafío. Revisá la conexión.'
+      : 'No se pudo mandar el desafío. Probá de nuevo.';
+  }
+}

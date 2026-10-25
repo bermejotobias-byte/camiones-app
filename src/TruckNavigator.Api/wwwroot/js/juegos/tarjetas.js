@@ -17,6 +17,7 @@ import { DIFICULTADES, dificultad, resumenDeCategorias, faltaTexto, ordinalDeRue
 import { filaDeRuedas } from './trivia/ruedas.js';
 import { metaMasCerca } from './trivia/pantallas.js';
 import { conMiles } from './donde/reglas.js';
+import { textoDeLaLiga } from '../competir/reglas.js';
 
 /** Los cuatro juegos, en el orden en que los nombró el usuario el 15/10/2026. */
 export const JUEGOS = [
@@ -43,6 +44,15 @@ const ARRIBA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stro
 const DERECHA = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
 const TILDE = '<svg class="jg-tilde" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ffffff"></circle><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#13202a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 const DADO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><circle cx="9" cy="9" r="1.3" fill="currentColor"></circle><circle cx="15" cy="15" r="1.3" fill="currentColor"></circle><circle cx="15" cy="9" r="1.3" fill="currentColor"></circle><circle cx="9" cy="15" r="1.3" fill="currentColor"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor"></circle></svg>';
+
+/**
+ * El enlace RANKING de una tarjeta: abre Competir en la liga de ese juego (spec 2026-10-24 §4).
+ * El invitado también lo tiene, con otro texto: los rankings se leen sin cuenta.
+ */
+const enlaceDeRanking = (juego, texto) => `
+        <div class="jg-enlaces es-uno">
+          <button type="button" class="jg-enlace" data-accion="ranking" data-juego="${juego}"><span><small>RANKING</small><b>${texto}</b></span>${DERECHA}</button>
+        </div>`;
 
 /** Qué pasa al tocar una tarjeta: cerrada, se abre; abierta, se entra (si el juego ya existe). */
 export function tocar(abierta, id) {
@@ -145,7 +155,7 @@ function abiertaDeUnJuego(j, records) {
  * día sin fotos no puede ofrecerlo ni un instante) y `null` si la carga falló (JUGAR, y la vista
  * dice qué pasa). Sin fotos hoy lo dice y no hay JUGAR: ni el botón ni la escena entran.
  */
-function abiertaDonde(j, { donde, conCuenta }) {
+function abiertaDonde(j, { donde, conCuenta, ligaDonde }) {
   const sinFotos = conCuenta && donde && !donde.hayFotos;
   const cargando = conCuenta && donde === undefined;
   const entra = !sinFotos && !cargando;
@@ -159,7 +169,7 @@ function abiertaDonde(j, { donde, conCuenta }) {
     : `<div class="jg-escena">${fondoYNombre}</div>`;
 
   let info = '';
-  if (!conCuenta) info = '<p class="jg-nota">Con una cuenta, ¿DÓNDE ESTOY? guarda tu EXP y tu puesto en el ranking.</p>';
+  if (!conCuenta) info = `<p class="jg-nota">Con una cuenta, ¿DÓNDE ESTOY? guarda tu EXP y tu puesto en el ranking.</p>${enlaceDeRanking('donde', 'Mirá los rankings')}`;
   else if (cargando) info = '<div class="jg-cargando" aria-busy="true"></div>';
   else if (sinFotos) info = '<p class="jg-nota">Todavía no hay fotos nuevas. Volvé pronto.</p>';
   else if (donde) {
@@ -169,7 +179,8 @@ function abiertaDonde(j, { donde, conCuenta }) {
           <div><b class="es-quedan">${quedan}</b><span>FOTOS QUEDAN</span></div>
           <div><b class="es-exp">+${conMiles(donde.expHoy ?? 0)}</b><span>EXP HOY</span></div>
           <div><b class="es-puesto">${donde.puestoHoy ? `${donde.puestoHoy}.º` : '—'}</b><span>PUESTO HOY</span></div>
-        </div>`;
+        </div>
+        ${enlaceDeRanking('donde', textoDeLaLiga(ligaDonde))}`;
   }
 
   return `
@@ -221,20 +232,19 @@ function abiertaTrivia(j, { trivia, globo, eleccion, ahoraMs, conCuenta }) {
           <p class="jg-descripcion">${j.descripcion}</p>
           ${conCuenta
             ? '<div class="jg-cargando" aria-busy="true"></div>'
-            : '<p class="jg-nota">Con una cuenta, la trivia guarda tu EXP, tus ruedas y tu puesto en el ranking.</p>'}
+            : `<p class="jg-nota">Con una cuenta, la trivia guarda tu EXP, tus ruedas y tu puesto en el ranking.</p>${enlaceDeRanking('trivia', 'Mirá los rankings')}`}
           <button type="button" class="jg-jugar" data-tocar="trivia">JUGAR</button>
         </div>
       </div>`;
   }
 
-  const { estado, tabla, pistas } = trivia;
+  const { estado, liga, pistas } = trivia;
   const nivel = dificultad(eleccion.dificultad);
   const resumen = resumenDeCategorias(eleccion.categorias, estado.categorias);
   const proxima = estado.proximaRuedaAt;
   const vuelve = proxima
     ? `<span class="jg-vuelve"><small>${ordinalDeRueda(estado.infladas + 1)} VUELVE</small><b data-falta="${e(new Date(Date.parse(proxima)).toISOString())}">${faltaTexto(Date.parse(proxima) - ahoraMs)}</b></span>`
     : '<span class="jg-vuelve"><small>LAS CINCO</small><b>Infladas</b></span>';
-  const puesto = tabla?.yo?.puesto ?? null;
   const meta = metaMasCerca(pistas);
   const luces = [1, 2, 3].map((n) => `<i class="${n <= estado.pistasHoy ? 'es-prendida' : ''}"></i>`).join('');
 
@@ -261,7 +271,7 @@ function abiertaTrivia(j, { trivia, globo, eleccion, ahoraMs, conCuenta }) {
           <div><b class="es-racha">${estado.mejorRacha ?? 0}</b><span>MEJOR RACHA</span></div>
         </div>
         <div class="jg-enlaces">
-          <button type="button" class="jg-enlace" data-accion="ranking"><span><small>RANKING</small><b>${puesto ? `Vas ${puesto}.º` : 'Todavía sin puesto'}</b></span>${DERECHA}</button>
+          <button type="button" class="jg-enlace" data-accion="ranking" data-juego="trivia"><span><small>RANKING</small><b>${textoDeLaLiga(liga)}</b></span>${DERECHA}</button>
           <button type="button" class="jg-enlace" data-accion="metas"><span><small>PRÓXIMA META</small><b>${meta ? `${meta.hecho}/${meta.total} ${e(meta.etiqueta.toLowerCase())}` : 'Todas completas'}</b></span>${DERECHA}</button>
         </div>
         <button type="button" class="jg-jugar" data-tocar="trivia">JUGAR</button>
@@ -300,12 +310,12 @@ function hojaCategorias(categorias, elegidas) {
 /**
  * `donde` es el estado del día de ¿DÓNDE ESTOY?: `undefined` mientras carga, `null` si falló.
  */
-export function pantallaJuegos({ abierta = null, trivia = null, donde, records = [], globo = null, hoja = null, eleccion, ahoraMs, conCuenta = true }) {
+export function pantallaJuegos({ abierta = null, trivia = null, donde, ligaDonde, records = [], globo = null, hoja = null, eleccion, ahoraMs, conCuenta = true }) {
   const colores = (trivia?.estado?.categorias ?? []).map((c) => c.color);
   const tarjetas = JUEGOS.map((j) => {
     if (j.id !== abierta) return cerrada(j, colores);
     if (j.id === 'trivia') return abiertaTrivia(j, { trivia, globo, eleccion, ahoraMs, conCuenta });
-    if (j.id === 'donde') return abiertaDonde(j, { donde, conCuenta });
+    if (j.id === 'donde') return abiertaDonde(j, { donde, conCuenta, ligaDonde });
     return abiertaDeUnJuego(j, records);
   }).join('');
 

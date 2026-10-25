@@ -379,41 +379,9 @@ export function pantallaFin({ fin, meta, quieto, ahoraMs }) {
     </div>`;
 }
 
-/* ------------------------------------------------------------------ ranking y metas */
+/* ------------------------------------------------------------------ metas */
 
-export function pantallaRanking({ tabla, vista }) {
-  const filas = tabla?.filas ?? [];
-  const lista = filas.slice(3);
-  const yoAfuera = tabla?.yo && !filas.some((f) => f.soyYo) ? tabla.yo : null;
-  const fila = (f) => `
-    <div class="tv-fila ${f.soyYo ? 'es-yo' : ''}">
-      <span class="tv-fila-puesto">${f.puesto}</span>
-      <span class="tv-avatar" style="background:${AVATARES[f.puesto % AVATARES.length]}">${e(inicial(f.alias))}</span>
-      <span class="tv-fila-alias">${e(nombreDeRanking(f.alias))}</span>
-      <span class="tv-fila-correctas">${f.exp} EXP</span>
-    </div>`;
-
-  return `
-    <div class="tv-ranking">
-      <div class="tv-barra-titulo">
-        <button type="button" class="tv-volver" data-accion="volver" aria-label="Volver">${VOLVER}</button>
-        <h1>Ranking</h1>
-      </div>
-      <div class="tv-pestanas">
-        <span class="tv-pestana es-apagada">GLOBAL <span class="tv-pronto">PRONTO</span></span>
-        <span class="tv-pestana es-activa">TRIVIA</span>
-      </div>
-      <div class="tv-vistas">
-        <button type="button" data-accion="vista" data-vista="semana" class="${vista === 'semana' ? 'es-activa' : ''}">Esta semana</button>
-        <button type="button" data-accion="vista" data-vista="siempre" class="${vista === 'siempre' ? 'es-activa' : ''}">De siempre</button>
-      </div>
-      ${filas.length === 0
-        ? `<div class="tv-vacio">${mascota('trivia', { escala: 2, clase: 'tv-mono' })}<p>Todavía nadie acertó ${vista === 'semana' ? 'esta semana' : 'ninguna'}. El primer puesto está libre.</p></div>`
-        : `${podio(filas, { chico: false })}
-           <div class="tv-lista">${lista.map(fila).join('')}${yoAfuera ? `<div class="tv-lista-corte">…</div>${fila(yoAfuera)}` : ''}</div>`}
-      <p class="tv-nota">${vista === 'semana' ? 'Suma la EXP de la trivia · se reinicia el lunes' : 'Suma la EXP de la trivia de siempre'}</p>
-    </div>`;
-}
+/* El ranking de la trivia es la pestaña RANKING de Competir (competir/pantallas.js, 2026-10-24). */
 
 export function pantallaMetas({ pistas }) {
   const tarjetas = metasDeLaTrivia(pistas).map((m) => `

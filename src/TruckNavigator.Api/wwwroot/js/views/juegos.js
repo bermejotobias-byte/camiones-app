@@ -9,6 +9,7 @@
  */
 
 import { api } from '../api.js';
+import { rutaA } from '../enrutar.js';
 import { pantallaJuegos, tocar } from '../juegos/tarjetas.js';
 import { alternarCategoria, faltaTexto } from '../juegos/trivia/reglas.js';
 import { guardarEleccion, tomarAbrir } from '../juegos/trivia/eleccion.js';
@@ -23,7 +24,8 @@ export function juegosView(host, { go, puede }) {
   let abierta = tomarAbrir();     // al volver del final de la trivia, su tarjeta abierta
   let globo = null;               // null | 'dificultad' | 'primera'
   let hoja = null;                // null | 'categorias'
-  let trivia = null;              // { estado, tabla, pistas } cuando llega
+  let trivia = null;              // { estado, liga, pistas } cuando llega
+  let ligaDonde;                  // la liga de ¿DÓNDE ESTOY?: undefined mientras carga, null si falló
   let donde;                      // el día de ¿DÓNDE ESTOY?: undefined mientras carga, null si falló
   let cargando = conCuenta;       // hasta que vuelve el estado de la trivia (bien o mal)
   let records = [];
@@ -68,7 +70,7 @@ export function juegosView(host, { go, puede }) {
     // Lo que scrollea se repone: la lista y la hoja de las categorías no vuelven arriba.
     const scrolls = ['.jg-lista', '.jg-hoja'].map((sel) => [sel, host.querySelector(sel)?.scrollTop ?? 0]);
     pararFondos();
-    host.innerHTML = pantallaJuegos({ abierta, trivia, donde, records, globo, hoja, eleccion, ahoraMs: Date.now(), conCuenta });
+    host.innerHTML = pantallaJuegos({ abierta, trivia, donde, ligaDonde, records, globo, hoja, eleccion, ahoraMs: Date.now(), conCuenta });
     for (const [sel, scroll] of scrolls) {
       const nodo = host.querySelector(sel);
       if (nodo) nodo.scrollTop = scroll;
@@ -91,9 +93,17 @@ export function juegosView(host, { go, puede }) {
         donde = estado ?? null;
         dibujar();
       });
-    const [estado, tabla, pistas, recs] = await Promise.all([
+    // Su liga también va por su lado: es sólo el texto del enlace RANKING.
+    api.liga('donde')
+      .catch(() => null)
+      .then((liga) => {
+        if (!vivo) return;
+        ligaDonde = liga;
+        dibujar();
+      });
+    const [estado, liga, pistas, recs] = await Promise.all([
       api.trivia().catch(() => null),
-      api.triviaRanking('semana').catch(() => null),
+      api.liga('trivia').catch(() => null),
       api.progressTracks().catch(() => []),
       api.progressRecords().catch(() => [])
     ]);
@@ -101,7 +111,7 @@ export function juegosView(host, { go, puede }) {
     cargando = false;
     records = recs ?? [];
     if (estado) {
-      trivia = { estado, tabla, pistas };
+      trivia = { estado, liga, pistas };
       if (estado.eleccion) eleccion = { dificultad: estado.eleccion.dificultad, categorias: [...estado.eleccion.categorias] };
     }
     dibujar();
@@ -171,7 +181,7 @@ export function juegosView(host, { go, puede }) {
       dibujar();
     } else if (accion === 'cerrar-hoja') { hoja = null; dibujar(); }
     else if (accion === 'arrancar') entrar('trivia', true);
-    else if (accion === 'ranking') go('trivia-ranking');
+    else if (accion === 'ranking') go(rutaA('competir', boton.dataset.juego === 'donde' ? 'donde' : 'trivia', 'liga'));
     else if (accion === 'metas') go('trivia-metas');
     else if (accion === 'progreso') go('perfil');
   }

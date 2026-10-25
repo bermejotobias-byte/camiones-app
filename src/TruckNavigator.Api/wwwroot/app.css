@@ -7452,3 +7452,517 @@ button { font-family: inherit; font-size: inherit; }
 .so-buscar-vacio b { font-size: 18px; font-weight: 900; overflow-wrap: anywhere; }
 .so-buscar-vacio span { font-size: 14px; color: #a8bcc7; }
 .so-buscar-vacio .so-btn { margin-top: 6px; }
+
+/* ============================================================================
+   Competir — la liga, los rankings y los duelos (parte 2, 24/10/2026)
+   ----------------------------------------------------------------------------
+   docs/diseno/prototipo-social/lienzo/Competir.dc.html (estado `competir`) y sus
+   tableros LigaDonde, Rankings y Duelos, valor por valor. Las arma
+   js/competir/pantallas.js; la vista, js/views/competir.js.
+
+   Oscuro en los dos temas, como Juegos y lo social. El color del juego es el
+   del lienzo: violeta en la Trivia (#a97bf0, tinta #c9a8ff) y celeste en
+   ¿Dónde estoy? (#35b8e8, tinta #8fdcf7); lo cambia `.es-trivia` / `.es-donde`
+   del contenedor con variables, y el resto (naranja del mono y de los premios,
+   el neón celeste de TU fila) es de la app y no cambia.
+
+   Materiales (skill de diseño §16): fichas satinadas, el neón sólo para tu fila
+   y el juego elegido, y el metal (oro, plata y bronce) sólo en los puestos.
+   ========================================================================== */
+
+.competir {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0b1116;
+  color: #eaf1f5;
+  font-family: var(--ui);
+  line-height: 1.35;
+}
+
+.competir button { font-family: inherit; }
+
+.competir .cp { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.competir .cp.es-trivia {
+  --cp-color: #a97bf0;
+  --cp-tinta: #c9a8ff;
+  --cp-borde: rgba(169, 123, 240, .6);
+  --cp-brillo: rgba(169, 123, 240, .40);
+  --cp-sombra: #6d46c4;
+  --cp-luz: radial-gradient(60% 80% at 85% 10%, rgba(169, 123, 240, .38), transparent 70%), linear-gradient(180deg, #15132b 0%, #0f1424 60%, #0b1116 100%);
+}
+
+.competir .cp.es-donde {
+  --cp-color: #35b8e8;
+  --cp-tinta: #8fdcf7;
+  --cp-borde: rgba(53, 184, 232, .6);
+  --cp-brillo: rgba(53, 184, 232, .36);
+  --cp-sombra: #1a6f9a;
+  --cp-luz: radial-gradient(60% 80% at 85% 10%, rgba(53, 184, 232, .32), transparent 70%), linear-gradient(180deg, #0f1c26 0%, #0e1822 60%, #0b1116 100%);
+}
+
+.competir .cp-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.competir .cp-scroll::-webkit-scrollbar { display: none; }
+
+/* --- la cabeza: el título, el juego y las pestañas --- */
+.competir .cp-cabeza { position: relative; overflow: hidden; padding-bottom: 14px; }
+.competir .cp-luz { position: absolute; inset: 0; pointer-events: none; background: var(--cp-luz); }
+.competir .cp-titulo { position: relative; display: flex; align-items: center; gap: 10px; padding: calc(14px + var(--safe-top, 0px)) 12px 0; }
+
+.competir .cp-volver {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  color: #eaf1f5;
+  cursor: pointer;
+}
+
+.competir .cp-titulo > div { flex: 1; min-width: 0; }
+.competir .cp-etiqueta-juego { font-size: 11px; font-weight: 900; letter-spacing: .22em; color: var(--cp-tinta); }
+.competir .cp-titulo h1 { margin: 0; font-size: 26px; font-weight: 900; line-height: 1.05; }
+
+.competir .cp-juegos { position: relative; display: flex; gap: 8px; padding: 14px 16px 0; }
+
+.competir .cp-juego {
+  flex: 1;
+  padding: 9px 10px;
+  border: 2px solid #24333c;
+  border-radius: 12px;
+  background: transparent;
+  color: #a8bcc7;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  cursor: pointer;
+}
+
+.competir .cp-juego.es-pulsado { background: rgba(255, 255, 255, .08); color: #ffffff; }
+.competir .cp-juego.es-trivia.es-pulsado { border-color: #a97bf0; box-shadow: 0 0 0 1px #a97bf0, 0 0 20px -6px #a97bf0; }
+.competir .cp-juego.es-donde.es-pulsado { border-color: #35b8e8; box-shadow: 0 0 0 1px #35b8e8, 0 0 20px -6px #35b8e8; }
+
+.competir .cp-pestanas {
+  position: relative;
+  display: flex;
+  margin: 14px 16px 0;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, .35);
+}
+
+.competir .cp-pestana {
+  position: relative;
+  flex: 1;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #6f8794;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  cursor: pointer;
+}
+
+.competir .cp-pestana.es-pulsada { background: #27373f; color: #ffffff; }
+
+.competir .cp-burbuja {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  min-width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #f5843a;
+  color: #2b1405;
+  font-size: 10.5px;
+}
+
+/* --- el cuerpo de cada pestaña --- */
+.competir .cp-cuerpo {
+  padding: 4px 16px calc(24px + var(--safe-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: cp-aparecer .25s ease-out;
+}
+
+.competir .cp-duelos { gap: 12px; }
+
+.competir .cp-satin {
+  background: linear-gradient(180deg, #1b2830 0%, #151f26 100%);
+  border: 1px solid #24333c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+.competir .cp-caps { margin: 0; font-size: 12px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #6f8794; }
+.competir .cp-duelos .cp-caps { margin-top: 6px; }
+.competir .cp-caps.cp-tinta { color: var(--cp-tinta); }
+.competir .cp-nota { font-size: 12px; color: #6f8794; text-align: center; }
+.competir .cp-vacio { margin: 0; font-size: 13px; color: #6f8794; }
+.competir .cp-cargando { display: grid; place-items: center; padding: 60px 0; }
+
+.competir .cp-fallo { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 10px; text-align: center; }
+.competir .cp-fallo p { margin: 0; font-size: 15px; font-weight: 800; color: #c8d6de; }
+
+/* --- los botones del lienzo: violeta, celeste, naranja y de borde --- */
+.competir .cp-btn {
+  min-height: 52px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 14px;
+  color: #eaf1f5;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.competir .cp-btn:disabled { opacity: .55; cursor: default; }
+.competir .cp-ancho { width: 100%; }
+
+.competir .cp-violeta {
+  background: #a97bf0;
+  color: #1c0b38;
+  border-bottom: 4px solid #6d46c4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 26px -6px rgba(169, 123, 240, .85);
+}
+
+.competir .cp-celeste {
+  background: #35b8e8;
+  color: #04222f;
+  border-bottom: 4px solid #1a6f9a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 24px -6px rgba(53, 184, 232, .8);
+}
+
+.competir .cp-naranja {
+  background: #f5843a;
+  color: #2b1405;
+  border-bottom: 4px solid #a8501c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 26px -6px rgba(245, 132, 58, .85);
+}
+
+.competir .cp-borde { background: transparent; border: 2px solid #27373f; border-bottom-width: 4px; color: #eaf1f5; }
+
+/* JUGAR: el botón del color del juego. */
+.competir .cp.es-trivia .cp-color { background: #a97bf0; color: #1c0b38; border-bottom: 4px solid #6d46c4; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 26px -6px rgba(169, 123, 240, .85); }
+.competir .cp.es-donde .cp-color { background: #35b8e8; color: #04222f; border-bottom: 4px solid #1a6f9a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 24px -6px rgba(53, 184, 232, .8); }
+
+.competir .cp-apagado { background: #1e2b33; color: #6f8794; border-bottom: 4px solid #151f26; box-shadow: none; }
+.competir .cp-mini { min-height: 36px; padding: 0 14px; border-radius: 11px; font-size: 12px; border-bottom-width: 3px; }
+
+.competir .cp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.competir .cp-chip-reloj { background: rgba(255, 255, 255, .08); color: #eaf1f5; }
+.competir .cp-chip-gris { background: rgba(255, 255, 255, .08); color: #a8bcc7; }
+
+/* --- los metales de los puestos --- */
+.competir .cp-oro {
+  color: #2b1405;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, .28) 20%, rgba(0, 0, 0, .22) 46%, rgba(255, 255, 255, .42) 64%, rgba(255, 255, 255, .06) 82%, rgba(0, 0, 0, .34) 100%), linear-gradient(90deg, #e8781f 0%, #f7a53c 32%, #ffe082 58%, #f2b93a 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), 0 0 0 1px rgba(0, 0, 0, .4), 0 0 18px -2px rgba(255, 200, 80, .85);
+}
+
+.competir .cp-plata {
+  color: #0e161b;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .6);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, .28) 20%, rgba(0, 0, 0, .22) 46%, rgba(255, 255, 255, .42) 64%, rgba(255, 255, 255, .06) 82%, rgba(0, 0, 0, .34) 100%), linear-gradient(90deg, #8ea4b3 0%, #eef4f8 42%, #b5c6d1 68%, #e3ecf1 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75), 0 0 0 1px rgba(0, 0, 0, .4), 0 0 16px -2px rgba(215, 230, 240, .7);
+}
+
+.competir .cp-bronce {
+  color: #2b1405;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .4);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .6) 0%, rgba(255, 255, 255, .2) 20%, rgba(0, 0, 0, .25) 46%, rgba(255, 255, 255, .32) 64%, rgba(255, 255, 255, .04) 82%, rgba(0, 0, 0, .36) 100%), linear-gradient(90deg, #8a3f14 0%, #c46a2e 35%, #e8a36a 60%, #b05a24 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45), 0 0 0 1px rgba(0, 0, 0, .4), 0 0 16px -2px rgba(232, 163, 106, .7);
+}
+
+/* --- la tarjeta de la liga --- */
+.competir .cp-tarjeta-liga {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 18px;
+  border-color: var(--cp-borde);
+  box-shadow: 0 0 0 1px var(--cp-borde), 0 0 26px -10px var(--cp-tinta), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+.competir .cp-tarjeta-arriba { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.competir .cp-tarjeta-arriba b { display: block; font-size: 19px; font-weight: 900; }
+
+.competir .cp-premios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+.competir .cp-premio {
+  padding: 10px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .05);
+}
+
+.competir .cp-medalla-grande { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-size: 15px; font-weight: 900; }
+.competir .cp-premio-dibujos { display: flex; align-items: center; gap: 5px; }
+
+.competir .cp-skin-signo {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--cp-metal);
+  border-radius: 7px;
+  color: var(--cp-metal);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.competir .cp-premio-texto { font-size: 10px; font-weight: 800; color: #a8bcc7; text-align: center; line-height: 1.25; }
+
+/* --- el mono avisa --- */
+.competir .cp-mono-fila { display: flex; align-items: flex-end; gap: 6px; }
+
+.competir .cp-globo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 10px;
+  padding: 10px 14px 11px;
+  border: 1px solid rgba(245, 132, 58, .5);
+  border-radius: 14px;
+  background: rgba(245, 132, 58, .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+
+.competir .cp-globo b { display: block; font-size: 15px; font-weight: 900; color: #ffb078; }
+.competir .cp-globo span { font-size: 12.5px; color: #a8bcc7; }
+.competir .cp-globo small { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 800; color: #8fa3b0; }
+
+.competir .cp-globo-cola {
+  position: absolute;
+  right: -9px;
+  bottom: 16px;
+  border: 8px solid transparent;
+  border-right: 0;
+  border-left-color: rgba(245, 132, 58, .5);
+}
+
+.competir .cp-mono { position: relative; flex: none; width: 74px; height: 80px; }
+.competir .cp-mono-sombra { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent); }
+.competir .cp-mono .mascota { position: relative; margin: 0; }
+.competir .cp-mono .mascota img { width: 74px; height: 74px; object-fit: contain; }
+
+/* --- la tabla de 15 --- */
+.competir .cp-tabla { border-radius: 18px; overflow: hidden; }
+
+.competir .cp-fila {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.competir .cp-fila.es-impar { background: rgba(255, 255, 255, .02); }
+.competir .cp-fila.es-yo { background: rgba(53, 184, 232, .12); box-shadow: inset 0 0 0 1.5px rgba(53, 184, 232, .9), 0 0 22px -6px rgba(53, 184, 232, .8); }
+
+.competir .cp-medalla { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-size: 13px; font-weight: 900; }
+.competir .cp-puesto { flex: none; width: 28px; text-align: center; font-size: 14px; font-weight: 900; color: #6f8794; }
+
+.competir .cp-cara { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #ffffff; font-size: 14px; font-weight: 900; }
+.competir .cp-cara-chica { width: 36px; height: 36px; border-radius: 11px; font-size: 13px; }
+.competir .cp-cara-grande { width: 46px; height: 46px; border-radius: 14px; font-size: 16px; }
+
+.competir .cp-quien { flex: 1; min-width: 0; }
+.competir .cp-quien b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 800; color: #eaf1f5; }
+.competir .cp-quien small { display: block; font-size: 11px; font-weight: 800; color: #43c98b; }
+.competir .cp-exp { font-size: 15px; font-weight: 900; color: #a8bcc7; }
+.competir .cp-fila.es-podio .cp-exp { color: #ffe082; }
+.competir .cp-fila.es-yo .cp-quien b, .competir .cp-fila.es-yo .cp-exp { color: #8fdcf7; }
+
+.competir .cp-zona { display: flex; align-items: center; gap: 8px; padding: 4px 14px; background: rgba(245, 132, 58, .10); }
+.competir .cp-zona span:nth-child(odd) { flex: 1; height: 1px; background: rgba(245, 132, 58, .45); }
+.competir .cp-zona span:nth-child(2) { flex: none; font-size: 10px; font-weight: 900; letter-spacing: .14em; color: #ffb078; }
+
+/* --- el ranking --- */
+.competir .cp-periodos { display: flex; gap: 6px; }
+
+.competir .cp-periodo {
+  flex: 1;
+  padding: 8px 0;
+  border: 1.5px solid #27373f;
+  border-radius: 999px;
+  background: transparent;
+  color: #a8bcc7;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  cursor: pointer;
+}
+
+.competir .cp-periodo.es-pulsado { background: var(--cp-tinta); border-color: var(--cp-tinta); color: #0b1116; }
+.competir .cp-periodo-texto { font-size: 12.5px; color: #a8bcc7; text-align: center; }
+
+.competir .cp-podio { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; align-items: end; }
+
+.competir .cp-podio-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.competir .cp-podio-col.es-vacia { cursor: default; opacity: .45; }
+
+.competir .cp-podio-cara {
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 900;
+  box-shadow: 0 0 0 3px #0b1116, 0 0 0 5px var(--cp-aro, #27373f), 0 0 24px -4px var(--cp-aro, transparent);
+}
+
+.competir .cp-podio-alias { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 900; }
+.competir .cp-podio-col.es-yo .cp-podio-alias { color: #8fdcf7; }
+
+.competir .cp-podio-bloque {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 12px 12px 6px 6px;
+}
+
+.competir .cp-podio-puesto { font-size: 22px; font-weight: 900; line-height: 1; }
+.competir .cp-podio-exp { font-size: 11px; font-weight: 900; }
+
+.competir .cp-lista { border-radius: 18px; overflow: hidden; }
+
+.competir .cp-fila-r {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 0;
+  border-top: 1px solid #1e2b33;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.competir .cp-fila-alias { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 800; }
+.competir .cp-fila-exp { font-size: 14.5px; font-weight: 900; color: #a8bcc7; }
+.competir .cp-amigo { font-size: 11px; font-weight: 800; color: #43c98b; }
+.competir .cp-fila-r.es-yo .cp-fila-alias, .competir .cp-fila-r.es-yo .cp-fila-exp { color: #8fdcf7; }
+
+/* Tu fila queda a la vista abajo aunque estés en el 28.º: el neón celeste es sólo tuyo. */
+.competir .cp-tu {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid rgba(53, 184, 232, .9);
+  border-radius: 16px;
+  background: #0f2230;
+  box-shadow: 0 0 0 1px rgba(53, 184, 232, .55), 0 0 22px -4px rgba(53, 184, 232, .75);
+}
+
+.competir .cp-tu-puesto { min-width: 28px; text-align: center; font-size: 14px; font-weight: 900; color: #8fdcf7; }
+.competir .cp-tu-nombre { flex: 1; font-size: 14.5px; font-weight: 900; color: #8fdcf7; }
+.competir .cp-tu-exp { font-size: 14.5px; font-weight: 900; color: #8fdcf7; }
+.competir .cp-tu.es-sin { justify-content: center; border-color: #24333c; background: #151f26; box-shadow: none; }
+.competir .cp-tu.es-sin b { font-size: 13px; font-weight: 800; color: #a8bcc7; }
+
+.competir .cp-vacio-grande { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px; text-align: center; }
+.competir .cp-vacio-grande p { margin: 0; font-size: 14px; font-weight: 800; color: #a8bcc7; }
+
+/* --- los duelos --- */
+.competir .cp-duelo {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.competir .cp-duelo.es-para-jugar { border-color: rgba(245, 132, 58, .55); box-shadow: 0 0 22px -10px rgba(245, 132, 58, .9); }
+.competir .cp-duelo-texto { flex: 1; min-width: 0; }
+.competir .cp-duelo-texto b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+.competir .cp-duelo-texto span { font-size: 12.5px; color: #a8bcc7; }
+
+/* --- la hoja de amigos para desafiar (la hoja de la parte 1: .so-hoja) --- */
+.competir .cp-hoja-texto { margin: 0; font-size: 13.5px; color: #a8bcc7; }
+.competir .cp-hoja-lista { max-height: 44vh; overflow-y: auto; }
+.competir .cp-hoja-quien { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.competir .cp-hoja-mono { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid rgba(245, 132, 58, .5); border-radius: 14px; background: rgba(245, 132, 58, .16); }
+.competir .cp-hoja-mono p { margin: 0; font-size: 13px; font-weight: 800; color: #ffb078; }
+
+@keyframes cp-aparecer { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .competir .cp-cuerpo { animation: none; }
+}
+
+/* Los enlaces de la tarjeta de ¿Dónde estoy? y del invitado: uno solo, a todo el ancho. */
+.juegos .jg-enlaces.es-uno { grid-template-columns: minmax(0, 1fr); }

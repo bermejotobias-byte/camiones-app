@@ -170,6 +170,11 @@ const query = (params) => {
   return search ? `?${search}` : '';
 };
 
+const PERIODOS_DE_RANKING = ['dia', 'semana', 'mes', 'anio'];
+
+/** Cualquier cosa que no sea ¿DÓNDE ESTOY? es la Trivia, que es la ruta de fábrica. */
+const juegoDeCompetir = (juego) => (juego === 'donde' ? 'donde' : 'trivia');
+
 // --- superficie de la API ---------------------------------------------------
 
 export const api = {
@@ -334,7 +339,6 @@ export const api = {
   triviaOpciones: (respuestaId) => post(`/api/juegos/trivia/respuestas/${respuestaId}/opciones`),
   triviaPista: (respuestaId, numero) => post(`/api/juegos/trivia/respuestas/${respuestaId}/pistas/${numero}`),
   triviaTerminar: (partidaId) => post(`/api/juegos/trivia/partidas/${partidaId}/fin`),
-  triviaRanking: (vista = 'semana') => get(`/api/juegos/trivia/ranking?vista=${vista === 'siempre' ? 'siempre' : 'semana'}`),
 
   // ¿DÓNDE ESTOY?: el servidor da las fotos de hoy en orden, pega el pin a la ruta, decide y
   // paga. Antes de contestar no viaja la ruta ni el lugar. `dia` es el de la foto (aaaa-mm-dd,
@@ -344,6 +348,42 @@ export const api = {
   dondeContestar: (orden, dia, lat, lon) => post(`/api/juegos/donde/fotos/${orden}/respuesta`, { dia, lat, lon }),
   dondeResultado: (orden, dia) => get(`/api/juegos/donde/fotos/${orden}/resultado?dia=${encodeURIComponent(dia)}`),
   dondeRanking: (periodo = 'hoy') => get(`/api/juegos/donde/ranking?periodo=${periodo === 'semana' ? 'semana' : 'hoy'}`),
+
+  // Competir (spec 2026-10-24-lo-social-parte-2 §11). Los rankings y la tarjeta de la liga se
+  // leen sin sesion (con token, traen tu fila y tu puesto). `juego` es 'trivia' o 'donde';
+  // `periodo`, 'dia', 'semana', 'mes' o 'anio'. Los enums viajan como texto en camelCase.
+  ranking: (juego, periodo = 'semana') =>
+    get(`/api/juegos/${juegoDeCompetir(juego)}/ranking${query({ periodo: PERIODOS_DE_RANKING.includes(periodo) ? periodo : 'semana' })}`),
+  liga: (juego) => get(`/api/juegos/${juegoDeCompetir(juego)}/liga`),
+
+  // Los premios de la semana que todavia no viste (el primero, a la pantalla del cierre) y marcarlo visto.
+  cierres: () => get('/api/juegos/ligas/cierres'),
+  cierreVisto: (grupoId) => post(`/api/juegos/ligas/cierres/${encodeURIComponent(grupoId)}/visto`),
+
+  // Los duelos. Todos piden sesion: la web pregunta `puede()` antes (el invitado no tiene 401).
+  // Los rechazos traen `motivo` en el problema (`problem.motivo`; `ya-hay-uno` trae `existente`).
+  duelos: () => get('/api/duelos'),
+  duelo: (id) => get(`/api/duelos/${encodeURIComponent(id)}`),
+  dueloDetalle: (id) => get(`/api/duelos/${encodeURIComponent(id)}/detalle`),
+  desafiar: (alias, juego) => post('/api/duelos', { alias, juego: juegoDeCompetir(juego) }),
+  rechazarDuelo: (id) => post(`/api/duelos/${encodeURIComponent(id)}/rechazar`),
+  cancelarDuelo: (id) => post(`/api/duelos/${encodeURIComponent(id)}/cancelar`),
+
+  // El duelo de la Trivia: la misma pregunta que una partida, sin pistas y sin ruedas. 204 si ya
+  // contestaste las diez.
+  dueloSiguiente: (id) => post(`/api/duelos/${encodeURIComponent(id)}/siguiente`),
+  dueloResponder: (preguntaId, elegida) => post(`/api/duelos/respuestas/${preguntaId}`, { elegida }),
+  dueloEscribir: (preguntaId, texto) => post(`/api/duelos/respuestas/${preguntaId}`, { texto }),
+  dueloOpciones: (preguntaId) => post(`/api/duelos/respuestas/${preguntaId}/opciones`),
+
+  // El duelo de ¿DÓNDE ESTOY?: la foto n+1 es 404 hasta contestar la n. La imagen vive en la url
+  // que trae la foto (`imagen`), que lleva el id del duelo y el orden.
+  dueloFoto: (id, orden) => get(`/api/duelos/${encodeURIComponent(id)}/fotos/${orden}`),
+  dueloContestar: (id, orden, lat, lon) => post(`/api/duelos/${encodeURIComponent(id)}/fotos/${orden}/respuesta`, { lat, lon }),
+  dueloResultado: (id, orden) => get(`/api/duelos/${encodeURIComponent(id)}/fotos/${orden}/resultado`),
+
+  // Vos y él: tu EXP y la suya en los dos juegos y el historial de duelos. 404 si no son amigos.
+  vosYEl: (alias) => get(`/api/social/perfiles/${encodeURIComponent(alias)}/vos-y-el`),
 
   // Lo social (spec 2026-10-23-lo-social-parte-1, §11). Leer no pide sesion pero va CON token si
   // lo hay: asi tu alias te devuelve tu version del perfil, y el de otro trae "lo seguis" y "te

@@ -55,6 +55,13 @@ export const MOTIVOS = {
     texto: 'El reporte queda a tu nombre: así no se puede usar para molestar a nadie.'
   },
 
+  // Lo social, parte 2 (spec 2026-10-24 §10): el invitado ve los rankings y la tarjeta de la liga, pero un
+  // duelo es contra un amigo y el resultado queda a tu nombre. El servidor no conoce su sesion.
+  duelos: {
+    titulo: 'Los duelos van con tu cuenta',
+    texto: 'Un duelo se juega contra un amigo y el resultado queda a tu nombre, así que necesita una cuenta.'
+  },
+
   vencido: {
     titulo: 'Se terminó tu día de prueba',
     texto: 'Creá tu cuenta y seguí manejando conmigo: desde ahí los kilómetros empiezan a sumar.',

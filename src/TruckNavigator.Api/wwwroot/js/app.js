@@ -31,7 +31,7 @@ import { juegosView } from './views/juegos.js';
 import { viboritaView } from './views/viborita.js';
 import { cruzaView } from './views/cruza.js';
 import { triviaView } from './views/trivia.js';
-import { triviaRankingView } from './views/trivia-ranking.js';
+import { competirView } from './views/competir.js';
 import { triviaMetasView } from './views/trivia-metas.js';
 import { dondeView } from './views/donde.js';
 import { finViajeView } from './views/fin-viaje.js';
@@ -102,7 +102,9 @@ const ROUTES = {
   viborita: viboritaView,
   cruza: cruzaView,
   trivia: triviaView,
-  'trivia-ranking': triviaRankingView,
+  // Competir: la liga, los rankings y los duelos. `competir/<trivia|donde>/<liga|ranking|duelos>`.
+  // Publica: el invitado ve los rankings y la tarjeta de la liga; DUELOS le pide la cuenta (AD-51).
+  competir: competirView,
   'trivia-metas': triviaMetasView,
   donde: dondeView,
   fin: finViajeView,
@@ -157,7 +159,6 @@ const NECESITAN_CUENTA = {
   viborita: 'juegos',
   cruza: 'juegos',
   trivia: 'juegos',
-  'trivia-ranking': 'juegos',
   'trivia-metas': 'juegos',
   donde: 'juegos'
 };

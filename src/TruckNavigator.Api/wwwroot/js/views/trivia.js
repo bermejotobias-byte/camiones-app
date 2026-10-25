@@ -15,6 +15,7 @@
  */
 
 import { api } from '../api.js';
+import { rutaA } from '../enrutar.js';
 import { vibrate, VIBRACION } from '../platform.js';
 import { toastError, askConfirm } from '../ui.js';
 import {
@@ -385,7 +386,7 @@ export function triviaView(host, { go }) {
 
     const accion = boton.dataset.accion;
     if (accion === 'volver' || accion === 'inicio') volverAJuegos();
-    else if (accion === 'ranking') go('trivia-ranking');
+    else if (accion === 'ranking') go(rutaA('competir', 'trivia', 'ranking'));
     else if (accion === 'metas') go('trivia-metas');
     else if (accion === 'recargar') { pantalla = 'cargando'; dibujar(); cargar(); }
     else if (accion === 'salir') salir();

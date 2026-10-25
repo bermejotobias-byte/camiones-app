@@ -135,6 +135,7 @@ function anfitrion() {
 const { api } = await import('../../src/TruckNavigator.Api/wwwroot/js/api.js');
 const { juegosView } = await import('../../src/TruckNavigator.Api/wwwroot/js/views/juegos.js');
 const { tomarEleccion } = await import('../../src/TruckNavigator.Api/wwwroot/js/juegos/trivia/eleccion.js');
+const { ligaDe } = await import('./competir-datos.mjs');
 
 const AHORA = Date.now();
 const iso = (ms) => new Date(ms).toISOString();
@@ -153,7 +154,8 @@ const DONDE = {
 const SIN_FOTOS = { ...DONDE, hayFotos: false, fotos: [], siguiente: null };
 let pedidosDonde = 0;
 
-api.triviaRanking = async () => ({ filas: [], yo: null });
+const pedidosDeLiga = [];
+api.liga = async (juego) => { pedidosDeLiga.push(juego); return ligaDe({ juego }); };
 api.progressTracks = async () => [];
 api.progressRecords = async () => [];
 
@@ -166,6 +168,7 @@ const vaciar = async () => { for (let i = 0; i < 5; i++) await new Promise((r) =
 async function montar(t, { conCuenta = true, trivia = ESTADO, donde = DONDE } = {}) {
   api.trivia = typeof trivia === 'function' ? trivia : async () => trivia;
   pedidosDonde = 0;
+  pedidosDeLiga.length = 0;
   api.dondeEstado = typeof donde === 'function' ? donde : async () => { pedidosDonde++; return donde; };
   tomarEleccion();
   const host = anfitrion();
@@ -222,7 +225,7 @@ test('con la trivia abierta, lo de hoy entra; la dificultad, su globo, las categ
   assert.equal(host.buscar('.jg-hoja'), null, 'LISTO cierra la hoja');
   assert.deepEqual(idas, [], 'ningún control entra a la trivia');
   host.tocar(host.buscar('.jg-enlace[data-accion] b'));
-  assert.deepEqual(idas, ['trivia-ranking'], 'el enlace va a lo suyo, no a la trivia');
+  assert.deepEqual(idas, ['competir/trivia/liga'], 'el enlace va a lo suyo, no a la trivia');
 });
 
 test('¿DÓNDE ESTOY? abierta con fotos: JUGAR, la escena o lo de hoy entran al juego', async (t) => {
@@ -367,4 +370,44 @@ test('sólo anima la tarjeta abierta; cerrarla, cambiarla o desmontar no deja ni
 
   desmontar();
   assert.equal(vivos.size, 0, 'desmontar para todo');
+});
+
+test('la_tarjeta_de_juegos_abre_competir: la liga de cada juego, en su pestaña LIGA', async (t) => {
+  const { host, idas, abrir } = await montar(t);
+  assert.deepEqual([...pedidosDeLiga].sort(), ['donde', 'trivia'], 'pide la liga de los dos juegos, por su lado');
+
+  abrir('trivia');
+  host.tocar(host.buscar('.es-abierta .jg-enlace b'));
+  assert.deepEqual(idas, ['competir/trivia/liga']);
+
+  idas.length = 0;
+  host.tocar(host.buscar('.jg-cerrar svg'));
+  abrir('donde');
+  host.tocar(host.buscar('.es-abierta .jg-enlace b'));
+  assert.deepEqual(idas, ['competir/donde/liga'], 'el de ¿Dónde estoy? abre SU liga');
+});
+
+test('el invitado no pide la liga (le daría 401) pero sí puede abrir los rankings', async (t) => {
+  const { host, idas, abrir } = await montar(t, { conCuenta: false });
+  assert.deepEqual(pedidosDeLiga, []);
+
+  abrir('trivia');
+  host.tocar(host.buscar('.es-abierta .jg-enlace b'));
+  assert.deepEqual(idas, ['competir/trivia/liga']);
+});
+
+test('no_queda_la_ruta_trivia_ranking: ni en la app, ni en el zócalo, ni en las vistas', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const raiz = new URL('../../src/TruckNavigator.Api/wwwroot/js/', import.meta.url);
+  const leer = (ruta) => readFileSync(new URL(ruta, raiz), 'utf8');
+
+  assert.equal(existsSync(new URL('views/trivia-ranking.js', raiz)), false, 'la vista se retiró');
+  for (const archivo of ['app.js', 'dock.js', 'views/juegos.js', 'views/trivia.js', 'api.js', 'juegos/tarjetas.js', 'juegos/trivia/pantallas.js']) {
+    assert.doesNotMatch(leer(archivo), /trivia-ranking|triviaRanking|pantallaRanking/, archivo);
+  }
+
+  const app = leer('app.js');
+  assert.match(app, /const ROUTES = \{[\s\S]*?\n\s+competir: competirView,/);
+  assert.doesNotMatch(app.match(/const NECESITAN_CUENTA = \{[\s\S]*?\};/)[0], /competir/, 'Competir es público: el invitado ve los rankings');
+  assert.match(leer('dock.js'), /cubre: \[[^\]]*'competir'/, 'Competir cuenta como Juegos en el zócalo');
 });

@@ -26,7 +26,6 @@ const PISTAS = [
   { code: 'trivia-rachas', count: 1, tiersReached: 1, totalTiers: 10, currentGoal: 3 },
   { code: 'trivia-categorias', count: 6, tiersReached: 3, totalTiers: 5, currentGoal: 8 }
 ];
-const FILAS = [1, 2, 3, 4, 5].map((n) => ({ puesto: n, alias: n === 3 ? null : `c${n}`, exp: 100 - n, soyYo: n === 2 }));
 const PREGUNTA = {
   id: 'p', numero: 3, categoria: 'Historia', nivel: 'Dificil', texto: '¿En qué año se creó Vialidad Nacional?',
   opciones: ['1910', '1932', '1946', '1958'], foto: null, dadaAt: iso(AHORA), venceAt: iso(AHORA + 20_000), ahora: iso(AHORA)
@@ -125,7 +124,5 @@ definidas('fin sin estrellas', P.pantallaFin({
   meta: null, quieto: true, ahoraMs: AHORA
 }));
 
-// --- Task 17: el ranking y las metas
-definidas('ranking', P.pantallaRanking({ tabla: { filas: FILAS, yo: { puesto: 41, alias: 'vos', exp: 3, soyYo: true } }, vista: 'semana' }));
-definidas('ranking vacío', P.pantallaRanking({ tabla: { filas: [], yo: null }, vista: 'siempre' }));
+// --- Task 17: las metas (el ranking es la pestaña RANKING de Competir: competir-css.test.mjs)
 definidas('metas', P.pantallaMetas({ pistas: PISTAS }));

@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import * as T from '../../src/TruckNavigator.Api/wwwroot/js/juegos/tarjetas.js';
+import { ligaDe } from './competir-datos.mjs';
 
 const AHORA = Date.parse('2026-10-15T15:00:00Z');
 const iso = (ms) => new Date(ms).toISOString();
@@ -27,7 +28,9 @@ const ESTADO = {
   eleccion: { dificultad: 'Intermedio', categorias: [] }, pistasHoy: 3, ahora: iso(AHORA)
 };
 const PISTAS = [{ code: 'trivia-correctas', count: 74, tiersReached: 3, totalTiers: 10, currentGoal: 100 }];
-const TRIVIA = { estado: ESTADO, tabla: { filas: [], yo: { puesto: 3 } }, pistas: PISTAS };
+// La liga de la semana, con la forma del servidor (VistaDeLiga): vas 3.º.
+const LIGA = ligaDe();
+const TRIVIA = { estado: ESTADO, liga: LIGA, pistas: PISTAS };
 const base = { abierta: null, trivia: TRIVIA, records: [], globo: null, hoja: null, eleccion: { dificultad: 'Intermedio', categorias: [] }, ahoraMs: AHORA };
 const pantalla = (extra = {}) => T.pantallaJuegos({ ...base, ...extra });
 
@@ -85,7 +88,7 @@ test('la trivia abierta: ruedas, DIFICULTAD, CATEGORÍAS, pistas de hoy, lo de h
   assert.match(html, /3\/3/);
   assert.match(html, />14</);
   assert.match(html, /\+52/);
-  assert.match(html, /Vas 3\.º/);
+  assert.match(html, /Vas 3\.º en tu liga/);
   assert.match(html, /74\/100/);
   assert.match(html, /class="jg-jugar" data-tocar="trivia"/);
   assert.match(html, /Escribí la respuesta y ganás el doble/);
@@ -206,4 +209,41 @@ test('el invitado ve ¿DÓNDE ESTOY? abierta con la invitación, y JUGAR (que le
   assert.match(html, /Con una cuenta, ¿DÓNDE ESTOY\? guarda tu EXP y tu puesto en el ranking\./);
   assert.doesNotMatch(html, /jg-cargando/);
   assert.match(html, /class="jg-jugar" data-tocar="donde"/);
+});
+
+/* --- el enlace RANKING abre Competir (parte 2, spec 2026-10-24 §4) ------------------------------- */
+
+test('el enlace RANKING de la trivia dice tu puesto en la liga, que no entraste, o que no llegó', () => {
+  const enlace = (liga) => pantalla({ abierta: 'trivia', trivia: { ...TRIVIA, liga } }).match(/data-accion="ranking" data-juego="trivia">[\s\S]*?<\/button>/)[0];
+
+  assert.match(enlace(ligaDe()), /Vas 3\.º en tu liga/);
+  assert.match(enlace(ligaDe({ entraste: false })), /Todavía no entraste a la liga/);
+  assert.doesNotMatch(enlace(ligaDe({ entraste: false })), /Vas /);
+  assert.match(enlace(null), /Mirá tu liga/, 'si la liga no llegó no se dice que no entraste');
+});
+
+test('¿DÓNDE ESTOY? también tiene su enlace RANKING, con la liga de ese juego', () => {
+  const DONDE = { hayFotos: true, fotos: [{ orden: 1, contestada: false }], expHoy: 0, puestoHoy: null };
+  const html = pantalla({ abierta: 'donde', donde: DONDE, ligaDonde: ligaDe({ juego: 'donde' }) });
+  assert.match(html, /data-accion="ranking" data-juego="donde"><span><small>RANKING<\/small><b>Vas 3\.º en tu liga<\/b>/);
+  assert.match(html, /class="jg-enlaces es-uno"/);
+
+  const sin = pantalla({ abierta: 'donde', donde: DONDE, ligaDonde: ligaDe({ juego: 'donde', entraste: false }) });
+  assert.match(sin, /Todavía no entraste a la liga/);
+
+  // Sin fotos hoy no se juega, pero la liga y el ranking siguen siendo de la semana.
+  const sinFotos = pantalla({ abierta: 'donde', donde: { ...DONDE, hayFotos: false, fotos: [] } });
+  assert.doesNotMatch(sinFotos, /data-accion="ranking"/, 'la tarjeta sin fotos sigue siendo sólo el aviso');
+});
+
+test('el invitado también llega a los rankings desde las dos tarjetas', () => {
+  const trivia = pantalla({ abierta: 'trivia', trivia: null, conCuenta: false });
+  assert.match(trivia, /data-accion="ranking" data-juego="trivia">[\s\S]*Mirá los rankings/);
+
+  const donde = pantalla({ abierta: 'donde', conCuenta: false });
+  assert.match(donde, /data-accion="ranking" data-juego="donde">[\s\S]*Mirá los rankings/);
+});
+
+test('ya no queda el "Todavía sin puesto" del ranking de la trivia', () => {
+  assert.doesNotMatch(pantalla({ abierta: 'trivia' }), /Todavía sin puesto/);
 });

@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import * as T from '../../src/TruckNavigator.Api/wwwroot/js/juegos/tarjetas.js';
+import { ligaDe } from './competir-datos.mjs';
 
 const css = readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/app.css', import.meta.url), 'utf8');
 
@@ -18,7 +19,7 @@ const iso = (ms) => new Date(ms).toISOString();
 const ruedas = [{ inflada: true, vuelveAt: null }, { inflada: false, vuelveAt: iso(AHORA + 3_600_000) }];
 const CATS = [{ id: 'Rutas', nombre: 'RUTAS', color: '#1f86ad', sombra: '#135a75', reloj: '#8fdcf7', icono: 'M1 1' }];
 const ESTADO = { ruedas, infladas: 1, proximaRuedaAt: iso(AHORA + 3_600_000), hoy: { correctas: 3, exp: 9 }, mejorRacha: 2, categorias: CATS, eleccion: null, pistasHoy: 2, ahora: iso(AHORA) };
-const TRIVIA = { estado: ESTADO, tabla: { filas: [], yo: null }, pistas: [] };
+const TRIVIA = { estado: ESTADO, liga: ligaDe({ entraste: false }), pistas: [] };
 const eleccion = { dificultad: 'Facil', categorias: ['Rutas'] };
 
 const clasesDe = (html) =>
@@ -42,9 +43,10 @@ definidas('globo', T.pantallaJuegos({ ...base, abierta: 'trivia', globo: 'primer
 definidas('hoja', T.pantallaJuegos({ ...base, abierta: 'trivia', hoja: 'categorias' }));
 definidas('donde', T.pantallaJuegos({ ...base, abierta: 'donde' }));
 const DONDE = { hayFotos: true, fotos: [{ orden: 1, contestada: false }], expHoy: 0, puestoHoy: null };
-definidas('donde con fotos', T.pantallaJuegos({ ...base, abierta: 'donde', donde: DONDE }));
+definidas('donde con fotos', T.pantallaJuegos({ ...base, abierta: 'donde', donde: DONDE, ligaDonde: ligaDe() }));
 definidas('donde sin fotos', T.pantallaJuegos({ ...base, abierta: 'donde', donde: { ...DONDE, hayFotos: false, fotos: [] } }));
 definidas('donde invitado', T.pantallaJuegos({ ...base, abierta: 'donde', conCuenta: false }));
+definidas('trivia invitado', T.pantallaJuegos({ ...base, abierta: 'trivia', trivia: null, conCuenta: false }));
 
 test('lo de hoy de ¿DÓNDE ESTOY? tiene sus colores', () => {
   assert.match(css, /\.juegos \.jg-hoy b\.es-quedan\s*\{/);
