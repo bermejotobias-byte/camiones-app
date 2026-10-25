@@ -42,6 +42,13 @@ public sealed record PuestoEnLiga(
     bool Entraste, int Puesto, int Miembros, long Exp, long? FaltanParaElDeArriba, int? PuestoDelDeArriba);
 
 /// <summary>
+/// Como quedaste en la liga despues de una partida (el final de la Trivia o el del dia de ¿DONDE ESTOY?):
+/// <see cref="Antes"/> es el puesto sin la EXP de esa partida o de ese dia, <see cref="Despues"/> el de ahora.
+/// Si <c>Antes.Entraste</c> es falso, entraste a la liga con esa partida.
+/// </summary>
+public sealed record LigaAntesYDespues(PuestoEnLiga? Antes, PuestoEnLiga Despues);
+
+/// <summary>
 /// Un premio de la liga que el camionero todavia no vio: el puesto en el grupo, cuantos eran, su EXP de
 /// la semana, el skin que gano y si es la primera vez que lo gana (<see cref="SkinNuevo"/>).
 /// </summary>
@@ -256,12 +263,15 @@ public sealed class LigaService(AppDbContext db, RankingDeJuego ranking, DondeDi
     /// <c>null</c> si no estas en la liga (sin alias, o todavia no jugaste).
     /// </summary>
     /// <remarks>
-    /// "No habrias entrado" se deduce de la EXP: entrar con una respuesta de cero y sumar despues, en otra
-    /// partida, se cuenta como que ya habias entrado solo si la EXP anterior era positiva. Alcanza para
-    /// "Entraste a la liga de esta semana" y es lo unico que se puede saber sin el comienzo de la partida.
+    /// Sin <paramref name="jugadaDesde"/>, "no habrias entrado" se deduce de la EXP: entrar con una respuesta
+    /// de cero y sumar despues, en otra partida, se cuenta como que ya habias entrado solo si la EXP anterior
+    /// era positiva. Con el comienzo de la partida (o la primera respuesta del dia) es exacto: antes habias
+    /// entrado si ya eras miembro de la liga antes de ese instante (<see cref="LigaMiembro.EntroAt"/>), tengas
+    /// o no EXP. Los finales de la Trivia y de ¿DONDE ESTOY? lo pasan.
     /// </remarks>
     public async Task<PuestoEnLiga?> PuestoAsync(
-        JuegoDeCompetir juego, Guid driverId, DateTimeOffset ahora, long restar, CancellationToken ct = default)
+        JuegoDeCompetir juego, Guid driverId, DateTimeOffset ahora, long restar,
+        DateTimeOffset? jugadaDesde = null, CancellationToken ct = default)
     {
         var semana = SemanaDe(juego, ahora);
 
@@ -282,14 +292,27 @@ public sealed class LigaService(AppDbContext db, RankingDeJuego ranking, DondeDi
             return null;
         }
 
-        if (restar <= 0)
+        if (restar <= 0 && jugadaDesde is null)
         {
             return Puesto(tabla, driverId, entraste: true);
         }
 
         var antes = tabla
-            .Select(p => p.DriverId == driverId ? p with { Exp = Math.Max(0, p.Exp - restar) } : p)
+            .Select(p => p.DriverId == driverId ? p with { Exp = Math.Max(0, p.Exp - Math.Max(0, restar)) } : p)
             .ToList();
+
+        if (jugadaDesde is { } desde)
+        {
+            var entroAt = await db.LigaMiembros.AsNoTracking()
+                .Where(m => m.GrupoId == grupo && m.DriverId == driverId)
+                .Select(m => m.EntroAt)
+                .FirstAsync(ct);
+
+            // Entraste con esta partida (o este dia): antes no estabas en la tabla.
+            return entroAt < desde
+                ? Puesto(ReglasDeCompetir.Ordenar(antes), driverId, entraste: true)
+                : new PuestoEnLiga(false, 0, tabla.Count, 0, null, null);
+        }
 
         var expAntes = antes.First(p => p.DriverId == driverId).Exp;
 

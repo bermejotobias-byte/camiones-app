@@ -129,6 +129,38 @@ public class RateLimitPlanTests
     }
 
     /// <summary>
+    /// Competir (24/10/2026, AD-50): jugar un duelo es como jugar —la canasta de la trivia—; desafiar,
+    /// rechazar, cancelar y marcar vista la pantalla del cierre son escrituras; y leer los rankings, la liga,
+    /// los duelos y Vos y el es leer. Un duelo no gasta la canasta de escritura de nadie por jugar.
+    /// </summary>
+    [Theory]
+    [InlineData("POST", "/api/duelos/0d9b2e64-0000-0000-0000-000000000001/siguiente", RateBucket.Trivia)]
+    [InlineData("POST", "/api/duelos/respuestas/0d9b2e64-0000-0000-0000-000000000001", RateBucket.Trivia)]
+    [InlineData("POST", "/api/duelos/respuestas/0d9b2e64-0000-0000-0000-000000000001/opciones", RateBucket.Trivia)]
+    [InlineData("POST", "/api/duelos/0d9b2e64-0000-0000-0000-000000000001/fotos/3/respuesta", RateBucket.Trivia)]
+    [InlineData("POST", "/API/Duelos/0d9b2e64-0000-0000-0000-000000000001/Siguiente", RateBucket.Trivia)]
+    [InlineData("POST", "/api/duelos", RateBucket.Write)]
+    [InlineData("POST", "/api/duelos/", RateBucket.Write)]
+    [InlineData("POST", "/api/duelos/0d9b2e64-0000-0000-0000-000000000001/rechazar", RateBucket.Write)]
+    [InlineData("POST", "/api/duelos/0d9b2e64-0000-0000-0000-000000000001/cancelar", RateBucket.Write)]
+    [InlineData("POST", "/api/juegos/ligas/cierres/0d9b2e64-0000-0000-0000-000000000001/visto", RateBucket.Write)]
+    [InlineData("GET", "/api/duelos", RateBucket.Read)]
+    [InlineData("GET", "/api/duelos/0d9b2e64-0000-0000-0000-000000000001", RateBucket.Read)]
+    [InlineData("GET", "/api/duelos/0d9b2e64-0000-0000-0000-000000000001/detalle", RateBucket.Read)]
+    [InlineData("GET", "/api/duelos/0d9b2e64-0000-0000-0000-000000000001/fotos/3", RateBucket.Read)]
+    [InlineData("GET", "/api/duelos/0d9b2e64-0000-0000-0000-000000000001/fotos/3/imagen", RateBucket.Read)]
+    [InlineData("GET", "/api/duelos/0d9b2e64-0000-0000-0000-000000000001/fotos/3/resultado", RateBucket.Read)]
+    [InlineData("GET", "/api/juegos/trivia/ranking", RateBucket.Read)]
+    [InlineData("GET", "/api/juegos/donde/ranking", RateBucket.Read)]
+    [InlineData("GET", "/api/juegos/trivia/liga", RateBucket.Read)]
+    [InlineData("GET", "/api/juegos/ligas/cierres", RateBucket.Read)]
+    [InlineData("GET", "/api/social/perfiles/ElRuso/vos-y-el", RateBucket.Read)]
+    public void Que_canasta_le_toca_a_cada_ruta_de_competir(string method, string path, RateBucket esperada)
+    {
+        Assert.Equal(esperada, RateLimitPlan.BucketFor(method, path));
+    }
+
+    /// <summary>
     /// Lo social (23/10/2026): buscar camioneros va con la busqueda, lo demas sigue la regla
     /// general, y la pagina publica del enlace es lo unico fuera de /api que se mide.
     /// </summary>

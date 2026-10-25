@@ -85,9 +85,18 @@ public static class RateLimitPlan
             "social" when Segment(resto, 1) == "buscar" && Segment(resto, 2).Length == 0 => RateBucket.Search,
             "routes" => Segment(resto, 1) == "delivery" ? RateBucket.Delivery : RateBucket.Routing,
             "juegos" when Segment(resto, 1) == "trivia" && !IsRead(method) => RateBucket.Trivia,
+
+            // Jugar un duelo (pedir la pregunta, contestar, pedir las opciones, contestar la foto) es como jugar:
+            // trivia. Desafiar, rechazar y cancelar son escrituras; las lecturas, lectura.
+            "duelos" when !IsRead(method) && Segments(resto).Any(s => s is "siguiente" or "respuestas" or "opciones" or "respuesta")
+                => RateBucket.Trivia,
             _ => IsRead(method) ? RateBucket.Read : RateBucket.Write
         };
     }
+
+    /// <summary>Todos los segmentos de una ruta que arranca con barra, en minuscula.</summary>
+    private static IEnumerable<string> Segments(string path) =>
+        path.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(s => s.ToLowerInvariant());
 
     /// <summary>El segmento n de una ruta que arranca con barra, en minuscula. Vacio si no esta.</summary>
     private static string Segment(string path, int index)

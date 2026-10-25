@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using TruckNavigator.Api.Competir;
 using TruckNavigator.Api.Contracts;
 using TruckNavigator.Api.Identity;
 using TruckNavigator.Api.Juegos;
@@ -144,6 +145,8 @@ builder.Services.AddScoped<DondeRankingReader>();
 builder.Services.AddScoped<RankingDeJuego>();
 builder.Services.AddScoped<LigaService>();
 builder.Services.AddScoped<DueloService>();
+builder.Services.AddScoped<DueloTrivia>();
+builder.Services.AddScoped<DueloDonde>();
 builder.Services.AddScoped<DondeJuego>();
 
 // Los cierres y galibos validados por la comunidad entran a cada calculo de
@@ -1867,11 +1870,9 @@ trivia.MapPost("/partidas/{id:guid}/fin", async (Guid id, ClaimsPrincipal princi
 })
 .WithSummary("Termina la partida. Una pregunta en pantalla cuenta como tiempo agotado.");
 
-trivia.MapGet("/ranking", async (string? vista, ClaimsPrincipal principal, TriviaRankingReader ranking, CancellationToken ct) =>
-    CurrentUserId(principal) is { } userId
-        ? Results.Ok(await ranking.LeerAsync(userId, soloEstaSemana: vista != "siempre", DateTimeOffset.UtcNow, ct))
-        : Results.Unauthorized())
-.WithSummary("El ranking de la trivia: los 30 primeros y tu puesto. vista=semana (de fabrica) o siempre.");
+// El ranking de la trivia ya no se declara aca: /api/juegos/trivia/ranking es una de las rutas de
+// {juego}/ranking (Api/Competir/CompetirEndpoints.cs). Sin ?periodo= sigue contestando lo de siempre
+// (vista=semana o siempre) para la app ya instalada.
 
 // ¿DONDE ESTOY? (spec 2026-10-16-donde-estoy-design): el servidor pega el pin, decide y paga.
 // Los endpoints viven en Api/Juegos/DondeEndpoints.cs; la ruta de desarrollo solo existe en Development.
@@ -1880,6 +1881,10 @@ juegos.MapDonde(app.Environment.IsDevelopment());
 // Lo social, parte 1 (spec 2026-10-23-lo-social-parte-1): /api/social y la pagina publica /u/<n>.
 // Los endpoints viven en Api/Social/SocialEndpoints.cs.
 app.MapSocial();
+
+// Lo social, parte 2 (spec 2026-10-24-lo-social-parte-2): los rankings, la liga y los duelos.
+// Los endpoints viven en Api/Competir/CompetirEndpoints.cs.
+app.MapCompetir();
 
 trips.MapGet("/", async (
     int? limit,

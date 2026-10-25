@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using TruckNavigator.Api.Competir;
 using TruckNavigator.Api.Juegos;
 using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Users;
@@ -81,7 +82,7 @@ public sealed class DondeContractsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         using var json = await Leer(r);
         Assert.Equal(
-            ["dia", "hayFotos", "hayFotosManana", "fotos", "siguiente", "expHoy", "puestoHoy", "vuelvenAt", "ahora"],
+            ["dia", "hayFotos", "hayFotosManana", "fotos", "siguiente", "expHoy", "puestoHoy", "vuelvenAt", "ahora", "liga"],
             json.RootElement.EnumerateObject().Select(p => p.Name));
         Assert.Equal("2026-10-20", json.RootElement.GetProperty("dia").GetString());
         Assert.True(json.RootElement.GetProperty("hayFotos").GetBoolean());
@@ -341,7 +342,11 @@ public sealed class DondeContractsTests : IAsyncLifetime
 
             Assert.Equal(HttpStatusCode.OK, r.StatusCode);
             using var json = await Leer(r);
-            Assert.Equal(["filas", "yo"], json.RootElement.EnumerateObject().Select(p => p.Name));
+            // "hoy" es la forma de la app ya instalada, {filas, yo}; "semana" es el ranking nuevo de Competir
+            // (TablaDeRanking), que trae ademas el periodo y la hora: la app instalada lee filas y yo, y sigue andando.
+            Assert.Equal(
+                periodo == "hoy" ? ["filas", "yo"] : ["periodo", "filas", "yo", "ahora"],
+                json.RootElement.EnumerateObject().Select(p => p.Name));
             Assert.Equal(1, json.RootElement.GetProperty("filas").GetArrayLength());
             Assert.True(json.RootElement.GetProperty("yo").GetProperty("soyYo").GetBoolean());
             Assert.Equal(Donde.MaxExp, json.RootElement.GetProperty("yo").GetProperty("exp").GetInt32());
@@ -350,10 +355,9 @@ public sealed class DondeContractsTests : IAsyncLifetime
 
     [Theory]
     [InlineData("")]
-    [InlineData("?periodo=mes")]
     [InlineData("?periodo=siempre")]
     [InlineData("?periodo=HOY")]
-    public async Task Otro_periodo_que_hoy_o_semana_es_400(string consulta)
+    public async Task Un_periodo_que_no_existe_es_400(string consulta)
     {
         using var r = await _dev.Cliente(_yo).GetAsync($"/api/juegos/donde/ranking{consulta}");
 
@@ -497,6 +501,7 @@ public sealed class DondeContractsTests : IAsyncLifetime
             builder.Services.AddSingleton(banco);
             builder.Services.AddSingleton(new DondeDia(() => Hoy));
             builder.Services.AddScoped<RankingDeJuego>();
+            builder.Services.AddScoped<TriviaRankingReader>();
             builder.Services.AddScoped<DondeJuego>();
 
             var app = builder.Build();
@@ -510,6 +515,8 @@ public sealed class DondeContractsTests : IAsyncLifetime
                 await siguiente();
             });
             app.MapGroup("/api/juegos").MapDonde(desarrollo);
+            // /api/juegos/donde/ranking es una de las rutas de {juego}/ranking, como en Program.cs.
+            app.MapRankings();
             await app.StartAsync();
 
             await using (var scope = app.Services.CreateAsyncScope())

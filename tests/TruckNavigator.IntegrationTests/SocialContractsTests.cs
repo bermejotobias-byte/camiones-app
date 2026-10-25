@@ -19,6 +19,7 @@ using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Social;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
+using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Persistence;
@@ -461,6 +462,10 @@ public sealed class SocialContractsTests : IAsyncLifetime
             builder.Services.AddSingleton(new DondeDia());
             builder.Services.AddScoped<DondeRankingReader>();
             builder.Services.AddScoped<SocialService>();
+            // Vos y el (lo social, parte 2) vive en MapSocial y pide DueloService con lo que necesita.
+            builder.Services.AddSingleton(TriviaPartidasTests.BancoDePrueba());
+            builder.Services.AddSingleton(new DondeBanco([], Path.GetTempPath()));
+            builder.Services.AddScoped<DueloService>();
             builder.Services.AddProblemDetails();
             builder.Services.AddAuthentication(PorCabecera.Esquema)
                 .AddScheme<AuthenticationSchemeOptions, PorCabecera>(PorCabecera.Esquema, null);

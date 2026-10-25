@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using TruckNavigator.Domain.Social;
+using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Social;
 
 namespace TruckNavigator.Api.Social;
@@ -75,6 +76,22 @@ public static class SocialEndpoints
                 : Results.Unauthorized())
         .RequireAuthorization()
         .WithSummary("La fila Amigos de tu perfil: los que seguis y los que te siguen, hasta 12.");
+
+        social.MapGet("/perfiles/{alias}/vos-y-el", async (
+            string alias, ClaimsPrincipal principal, DueloService duelos, CancellationToken ct) =>
+        {
+            if (CurrentUserId(principal) is not { } yo)
+            {
+                return Results.Unauthorized();
+            }
+
+            // Solo entre amigos (lo social, parte 2, §8): con alguien que no lo es, o que no existe, la seccion no esta.
+            return await duelos.VosYElAsync(yo, alias, DateTimeOffset.UtcNow, ct) is { } vosYEl
+                ? Results.Ok(vosYEl)
+                : Results.NotFound();
+        })
+        .RequireAuthorization()
+        .WithSummary("Vos y el: tu EXP y la de un amigo en cada juego (semana y siempre) y el historial de duelos. A quien no es amigo, 404.");
 
         social.MapPut("/seguir/{alias}", async (
             string alias, ClaimsPrincipal principal, SocialService servicio, CancellationToken ct) =>

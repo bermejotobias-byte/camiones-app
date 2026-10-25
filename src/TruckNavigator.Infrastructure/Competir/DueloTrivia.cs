@@ -425,6 +425,13 @@ public sealed class DueloTrivia(AppDbContext db, TriviaBanco banco, DueloService
 
     /* ------------------------------------------------------------- apoyo */
 
+    /// <summary>
+    /// Si el duelo existe, es de la Trivia y es de este camionero (aunque ya este cerrado). Es lo que distingue
+    /// "ya contestaste las 10" (un 204) de "ese duelo no es tuyo" (un 404) cuando <see cref="SiguienteAsync"/> da <c>null</c>.
+    /// </summary>
+    public async Task<bool> EsTuyoAsync(Guid driverId, Guid dueloId, CancellationToken ct = default) =>
+        await PropioAsync(driverId, dueloId, ct) is not null;
+
     /// <summary>Un duelo de la Trivia de este camionero; <c>null</c> si no existe, no es suyo o es del otro juego.</summary>
     private Task<Duelo?> PropioAsync(Guid driverId, Guid dueloId, CancellationToken ct) =>
         db.Duelos.AsNoTracking().FirstOrDefaultAsync(

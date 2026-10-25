@@ -89,7 +89,8 @@ public sealed record TriviaFin(
     int? PuestoDespues,
     IReadOnlyList<RuedaVista> Ruedas,
     DateTimeOffset? ProximaRuedaAt,
-    DateTimeOffset Ahora);
+    DateTimeOffset Ahora,
+    LigaAntesYDespues? Liga = null);
 
 /// <summary>Lo que devuelve JUGAR. Sin partida (<see cref="PartidaId"/> nulo) es que no hay ruedas.</summary>
 public sealed record TriviaArranque(
@@ -1012,7 +1013,39 @@ public sealed class TriviaPartidas(
             await ranking.PuestoSemanalAsync(partida.DriverId, 0, ahora, ct),
             TriviaRuedas.Vista(momentos, ahora),
             TriviaRuedas.ProximaVuelta(momentos, ahora),
-            ahora);
+            ahora,
+            await LigaDelFinAsync(partida, ahora, ct));
+    }
+
+    /// <summary>
+    /// Como quedaste en la liga de la Trivia despues de esta partida: el puesto sin su EXP y el de ahora.
+    /// <c>null</c> si no hay liga o no estas en ella (sin alias, o la partida no te metio). Una falla de
+    /// la liga nunca rompe el final: se loguea.
+    /// </summary>
+    private async Task<LigaAntesYDespues?> LigaDelFinAsync(TriviaPartida partida, DateTimeOffset ahora, CancellationToken ct)
+    {
+        if (liga is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (await liga.PuestoAsync(JuegoDeCompetir.Trivia, partida.DriverId, ahora, 0, ct: ct) is not { } despues)
+            {
+                return null;
+            }
+
+            var antes = await liga.PuestoAsync(
+                JuegoDeCompetir.Trivia, partida.DriverId, ahora, partida.ExpRespuestas, partida.EmpezadaAt, ct);
+
+            return new LigaAntesYDespues(antes, despues);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log?.LogWarning(ex, "No se pudo leer la liga de la Trivia para el final ({Camionero})", partida.DriverId);
+            return null;
+        }
     }
 
     /// <summary>Elige y da la pregunta que sigue: la agrega sin guardar. Nula si no queda ninguna.</summary>

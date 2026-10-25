@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
 using TruckNavigator.Api.Contracts;
-using TruckNavigator.Domain.Competir;
-using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Juegos;
 
 namespace TruckNavigator.Api.Juegos;
@@ -147,35 +145,9 @@ public static class DondeEndpoints
         })
         .WithSummary("El resultado de una foto de hoy ya contestada; sin contestar, 404.");
 
-        donde.MapGet("/ranking", async (string? periodo, ClaimsPrincipal principal, RankingDeJuego ranking, CancellationToken ct) =>
-        {
-            if (CurrentUserId(principal) is not { } userId)
-            {
-                return Results.Unauthorized();
-            }
-
-            var elegido = periodo switch
-            {
-                "hoy" => PeriodoDeRanking.Dia,
-                "semana" => PeriodoDeRanking.Semana,
-                _ => (PeriodoDeRanking?)null
-            };
-
-            if (elegido is not { } cual)
-            {
-                return Results.Problem(
-                    title: "Ese periodo no existe",
-                    detail: "El periodo va hoy o semana.",
-                    statusCode: StatusCodes.Status400BadRequest);
-            }
-
-            // Es el mismo ranking de Competir (un solo puesto por camionero). La forma de siempre
-            // —filas y tu fila— se conserva: la app ya instalada la lee asi.
-            var tabla = await ranking.LeerAsync(JuegoDeCompetir.Donde, cual, userId, DateTimeOffset.UtcNow, ct);
-            return Results.Ok(new { tabla.Filas, tabla.Yo });
-        })
-        .WithSummary("El ranking de ¿DONDE ESTOY?: los 30 primeros y tu puesto. periodo=hoy o semana.");
-
+        // El ranking de ¿DONDE ESTOY? ya no se declara aca: /api/juegos/donde/ranking es una de las rutas de
+        // {juego}/ranking (Api/Competir/CompetirEndpoints.cs, MapRankings). Con ?periodo=hoy sigue contestando
+        // {filas, yo} para la app ya instalada.
         if (desarrollo)
         {
             // Para probar el juego una y otra vez en el telefono. Solo existe en Development.

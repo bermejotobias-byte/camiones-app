@@ -836,7 +836,7 @@ public sealed class DueloDondeTests : IAsyncLifetime
     }
 
     /// <summary>Seis fotos de duelo (dos por provincia, 1,1 km mas al norte cada una) y cinco del dia de hoy.</summary>
-    private static List<DondeFotoBanco> FotosDeJuguete() =>
+    internal static List<DondeFotoBanco> FotosDeJuguete() =>
     [
         .. Enumerable.Range(1, 6).Select(n => Foto($"ZF{n}", dia: null, orden: null, Provincias[(n - 1) / 2], n, $"d{n:00}.jpg", duelo: true)),
         .. Enumerable.Range(1, 5).Select(n => Foto($"ZH{n}", Hoy, n, "AR-T", 10 + n, $"d{10 + n:00}.jpg", duelo: false))
@@ -855,7 +855,7 @@ public sealed class DueloDondeTests : IAsyncLifetime
         return new DondePunto(lat, LonRuta + metros / metrosPorGrado);
     }
 
-    private static string EscribirMapaDeJuguete(string carpeta)
+    internal static string EscribirMapaDeJuguete(string carpeta)
     {
         Directory.CreateDirectory(carpeta);
         var indice = string.Join(',', Provincias.Select(p =>

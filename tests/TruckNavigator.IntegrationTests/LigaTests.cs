@@ -535,6 +535,38 @@ public sealed class LigaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Si_ya_estabas_en_la_liga_el_final_no_dice_entraste()
+    {
+        var yo = await CamioneroAsync("ElGaucho");
+        var otro = await CamioneroAsync("LaRuta");
+        await TriviaAsync(otro, En(2026, 10, 19, 8), exp: 20);
+        await _liga.EntrarAsync(JuegoDeCompetir.Trivia, otro, En(2026, 10, 19, 8));
+
+        // Entraste el lunes con una respuesta que valio cero; hoy juegas una partida que suma 6.
+        await _liga.EntrarAsync(JuegoDeCompetir.Trivia, yo, En(2026, 10, 19, 9));
+        await TriviaAsync(yo, En(2026, 10, 21, 11), exp: 6);
+        var empezoLaPartida = En(2026, 10, 21, 10);
+
+        var antes = await _liga.PuestoAsync(JuegoDeCompetir.Trivia, yo, Ahora, restar: 6, empezoLaPartida);
+
+        // Con el comienzo de la partida ya no se deduce de la EXP (que antes era 0): ya estabas, segundo con cero.
+        Assert.Equal(new PuestoEnLiga(true, 2, 2, 0, 21, 1), antes);
+
+        // Una partida que no sumo nada tampoco te hace entrar de nuevo.
+        Assert.True((await _liga.PuestoAsync(JuegoDeCompetir.Trivia, yo, Ahora, restar: 0, empezoLaPartida))!.Entraste);
+
+        // Si entraste con esta partida (despues de que empezo), antes no estabas.
+        var nuevo = await CamioneroAsync("Nuevo");
+        await _liga.EntrarAsync(JuegoDeCompetir.Trivia, nuevo, En(2026, 10, 21, 10, 5));
+        await TriviaAsync(nuevo, En(2026, 10, 21, 10, 5), exp: 4);
+        Assert.False((await _liga.PuestoAsync(JuegoDeCompetir.Trivia, nuevo, Ahora, restar: 4, empezoLaPartida))!.Entraste);
+        Assert.False((await _liga.PuestoAsync(JuegoDeCompetir.Trivia, nuevo, Ahora, restar: 0, empezoLaPartida))!.Entraste);
+
+        // Y quien no esta en la liga sigue sin puesto.
+        Assert.Null(await _liga.PuestoAsync(JuegoDeCompetir.Trivia, await CamioneroAsync("Afuera"), Ahora, restar: 0, empezoLaPartida));
+    }
+
+    [Fact]
     public async Task Un_duelo_no_te_hace_entrar()
     {
         var yo = await CamioneroAsync("ElGaucho");

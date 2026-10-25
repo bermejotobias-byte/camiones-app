@@ -18,7 +18,7 @@ public sealed record DondeFotoEstado(int Orden, bool Contestada, bool? Acerto, i
 /// </summary>
 public sealed record DondeEstadoVista(
     DateOnly Dia, bool HayFotos, bool HayFotosManana, IReadOnlyList<DondeFotoEstado> Fotos, int? Siguiente,
-    int ExpHoy, int? PuestoHoy, DateTimeOffset VuelvenAt, DateTimeOffset Ahora);
+    int ExpHoy, int? PuestoHoy, DateTimeOffset VuelvenAt, DateTimeOffset Ahora, LigaAntesYDespues? Liga = null);
 
 /// <summary>
 /// Lo que viaja de una foto ANTES de contestarla (spec §5): su numero del dia, la provincia, la
@@ -131,7 +131,42 @@ public sealed class DondeJuego(
             expHoy,
             puestoHoy,
             Trivia.InicioDelDia(ahora).AddDays(1),
-            ahora);
+            ahora,
+            await LigaDelFinAsync(driverId, estados, respuestas.Values, expHoy, ahora, ct));
+    }
+
+    /// <summary>
+    /// Como quedaste en la liga de ¿DONDE ESTOY? al terminar el dia: el puesto sin la EXP de hoy y el de ahora.
+    /// Solo con las cinco contestadas (es el final del dia); <c>null</c> antes, sin liga o si no estas en ella.
+    /// Una falla de la liga nunca rompe el estado: se loguea.
+    /// </summary>
+    private async Task<LigaAntesYDespues?> LigaDelFinAsync(
+        Guid driverId, IReadOnlyList<DondeFotoEstado> estados, IEnumerable<DondeRespuesta> deHoy, int expHoy,
+        DateTimeOffset ahora, CancellationToken ct)
+    {
+        if (liga is null || estados.Count == 0 || estados.Any(e => !e.Contestada))
+        {
+            return null;
+        }
+
+        try
+        {
+            if (await liga.PuestoAsync(JuegoDeCompetir.Donde, driverId, ahora, 0, ct: ct) is not { } despues)
+            {
+                return null;
+            }
+
+            // El dia empieza con la primera respuesta de hoy: si ya eras miembro de antes, antes tenias tu puesto.
+            var antes = await liga.PuestoAsync(
+                JuegoDeCompetir.Donde, driverId, ahora, expHoy, deHoy.Min(r => r.RespondidaAt), ct);
+
+            return new LigaAntesYDespues(antes, despues);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log?.LogWarning(ex, "No se pudo leer la liga de ¿DONDE ESTOY? para el final del dia ({Camionero})", driverId);
+            return null;
+        }
     }
 
     public async Task<DondeFotoVista?> FotoAsync(Guid driverId, int orden, DateTimeOffset ahora, CancellationToken ct = default)
