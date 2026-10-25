@@ -142,6 +142,7 @@ builder.Services.AddSingleton(DondeBanco.Cargar(mapaDeDonde, Path.Combine(AppCon
 builder.Services.AddSingleton(new DondeDia(DondeEndpoints.DiaFijado(builder.Configuration, builder.Environment.IsDevelopment())));
 builder.Services.AddScoped<DondeRankingReader>();
 builder.Services.AddScoped<RankingDeJuego>();
+builder.Services.AddScoped<LigaService>();
 builder.Services.AddScoped<DondeJuego>();
 
 // Los cierres y galibos validados por la comunidad entran a cada calculo de

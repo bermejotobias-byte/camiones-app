@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Progression;
+using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Persistence;
 using TruckNavigator.Infrastructure.Progression;
 
@@ -222,7 +225,9 @@ public sealed class TriviaPartidas(
     TriviaBanco banco,
     ProgressionRecorder recorder,
     TriviaRankingReader ranking,
-    Random? azar = null)
+    Random? azar = null,
+    LigaService? liga = null,
+    ILogger<TriviaPartidas>? log = null)
 {
     private readonly Random _azar = azar ?? Random.Shared;
 
@@ -718,6 +723,7 @@ public sealed class TriviaPartidas(
     private async Task<bool> IntentarContestarAsync(TriviaPartida partida, TriviaRespuesta dada, TriviaEnvio envio, DateTimeOffset momento, CancellationToken ct)
     {
         var opcionesAntes = dada.OpcionesAt;
+        var decidida = false;
 
         try
         {
@@ -726,11 +732,12 @@ public sealed class TriviaPartidas(
             if (partida.TerminadaAt is not null || banco.Buscar(dada.Codigo) is null)
             {
                 await AnularAsync(dada, momento, ct);
-                return false;
             }
-
-            await DecidirAsync(partida, dada, envio, momento, ct);
-            return false;
+            else
+            {
+                await DecidirAsync(partida, dada, envio, momento, ct);
+                decidida = true;
+            }
         }
         catch (DbUpdateException)
         {
@@ -753,6 +760,37 @@ public sealed class TriviaPartidas(
             await db.Entry(partida).ReloadAsync(ct);
 
             return !otroLaContesto;
+        }
+
+        // Entrar a la liga va despues del guardado y fuera del try: lo que esta pregunta cambio ya
+        // esta en la base, y una falla de la liga no puede deshacerlo ni confundirse con un choque.
+        if (decidida)
+        {
+            await EntrarALaLigaAsync(dada.DriverId, momento, ct);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// La primera respuesta de la semana de una partida normal te mete en la liga de la Trivia,
+    /// tambien la de tiempo agotado y aunque valga cero. Una falla de la liga nunca rompe la
+    /// respuesta, que ya esta guardada: se loguea. Un duelo no pasa por aca.
+    /// </summary>
+    private async Task EntrarALaLigaAsync(Guid driverId, DateTimeOffset momento, CancellationToken ct)
+    {
+        if (liga is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await liga.EntrarAsync(JuegoDeCompetir.Trivia, driverId, momento, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log?.LogWarning(ex, "No se pudo entrar a la liga de la Trivia ({Camionero})", driverId);
         }
     }
 

@@ -62,6 +62,26 @@ public sealed class RankingDeJuego(AppDbContext db, DondeDia dia)
         };
 
     /// <summary>
+    /// Los puntajes de <paramref name="semanas"/> semanas seguidas desde el <paramref name="lunes"/> (hora de
+    /// Buenos Aires), con los de cero incluidos. Es lo que mira la liga: la semana de la tabla y las cuatro
+    /// anteriores de las franjas. ¿DONDE ESTOY? lo cuenta por dias de juego (los de esas semanas, no los
+    /// instantes), asi que con el dia fijado en desarrollo (<c>Donde__Hoy</c>) la liga sigue siendo coherente.
+    /// </summary>
+    public Task<IReadOnlyList<PuntajeDeCompetir>> PuntajesDeSemanasAsync(
+        JuegoDeCompetir juego, DateOnly lunes, int semanas, CancellationToken ct = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(semanas, 1);
+
+        if (juego == JuegoDeCompetir.Donde)
+        {
+            return PuntajesDeDondeAsync(lunes, lunes.AddDays(7 * semanas - 1), ct);
+        }
+
+        var desde = new DateTimeOffset(lunes.Year, lunes.Month, lunes.Day, 0, 0, 0, Domain.Juegos.Trivia.HoraLocal);
+        return PuntajesDeLaTriviaAsync(desde, desde.AddDays(7 * semanas), ct);
+    }
+
+    /// <summary>
     /// El ranking de un periodo: sin los de cero, en orden estricto (<see cref="ReglasDeCompetir.Ordenar"/>),
     /// los primeros 30 y tu fila. <paramref name="yo"/> es nulo sin sesion: las lecturas no la piden.
     /// </summary>
@@ -94,7 +114,7 @@ public sealed class RankingDeJuego(AppDbContext db, DondeDia dia)
     }
 
     /// <summary>Los que sigue y los que lo siguen: seguirse en cualquier sentido ya los hace amigos.</summary>
-    private async Task<HashSet<Guid>> AmigosDeAsync(Guid yo, CancellationToken ct)
+    public async Task<HashSet<Guid>> AmigosDeAsync(Guid yo, CancellationToken ct)
     {
         var siguiendo = db.Seguimientos.Where(s => s.SeguidorId == yo).Select(s => s.SeguidoId);
         var seguidores = db.Seguimientos.Where(s => s.SeguidoId == yo).Select(s => s.SeguidorId);

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Infrastructure.Competir;
@@ -92,7 +93,8 @@ public sealed class DondeDia(Func<DateOnly?>? fijo = null)
 /// </para>
 /// </remarks>
 public sealed class DondeJuego(
-    AppDbContext db, DondeBanco banco, DondeMapaArchivo mapa, DondeDia dia, RankingDeJuego ranking)
+    AppDbContext db, DondeBanco banco, DondeMapaArchivo mapa, DondeDia dia, RankingDeJuego ranking,
+    LigaService? liga = null, ILogger<DondeJuego>? log = null)
 {
     /// <summary>
     /// Hasta cuantos metros del toque se busca una ruta. El telefono ya manda el pin pegado, asi que
@@ -255,7 +257,29 @@ public sealed class DondeJuego(
             return Resultado(foto, otra);
         }
 
+        await EntrarALaLigaAsync(driverId, ahora, ct);
         return Resultado(foto, respuesta);
+    }
+
+    /// <summary>
+    /// Contestar una foto del dia te mete en la liga de la semana (aunque valga cero). Una falla de la
+    /// liga nunca rompe la respuesta: la respuesta ya esta guardada, y se loguea.
+    /// </summary>
+    private async Task EntrarALaLigaAsync(Guid driverId, DateTimeOffset ahora, CancellationToken ct)
+    {
+        if (liga is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await liga.EntrarAsync(JuegoDeCompetir.Donde, driverId, ahora, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log?.LogWarning(ex, "No se pudo entrar a la liga de ¿DONDE ESTOY? ({Camionero})", driverId);
+        }
     }
 
     private bool EsHoy(DateOnly diaDeLaFoto, DateTimeOffset ahora) => diaDeLaFoto == dia.De(ahora);
