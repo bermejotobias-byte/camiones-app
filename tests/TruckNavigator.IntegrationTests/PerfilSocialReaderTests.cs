@@ -156,7 +156,7 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
     [
         "alias", "nombreAMostrar", "numeroDeSocio", "desde", "nivel", "nivelNombre", "kilometros",
         "exp", "viajes", "logros", "camion", "siguiendo", "seguidores", "esVos", "loSeguis",
-        "teSigue", "sonAmigos", "pistas", "records",
+        "teSigue", "sonAmigos", "pistas", "records", "ligas",
     ];
 
     [Fact]

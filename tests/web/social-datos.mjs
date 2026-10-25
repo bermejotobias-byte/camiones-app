@@ -46,6 +46,16 @@ export const RECORDS = [
   { code: 'trivia-racha', value: 23, achievedAt: '2026-10-16T15:00:00+00:00' }
 ];
 
+/** Las seis insignias de la liga (`PerfilSocial.ligas`): dos juegos por tres puestos, con las veces ganadas. */
+export const LIGAS = [
+  { juego: 'trivia', puesto: 1, veces: 2 },
+  { juego: 'trivia', puesto: 2, veces: 0 },
+  { juego: 'trivia', puesto: 3, veces: 1 },
+  { juego: 'donde', puesto: 1, veces: 0 },
+  { juego: 'donde', puesto: 2, veces: 1 },
+  { juego: 'donde', puesto: 3, veces: 0 }
+];
+
 /** Un `PerfilSocial`: el tuyo (`esVos`) o el de otro camionero. */
 export function perfilDe({ esVos, ...cambios }) {
   const base = {
@@ -67,7 +77,8 @@ export function perfilDe({ esVos, ...cambios }) {
     teSigue: false,
     sonAmigos: false,
     pistas: PISTAS,
-    records: RECORDS
+    records: RECORDS,
+    ligas: LIGAS
   };
   return { ...base, ...cambios };
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Trips;
 using TruckNavigator.Infrastructure.Persistence;
@@ -328,6 +329,72 @@ public sealed class ProgressionRecorder(AppDbContext db)
         var increments = new Dictionary<string, long> { [TrackCatalog.TriviaGames] = 1 };
 
         var outcome = Apply(driverId, when, countsBefore, increments, rows);
+
+        await db.SaveChangesAsync(ct);
+
+        return new ContributionEarnings(
+            0,
+            TierExperience(outcome),
+            outcome.CompletedTiers);
+    }
+
+    /// <summary>
+    /// Asienta un podio de la liga semanal (lo social, parte 2, 24/10/2026): suma a la pista de podios
+    /// del juego y, si fue el primero, a la de lider, y desbloquea el skin del puesto si no lo tenia.
+    /// Devuelve <c>null</c> si ese grupo ya estaba asentado para el camionero.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>No paga EXP</b>, como la trivia: el asiento va en cero y existe por su clave
+    /// (<c>liga:{grupo}</c>), asi calcular el cierre dos veces no cuenta el podio dos veces. Los escalones
+    /// de las pistas de la liga desbloquean su recompensa con cero de EXP
+    /// (<see cref="ExperienceScale.ForTier"/>).
+    /// </para>
+    /// <para>
+    /// La insignia se gana cada vez (es el resultado de la liga, que cuenta las veces); el skin
+    /// (<see cref="Liga.Skin"/>) se gana una sola: la clave del reward es (camionero, codigo).
+    /// </para>
+    /// </remarks>
+    public async Task<ContributionEarnings?> RecordLigaPodioAsync(
+        Guid driverId,
+        JuegoDeCompetir juego,
+        Guid grupoId,
+        int puesto,
+        DateTimeOffset when,
+        CancellationToken ct = default)
+    {
+        var skin = Liga.Skin(juego, puesto);
+        var sourceKey = $"liga:{grupoId}";
+
+        if (await AlreadyCreditedAsync(driverId, LedgerReason.LigaPodio, sourceKey, ct))
+        {
+            return null;
+        }
+
+        var rows = await db.TrackProgress
+            .Where(t => t.DriverId == driverId)
+            .ToDictionaryAsync(t => t.TrackCode, ct);
+
+        var countsBefore = rows.ToDictionary(row => row.Key, row => row.Value.Count);
+        var (podios, lider) = juego == JuegoDeCompetir.Trivia
+            ? (TrackCatalog.LigaTriviaPodios, TrackCatalog.LigaTriviaLider)
+            : (TrackCatalog.LigaDondePodios, TrackCatalog.LigaDondeLider);
+
+        var increments = new Dictionary<string, long> { [podios] = 1 };
+
+        if (puesto == 1)
+        {
+            increments[lider] = 1;
+        }
+
+        db.LedgerEntries.Add(Entry(driverId, when, LedgerReason.LigaPodio, 0, sourceKey));
+
+        var outcome = Apply(driverId, when, countsBefore, increments, rows);
+
+        if (!await db.Rewards.AnyAsync(r => r.DriverId == driverId && r.RewardCode == skin, ct))
+        {
+            db.Rewards.Add(new DriverReward { DriverId = driverId, RewardCode = skin, UnlockedAt = when });
+        }
 
         await db.SaveChangesAsync(ct);
 

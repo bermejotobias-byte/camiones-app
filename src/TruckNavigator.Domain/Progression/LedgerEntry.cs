@@ -31,7 +31,10 @@ public enum LedgerReason
     ReportVoted = 5,
 
     /// <summary>Una respuesta correcta en la trivia (07/10/2026). Sin tope.</summary>
-    TriviaCorrect = 6
+    TriviaCorrect = 6,
+
+    /// <summary>Un podio de la liga semanal (24/10/2026). Asiento en cero: solo ancla el hecho, la liga no paga EXP.</summary>
+    LigaPodio = 7
 }
 
 /// <summary>

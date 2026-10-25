@@ -1,9 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
+using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Persistence;
 using TruckNavigator.Infrastructure.Progression;
+using ReglasDeCompetir = TruckNavigator.Domain.Competir.Competir;
 using ReglasSociales = TruckNavigator.Domain.Social.Social;
 
 namespace TruckNavigator.Infrastructure.Social;
@@ -41,7 +45,15 @@ public sealed record PerfilSocial(
     bool TeSigue,
     bool SonAmigos,
     IReadOnlyList<TrackView> Pistas,
-    IReadOnlyList<RecordView> Records);
+    IReadOnlyList<RecordView> Records,
+    IReadOnlyList<InsigniaDeLiga> Ligas);
+
+/// <summary>
+/// Una de las seis insignias de la liga semanal (dos juegos por tres puestos) y cuantas veces se gano.
+/// <see cref="Juego"/> es "trivia" o "donde"; <see cref="Puesto"/> va de 1 (oro) a 3 (bronce). Es dato
+/// publico, como los logros: vienen todas, tambien las de cero.
+/// </summary>
+public sealed record InsigniaDeLiga(string Juego, int Puesto, int Veces);
 
 /// <summary>Una fila de Siguiendo, Seguidores, los amigos o la busqueda. Siempre la version de otro.</summary>
 public sealed record PerfilEnLista(
@@ -75,13 +87,19 @@ public enum LadoDeLista
 /// Amigos es cualquiera de los dos (decision del usuario: "si te agrego ya somos amigos").
 /// </para>
 /// </remarks>
-public sealed class PerfilSocialReader(AppDbContext db, ProgressionReader progreso)
+public sealed class PerfilSocialReader(
+    AppDbContext db,
+    ProgressionReader progreso,
+    LigaService? liga = null,
+    ILogger<PerfilSocialReader>? log = null,
+    TimeProvider? reloj = null)
 {
     private const string PistaDeViajes = "viajes";
 
     /// <summary>El perfil por su alias, en tu version si es el tuyo. Nulo si no existe o no tiene alias.</summary>
     public async Task<PerfilSocial?> LeerAsync(string alias, Guid? quienMira, CancellationToken ct)
     {
+        await CerrarLigasAsync(ct);
         var perfil = await PorAliasAsync(alias, ct);
         return perfil is null ? null : await ArmarAsync(perfil, quienMira, ct);
     }
@@ -92,6 +110,7 @@ public sealed class PerfilSocialReader(AppDbContext db, ProgressionReader progre
     /// </summary>
     public async Task<PerfilSocial?> LeerPorNumeroAsync(long numero, CancellationToken ct)
     {
+        await CerrarLigasAsync(ct);
         var perfil = await db.DriverProfiles.AsNoTracking()
             .FirstOrDefaultAsync(p => p.NumeroDeSocio == numero && p.Alias != null, ct);
 
@@ -204,6 +223,45 @@ public sealed class PerfilSocialReader(AppDbContext db, ProgressionReader progre
 
     /* ------------------------------------------------------------- privado */
 
+    /// <summary>
+    /// El perfil muestra las insignias de la liga, y el cierre se calcula la primera vez que alguien lo
+    /// necesita (spec 24/10/2026, §6). Una falla del cierre no puede romper el perfil: se loguea.
+    /// </summary>
+    private async Task CerrarLigasAsync(CancellationToken ct)
+    {
+        if (liga is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await liga.CerrarPendientesAsync((reloj ?? TimeProvider.System).GetUtcNow(), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log?.LogWarning(ex, "No se pudo cerrar la liga al leer un perfil");
+        }
+    }
+
+    /// <summary>Las seis insignias, en el orden de la Trivia y despues ¿DONDE ESTOY?, oro, plata y bronce.</summary>
+    private async Task<IReadOnlyList<InsigniaDeLiga>> InsigniasAsync(Guid driverId, CancellationToken ct)
+    {
+        var ganadas = (await db.LigaResultados.AsNoTracking()
+                .Where(r => r.DriverId == driverId && r.Premiado)
+                .GroupBy(r => new { r.Juego, r.Puesto })
+                .Select(g => new { g.Key.Juego, g.Key.Puesto, Veces = g.Count() })
+                .ToListAsync(ct))
+            .ToDictionary(g => (g.Juego, g.Puesto), g => g.Veces);
+
+        return
+        [
+            .. new[] { JuegoDeCompetir.Trivia, JuegoDeCompetir.Donde }.SelectMany(juego =>
+                Enumerable.Range(1, Liga.Premiados).Select(puesto =>
+                    new InsigniaDeLiga(ReglasDeCompetir.Codigo(juego), puesto, ganadas.GetValueOrDefault((juego, puesto)))))
+        ];
+    }
+
     private sealed class Fila
     {
         public Guid Id { get; init; }
@@ -280,7 +338,8 @@ public sealed class PerfilSocialReader(AppDbContext db, ProgressionReader progre
             teSigue,
             SonAmigos: loSeguis || teSigue,
             pistas,
-            records);
+            records,
+            await InsigniasAsync(perfil.Id, ct));
     }
 
     private async Task<CamionDelPerfil?> CamionAsync(Guid? camionId, bool esVos, CancellationToken ct)

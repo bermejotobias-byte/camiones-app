@@ -57,7 +57,7 @@ public sealed class LigaTests : IAsyncLifetime
     private static LigaService Servicio(AppDbContext db, DondeDia? dia = null)
     {
         dia ??= new DondeDia();
-        return new LigaService(db, new RankingDeJuego(db, dia), dia);
+        return new LigaService(db, new RankingDeJuego(db, dia), dia, new ProgressionRecorder(db));
     }
 
     private static DateTimeOffset En(int anio, int mes, int dia, int hora = 12, int minuto = 0, int segundo = 0) =>

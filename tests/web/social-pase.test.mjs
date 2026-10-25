@@ -36,6 +36,8 @@ test('el perfil de prueba tiene los campos del record PerfilSocial, ni uno más 
   assert.deepEqual(Object.keys(perfil.camion), camposDe('CamionDelPerfil'));
   assert.deepEqual(Object.keys(perfil.pistas[0]), camposDe('TrackView'));
   assert.deepEqual(Object.keys(perfil.records[0]), camposDe('RecordView'));
+  assert.deepEqual(Object.keys(perfil.ligas[0]), camposDe('InsigniaDeLiga'));
+  assert.equal(perfil.ligas.length, 6, 'dos juegos por tres puestos');
 });
 
 test('el_pase_de_otro_no_dibuja_nombre_ni_patente', () => {

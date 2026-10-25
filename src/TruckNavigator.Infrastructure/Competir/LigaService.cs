@@ -3,6 +3,7 @@ using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Persistence;
+using TruckNavigator.Infrastructure.Progression;
 using ReglasDeCompetir = TruckNavigator.Domain.Competir.Competir;
 
 namespace TruckNavigator.Infrastructure.Competir;
@@ -41,6 +42,13 @@ public sealed record PuestoEnLiga(
     bool Entraste, int Puesto, int Miembros, long Exp, long? FaltanParaElDeArriba, int? PuestoDelDeArriba);
 
 /// <summary>
+/// Un premio de la liga que el camionero todavia no vio: el puesto en el grupo, cuantos eran, su EXP de
+/// la semana, el skin que gano y si es la primera vez que lo gana (<see cref="SkinNuevo"/>).
+/// </summary>
+public sealed record CierreConPremio(
+    Guid GrupoId, JuegoDeCompetir Juego, DateOnly Semana, int Puesto, int Miembros, long Exp, string Skin, bool SkinNuevo);
+
+/// <summary>
 /// La liga semanal de cada juego (lo social, parte 2, spec del 24/10/2026, §6): entrar jugando,
 /// el grupo de 15 y la tabla.
 /// </summary>
@@ -56,7 +64,7 @@ public sealed record PuestoEnLiga(
 /// desde que entraste. Solo cuentan las cuentas con alias, como todo lo social.
 /// </para>
 /// </remarks>
-public sealed class LigaService(AppDbContext db, RankingDeJuego ranking, DondeDia dia)
+public sealed class LigaService(AppDbContext db, RankingDeJuego ranking, DondeDia dia, ProgressionRecorder recorder)
 {
     /// <summary>Cuantas veces reintenta entrar si la base le dice que el lugar ya lo tomaron.</summary>
     public const int IntentosDeEntrada = 5;
@@ -208,6 +216,8 @@ public sealed class LigaService(AppDbContext db, RankingDeJuego ranking, DondeDi
     public async Task<VistaDeLiga> LeerAsync(
         JuegoDeCompetir juego, Guid? driverId, DateTimeOffset ahora, CancellationToken ct = default)
     {
+        await CerrarPendientesAsync(ahora, ct);
+
         var semana = SemanaDe(juego, ahora);
         var cierraAt = InicioDe(semana).AddDays(7);
 
@@ -359,6 +369,198 @@ public sealed class LigaService(AppDbContext db, RankingDeJuego ranking, DondeDi
         await db.SaveChangesAsync(ct);
 
         return new LigaAnterior(resultado.Puesto, miembros);
+    }
+
+    /* ------------------------------------------------------------- el cierre */
+
+    /// <summary>
+    /// Cierra cada grupo de semanas ya pasadas que todavia no tenga cierre (spec §6): ordena con
+    /// <see cref="ReglasDeCompetir.Ordenar"/> sobre la EXP de esa semana, escribe un
+    /// <see cref="LigaResultado"/> por miembro, marca <c>Premiado</c> a los <see cref="Liga.Premiados"/>
+    /// primeros si hay premio y le pasa cada podio al recorder. <b>Un grupo entero va en una
+    /// transaccion</b>, y calcularlo dos veces da lo mismo: la clave del resultado, la guardia del libro
+    /// y el <c>CerradoAt</c>.
+    /// </summary>
+    /// <remarks>
+    /// No hay tareas en segundo plano: lo llama quien primero lo necesita despues del domingo a las 24 h
+    /// (leer la liga, los cierres sin ver, el perfil). La semana actual de cada juego nunca se cierra.
+    /// </remarks>
+    public async Task CerrarPendientesAsync(DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        var semanaTrivia = SemanaDe(JuegoDeCompetir.Trivia, ahora);
+        var semanaDonde = SemanaDe(JuegoDeCompetir.Donde, ahora);
+
+        var pendientes = await db.LigaGrupos.AsNoTracking()
+            .Where(g => g.CerradoAt == null
+                        && ((g.Juego == JuegoDeCompetir.Trivia && g.Semana < semanaTrivia)
+                            || (g.Juego == JuegoDeCompetir.Donde && g.Semana < semanaDonde)))
+            .OrderBy(g => g.Semana)
+            .ThenBy(g => g.CreadoAt)
+            .ThenBy(g => g.Id)
+            .Select(g => new { g.Id, g.Juego, g.Semana })
+            .ToListAsync(ct);
+
+        foreach (var pendiente in pendientes)
+        {
+            await CerrarGrupoAsync(pendiente.Id, pendiente.Juego, pendiente.Semana, ahora, ct);
+        }
+    }
+
+    private async Task CerrarGrupoAsync(Guid grupoId, JuegoDeCompetir juego, DateOnly semana, DateTimeOffset ahora, CancellationToken ct)
+    {
+        // Lo que el contexto ya seguia antes de empezar: si el cierre se deshace, solo eso se conserva.
+        var previas = db.ChangeTracker.Entries().Select(e => e.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+
+        try
+        {
+            // Entre que se listo y se empezo, otro pedido pudo cerrarlo.
+            if (await db.LigaGrupos.AsNoTracking().AnyAsync(g => g.Id == grupoId && g.CerradoAt != null, ct))
+            {
+                return;
+            }
+
+            var tabla = await TablaAsync(juego, semana, grupoId, ct);
+            var hayPremio = Liga.HayPremio(tabla.Count);
+            var escritos = (await db.LigaResultados.AsNoTracking()
+                    .Where(r => r.GrupoId == grupoId)
+                    .Select(r => r.DriverId)
+                    .ToListAsync(ct))
+                .ToHashSet();
+
+            var premiados = new List<(Guid DriverId, int Puesto)>();
+
+            for (var i = 0; i < tabla.Count; i++)
+            {
+                var puesto = i + 1;
+                var premiado = hayPremio && puesto <= Liga.Premiados;
+
+                if (premiado)
+                {
+                    premiados.Add((tabla[i].DriverId, puesto));
+                }
+
+                if (!escritos.Contains(tabla[i].DriverId))
+                {
+                    db.LigaResultados.Add(new LigaResultado
+                    {
+                        GrupoId = grupoId,
+                        DriverId = tabla[i].DriverId,
+                        Juego = juego,
+                        Semana = semana,
+                        Puesto = puesto,
+                        Exp = tabla[i].Exp,
+                        Premiado = premiado
+                    });
+                }
+            }
+
+            await db.SaveChangesAsync(ct);
+
+            foreach (var (driverId, puesto) in premiados)
+            {
+                await recorder.RecordLigaPodioAsync(driverId, juego, grupoId, puesto, ahora, ct);
+            }
+
+            var cerrado = await db.LigaGrupos.FirstAsync(g => g.Id == grupoId, ct);
+            cerrado.CerradoAt = ahora;
+            await db.SaveChangesAsync(ct);
+
+            await transaccion.CommitAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // Otro pedido lo cerro en el medio: lo que quedo en la base es su cierre, que es el mismo.
+            await transaccion.RollbackAsync(ct);
+            await DescartarCierreAsync(previas, ct);
+
+            if (!await db.LigaGrupos.AsNoTracking().AnyAsync(g => g.Id == grupoId && g.CerradoAt != null, ct))
+            {
+                throw;
+            }
+        }
+        catch
+        {
+            await transaccion.RollbackAsync(ct);
+            await DescartarCierreAsync(previas, ct);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Deja el contexto como si el cierre no hubiera tocado nada. Lo que el cierre guardo y la transaccion
+    /// deshizo sigue "guardado" para el contexto: todo lo que no seguia antes se suelta, y lo que ya
+    /// seguia se vuelve a leer de la base. Sin esto, repetir el cierre choca con filas que ya no existen.
+    /// </summary>
+    private async Task DescartarCierreAsync(HashSet<object> previas, CancellationToken ct)
+    {
+        foreach (var entrada in db.ChangeTracker.Entries().ToList())
+        {
+            if (!previas.Contains(entrada.Entity))
+            {
+                entrada.State = EntityState.Detached;
+            }
+            else if (entrada.State is EntityState.Unchanged or EntityState.Modified or EntityState.Deleted)
+            {
+                await entrada.ReloadAsync(ct);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Los premios que <paramref name="driverId"/> todavia no vio, para la pantalla del cierre: la de la
+    /// Trivia primero, y dentro de cada juego la semana mas vieja. Cierra antes lo que haya pendiente.
+    /// </summary>
+    public async Task<IReadOnlyList<CierreConPremio>> CierresSinVerAsync(
+        Guid driverId, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        await CerrarPendientesAsync(ahora, ct);
+
+        var resultados = await db.LigaResultados.AsNoTracking()
+            .Where(r => r.DriverId == driverId && r.Premiado && r.VistoAt == null)
+            .OrderBy(r => r.Juego)
+            .ThenBy(r => r.Semana)
+            .ToListAsync(ct);
+
+        var cierres = new List<CierreConPremio>();
+
+        foreach (var r in resultados)
+        {
+            var miembros = await db.LigaResultados.CountAsync(x => x.GrupoId == r.GrupoId, ct);
+
+            // El skin es de la primera vez que se gana ese puesto en ese juego.
+            var skinNuevo = !await db.LigaResultados.AnyAsync(
+                x => x.DriverId == driverId && x.Juego == r.Juego && x.Puesto == r.Puesto && x.Premiado && x.Semana < r.Semana, ct);
+
+            cierres.Add(new CierreConPremio(
+                r.GrupoId, r.Juego, r.Semana, r.Puesto, miembros, r.Exp, Liga.Skin(r.Juego, r.Puesto), skinNuevo));
+        }
+
+        return cierres;
+    }
+
+    /// <summary>
+    /// Marca vista la pantalla del cierre de ese grupo. Idempotente; <c>false</c> si ese grupo no es tuyo
+    /// (o no existe).
+    /// </summary>
+    public async Task<bool> MarcarVistoAsync(Guid driverId, Guid grupoId, CancellationToken ct = default)
+    {
+        var resultado = await db.LigaResultados
+            .FirstOrDefaultAsync(r => r.DriverId == driverId && r.GrupoId == grupoId, ct);
+
+        if (resultado is null)
+        {
+            return false;
+        }
+
+        if (resultado.VistoAt is null)
+        {
+            resultado.VistoAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+        }
+
+        return true;
     }
 
     /* ------------------------------------------------------------- la semana */
