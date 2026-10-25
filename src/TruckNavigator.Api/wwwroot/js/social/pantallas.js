@@ -131,7 +131,7 @@ export function tuPerfil(perfil, { amigos = [], sinRed = false, esperando = '' }
 
   const filaAmigos = conAlias ? `
     <div class="so-titulo-fila">
-      <p class="so-caps">Amigos · ${numero(perfil.siguiendo)}</p>
+      <p class="so-caps">Amigos · ${numero(perfil.amigos ?? amigos.length)}</p>
       <button type="button" class="so-ver-todos" data-accion="siguiendo">VER TODOS</button>
     </div>
     ${amigos.length ? `

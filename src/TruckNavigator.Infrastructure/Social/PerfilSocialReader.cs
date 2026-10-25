@@ -40,6 +40,7 @@ public sealed record PerfilSocial(
     CamionDelPerfil? Camion,
     int Siguiendo,
     int Seguidores,
+    int Amigos,
     bool EsVos,
     bool LoSeguis,
     bool TeSigue,
@@ -310,6 +311,13 @@ public sealed class PerfilSocialReader(
         var siguiendo = await Lado(perfil.Id, LadoDeLista.Siguiendo).CountAsync(ct);
         var seguidores = await Lado(perfil.Id, LadoDeLista.Seguidores).CountAsync(ct);
 
+        // Amigos es seguirse en cualquier sentido (§6): los dos lados, una vez cada uno. Es lo que
+        // muestra la fila de caras, asi que el numero tiene que contar lo mismo.
+        var amigos = await db.Seguimientos.Where(s => s.SeguidorId == perfil.Id).Select(s => s.SeguidoId)
+            .Union(db.Seguimientos.Where(s => s.SeguidoId == perfil.Id).Select(s => s.SeguidorId))
+            .Where(otro => db.DriverProfiles.Any(p => p.Id == otro && p.Alias != null))
+            .CountAsync(ct);
+
         bool loSeguis = false, teSigue = false;
 
         if (quienMira is { } yo && !esVos)
@@ -333,6 +341,7 @@ public sealed class PerfilSocialReader(
             await CamionAsync(perfil.ActiveTruckId, esVos, ct),
             siguiendo,
             seguidores,
+            amigos,
             esVos,
             loSeguis,
             teSigue,

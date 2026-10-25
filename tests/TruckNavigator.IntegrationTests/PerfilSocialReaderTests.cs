@@ -155,7 +155,7 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
     private static readonly string[] CamposDelPerfil =
     [
         "alias", "nombreAMostrar", "numeroDeSocio", "desde", "nivel", "nivelNombre", "kilometros",
-        "exp", "viajes", "logros", "camion", "siguiendo", "seguidores", "esVos", "loSeguis",
+        "exp", "viajes", "logros", "camion", "siguiendo", "seguidores", "amigos", "esVos", "loSeguis",
         "teSigue", "sonAmigos", "pistas", "records", "ligas",
     ];
 
@@ -244,6 +244,32 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
         Assert.True(aVistoPorB.SonAmigos);
         Assert.Equal(1, aVistoPorB.Siguiendo);
         Assert.Equal(0, aVistoPorB.Seguidores);
+    }
+
+    /// <summary>
+    /// "Amigos · N" del perfil cuenta lo mismo que muestra la fila: los que seguis y los que te
+    /// siguen, una vez cada uno, solo con alias. Contaba Siguiendo y decia 1 con cuatro caras.
+    /// </summary>
+    [Fact]
+    public async Task Los_amigos_cuentan_los_dos_lados_sin_repetir_y_solo_con_alias()
+    {
+        var a = await CamioneroAsync("aaa_uno");
+        var b = await CamioneroAsync("bbb_dos");
+        var c = await CamioneroAsync("ccc_tres");
+        var d = await CamioneroAsync("ddd_cuatro");
+        var sinAlias = await CamioneroAsync(null);
+        await SeguirAsync(a, b, T0);                    // a sigue a b
+        await SeguirAsync(c, a, T0.AddMinutes(1));      // c sigue a a
+        await SeguirAsync(d, a, T0.AddMinutes(2));      // d sigue a a, y a lo sigue: uno solo
+        await SeguirAsync(a, d, T0.AddMinutes(3));
+        await SeguirAsync(sinAlias, a, T0.AddMinutes(4));
+
+        var perfil = (await _reader.LeerAsync("aaa_uno", a, CancellationToken.None))!;
+
+        Assert.Equal(2, perfil.Siguiendo);
+        Assert.Equal(2, perfil.Seguidores);
+        Assert.Equal(3, perfil.Amigos);
+        Assert.Equal(perfil.Amigos, (await _reader.AmigosAsync(a, CancellationToken.None)).Count);
     }
 
     [Fact]

@@ -46,10 +46,12 @@ dos provincias corregidas porque el rectángulo de búsqueda se metía en la vec
 cuatro tandas de subagentes (A–D, el plan en `docs/superpowers/plans/2026-10-24-lo-social-parte-2.md`) y
 se recorrió entera en el navegador con cinco cuentas en una API aparte en `:5099`
 (`.claude/launch.json`, `api-verif`, con `Donde__Hoy` fijado): eso encontró el verde de los empates en
-cero y la cabecera de la liga apretada. Tests: **700 unitarios, 841 de integración (15 contra
-GraphHopper) y 2873 web**, 1541 en .NET. **Falta el teléfono.** Quedan anotados: **Bloquear** (antes del
-chat), la hoja de amigos de Competir que lista sólo 12, y un descuido de la parte 1 —**AMIGOS · N del
-perfil cuenta Siguiendo** y la fila muestra los amigos en los dos sentidos—. Siguen las partes 3 (chat) y
+cero y la cabecera de la liga apretada. Tests: **700 unitarios, 842 de integración (15 contra
+GraphHopper) y 2873 web**, 1542 en .NET. **Falta el teléfono.** Quedan anotados: **Bloquear** (antes del
+chat) y la hoja de amigos de Competir que lista sólo 12. Se arregló de paso un descuido de la parte 1:
+**AMIGOS · N del perfil contaba Siguiendo** y la fila mostraba los amigos en los dos sentidos (hoy el
+perfil trae `amigos`, la unión, contada en el servidor). Para probar en el teléfono hay cuatro cuentas
+amigas en la base de `:5080` (Gringo, Flaca, Tano y Colorado, `@camiones.test`) que siguen a `tobias`. Siguen las partes 3 (chat) y
 4 (grupos). La skill de diseño tiene su §24.
 
 **Punta al 24/10/2026: Lo social, parte 1, construida en la rama `lo-social`** (AD-60), **apilada

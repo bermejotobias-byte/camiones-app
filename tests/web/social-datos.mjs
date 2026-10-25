@@ -72,6 +72,7 @@ export function perfilDe({ esVos, ...cambios }) {
     camion: esVos ? { nombre: 'Mercedes 1114', patente: 'AB 123 CD' } : { nombre: 'Volvo FH 460', patente: null },
     siguiendo: esVos ? 12 : 40,
     seguidores: esVos ? 8 : 112,
+    amigos: esVos ? 15 : 130,
     esVos,
     loSeguis: false,
     teSigue: false,

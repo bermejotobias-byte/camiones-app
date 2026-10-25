@@ -460,7 +460,8 @@ test('tu_perfil_tiene_el_pase_y_no_el_cuadrado', () => {
   assert.match(html, /data-accion="seguidores"><b>8<\/b><span>Seguidores<\/span>/);
   assert.match(html, /data-accion="amigos"[^>]*>.*Agregar amigos/);
   assert.match(html, /data-accion="compartir" aria-label="Tu código QR"/);
-  assert.match(html, /Amigos · 12/);
+  // El número son los amigos (los dos lados), no Siguiendo: la fila muestra eso mismo.
+  assert.match(html, /Amigos · 15/);
   assert.match(html, /data-accion="abrir" data-alias="ruso_tbf"/);
   for (const f of ['NIVEL', 'KILÓMETROS', 'EXP', 'VIAJES']) assert.ok(html.includes(`<span>${f}</span>`), f);
   assert.match(html, /<span>EXP<\/span><b>3\.215<\/b>/);
