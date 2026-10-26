@@ -730,9 +730,16 @@ llega uno. La única forma de leerlos es consultar la tabla.
 - **Reportar sirve para que el dato quede**, no para que algo pase. Un alias ofensivo o una cuenta que
   se hace pasar por otra siguen visibles y seguibles después de ser reportados, por una persona o por
   cien.
-- **Tampoco hay bloquear.** Queda para antes de las partes 2 y 3 de lo social, cuando cualquiera que te
-  siga podrá desafiarte e invitarte al chat. Hasta entonces, reportar es lo único que puede hacer el
-  camionero.
+- **Bloquear llegó con el chat** (AD-62, 26/10/2026): el bloqueado no te escribe, ni te invita, ni te
+  desafía, ni te sigue, y no se entera. Es lo que el camionero puede hacer por su cuenta; no es
+  moderación: nadie más se entera de que bloqueaste a alguien, y el bloqueado sigue igual para los demás.
+- **El chat tampoco tiene moderación** (AD-62). No hay palabras baneadas, ni filtro de fotos o audios, ni
+  nadie que lea lo que se manda: una foto o un audio ofensivo llega igual si la charla está aceptada, y lo
+  que queda es bloquear y reportar (que acá tampoco lee nadie). Lo acotan la invitación —no llega ningún
+  mensaje hasta que el otro dice ACEPTAR—, AHORA NO con sus 7 días y el tope de 20 invitaciones sin
+  contestar. **Antes de los grupos (parte 4) hay que volver a esto**: en un grupo no hay invitación que
+  frene a nadie. Los mensajes tampoco están cifrados de punta a punta: el servidor los guarda y los puede
+  leer quien administre la base. La spec pide decirlo en los términos, y **todavía no lo dicen**.
 - **Los reportes recibidos sobreviven a que la cuenta se borre** (la referencia queda en `NULL`), para
   que borrarse no sirva para limpiar un historial. Los que la cuenta hizo se borran con ella.
 - **No hay umbral ni acción automática.** La app no esconde ni suspende a nadie por tener reportes, a

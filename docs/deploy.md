@@ -256,3 +256,60 @@ El enlace de verificación se arma con el host desde el que llega el pedido, as�
 que detrás del túnel o del proxy tiene que llegar el `Host` original —el
 `Caddyfile` del repositorio ya reenvía las cabeceras necesarias—. Si el mail llega
 con un enlace a `localhost`, el problema está ahí.
+
+## Firebase: los avisos del chat
+
+Las notificaciones del chat (AD-62) van por **Firebase Cloud Messaging**. El
+proyecto de Firebase lo crea el usuario con su cuenta —Claude no puede crear
+cuentas— y de ahí salen **dos credenciales, y ninguna va al repositorio**
+(el `.gitignore` tiene una red por si alguna se copia por error):
+
+| Credencial | Qué es | Dónde va |
+|---|---|---|
+| `google-services.json` | El cliente: identifica a la app Android ante Firebase | `%LOCALAPPDATA%\TruckNavigator\google-services.json`, junto a la clave de firma |
+| La cuenta de servicio (`…-firebase-adminsdk-….json`) | El servidor: con ella la API manda los avisos | En la máquina del servidor, fuera del repo, por `Firebase__CredencialesPath` |
+
+**Registrar la app en Firebase**: paquete `ar.com.trucknavigator.caba`, con la
+huella SHA-256 que imprime `build-apk.ps1` al terminar (la de la clave de
+firma estable, AD-35).
+
+### El cliente, en el APK
+
+El csproj de Mobile incluye `google-services.json` **sólo si existe** en
+`%LOCALAPPDATA%\TruckNavigator\`. Sin él el APK compila y la app anda igual,
+**sin avisos**: no hay token, y `adb logcat -s Cascara` dice
+`avisos: sin firebase`. `build-apk.ps1` avisa al compilar si falta. No hace
+falta tocar nada más: con el archivo en su lugar, el próximo
+`.\build-apk.ps1` lo mete.
+
+### El servidor
+
+Sin credenciales **no se manda nada y el aviso va al log** de la API, como el
+mail en desarrollo (AD-17). En `Production` **el arranque corta** si falta
+`Firebase:CredencialesPath`, como con el SMTP: sin la cuenta de servicio el
+teléfono nunca se entera de un mensaje con la app cerrada, y nadie lo descubre
+hasta que alguien no contesta.
+
+```bash
+Firebase__CredencialesPath=/secretos/firebase.json
+```
+
+En el `docker-compose.yml` del deploy eso es **un archivo montado de sólo
+lectura** y la variable en `deploy/.env`. Por ejemplo, con la cuenta de servicio
+copiada a `deploy/firebase.json` (ignorado por git):
+
+```yaml
+  api:
+    volumes:
+      - api-data:/data
+      - ./firebase.json:/secretos/firebase.json:ro
+```
+
+> **Ojo al actualizar un servidor que ya anda**: la API de esta versión **no
+> arranca en Production** hasta que tenga la cuenta de servicio. El
+> `docker-compose.yml` del repo todavía no monta el archivo: hay que sumarlo al
+> desplegar, después de crear el proyecto de Firebase.
+
+Un token que FCM da por inválido (la app desinstalada) se borra solo de la
+base. Los avisos llevan **sólo ids** —la charla, el número del mensaje y el
+tipo—: el texto, el alias o una ubicación nunca pasan por Google.

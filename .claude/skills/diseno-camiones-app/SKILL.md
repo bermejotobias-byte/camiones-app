@@ -87,10 +87,25 @@ Fila de ícono + número, **cada uno de un color distinto**. En el home de Duoli
 son cuatro: idioma, racha, gemas y **batería**. Acá serían: nivel, racha, EXP y
 batería.
 
-### Zócalo inferior — construido el 12/09/2026
+### Zócalo inferior — construido el 12/09/2026, de cinco desde el 26/10/2026
+
+> **Hoy son cinco: GPS · JUEGOS · PERFIL · CHAT · MÁS** (lo social, parte 3, AD-62).
+> PERFIL es una persona azul (`#5b9cf2` con sombra `#2a5fb0`) y CHAT un globo de
+> diálogo **celeste** (`#35b8e8` / `#1a6f9a`) con tres puntos blancos, a dos tonos
+> con la sombra corrida 2 px como los demás. **El rojo salió del zócalo**: el
+> S.O.S. es la **primera fila de la hoja de MÁS**, con su salvavidas rojo y la
+> letra en `--danger` (ahí sí significa emergencia), también para el invitado.
+> **CHAT no puede ser verde** aunque GPS también sea celeste: el verde y el rojo
+> son semánticos (§10), y `dock.test.mjs` exige que ningún dibujo del zócalo los
+> use. CHAT lleva el **globo rojo** de no leídos más invitaciones (`.dock-globo`,
+> *9+* desde 10, sin globo en cero) y se redibuja sólo si lo que se ve cambia.
+> PERFIL se marca en tu perfil, seguidos y amigos; CHAT en Charlas y la
+> conversación; el perfil de otro camionero sigue marcando MÁS. La hoja de MÁS es
+> S.O.S. · Mi perfil · Resumen (*Pronto*) · Reportes · Mis camiones · Mi carnet ·
+> Chat · Configuración. Lo que sigue abajo es la historia del zócalo de cuatro.
 
 Íconos ilustrados a color, sin texto. **El activo lleva un recuadro redondeado**
-alrededor. Duolingo usa seis; acá son cuatro: GPS · JUEGOS · S.O.S. · MÁS.
+alrededor. Duolingo usa seis; acá eran cuatro: GPS · JUEGOS · S.O.S. · MÁS.
 
 **Está hecho** (`js/dock.js`), leído de la captura del perfil con el menú "…"
 abierto — la única que muestra el activo y cómo se abre "más":
@@ -1420,3 +1435,48 @@ están esperando"* y no *"Te avisamos"*.
 **La lección:** con el panel del navegador en segundo plano las animaciones de entrada no avanzan, y una
 captura muestra la pantalla vacía o a medio aparecer. Antes de dar algo por roto, medir con
 `document.getAnimations()` y la opacidad calculada.
+
+## 25. El chat de a dos — Charlas y la conversación — 26/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-26-lo-social-parte-3-chat-design.md`, decisión en AD-62, bocetos
+aprobados en `docs/diseno/prototipo-chat/chat-bocetos.html` (la bandeja, la conversación, la hoja de
+mandar, la grabación y la notificación). El marcado está en `js/chat/pantallas.js` (y `invitaciones.js`),
+las reglas puras en `js/chat/reglas.js`, las vistas en `views/chat.js` y `views/charla.js`, y el aspecto en
+las clases `ch-*` de `app.css` (`/* --- el chat (parte 3) --- */`), fijadas **valor por valor contra el
+boceto** por `chat-css.test.mjs`. Oscuro en los dos temas, como lo social (§23) y Competir (§24): el
+asfalto con la luz celeste arriba, las tarjetas satinadas (`cp-satin`), las caras con su color y los
+botones con reborde (`so-btn`).
+
+- **Charlas** (`#chat`): arriba *Te quieren escribir · N* con cada invitación (cara, *X quiere
+  conversar*, el saludo, ACEPTAR / AHORA NO); abajo *Tus charlas* por actividad, con el último mensaje
+  (su ícono si es audio, foto o ubicación, y *Vos:* si es tuyo), la hora y el **globo celeste** de no
+  leídos. La invitación tuya sin contestar va como fila con la chapa *Esperando*. La lupa busca por
+  alias **sin redibujar la cabeza** (cerraría el teclado). Sólo se redibuja el cuerpo, y sólo si cambió:
+  la consulta de 5 s reemplazaba el botón ACEPTAR bajo el dedo.
+- **La conversación** (`#charla/<id>`): volver, cara, alias y *Nivel N · nombre*, y el ⋮ (Ver perfil,
+  Bloquear, Reportar). Separadores de día (HOY, AYER, la fecha). **Lo tuyo a la derecha en celeste
+  oscuro, lo del otro a la izquierda en gris**; el celeste lleno queda para lo no leído y para lo que se
+  toca (el micrófono, ENVIAR, ARMAR RUTA). ✓ enviado, ✓✓ leído; lo que se está mandando, con un
+  relojito. Abajo +, *Escribí un mensaje* y el micrófono, que con texto pasa a ser ENVIAR. **El pie no
+  se redibuja nunca mientras se escribe** (la trampa de la trivia: cierra el teclado de Android).
+- **Las burbujas**: el texto con sus saltos de línea; el audio con reproducir, la onda y la duración (uno
+  por vez); la foto a lo ancho y entera con CERRAR; la ubicación con el mapita, la etiqueta, *a N km de
+  vos* y ARMAR RUTA (no en la propia).
+- **Mandar** (la hoja del +): CÁMARA, GALERÍA y MI UBICACIÓN, y CANCELAR. **Grabando**: punto rojo, el
+  tiempo y *‹ Deslizá para cancelar*; al soltar se manda, a los 2 minutos se manda solo, y menos de 1 s
+  no se manda.
+- **El perfil de otro** suma **CONVERSAR** (borde de marca) al lado de SEGUIR: abre la hoja *Invitar a
+  conversar* con el saludo; *Invitación enviada* apagado si ya invitaste. Con el otro bloqueado no está,
+  y va DESBLOQUEAR aparte. **BLOQUEAR USUARIO** va al pie, junto a REPORTAR USUARIO (ese perfil no tiene
+  ⋮). *Te están esperando* suma las invitaciones antes que los duelos. Configuración suma
+  **Bloqueados**, con *No bloqueaste a nadie.* vacía.
+- **La notificación la dibuja Android**, no la web: el ícono del sistema, *Alias · 3 mensajes nuevos* y
+  la vista previa, RESPONDER y MARCAR LEÍDO; la invitación, *Alias te invita a conversar* con el saludo.
+  Durante el viaje no hay notificación: sólo el sonido del chat.
+- **El zócalo de cinco**: ver §4. El dibujo de CHAT es celeste, nunca verde.
+
+**El invitado** ve los cinco del zócalo; CHAT y CONVERSAR le muestran la hoja de cuenta del mono con su
+motivo (*Para escribirle a otros camioneros necesitás una cuenta*), sin pedir nada al servidor.
+
+**Lo que no se promete**: no hay "en línea" ni "escribiendo…", un mensaje no se edita ni se borra, y lo
+escrito sin señal se pierde si se cierra la app antes de que vuelva.

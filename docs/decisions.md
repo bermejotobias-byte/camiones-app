@@ -4365,3 +4365,156 @@ juega, gana**. Un bot que contesta todo bien puede ganar la liga y el ranking de
   tocando una fila del ranking o de la liga.
 - **Lo que no hay**: Bloquear (antes del chat, parte 3), divisiones, notificaciones push, editor de avatar
   (los skins se ven como un "?") y ranking global.
+
+---
+
+## AD-62 · Lo social, parte 3: el chat de a dos, una invitación, sólo ids por Google y callar en el viaje
+
+**Fecha:** 26/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-26-lo-social-parte-3-chat-design.md` ·
+**Bocetos:** `docs/diseno/prototipo-chat/chat-bocetos.html` · **Rama:** `lo-social-3`, apilada sobre
+`lo-social-2`
+
+### Qué se decidió
+
+La tercera de cuatro partes de lo social: **hablar con otro camionero**, de a dos. Del pedido original
+(*"chat público, privado entre amigos, y grupos"*) se construye el **privado**; el **público se descarta**
+(sin moderación, un canal abierto a todos es un problema que no se puede atender) y los **grupos** son la
+parte 4, sin diseñar. Las reglas viven en el dominio (`Domain/Chat/Chat.cs`, `Domain/Social/Bloqueo.cs`),
+con sus números como constantes con nombre fijadas por test; el servicio en `Infrastructure/Chat`, la API
+en `Api/Chat/ChatEndpoints.cs`, la web en `js/chat/` y `views/chat.js` / `views/charla.js`, y lo nativo en
+`Mobile/Platforms/Android`.
+
+### La invitación, una sola vez
+
+Con cualquier camionero con alias, lo sigas o no. **La primera vez se invita** (CONVERSAR en su perfil,
+con un saludo opcional de hasta 140 caracteres) y **no llega ningún mensaje hasta que el otro dice
+ACEPTAR**: es lo único que frena a un desconocido, porque no hay moderación. Las reglas:
+
+- **Una charla por par**, con un índice único sobre el par ordenado. **Dos invitaciones cruzadas son un sí
+  de los dos**: la segunda abre la charla. La carrera se prueba con un interceptor, no con `WhenAll`.
+- **AHORA NO** cierra la invitación **sin avisarle nada al que invitó** (ni siquiera mueve su fila en la
+  bandeja: subirla delataba el rechazo) y no deja volver a invitar por **7 días**. El que dijo AHORA NO sí
+  puede invitar.
+- **20 invitaciones sin contestar** como tope por camionero (AHORA NO cuenta como contestada).
+- Aceptada, el saludo pasa a ser el primer mensaje.
+
+### Los mensajes: cuatro tipos, ninguno se edita
+
+**Texto** hasta 2.000; **ubicación** (la posición de ese momento con su precisión, una vez, nunca en vivo;
+el que la recibe tiene ARMAR RUTA); **audio** de 1 s a 2 min (`audio/mp4` desde la cáscara, `audio/webm`
+desde el navegador); **foto** de lado mayor 1.600 en JPEG, hasta 2 MB. **Un mensaje no se edita ni se
+borra**. ✓ es enviado y ✓✓ leído, sin "entregado". El orden lo da el servidor: la hora al guardar y un
+**número correlativo por charla** (índice único) para que dos en el mismo instante no se desordenen.
+**Cada mensaje lleva un id que genera el teléfono** (índice único por emisor): un reintento sin señal no
+se guarda dos veces.
+
+**Que se sienta vivo, sin conexión abierta**: con la conversación a la vista la web pregunta lo nuevo
+cada **3 s** (la bandeja cada 5 s), con el freno de red de siempre, y nada con la app en segundo plano;
+una de cada cinco consultas repasa lo propio sin leer para que ✓ pase a ✓✓ en vivo. El aviso de FCM con
+la app abierta pide en el acto. El chat tiene **su canasta del límite de tasa** (AD-50), 120 por minuto
+entre leer y escribir, para que quien inunda el chat no se quede sin mapa.
+
+### Los archivos viven en la base
+
+El audio y la foto se guardan en `ArchivosDeChat` con sus bytes: **fuera de `wwwroot`**, servidos sólo a
+los dos de la charla con sesión, con una url que es un id y no dice nada (AD-59 enseñó que la fuga está en
+los nombres), con caché privada de un año porque no cambian. Borrar la cuenta se los lleva en cascada con
+sus charlas, de los dos lados, como los duelos (AD-61). **La foto se limpia dos veces**: el teléfono la
+re-codifica sin EXIF y el servidor le vuelve a sacar los metadatos (`JpegSinMetadatos`, APP1 a APP15):
+no se le cree al teléfono. Para el MVP en SQLite alcanza; con PostGIS (AD-06) se reconsidera.
+
+### Por FCM viajan sólo ids, y la cáscara pide el contenido
+
+Las notificaciones van por **Firebase Cloud Messaging** con **mensajes de DATOS**: `tipo` (*mensaje* o
+*invitacion*), `charla` y `numero` (`AvisadorFcm.Datos`, fijado por test). **Nunca el texto, el alias ni
+una ubicación**: lo privado no pasa por un tercero. La cáscara recibe el aviso, **pide el contenido a
+nuestra API** (`GET /api/chat/{id}/aviso`) y arma la notificación ella misma: el alias y la vista previa,
+una por charla (*El Ruso · 3 mensajes nuevos*), con **RESPONDER** (texto, sin abrir la app) y **MARCAR
+LEÍDO**. Si el pedido falla, dice *Mensaje nuevo* sin más; un 404 (nada que avisar: ya se leyó) saca la
+que había. Que la notificación la arme la cáscara es lo que permite callarla en el viaje y ponerle las dos
+acciones. Sin credenciales del servidor el aviso va al log, como el mail (AD-17), y en Production el
+arranque corta.
+
+### La sesión copiada en la cáscara
+
+Para pedir el aviso, RESPONDER y MARCAR LEÍDO con la web cerrada, **la web le pasa su sesión a la cáscara**
+en cada guardado (entrar, renovar) y `null` al salir (`pasarSesion`, oyente de `api.js`). La cáscara
+guarda sólo los dos tokens en el almacenamiento seguro (`SesionDeCascara` sobre `SecureStorage`), renueva
+**una vez** con un 401 y reintenta, como `api.js`, y sin sesión no pide nada. **Cada una renueva su
+copia**: el servidor acepta un refresh ya usado (lo fija un test), así que no se pisan. `SesionDeCascara`
+no depende de MAUI y los tests la enlazan como a `ConnectionRetry`. Con la sesión, la cáscara registra el
+token de FCM del teléfono (`PUT /api/dispositivos/{token}`) y lo borra al salir **con la sesión que se
+va**; un token que FCM da por inválido lo borra el servidor.
+
+**RESPONDER con la sesión vencida no puede abrir la app**: desde Android 12 una Activity lanzada por el
+receptor de una acción de notificación (un "trampolín") está bloqueada. La notificación pasa a decir *No
+se mandó tu respuesta*, y **tocarla** abre la conversación con lo escrito en el casillero
+(`TN_abrirCharla(id, texto)`). Lo mismo sin señal: lo escrito no se pierde.
+
+### Durante el viaje sólo suena, y ante la duda, callar
+
+Decisión del usuario: mientras hay viaje **no se muestra ninguna notificación ni nada sobre el mapa**, ni
+se reproduce un audio solo. Suena `chat.wav` —E5 a B5 en 0,35 s, distinto de los avisos de la ruta, que
+hablan y vibran—, con **10 s mínimos entre sonidos** y respetando el modo silencio (va por el canal de las
+notificaciones, y con el teléfono en silencio o vibrar no suena). **"Hay viaje" para la cáscara es una
+marca en `Preferences`** que la web pone al arrancar o retomar y saca en las dos salidas (`closeTrip` y
+`arrive`), **o el servicio de GPS vivo**; vence sola a las 12 h por si la app murió sin salir. Está
+guardada y no en memoria porque FCM despierta un proceso que Android pudo haber matado en medio del
+viaje: **ante la duda, callar** (una notificación de menos se lee después; una sobre el mapa es lo que el
+usuario prohibió). El último sonido también se guarda, para que los 10 s valgan entre reinicios. Las dos
+reglas son `Chat.CallarPorViaje` y `Chat.PuedeSonar`: Mobile referencia el dominio desde el MVP, así que
+se llaman y no se copian.
+
+Con la app abierta tampoco hay notificación del sistema: el aviso pasa a la web, que pide lo nuevo si esa
+conversación está a la vista, o sube el globo de CHAT y suena.
+
+### Bloquear, sin delatarse
+
+Llega con esta parte, como pedía AD-61. Desde el ⋮ de la conversación y desde el perfil del otro (al pie,
+junto a REPORTAR USUARIO: ese perfil no tiene ⋮), con `askConfirm`. **El bloqueado no te puede escribir,
+ni invitar, ni desafiar, ni seguir**; deja de seguirte, los duelos abiertos del par se cancelan y la
+invitación pendiente se cierra. **No se le avisa nada**: sus mensajes se guardan `Oculto` y le salen con ✓
+para siempre, su invitación queda *Esperando*, su desafío da `sin-camionero` como un alias que no existe, su
+SEGUIR no hace nada visible. Para vos lo oculto **no existe** —ni en la conversación, ni en los no leídos,
+ni en el globo, ni en el aviso— y **sigue oculto al desbloquear**. Es de un lado, y la regla vale en el
+servidor en cada pedido, en los dos sentidos. `no-se-puede` sólo le sale a quien bloqueó, y es 404: lo que
+no se puede con alguien que bloqueaste se parece a lo que no existe.
+
+### El zócalo de cinco
+
+**GPS · JUEGOS · PERFIL · CHAT · MÁS**. PERFIL (una persona azul) y CHAT (un globo celeste con tres puntos)
+tienen sus dibujos a dos tonos. **El rojo salió del zócalo**: el S.O.S. es la primera fila de la hoja de
+MÁS, también para el invitado, y el 911 sigue andando en los cuatro estados. CHAT lleva el globo rojo con
+los no leídos más las invitaciones (*9+* desde 10). **El dibujo de CHAT no puede ser verde**: el verde y el
+rojo son semánticos (skill de diseño §10), y un test lo exige. El invitado ve los cinco, y PERFIL y CHAT le
+muestran la hoja de cuenta sin pedir nada (AD-51).
+
+### Consecuencias
+
+- **API**: `/api/chat` (bandeja, `no-leidos`, invitaciones con aceptar y ahora-no, la conversación
+  paginada con `desde` y `antes`, mandar en JSON o multipart, `leido`, los archivos y el aviso),
+  `PUT`/`DELETE /api/dispositivos/{token}` y `GET`/`PUT`/`DELETE /api/social/bloqueados[/{alias}]`. Los
+  rechazos llevan un `motivo` estable. `PerfilSocial` suma `bloqueado` y `charla` como campos
+  **opcionales**, para que la app instalada siga andando.
+- **Tablas nuevas**: `Charlas`, `MensajesDeChat`, `ArchivosDeChat`, `DispositivosDeAviso` y `Bloqueos`,
+  en la migración `Chat`.
+- **Credenciales de Firebase, ninguna en el repo**: la cuenta de servicio del servidor por
+  `Firebase__CredencialesPath`, como el SMTP; el `google-services.json` del cliente en
+  `%LOCALAPPDATA%\TruckNavigator\`, junto a la clave de firma, y el csproj lo incluye **sólo si existe**.
+  Sin él la app compila y anda sin avisos (`avisos: sin firebase` en `adb logcat -s Cascara`). Ver
+  `docs/deploy.md`.
+- **La cáscara suma** `AvisosDeChat` (el `FirebaseMessagingService`), `NotificacionesDeChat` (el canal
+  `chat` con su sonido, inmutable una vez creado, y el receptor de las dos acciones), `GrabadorDeAudio`
+  (`MediaRecorder` AAC en MPEG-4, a un temporal de la caché que se borra), `FotoDeChat` (la cámara por
+  `ACTION_IMAGE_CAPTURE` con un `FileProvider` propio; la galería por el selector de fotos del sistema,
+  sin permiso; achicar con `inSampleSize`, girar por el EXIF y re-codificar JPEG 85) y `CascaraDelChat`
+  (la marca, el sonido, el token). Permisos nuevos, cada uno pedido en su momento: `RECORD_AUDIO` al grabar
+  el primer audio, `CAMERA` al sacar la primera foto, y `POST_NOTIFICATIONS` al abrir CHAT o invitar.
+  `Xamarin.Firebase.Messaging` va en 125.0.1.2, la que no mueve ningún AndroidX de los que fija MAUI.
+- **Lo que no hay**: moderación (L-12), cifrado de punta a punta (la spec pide decirlo en los términos, y todavía no lo dicen), cola guardada
+  de lo escrito sin señal, "en línea", "escribiendo…", borrar o editar mensajes, cancelar una invitación,
+  y grupos.
+- **Lo que sólo se prueba en el teléfono**: la notificación con la app cerrada, RESPONDER y MARCAR LEÍDO,
+  el sonido durante un viaje sin nada en la pantalla, grabar y escuchar un audio, la cámara y la galería
+  (con una foto de costado), y el permiso de cada cosa. La costura nativa-web falla de formas que desde la
+  máquina no se ven.

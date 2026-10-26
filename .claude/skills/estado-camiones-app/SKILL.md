@@ -36,6 +36,23 @@ mostrar los 386 archivos— y **no se borra**: es el único lugar con los 181
 commits uno por uno, cuyos mensajes cargan buena parte del porqué
 (`git log cuentas-de-usuario`).
 
+**Punta al 26/10/2026: Lo social, parte 3 —el chat de a dos—, construida en la rama `lo-social-3`**
+(AD-62), **apilada sobre `lo-social-2`**, sin push ni PR. Charlas y la conversación con cualquier
+camionero con alias: **la invitación una vez** (CONVERSAR con un saludo; nada llega hasta ACEPTAR; AHORA
+NO con 7 días; tope de 20), texto, ubicación con ARMAR RUTA, audio y foto, ✓ y ✓✓, y **Bloquear sin
+delatarse** (lo que manda el bloqueado se guarda oculto para siempre). Los archivos viven en la base. Las
+notificaciones van por **FCM con sólo ids**: la cáscara pide el contenido con **su copia de la sesión**
+(`SesionDeCascara`) y arma la notificación con RESPONDER y MARCAR LEÍDO; **durante el viaje sólo suena**
+(una marca en `Preferences` o el servicio de GPS vivo, vence a las 12 h: ante la duda, callar). El zócalo
+pasó a cinco (GPS · JUEGOS · PERFIL · CHAT · MÁS, con el S.O.S. arriba en MÁS). Se construyó en cinco
+tandas de subagentes (A–E, el plan en `docs/superpowers/plans/2026-10-26-lo-social-parte-3-chat.md`).
+Tests: **727 unitarios, 959 de integración (15 contra GraphHopper) y 3237 web**, 1686 en .NET. **Falta
+el proyecto de Firebase**, que crea el usuario con su cuenta (`docs/deploy.md`, "Firebase"): hasta
+entonces el APK compila y anda **sin avisos** (`avisos: sin firebase` en el log) y la API de Production
+**no arranca** sin la cuenta de servicio. **Falta todo lo nativo en el teléfono**: la notificación con la
+app cerrada, RESPONDER, el sonido en un viaje, grabar, la cámara y la galería. Sigue la parte 4 (grupos),
+sin diseñar, y **antes de ella la moderación** (L-12). La skill de diseño tiene su §25.
+
 **Punta al 25/10/2026: Lo social, parte 2 —competir—, construida en la rama `lo-social-2`** (AD-61),
 **apilada sobre `lo-social`**, sin push ni PR. Los rankings de cada juego (Trivia y ¿DÓNDE ESTOY?) de
 día, semana, mes y año; la liga semanal de 15 por juego, sin divisiones, que se arma jugando y se cierra
