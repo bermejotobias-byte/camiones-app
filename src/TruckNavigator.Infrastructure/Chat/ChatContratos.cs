@@ -1,3 +1,5 @@
+using TruckNavigator.Domain.Chat;
+
 namespace TruckNavigator.Infrastructure.Chat;
 
 /// <summary>
@@ -50,3 +52,59 @@ public sealed record NoLeidos(int Mensajes, int Invitaciones, int Total);
 /// "invitaste", "te-invito" o "abierta"; <see cref="CharlaId"/> viaja con los tres ultimos.
 /// </summary>
 public sealed record CharlaConVos(string Estado, Guid? CharlaId);
+
+/// <summary>
+/// Un mensaje tal como lo ve quien mira. <see cref="Tipo"/> es "texto", "audio", "foto" o "ubicacion".
+/// <see cref="Archivo"/> es la url relativa del audio o la foto (<c>/api/chat/{charla}/archivos/{id}</c>),
+/// que se sirve solo a los dos de la charla. <see cref="Leido"/> es la segunda tilde: de lo que mandaste
+/// vos es que el otro lo leyo; lo que mando un bloqueado nunca llega a leido.
+/// </summary>
+public sealed record MensajeVista(
+    long Numero,
+    string Tipo,
+    bool EsTuyo,
+    string? Texto,
+    int? DuracionMs,
+    double? Latitud,
+    double? Longitud,
+    double? Precision,
+    string? Etiqueta,
+    string? Archivo,
+    DateTimeOffset At,
+    bool Leido);
+
+/// <summary>
+/// Una pagina de una conversacion, en orden. <see cref="HayAnteriores"/> dice si hay mensajes mas viejos
+/// que el primero; <see cref="Ahora"/> es la hora del servidor.
+/// </summary>
+public sealed record ConversacionVista(
+    Guid Id,
+    string Alias,
+    int Nivel,
+    string NivelNombre,
+    string Estado,
+    IReadOnlyList<MensajeVista> Mensajes,
+    bool HayAnteriores,
+    DateTimeOffset Ahora);
+
+/// <summary>
+/// Lo que la cascara pide para armar la notificacion: <see cref="Tipo"/> es "mensaje" o "invitacion",
+/// <see cref="Vista"/> el texto previo (el saludo, o el mensaje con su icono si no es de texto).
+/// </summary>
+public sealed record AvisoDeCharla(string Tipo, string Alias, int NoLeidos, string Vista);
+
+/// <summary>
+/// Un mensaje por mandar. <see cref="IdDelTelefono"/> lo genera el telefono para que un reintento no lo
+/// guarde dos veces. <see cref="TipoDeArchivo"/> y <see cref="Datos"/> solo van en el audio y la foto.
+/// </summary>
+public sealed record MensajeNuevo(
+    Guid IdDelTelefono,
+    TipoDeMensaje Tipo,
+    string? Texto,
+    int? DuracionMs,
+    double? Latitud,
+    double? Longitud,
+    double? Precision,
+    string? Etiqueta,
+    string? TipoDeArchivo,
+    byte[]? Datos);

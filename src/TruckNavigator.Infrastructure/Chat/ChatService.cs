@@ -322,6 +322,369 @@ public sealed class ChatService(AppDbContext db, BloqueoService bloqueos, IAvisa
     public Task<CharlaConVos> ConVosAsync(Guid yo, Guid otro, CancellationToken ct = default) =>
         ChatConVos.LeerAsync(db, yo, otro, ct);
 
+    /* ------------------------------------------------------------- mensajes */
+
+    private const string TipoDeFoto = "image/jpeg";
+
+    /// <summary>Lo que ya paso la validacion de un mensaje: texto recortado, foto limpiada, etiqueta sin espacios.</summary>
+    private sealed record Preparado(
+        TipoDeMensaje Tipo,
+        string? Texto,
+        int? DuracionMs,
+        double? Latitud,
+        double? Longitud,
+        double? Precision,
+        string? Etiqueta,
+        string? TipoDeArchivo,
+        byte[]? Datos);
+
+    /// <summary>
+    /// Manda un mensaje a una charla abierta tuya. El mismo <see cref="MensajeNuevo.IdDelTelefono"/> devuelve
+    /// el que ya estaba, sin guardar otro ni avisar. Si el otro te bloqueo, se guarda <c>Oculto</c> y no se
+    /// avisa (lo ves en tu charla como cualquiera); si lo bloqueaste vos, no se puede.
+    /// </summary>
+    /// <exception cref="ChatRechazo"><c>NoExiste</c> si la charla no es tuya o no esta aceptada; <c>Invalido</c> con su detalle; <c>NoSePuede</c>.</exception>
+    public async Task<MensajeVista> MandarAsync(
+        Guid yo, Guid charlaId, MensajeNuevo nuevo, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        var charla = await CharlaAbiertaAsync(yo, charlaId, ct);
+
+        if (await YaMandadoAsync(yo, charla.Id, nuevo.IdDelTelefono, ct) is { } repetido)
+        {
+            return repetido;
+        }
+
+        var preparado = Preparar(nuevo);
+        var otro = Otro(charla, yo);
+
+        if (await db.Bloqueos.AsNoTracking().AnyAsync(b => b.QuienId == yo && b.BloqueadoId == otro, ct))
+        {
+            throw new ChatRechazo(RechazoDeChat.NoSePuede, "No podes escribirle a alguien que bloqueaste.");
+        }
+
+        // Si te bloqueo el otro, el mensaje se guarda igual (si no, el bloqueo se delataria) pero para el no existe.
+        var meBloqueo = await bloqueos.MeBloqueoAsync(yo, otro, ct);
+
+        for (var intento = 1; ; intento++)
+        {
+            ArchivoDeChat? archivo = preparado.Datos is { } datos
+                ? new ArchivoDeChat
+                {
+                    Id = Guid.NewGuid(), CharlaId = charla.Id, Tipo = preparado.TipoDeArchivo!, Datos = datos, CreadoAt = ahora
+                }
+                : null;
+
+            var mensaje = new MensajeDeChat
+            {
+                Id = Guid.NewGuid(),
+                CharlaId = charla.Id,
+                Numero = charla.UltimoNumero + 1,
+                EmisorId = yo,
+                Tipo = preparado.Tipo,
+                Texto = preparado.Texto,
+                DuracionMs = preparado.DuracionMs,
+                Latitud = preparado.Latitud,
+                Longitud = preparado.Longitud,
+                Precision = preparado.Precision,
+                Etiqueta = preparado.Etiqueta,
+                ArchivoId = archivo?.Id,
+                IdDelTelefono = nuevo.IdDelTelefono,
+                EnviadoAt = ahora,
+                Oculto = meBloqueo
+            };
+
+            charla.UltimoNumero = mensaje.Numero;
+            charla.ActividadAt = ahora;
+
+            if (archivo is not null)
+            {
+                db.ArchivosDeChat.Add(archivo);
+            }
+
+            db.MensajesDeChat.Add(mensaje);
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException) when (intento < IntentosPorChoque)
+            {
+                // El indice del numero (otro mensaje llego primero) o el del id del telefono (el reintento llego
+                // primero): lo que choco no queda pendiente, se relee la charla y se decide de nuevo.
+                db.ChangeTracker.Clear();
+                charla = await CharlaAbiertaAsync(yo, charlaId, ct);
+
+                if (await YaMandadoAsync(yo, charla.Id, nuevo.IdDelTelefono, ct) is { } llegado)
+                {
+                    return llegado;
+                }
+
+                continue;
+            }
+
+            if (!meBloqueo)
+            {
+                await avisador.MensajeAsync(otro, charla.Id, mensaje.Numero, ct);
+            }
+
+            return VistaDe(mensaje, yo, charla.Id);
+        }
+    }
+
+    /// <summary>
+    /// Una pagina de la conversacion. Sin parametros, los ultimos <see cref="ReglasDeChat.MensajesPorPagina"/>;
+    /// con <paramref name="desde"/>, todos los posteriores a ese numero; con <paramref name="antes"/>, los
+    /// 50 anteriores. Lo que mando un bloqueado solo lo ve quien lo mando.
+    /// </summary>
+    public async Task<ConversacionVista> ConversacionAsync(
+        Guid yo, Guid charlaId, long? desde, long? antes, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        var charla = await db.Charlas.AsNoTracking().FirstOrDefaultAsync(
+            c => c.Id == charlaId && (c.ParMenor == yo || c.ParMayor == yo) && c.Estado == EstadoDeCharla.Aceptada, ct)
+            ?? throw new ChatRechazo(RechazoDeChat.NoExiste, "No existe esa conversacion.");
+
+        var visibles = db.MensajesDeChat.AsNoTracking().Where(m => m.CharlaId == charla.Id && (!m.Oculto || m.EmisorId == yo));
+        List<MensajeDeChat> pagina;
+        var hayAnteriores = false;
+
+        if (desde is { } numero)
+        {
+            // Solo lo nuevo: quien pide ya tiene lo anterior, asi que no hay "anteriores" que ofrecer.
+            pagina = await visibles.Where(m => m.Numero > numero).OrderBy(m => m.Numero).ToListAsync(ct);
+        }
+        else
+        {
+            var consulta = antes is { } tope ? visibles.Where(m => m.Numero < tope) : visibles;
+            var masNuevosPrimero = await consulta
+                .OrderByDescending(m => m.Numero)
+                .Take(ReglasDeChat.MensajesPorPagina + 1)
+                .ToListAsync(ct);
+
+            hayAnteriores = masNuevosPrimero.Count > ReglasDeChat.MensajesPorPagina;
+            pagina = [.. masNuevosPrimero.Take(ReglasDeChat.MensajesPorPagina).Reverse()];
+        }
+
+        var persona = (await PersonasAsync([Otro(charla, yo)], ct)).GetValueOrDefault(Otro(charla, yo))
+            ?? new Persona(string.Empty, 1, string.Empty);
+
+        return new ConversacionVista(
+            charla.Id,
+            persona.Alias,
+            persona.Nivel,
+            persona.NivelNombre,
+            "abierta",
+            [.. pagina.Select(m => VistaDe(m, yo, charla.Id))],
+            hayAnteriores,
+            ahora);
+    }
+
+    /// <summary>
+    /// Marca como leidos los mensajes del otro hasta <paramref name="hasta"/> (todos sin el). <b>Nunca los
+    /// ocultos</b>: que un bloqueado vea la segunda tilde delataria el bloqueo.
+    /// </summary>
+    public async Task LeidoAsync(Guid yo, Guid charlaId, long? hasta, DateTimeOffset ahora, CancellationToken ct = default)
+    {
+        if (!await db.Charlas.AsNoTracking().AnyAsync(c => c.Id == charlaId && (c.ParMenor == yo || c.ParMayor == yo), ct))
+        {
+            throw new ChatRechazo(RechazoDeChat.NoExiste, "No existe esa conversacion.");
+        }
+
+        await db.MensajesDeChat
+            .Where(m => m.CharlaId == charlaId
+                && m.EmisorId != yo
+                && m.LeidoAt == null
+                && !m.Oculto
+                && (hasta == null || m.Numero <= hasta))
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.LeidoAt, (DateTimeOffset?)ahora), ct);
+    }
+
+    /// <summary>
+    /// El audio o la foto de un mensaje, solo para los dos de la charla. Nulo si no sos de ella, si el
+    /// archivo es de otra charla o si es de un mensaje que mando alguien que te bloqueo.
+    /// </summary>
+    public async Task<(string Tipo, byte[] Datos)?> ArchivoAsync(
+        Guid yo, Guid charlaId, Guid archivoId, CancellationToken ct = default)
+    {
+        var archivo = await db.ArchivosDeChat.AsNoTracking()
+            .Where(a => a.Id == archivoId
+                && a.CharlaId == charlaId
+                && db.Charlas.Any(c => c.Id == charlaId && (c.ParMenor == yo || c.ParMayor == yo))
+                && db.MensajesDeChat.Any(m => m.ArchivoId == a.Id && (!m.Oculto || m.EmisorId == yo)))
+            .Select(a => new { a.Tipo, a.Datos })
+            .FirstOrDefaultAsync(ct);
+
+        return archivo is null ? null : (archivo.Tipo, archivo.Datos);
+    }
+
+    /// <summary>
+    /// Lo que la cascara necesita para armar la notificacion de esta charla: el alias de quien escribe y la
+    /// vista previa. Nulo si no es tuya, si no hay nada sin leer o si es de alguien que bloqueaste.
+    /// </summary>
+    public async Task<AvisoDeCharla?> AvisoAsync(Guid yo, Guid charlaId, CancellationToken ct = default)
+    {
+        var charla = await MisCharlas(yo).AsNoTracking().FirstOrDefaultAsync(c => c.Id == charlaId, ct);
+
+        if (charla is null)
+        {
+            return null;
+        }
+
+        if (charla.Estado == EstadoDeCharla.Invitada)
+        {
+            if (charla.InvitadorId == yo)
+            {
+                return null;
+            }
+
+            var invitador = (await PersonasAsync([charla.InvitadorId], ct)).GetValueOrDefault(charla.InvitadorId);
+
+            return invitador is null ? null : new AvisoDeCharla("invitacion", invitador.Alias, 1, charla.Saludo ?? string.Empty);
+        }
+
+        if (charla.Estado != EstadoDeCharla.Aceptada)
+        {
+            return null;
+        }
+
+        var sinLeer = db.MensajesDeChat.AsNoTracking()
+            .Where(m => m.CharlaId == charla.Id && m.EmisorId != yo && m.LeidoAt == null && !m.Oculto);
+        var cuantos = await sinLeer.CountAsync(ct);
+
+        if (cuantos == 0)
+        {
+            return null;
+        }
+
+        var ultimo = await sinLeer.OrderByDescending(m => m.Numero).FirstAsync(ct);
+        var otro = Otro(charla, yo);
+        var persona = (await PersonasAsync([otro], ct)).GetValueOrDefault(otro);
+
+        return persona is null
+            ? null
+            : new AvisoDeCharla("mensaje", persona.Alias, cuantos, ReglasDeChat.VistaPrevia(ultimo.Tipo, ultimo.Texto, ultimo.DuracionMs));
+    }
+
+    private async Task<Charla> CharlaAbiertaAsync(Guid yo, Guid charlaId, CancellationToken ct) =>
+        await db.Charlas.FirstOrDefaultAsync(
+            c => c.Id == charlaId && (c.ParMenor == yo || c.ParMayor == yo) && c.Estado == EstadoDeCharla.Aceptada, ct)
+        ?? throw new ChatRechazo(RechazoDeChat.NoExiste, "No existe esa conversacion.");
+
+    /// <summary>El mensaje que ya se guardo con este id del telefono, si lo hay. De otra charla no vale: no se puede.</summary>
+    private async Task<MensajeVista?> YaMandadoAsync(Guid yo, Guid charlaId, Guid idDelTelefono, CancellationToken ct)
+    {
+        var repetido = await db.MensajesDeChat.AsNoTracking()
+            .FirstOrDefaultAsync(m => m.EmisorId == yo && m.IdDelTelefono == idDelTelefono, ct);
+
+        if (repetido is null)
+        {
+            return null;
+        }
+
+        return repetido.CharlaId == charlaId
+            ? VistaDe(repetido, yo, charlaId)
+            : throw new ChatRechazo(RechazoDeChat.NoSePuede, "Ese mensaje ya se mando a otra charla.");
+    }
+
+    /// <summary>Valida un mensaje segun su tipo y lo deja listo para guardar: la foto sale limpiada.</summary>
+    private static Preparado Preparar(MensajeNuevo nuevo)
+    {
+        static ChatRechazo Invalido(string detalle, string mensaje) => new(RechazoDeChat.Invalido, mensaje, detalle);
+
+        switch (nuevo.Tipo)
+        {
+            case TipoDeMensaje.Texto:
+                if (ReglasDeChat.MotivoDeTexto(nuevo.Texto) is { } motivoDeTexto)
+                {
+                    throw Invalido(motivoDeTexto, "El mensaje esta vacio o es demasiado largo.");
+                }
+
+                return new Preparado(nuevo.Tipo, nuevo.Texto!.Trim(), null, null, null, null, null, null, null);
+
+            case TipoDeMensaje.Audio:
+                if (nuevo.TipoDeArchivo is not ("audio/mp4" or "audio/webm"))
+                {
+                    throw Invalido("formato", "Ese formato de audio no se acepta.");
+                }
+
+                ControlarPeso(nuevo.Datos);
+
+                if (ReglasDeChat.MotivoDeAudio(nuevo.DuracionMs ?? 0) is { } motivoDeAudio)
+                {
+                    throw Invalido(motivoDeAudio, "La duracion del audio no vale.");
+                }
+
+                return new Preparado(nuevo.Tipo, null, nuevo.DuracionMs, null, null, null, null, nuevo.TipoDeArchivo, nuevo.Datos);
+
+            case TipoDeMensaje.Foto:
+                if (nuevo.TipoDeArchivo != TipoDeFoto)
+                {
+                    throw Invalido("formato", "La foto tiene que ser un JPEG.");
+                }
+
+                ControlarPeso(nuevo.Datos);
+
+                // El servidor no le cree al telefono: se le vuelven a borrar los metadatos, el GPS incluido.
+                byte[] limpia;
+
+                try
+                {
+                    limpia = JpegSinMetadatos.Limpiar(nuevo.Datos!);
+                }
+                catch (FormatException)
+                {
+                    throw Invalido("formato", "La foto no es un JPEG valido.");
+                }
+
+                return new Preparado(nuevo.Tipo, null, null, null, null, null, null, TipoDeFoto, limpia);
+
+            case TipoDeMensaje.Ubicacion:
+                if (nuevo.Latitud is not { } lat || nuevo.Longitud is not { } lng
+                    || ReglasDeChat.MotivoDeUbicacion(lat, lng, nuevo.Precision) is { } motivoDeUbicacion)
+                {
+                    throw Invalido("fuera", "La ubicacion esta fuera de rango.");
+                }
+
+                var etiqueta = string.IsNullOrWhiteSpace(nuevo.Etiqueta) ? null : nuevo.Etiqueta.Trim();
+
+                if (etiqueta?.Length > ReglasDeChat.EtiquetaMaxima)
+                {
+                    throw Invalido("largo", "El texto de la ubicacion es demasiado largo.");
+                }
+
+                return new Preparado(nuevo.Tipo, null, null, lat, lng, nuevo.Precision, etiqueta, null, null);
+
+            default:
+                throw Invalido("formato", "Ese tipo de mensaje no existe.");
+        }
+
+        static void ControlarPeso(byte[]? datos)
+        {
+            if (datos is not { Length: > 0 })
+            {
+                throw Invalido("vacio", "Falta el archivo.");
+            }
+
+            if (datos.Length > ReglasDeChat.FotoBytesMaximos)
+            {
+                throw Invalido("pesado", "El archivo pesa demasiado.");
+            }
+        }
+    }
+
+    private static MensajeVista VistaDe(MensajeDeChat m, Guid yo, Guid charlaId) => new(
+        m.Numero,
+        NombreDeTipo(m.Tipo),
+        m.EmisorId == yo,
+        m.Texto,
+        m.DuracionMs,
+        m.Latitud,
+        m.Longitud,
+        m.Precision,
+        m.Etiqueta,
+        m.ArchivoId is { } archivo ? $"/api/chat/{charlaId}/archivos/{archivo}" : null,
+        m.EnviadoAt,
+        m.LeidoAt is not null);
+
     /* ------------------------------------------------------------- privado */
 
     /// <summary>Mis charlas, menos las de alguien que bloquee.</summary>
