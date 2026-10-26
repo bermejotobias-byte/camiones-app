@@ -326,18 +326,14 @@ export function hojaEnviado(duelo) {
 
 const NOMBRE_DE_JUEGO = { trivia: 'TRIVIA', donde: '¿DÓNDE ESTOY?' };
 
-/** El botón DESAFIAR del perfil de un amigo (violeta, 56 de alto). */
+/** El botón DESAFIAR del perfil de otro camionero (violeta, 56 de alto). */
 export const botonDeDesafiar = () =>
   `<button type="button" class="so-btn so-violeta cp-desafiar-boton" data-accion="desafiar">${ESPADAS(22)}Desafiar</button>`;
 
-/** El hint que ve quien todavía no sigue al otro: seguir es lo que habilita desafiar. */
-export const pistaDeDesafiar = () =>
-  `<span class="cp-pista-desafiar">${ESPADAS(15)}Seguilo y ya pueden desafiarse en los juegos</span>`;
-
 /**
  * *Vos y <alias>*: tu EXP y la suya en cada juego, esta semana o desde siempre, con una barra para
- * cada uno, y el historial de duelos del par. Sólo entre amigos (el servidor da 404 si no lo son y la
- * vista no pide ni dibuja esto). `estado`: `cargando`, `listo` o `sin-red`.
+ * cada uno, y el historial de duelos del par. Con cualquier camionero, como desafiar (el servidor da 404
+ * sólo con un alias que no existe o con vos mismo). `estado`: `cargando`, `listo` o `sin-red`.
  */
 export function vosYEl({ alias, yo = null, datos = null, periodo = 'semana', estado = 'listo', nombre = null }) {
   const quien = e(nombre ?? alias);

@@ -322,7 +322,7 @@ function tarjetaTerminado(d) {
 }
 
 /**
- * Las tres listas de duelos de un juego (spec §7) y el botón DESAFIAR A UN AMIGO. `duelos` es la
+ * Las tres listas de duelos de un juego (spec §7) y el botón DESAFIAR A UN CAMIONERO. `duelos` es la
  * `ListaDeDuelos` del servidor. Un duelo rechazado, cancelado o vencido sin jugar no está en
  * ninguna: el servidor no los manda.
  */
@@ -334,24 +334,25 @@ export function listaDeDuelos({ juego, duelos, ahoraMs }) {
 
   return `
     <div class="cp-cuerpo cp-duelos">
-      <button type="button" class="cp-btn cp-violeta cp-ancho" data-accion="desafiar">${ESPADAS}Desafiar a un amigo</button>
+      <button type="button" class="cp-btn cp-violeta cp-ancho" data-accion="desafiar">${ESPADAS}Desafiar a un camionero</button>
       <span class="cp-nota">${regla} · No gasta ruedas ni suma a la liga</span>
 
       <p class="cp-caps">Para jugar · ${numero(paraJugar.length)}</p>
       ${paraJugar.length ? paraJugar.map((d) => tarjetaParaJugar(d, ahoraMs)).join('') : vacio('Nadie te desafió por ahora.')}
 
       <p class="cp-caps">Esperando al otro · ${numero(esperando.length)}</p>
-      ${esperando.length ? esperando.map((d) => tarjetaEsperando(d, ahoraMs)).join('') : vacio('No hay duelos esperando a un amigo.')}
+      ${esperando.length ? esperando.map((d) => tarjetaEsperando(d, ahoraMs)).join('') : vacio('No hay duelos esperando al otro.')}
 
       <p class="cp-caps">Terminados</p>
       ${terminados.length ? terminados.map(tarjetaTerminado).join('') : vacio('Todavía no terminaste ningún duelo.')}
     </div>`;
 }
 
-/* --- la hoja de amigos para desafiar ----------------------------------------------------------- */
+/* --- la hoja para desafiar ---------------------------------------------------------------------- */
 
 /**
- * La lista de tus amigos para elegir a quién desafiar, con la misma fila de la parte 1. `amigos` es
+ * Tus amigos a mano para elegir a quién desafiar, con la misma fila de la parte 1, y BUSCAR A OTRO
+ * CAMIONERO: se desafía a cualquiera, lo sigas o no (25/10/2026), desde su perfil. `amigos` es
  * lo que trae `/api/social/amigos`: `null` mientras carga y `false` si no llegó. `enviando` es el
  * alias al que ya se le mandó el desafío (el botón no responde a otro toque) y `sinFotos` los que
  * no se pueden desafiar en ¿Dónde estoy? todavía.
@@ -368,8 +369,7 @@ export function hojaDeAmigos({ juego, amigos, enviando = null, sinFotos = new Se
         <button type="button" class="so-btn so-borde so-ancho" data-accion="reintentar-amigos">Reintentar</button>`;
   } else if (amigos.length === 0) {
     cuerpo = `
-        <p class="cp-hoja-texto">Todavía no tenés amigos en la app. Seguí a un camionero y ya pueden desafiarse.</p>
-        <button type="button" class="so-btn so-celeste so-ancho" data-accion="buscar-amigos">Buscar camioneros</button>`;
+        <p class="cp-hoja-texto">Todavía no tenés amigos en la app. Buscá a cualquier camionero y desafialo desde su perfil.</p>`;
   } else {
     cuerpo = `<div class="cp-hoja-lista">${amigos.map((a) => {
       const alias = e(a.alias);
@@ -391,14 +391,15 @@ export function hojaDeAmigos({ juego, amigos, enviando = null, sinFotos = new Se
     : '';
 
   return `
-    <div class="so-hoja" role="dialog" aria-modal="true" aria-label="Desafiar a un amigo">
+    <div class="so-hoja" role="dialog" aria-modal="true" aria-label="Desafiar a un camionero">
       <button type="button" class="so-hoja-fondo" data-accion="cerrar-hoja" aria-label="Cerrar"></button>
       <div class="so-hoja-panel">
         <span class="so-hoja-asa"></span>
-        <h3>Desafiar a un amigo</h3>
+        <h3>Desafiar a un camionero</h3>
         <p class="cp-hoja-texto">Elegí a quién desafiar en ${e(j.corto)}. Juegan cuando puedan.</p>
         ${aviso}
         ${cuerpo}
+        <button type="button" class="so-btn so-celeste so-ancho" data-accion="buscar-amigos">Buscar a otro camionero</button>
         <button type="button" class="so-btn so-borde so-ancho" data-accion="cerrar-hoja">Cancelar</button>
       </div>
     </div>`;

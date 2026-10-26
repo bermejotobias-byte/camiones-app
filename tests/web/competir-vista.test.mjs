@@ -330,18 +330,23 @@ test('una cuenta sin alias es mandada a elegirlo en vez de ver una tabla que no 
 
 /* --- desafiar --------------------------------------------------------------------------------- */
 
-test('DESAFIAR A UN AMIGO abre la lista de amigos de la parte 1', async (t) => {
-  const { host, tocar, pedidos } = await montar(t, { args: ['trivia', 'duelos'] });
+test('DESAFIAR A UN CAMIONERO abre la lista de amigos de la parte 1 y BUSCAR A OTRO lleva a buscar', async (t) => {
+  const { host, tocar, pedidos, idas } = await montar(t, { args: ['trivia', 'duelos'] });
 
   tocar('desafiar');
   await vaciar();
   assert.equal(cuenta(pedidos, 'socialAmigos'), 1);
-  assert.match(host.innerHTML, /role="dialog"[\s\S]*Desafiar a un amigo/);
+  assert.match(host.innerHTML, /role="dialog"[\s\S]*Desafiar a un camionero/);
   assert.match(host.innerHTML, /so-persona/);
   assert.match(host.innerHTML, /data-alias="la_chata">Desafiar</);
 
   tocar('cerrar-hoja');
   assert.doesNotMatch(host.innerHTML, /role="dialog"/);
+
+  tocar('desafiar');
+  await vaciar();
+  tocar('buscar-amigos');
+  assert.deepEqual(idas, ['amigos'], 'el buscador de la parte 1: desde el perfil de cualquiera se lo desafía');
 });
 
 test('desafiar manda el alias y el juego, muestra Desafío enviado y vuelve a pedir los duelos', async (t) => {

@@ -46,9 +46,12 @@ dos provincias corregidas porque el rectángulo de búsqueda se metía en la vec
 cuatro tandas de subagentes (A–D, el plan en `docs/superpowers/plans/2026-10-24-lo-social-parte-2.md`) y
 se recorrió entera en el navegador con cinco cuentas en una API aparte en `:5099`
 (`.claude/launch.json`, `api-verif`, con `Donde__Hoy` fijado): eso encontró el verde de los empates en
-cero y la cabecera de la liga apretada. Tests: **700 unitarios, 842 de integración (15 contra
-GraphHopper) y 2873 web**, 1542 en .NET. **Falta el teléfono.** Quedan anotados: **Bloquear** (antes del
-chat) y la hoja de amigos de Competir que lista sólo 12. Se arregló de paso un descuido de la parte 1:
+cero y la cabecera de la liga apretada. Tests: **700 unitarios, 843 de integración (15 contra
+GraphHopper) y 2872 web**, 1543 en .NET. **Probado en el teléfono el 25/10** con las cuentas amigas, y
+después, a pedido del usuario, **se desafía a cualquier camionero con alias, lo sigas o no** (el 404
+`sin-camionero` reemplaza al 403 `no-es-amigo`, *Vos y él* está en todo perfil ajeno y la hoja de DUELOS
+suma BUSCAR A OTRO CAMIONERO). Queda anotado **Bloquear** (antes del chat), más urgente ahora que
+cualquiera te puede desafiar. Se arregló de paso un descuido de la parte 1:
 **AMIGOS · N del perfil contaba Siguiendo** y la fila mostraba los amigos en los dos sentidos (hoy el
 perfil trae `amigos`, la unión, contada en el servidor). Para probar en el teléfono hay cuatro cuentas
 amigas en la base de `:5080` (Gringo, Flaca, Tano y Colorado, `@camiones.test`) que siguen a `tobias`. Siguen las partes 3 (chat) y

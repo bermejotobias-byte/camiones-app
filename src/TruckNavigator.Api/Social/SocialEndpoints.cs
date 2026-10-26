@@ -85,13 +85,13 @@ public static class SocialEndpoints
                 return Results.Unauthorized();
             }
 
-            // Solo entre amigos (lo social, parte 2, §8): con alguien que no lo es, o que no existe, la seccion no esta.
+            // Con cualquier camionero, como desafiar (lo social, parte 2, §8): con uno que no existe, o con vos, la seccion no esta.
             return await duelos.VosYElAsync(yo, alias, DateTimeOffset.UtcNow, ct) is { } vosYEl
                 ? Results.Ok(vosYEl)
                 : Results.NotFound();
         })
         .RequireAuthorization()
-        .WithSummary("Vos y el: tu EXP y la de un amigo en cada juego (semana y siempre) y el historial de duelos. A quien no es amigo, 404.");
+        .WithSummary("Vos y el: tu EXP y la de otro camionero en cada juego (semana y siempre) y el historial de duelos. A un alias que no existe, 404.");
 
         social.MapPut("/seguir/{alias}", async (
             string alias, ClaimsPrincipal principal, SocialService servicio, CancellationToken ct) =>

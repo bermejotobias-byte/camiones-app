@@ -11,7 +11,7 @@ using ReglasDeCompetir = TruckNavigator.Domain.Competir.Competir;
 
 namespace TruckNavigator.Api.Competir;
 
-/// <summary>El cuerpo de DESAFIAR: el alias del amigo y el juego ("trivia" o "donde").</summary>
+/// <summary>El cuerpo de DESAFIAR: el alias del rival y el juego ("trivia" o "donde").</summary>
 public sealed record DesafiarRequest(string? Alias, string? Juego);
 
 /// <summary>El cuerpo de contestar una foto del duelo: donde quedo el pin.</summary>
@@ -199,7 +199,7 @@ public static class CompetirEndpoints
                 return Rechazado("No se pudo desafiar", rechazo);
             }
         })
-        .WithSummary("Desafiar a un amigo en un juego. Con uno abierto del par, 400 ya-hay-uno con su id; a quien no es amigo, 403.");
+        .WithSummary("Desafiar a cualquier camionero con alias en un juego. Con uno abierto del par, 400 ya-hay-uno con su id; a un alias que no es de nadie, 404.");
 
         duelos.MapGet("/", async (ClaimsPrincipal principal, DueloService servicio, CancellationToken ct) =>
             CurrentUserId(principal) is { } yo
@@ -428,7 +428,7 @@ public static class CompetirEndpoints
     }
 
     /// <summary>
-    /// El 400 (o 403, si no es amigo) de un <see cref="DueloRechazo"/>: el <c>motivo</c> estable con el que decide
+    /// El 400 (o 404, si el alias no es de nadie) de un <see cref="DueloRechazo"/>: el <c>motivo</c> estable con el que decide
     /// la app, y el <c>existente</c> con el id del duelo abierto cuando ya hay uno.
     /// </summary>
     private static IResult Rechazado(string titulo, DueloRechazo rechazo)
@@ -443,7 +443,7 @@ public static class CompetirEndpoints
         return Results.Problem(
             title: titulo,
             detail: rechazo.Message,
-            statusCode: rechazo.Motivo == RechazoDeDuelo.NoEsAmigo ? StatusCodes.Status403Forbidden : StatusCodes.Status400BadRequest,
+            statusCode: rechazo.Motivo == RechazoDeDuelo.SinCamionero ? StatusCodes.Status404NotFound : StatusCodes.Status400BadRequest,
             extensions: extensiones);
     }
 
@@ -458,7 +458,7 @@ public static class CompetirEndpoints
     /// <summary>El motivo en kebab-case: lo que viaja en el cuerpo y lee la app.</summary>
     public static string Motivo(RechazoDeDuelo motivo) => motivo switch
     {
-        RechazoDeDuelo.NoEsAmigo => "no-es-amigo",
+        RechazoDeDuelo.SinCamionero => "sin-camionero",
         RechazoDeDuelo.SinAlias => "sin-alias",
         RechazoDeDuelo.AUnoMismo => "a-uno-mismo",
         RechazoDeDuelo.YaHayUno => "ya-hay-uno",

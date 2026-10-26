@@ -225,15 +225,12 @@ public sealed class CompetirContractsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, sinAliasR.StatusCode);
         Assert.Equal("sin-alias", await Motivo(sinAliasR));
 
-        // A quien no es amigo: 403. Y un alias inventado, lo mismo (no se dan pistas).
-        using var noAmigo = await _servidor.Cliente(sinAlias).PostAsJsonAsync("/api/duelos", new { alias = "ElGaucho", juego = "trivia" });
-        Assert.Equal("sin-alias", await Motivo(noAmigo));
-        var otro = await _servidor.CamioneroAsync("Otro");
-        using var noEsAmigo = await _servidor.Cliente(otro).PostAsJsonAsync("/api/duelos", cuerpo);
-        Assert.Equal(HttpStatusCode.Forbidden, noEsAmigo.StatusCode);
-        Assert.Equal("no-es-amigo", await Motivo(noEsAmigo));
+        // Sin alias tampoco se desafia a otro. Y un alias que no es de nadie: 404 sin-camionero.
+        using var sinAliasAOtro = await _servidor.Cliente(sinAlias).PostAsJsonAsync("/api/duelos", new { alias = "ElGaucho", juego = "trivia" });
+        Assert.Equal("sin-alias", await Motivo(sinAliasAOtro));
         using var inventado = await _servidor.Cliente(yo).PostAsJsonAsync("/api/duelos", new { alias = "NoExiste", juego = "trivia" });
-        Assert.Equal(HttpStatusCode.Forbidden, inventado.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, inventado.StatusCode);
+        Assert.Equal("sin-camionero", await Motivo(inventado));
 
         // El juego tiene que ser uno de los dos, y un cuerpo vacio no rompe.
         using var camioncito = await _servidor.Cliente(yo).PostAsJsonAsync("/api/duelos", new { alias = "ElRuso", juego = "camioncito" });
@@ -244,6 +241,19 @@ public sealed class CompetirContractsTests : IAsyncLifetime
         Assert.Equal("a-uno-mismo", await Motivo(aUnoMismo));
 
         Assert.Equal(0, await _servidor.CuantosDuelosAsync());
+    }
+
+    [Fact]
+    public async Task Desafiar_a_quien_no_seguis_crea_el_duelo()
+    {
+        // Desde el 25/10/2026 se desafia a cualquiera con alias: ni uno sigue al otro.
+        var yo = await _servidor.CamioneroAsync("ElGaucho");
+        await _servidor.CamioneroAsync("ElRuso");
+
+        using var creado = await _servidor.Cliente(yo).PostAsJsonAsync("/api/duelos", new { alias = "ElRuso", juego = "trivia" });
+
+        Assert.Equal(HttpStatusCode.Created, creado.StatusCode);
+        Assert.Equal(1, await _servidor.CuantosDuelosAsync());
     }
 
     [Fact]
@@ -584,10 +594,11 @@ public sealed class CompetirContractsTests : IAsyncLifetime
     /* ------------------------------------------------------------- vos y el */
 
     [Fact]
-    public async Task Vos_y_el_es_solo_entre_amigos()
+    public async Task Vos_y_el_es_con_cualquier_camionero()
     {
         var (yo, ruso) = await _servidor.AmigosAsync();
         var ajeno = await _servidor.CamioneroAsync("Ajeno");
+        var sinAlias = await _servidor.CamioneroAsync(null);
         await _servidor.JugarTriviaAsync(ruso);
 
         using var amigo = await _servidor.Cliente(yo).GetAsync("/api/social/perfiles/ElRuso/vos-y-el");
@@ -604,9 +615,12 @@ public sealed class CompetirContractsTests : IAsyncLifetime
             Assert.Equal(0, juegos[0].GetProperty("vosSemana").GetInt64());
         }
 
-        // Con alguien que no es tu amigo, o con un alias que no existe, la seccion no esta.
-        Assert.Equal(HttpStatusCode.NotFound, (await _servidor.Cliente(ajeno).GetAsync("/api/social/perfiles/ElRuso/vos-y-el")).StatusCode);
+        // Con alguien que no te sigue ni seguis, tambien: se lo puede desafiar.
+        Assert.Equal(HttpStatusCode.OK, (await _servidor.Cliente(ajeno).GetAsync("/api/social/perfiles/ElRuso/vos-y-el")).StatusCode);
+        // Con un alias que no existe, con vos mismo, o sin alias propio, la seccion no esta.
         Assert.Equal(HttpStatusCode.NotFound, (await _servidor.Cliente(yo).GetAsync("/api/social/perfiles/NoExiste/vos-y-el")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _servidor.Cliente(yo).GetAsync("/api/social/perfiles/ElGaucho/vos-y-el")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _servidor.Cliente(sinAlias).GetAsync("/api/social/perfiles/ElRuso/vos-y-el")).StatusCode);
     }
 
     /* ------------------------------------------------------------- los finales */

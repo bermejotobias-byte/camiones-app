@@ -1370,6 +1370,10 @@ que pensar qué la redibuja.
 
 ## 24. Competir — la liga, el ranking y los duelos — 25/10/2026
 
+> **Se desafía a cualquiera** (25/10/2026, después del teléfono): DESAFIAR y *Vos y él* están en el
+> perfil de todo camionero ajeno, sin el hint de "Seguilo y ya pueden desafiarse", y la hoja de DUELOS
+> (*Desafiar a un camionero*) suma BUSCAR A OTRO CAMIONERO, celeste, entre la lista y CANCELAR.
+
 Spec en `docs/superpowers/specs/2026-10-24-lo-social-parte-2-design.md`, decisión en AD-61, prototipo
 aprobado en la fila *Competir* de `docs/diseno/prototipo-social/lienzo/` (`Competir`, `LigaDonde`,
 `Rankings`, `Duelos`, `DueloRecibido`, `DueloResultado`, `Aviso`, `Cierre`). El marcado está en

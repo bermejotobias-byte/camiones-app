@@ -22,7 +22,7 @@ import {
   cargando, fallo, hojaDeReporte, logrosAjenos, perfilAjeno, LARGO_DEL_REPORTE
 } from '../social/pantallas.js';
 import {
-  hojaDeDesafiar, hojaEnviado, vosYEl, botonDeDesafiar, pistaDeDesafiar
+  hojaDeDesafiar, hojaEnviado, vosYEl, botonDeDesafiar
 } from '../competir/duelo.js';
 import { mensajeDeDesafio } from '../competir/reglas.js';
 
@@ -47,7 +47,7 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
   let estado = 'cargando';      // cargando | listo | no-existe | sin-red
   let hoja = null;              // null | { elegido, texto, enviando }
 
-  // Los duelos (parte 2): son entre amigos, así que sólo se piden si lo son.
+  // Los duelos (parte 2): se desafía a cualquiera, así que se piden en todo perfil ajeno, con cuenta.
   let duelos = null;            // ListaDeDuelos: para saber si ya hay un duelo abierto con él
   let comparacion = { estado: 'cargando', datos: null, periodo: 'semana' };   // Vos y él
   let pidioDuelos = false;
@@ -69,8 +69,6 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
         sonAmigos: ahora || perfil.teSigue,
         seguidores: Math.max(0, perfil.seguidores + (ahora ? 1 : -1))
       };
-      // Seguir los hace amigos: ya se pueden desafiar y compararse.
-      cargarDuelos();
     }
   });
 
@@ -95,8 +93,10 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
         enviando: seguir.enviando.has(perfil.alias),
         desafio: {
           boton: botonDeDesafiar(),
-          pista: pistaDeDesafiar(),
-          seccion: vosYEl({ alias: perfil.alias, nombre: perfil.nombreAMostrar, yo: d.miAlias(), ...comparacion })
+          // El invitado ve DESAFIAR (le ofrece la cuenta) pero no tiene con qué compararse.
+          seccion: puede().perfil
+            ? vosYEl({ alias: perfil.alias, nombre: perfil.nombreAMostrar, yo: d.miAlias(), ...comparacion })
+            : ''
         }
       })
         + (hoja ? hojaDeReporte({ alias: perfil.alias, ...hoja }) : '')
@@ -124,9 +124,9 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
     if (estado === 'listo') cargarDuelos();
   }
 
-  /** Los duelos abiertos con él y Vos y él: sólo entre amigos, y sólo con cuenta (el invitado no tiene duelos). */
+  /** Los duelos abiertos con él y Vos y él: con cualquiera, y sólo con cuenta (el invitado no tiene duelos). */
   function cargarDuelos() {
-    if (!vivo || !perfil || perfil.esVos || !perfil.sonAmigos || !puede().perfil || pidioDuelos) return;
+    if (!vivo || !perfil || perfil.esVos || !puede().perfil || pidioDuelos) return;
     pidioDuelos = true;
     cargarComparacion();
     api.duelos()

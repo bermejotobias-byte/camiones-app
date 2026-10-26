@@ -13,7 +13,7 @@ namespace TruckNavigator.Infrastructure.Competir;
 /// <summary>Por que no se pudo desafiar, rechazar o cancelar. La web decide el texto; el servidor, el motivo.</summary>
 public enum RechazoDeDuelo
 {
-    NoEsAmigo,
+    SinCamionero,
     SinAlias,
     AUnoMismo,
     YaHayUno,
@@ -73,21 +73,21 @@ public sealed record ListaDeDuelos(
     IReadOnlyList<DueloVista> Terminados,
     DateTimeOffset Ahora);
 
-/// <summary>Tu EXP y la de un amigo en un juego, esta semana y desde siempre, y el historial de duelos.</summary>
+/// <summary>Tu EXP y la de otro camionero en un juego, esta semana y desde siempre, y el historial de duelos.</summary>
 public sealed record VosYElJuego(
     string Juego, long VosSemana, long ElSemana, long VosSiempre, long ElSiempre, HistorialDelPar Historial);
 
-/// <summary>"Vos y él": las dos filas del perfil de un amigo, una por juego.</summary>
+/// <summary>"Vos y él": las dos filas del perfil de otro camionero, una por juego.</summary>
 public sealed record VosYEl(IReadOnlyList<VosYElJuego> Juegos);
 
 /// <summary>
-/// Los duelos entre amigos (lo social, parte 2, spec del 24/10/2026, §7): desafiar, listar, rechazar,
+/// Los duelos entre camioneros (lo social, parte 2, spec del 24/10/2026, §7): desafiar, listar, rechazar,
 /// cancelar y vencer. Jugarlos es de <c>DueloTrivia</c> y <c>DueloDonde</c>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Solo entre amigos, y la amistad se mira al desafiar, no al jugar</b>: dejar de seguir no cierra un
-/// duelo abierto. Una cuenta sin alias no desafia ni es desafiada.
+/// <b>Se desafia a cualquier camionero con alias</b>, lo siga o no (decision del usuario del 25/10/2026; antes
+/// era solo entre amigos). Una cuenta sin alias no desafia ni es desafiada.
 /// </para>
 /// <para>
 /// <b>Un duelo abierto por par y por juego</b> lo garantiza el indice unico filtrado de la base; el tope de
@@ -108,7 +108,6 @@ public sealed class DueloService(
     TriviaBanco trivia,
     DondeBanco donde,
     DondeDia dia,
-    SocialService social,
     Random? azar = null)
 {
     /// <summary>Cuantos duelos terminados trae la lista.</summary>
@@ -122,33 +121,28 @@ public sealed class DueloService(
     /// Crea un duelo con su contenido ya sorteado (las 10 preguntas o las 5 fotos). El desafiado lo ve en
     /// el acto, y el que desafio tambien: cada uno juega cuando puede.
     /// </summary>
-    /// <exception cref="DueloRechazo">Sin alias, a uno mismo, a quien no es amigo, con uno abierto, en el tope o sin fotos.</exception>
+    /// <exception cref="DueloRechazo">Sin alias, a uno mismo, a un alias que no existe, con uno abierto, en el tope o sin fotos.</exception>
     public async Task<DueloVista> DesafiarAsync(
-        Guid retador, string aliasDelAmigo, JuegoDeCompetir juego, DateTimeOffset ahora, CancellationToken ct = default)
+        Guid retador, string aliasDelRival, JuegoDeCompetir juego, DateTimeOffset ahora, CancellationToken ct = default)
     {
         if (!await db.DriverProfiles.AnyAsync(p => p.Id == retador && p.Alias != null, ct))
         {
             throw new DueloRechazo(RechazoDeDuelo.SinAlias, "Elegi tu alias para desafiar.");
         }
 
-        // Alias que no existe y alias de una cuenta sin alias son lo mismo: no es tu amigo.
-        var amigo = await IdPorAliasAsync(aliasDelAmigo, ct)
-            ?? throw new DueloRechazo(RechazoDeDuelo.NoEsAmigo, "Solo se desafia a un amigo.");
+        // Alias que no existe y alias de una cuenta sin alias son lo mismo: no hay a quien desafiar.
+        var rival = await IdPorAliasAsync(aliasDelRival, ct)
+            ?? throw new DueloRechazo(RechazoDeDuelo.SinCamionero, "No hay un camionero con ese alias.");
 
-        if (amigo == retador)
+        if (rival == retador)
         {
             throw new DueloRechazo(RechazoDeDuelo.AUnoMismo, "No te podes desafiar a vos mismo.");
-        }
-
-        if (!await social.SonAmigosAsync(retador, amigo, ct))
-        {
-            throw new DueloRechazo(RechazoDeDuelo.NoEsAmigo, "Solo se desafia a un amigo.");
         }
 
         // Un duelo vencido que nadie miro sigue "abierto" en la base y taparia el lugar del par.
         await ResolverVencidosAsync(retador, ahora, ct);
 
-        var (menor, mayor) = Duelo.Par(retador, amigo);
+        var (menor, mayor) = Duelo.Par(retador, rival);
         var abierto = await db.Duelos.AsNoTracking()
             .Where(d => d.Juego == juego && d.ParMenor == menor && d.ParMayor == mayor && d.Estado == EstadoDeDuelo.Abierto)
             .Select(d => (Guid?)d.Id)
@@ -167,15 +161,15 @@ public sealed class DueloService(
         }
 
         var codigos = juego == JuegoDeCompetir.Trivia
-            ? await SortearPreguntasAsync(retador, amigo, ct)
-            : await SortearFotosAsync(retador, amigo, ahora, ct);
+            ? await SortearPreguntasAsync(retador, rival, ct)
+            : await SortearFotosAsync(retador, rival, ahora, ct);
 
         var duelo = new Duelo
         {
             Id = Guid.NewGuid(),
             Juego = juego,
             RetadorId = retador,
-            RetadoId = amigo,
+            RetadoId = rival,
             ParMenor = menor,
             ParMayor = mayor,
             CreadoAt = ahora,
@@ -376,9 +370,9 @@ public sealed class DueloService(
     }
 
     /// <summary>
-    /// Las dos filas de "Vos y el" del perfil de un amigo: tu EXP y la suya en la semana y desde siempre,
-    /// y el historial de duelos, por juego. <c>null</c> si no son amigos (o el alias no existe): la seccion
-    /// no esta.
+    /// Las dos filas de "Vos y el" del perfil de otro camionero: tu EXP y la suya en la semana y desde siempre,
+    /// y el historial de duelos, por juego. Con cualquiera, como desafiar. <c>null</c> si el alias no existe,
+    /// sos vos, o no tenes alias: la seccion no esta.
     /// </summary>
     /// <remarks>
     /// Suma las mismas filas que los rankings (la EXP propia de cada juego), solo de los dos camioneros.
@@ -386,7 +380,8 @@ public sealed class DueloService(
     /// </remarks>
     public async Task<VosYEl?> VosYElAsync(Guid yo, string alias, DateTimeOffset ahora, CancellationToken ct = default)
     {
-        if (await IdPorAliasAsync(alias, ct) is not { } amigo || !await social.SonAmigosAsync(yo, amigo, ct))
+        if (await IdPorAliasAsync(alias, ct) is not { } otro || otro == yo
+            || !await db.DriverProfiles.AnyAsync(p => p.Id == yo && p.Alias != null, ct))
         {
             return null;
         }
@@ -396,11 +391,11 @@ public sealed class DueloService(
         foreach (var juego in new[] { JuegoDeCompetir.Trivia, JuegoDeCompetir.Donde })
         {
             var mia = await ExpAsync(juego, yo, ahora, ct);
-            var suya = await ExpAsync(juego, amigo, ahora, ct);
+            var suya = await ExpAsync(juego, otro, ahora, ct);
 
             juegos.Add(new VosYElJuego(
                 ReglasDeCompetir.Codigo(juego), mia.Semana, suya.Semana, mia.Siempre, suya.Siempre,
-                await HistorialAsync(yo, amigo, juego, ct)));
+                await HistorialAsync(yo, otro, juego, ct)));
         }
 
         return new VosYEl(juegos);

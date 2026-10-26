@@ -107,10 +107,12 @@ test('el historial del par: ganados – perdidos, y los empates sólo si los hub
 });
 
 test('los motivos de un desafío rechazado se dicen con palabras, y todos distintos', () => {
-  const motivos = ['sin-alias', 'a-uno-mismo', 'ya-hay-uno', 'tope', 'sin-fotos', 'no-es-amigo'];
+  const motivos = ['sin-alias', 'a-uno-mismo', 'ya-hay-uno', 'tope', 'sin-fotos', 'sin-camionero'];
   const textos = motivos.map((motivo) => R.mensajeDeDesafio({ problem: { motivo } }, 'la_chata'));
   assert.equal(new Set(textos).size, motivos.length);
   assert.match(R.mensajeDeDesafio({ problem: { motivo: 'sin-fotos' } }, 'la_chata'), /Todavía no hay fotos nuevas para un duelo con la_chata/);
+  assert.equal(R.mensajeDeDesafio({ problem: { motivo: 'sin-camionero' } }, 'la_chata'), 'No encontramos a @la_chata.');
+  assert.equal(R.mensajeDeDesafio({ problem: { motivo: 'sin-camionero' } }), 'No encontramos a ese camionero.');
   assert.match(R.mensajeDeDesafio({ status: 0 }), /conexión/);
 });
 

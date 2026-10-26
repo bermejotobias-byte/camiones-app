@@ -173,7 +173,7 @@ export function mensajeDeDesafio(error, alias = '') {
     case 'ya-hay-uno': return 'Ya tienen un duelo abierto en este juego.';
     case 'tope': return 'Ya tenés 10 desafíos esperando respuesta. Esperá a que jueguen o cancelá alguno.';
     case 'sin-fotos': return `Todavía no hay fotos nuevas para un duelo con ${alias || 'tu amigo'}.`;
-    case 'no-es-amigo': return 'Sólo se desafía a un amigo.';
+    case 'sin-camionero': return `No encontramos a ${alias ? `@${alias}` : 'ese camionero'}.`;
     default: return error?.status === 0
       ? 'No se pudo mandar el desafío. Revisá la conexión.'
       : 'No se pudo mandar el desafío. Probá de nuevo.';

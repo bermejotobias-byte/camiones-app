@@ -233,7 +233,7 @@ const variantesDeDuelo = {
   'vos y él': U.vosYEl({ alias: 'ruso_tbf', datos: D.vosYElDe(), yo: 'tobias_tbf' }),
   'vos y él cargando': U.vosYEl({ alias: 'ruso_tbf', estado: 'cargando' }),
   'vos y él sin red': U.vosYEl({ alias: 'ruso_tbf', estado: 'sin-red' }),
-  'desafiar y su hint': U.botonDeDesafiar() + U.pistaDeDesafiar(),
+  'desafiar': U.botonDeDesafiar(),
   'te están esperando': U.teEstanEsperando([abierto(), abierto({ juego: 'donde', total: 5, sosElRetador: true })], { ahoraMs: D.AHORA_MS }),
   'la pregunta de un duelo': T.pantallaPartida({ pregunta: D.preguntaDe(2, { ahoraMs: D.AHORA_MS }), resultado: null, segundos: 30, fraccion: 1, ahoraMs: D.AHORA_MS, duelo: true }),
   'la última pregunta de un duelo': T.pantallaPartida({ pregunta: D.preguntaDe(10, { ahoraMs: D.AHORA_MS }), resultado: { ...D.respuestaDe({ terminaste: true }), fin: true, racha: 0 }, texto: 'x', segundos: 3, fraccion: 0.1, ahoraMs: D.AHORA_MS, duelo: true })

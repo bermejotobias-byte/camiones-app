@@ -4311,8 +4311,10 @@ Por decisión del usuario, **un duelo no suma a la liga ni a los rankings**. Por
 excluirlo, y el primero que se olvidara lo metería en la liga. Tampoco gastan ruedas, ni dan pistas (el
 cupo es diario y uno llegaría con tres y el otro con ninguna), ni avanzan metas o la racha.
 
-- **Sólo entre amigos, mirado al desafiar.** El servidor lo rechaza aunque la pantalla no ofrezca el botón.
-  Si después uno deja de seguir al otro, el duelo abierto se termina igual.
+- **Con cualquier camionero con alias, lo sigas o no** (corrección del usuario del 25/10/2026, después de
+  probarlos en el teléfono; hasta ahí eran sólo entre amigos, mirado al desafiar). Un alias que no es de
+  nadie es un 404 `sin-camionero` (antes, un 403 `no-es-amigo`). *Vos y él* sigue a desafiar: está en el
+  perfil de cualquiera, porque la EXP de cada juego ya es pública en los rankings.
 - **El contenido se sortea al desafiar**: 10 preguntas en Azar y todas las categorías, prefiriendo las que
   ninguno vio en sus últimas 100; o 5 fotos. Cada uno juega cuando puede, en cualquier orden, y **vence a
   las 48 h**, resuelto en el próximo pedido.
@@ -4358,7 +4360,8 @@ juega, gana**. Un bot que contesta todo bien puede ganar la liga y el ranking de
   opcionales.
 - **Sin notificaciones**: un duelo nuevo se ve al abrir la app, en *Te están esperando* y en la burbuja de
   DUELOS. Por eso *Desafío enviado* dice *"<alias> lo ve en Te están esperando"* y no *"Te avisamos"*.
-- **La hoja de amigos de Competir lista los 12 que trae `/api/social/amigos`**; a cualquier otro amigo se
-  lo desafía desde su perfil. Si alguien tiene más de 12, hay que paginarla.
+- **La hoja de DUELOS tiene a mano los 12 amigos que trae `/api/social/amigos`** y BUSCAR A OTRO
+  CAMIONERO, que lleva a Buscar: a cualquier otro se lo desafía desde su perfil, al que también se llega
+  tocando una fila del ranking o de la liga.
 - **Lo que no hay**: Bloquear (antes del chat, parte 3), divisiones, notificaciones push, editor de avatar
   (los skins se ven como un "?") y ranking global.

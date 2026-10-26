@@ -55,9 +55,7 @@ public sealed class DueloServiceTests : IAsyncLifetime
     private static DueloService Servicio(AppDbContext db, DondeBanco? banco = null, int semilla = 7)
     {
         var dia = new DondeDia();
-        var social = new SocialService(
-            db, new PerfilSocialReader(db, new ProgressionReader(db)), new TriviaRankingReader(db), new DondeRankingReader(db, dia));
-        return new DueloService(db, TriviaPartidasTests.BancoDePrueba(), banco ?? BancoDeDuelos(), dia, social, new Random(semilla));
+        return new DueloService(db, TriviaPartidasTests.BancoDePrueba(), banco ?? BancoDeDuelos(), dia, new Random(semilla));
     }
 
     private static DateTimeOffset En(int anio, int mes, int dia, int hora = 12) => new(anio, mes, dia, hora, 0, 0, BsAs);
@@ -91,25 +89,26 @@ public sealed class DueloServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_quien_no_es_amigo_no()
+    public async Task A_cualquiera_con_alias_aunque_no_se_sigan()
     {
         var yo = await CamioneroAsync("ElGaucho");
-        var ajeno = await CamioneroAsync("ElRuso");
+        var ruso = await CamioneroAsync("ElRuso");
         await CamioneroAsync(null);
         // Una cuenta sin alias que yo sigo a mano en la base: no existe para lo social.
         var sinAlias = await CamioneroAsync(null);
         await SigueAsync(yo, sinAlias);
 
-        foreach (var alias in new[] { "ElRuso", "elruso", "NoExiste", "", "   ", "__", sinAlias.ToString() })
+        foreach (var alias in new[] { "NoExiste", "", "   ", "__", sinAlias.ToString(), sinAlias.ToString("N") })
         {
             var rechazo = await Assert.ThrowsAsync<DueloRechazo>(
                 () => _duelos.DesafiarAsync(yo, alias, JuegoDeCompetir.Trivia, Ahora));
-            Assert.Equal(RechazoDeDuelo.NoEsAmigo, rechazo.Motivo);
+            Assert.Equal(RechazoDeDuelo.SinCamionero, rechazo.Motivo);
         }
 
-        // Que el otro me siga a mi, y no al reves, ya los hace amigos: ahi si.
-        await SigueAsync(ajeno, yo);
-        Assert.NotNull(await _duelos.DesafiarAsync(yo, "ElRuso", JuegoDeCompetir.Trivia, Ahora));
+        // Ninguno sigue al otro (desde el 25/10/2026 no hace falta), y el alias no distingue mayusculas.
+        Assert.False(await _db.Seguimientos.AnyAsync(s => s.SeguidorId == ruso || s.SeguidoId == ruso));
+        var vista = await _duelos.DesafiarAsync(yo, "elruso", JuegoDeCompetir.Trivia, Ahora);
+        Assert.Equal("ElRuso", vista.Rival.Alias);
         Assert.Equal(1, await _db.Duelos.CountAsync());
     }
 
@@ -140,7 +139,7 @@ public sealed class DueloServiceTests : IAsyncLifetime
 
         var haciaElla = await Assert.ThrowsAsync<DueloRechazo>(
             () => _duelos.DesafiarAsync(amigo, sinAlias.ToString("N"), JuegoDeCompetir.Trivia, Ahora));
-        Assert.Equal(RechazoDeDuelo.NoEsAmigo, haciaElla.Motivo);
+        Assert.Equal(RechazoDeDuelo.SinCamionero, haciaElla.Motivo);
 
         var inventado = await Assert.ThrowsAsync<DueloRechazo>(
             () => _duelos.DesafiarAsync(Guid.NewGuid(), "ElRuso", JuegoDeCompetir.Trivia, Ahora));
@@ -629,10 +628,8 @@ public sealed class DueloServiceTests : IAsyncLifetime
         Assert.Equal(vista.Id, Assert.Single((await _duelos.ListarAsync(yo, Ahora.AddHours(1))).ParaJugar).Id);
         Assert.Equal(vista.Id, Assert.Single((await _duelos.ListarAsync(ruso, Ahora.AddHours(1))).ParaJugar).Id);
         Assert.NotNull(await _duelos.LeerAsync(ruso, vista.Id, Ahora.AddHours(1)));
-        // Pero un duelo nuevo si necesita la amistad.
-        var rechazo = await Assert.ThrowsAsync<DueloRechazo>(
-            () => _duelos.DesafiarAsync(yo, "ElRuso", JuegoDeCompetir.Donde, Ahora.AddHours(2)));
-        Assert.Equal(RechazoDeDuelo.NoEsAmigo, rechazo.Motivo);
+        // Y uno nuevo tampoco la necesita: se desafia a cualquiera.
+        Assert.NotNull(await _duelos.DesafiarAsync(yo, "ElRuso", JuegoDeCompetir.Donde, Ahora.AddHours(2)));
     }
 
     [Fact]
@@ -702,7 +699,7 @@ public sealed class DueloServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Vos_y_el_solo_entre_amigos()
+    public async Task Vos_y_el_con_cualquier_camionero()
     {
         var (yo, ruso) = await AmigosAsync();
         var extrano = await CamioneroAsync("Extrano");
@@ -734,8 +731,12 @@ public sealed class DueloServiceTests : IAsyncLifetime
         Assert.Equal((12L, 30L, 12L, 530L), (suya!.Juegos[0].VosSemana, suya.Juegos[0].ElSemana, suya.Juegos[0].VosSiempre, suya.Juegos[0].ElSiempre));
         Assert.Equal(new HistorialDelPar(0, 1, 0), suya.Juegos[0].Historial);
 
-        // Con quien no es amigo, con uno mismo, con un alias que no existe o con una cuenta sin alias: no esta.
-        Assert.Null(await _duelos.VosYElAsync(yo, "Extrano", Ahora));
+        // Con quien no te sigue ni seguis, tambien esta: se lo puede desafiar.
+        Assert.False(await _db.Seguimientos.AnyAsync(s => s.SeguidorId == extrano || s.SeguidoId == extrano));
+        var conElExtrano = await _duelos.VosYElAsync(yo, "Extrano", Ahora);
+        Assert.Equal((30L, 0L), (conElExtrano!.Juegos[0].VosSemana, conElExtrano.Juegos[0].ElSemana));
+
+        // Con uno mismo, con un alias que no existe o sin alias propio: no esta.
         Assert.Null(await _duelos.VosYElAsync(yo, "ElGaucho", Ahora));
         Assert.Null(await _duelos.VosYElAsync(yo, "NoExiste", Ahora));
         Assert.Null(await _duelos.VosYElAsync(Guid.NewGuid(), "ElRuso", Ahora));

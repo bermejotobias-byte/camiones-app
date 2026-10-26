@@ -282,30 +282,30 @@ test('Desafío enviado: el mono, la tarjeta del juego y LISTO; sin prometer un a
   assert.match(donde, /GUESSR<\/span><b>¿Dónde estoy\?<\/b><small>Las mismas 5 fotos para los dos/);
 });
 
-/* --- el perfil de un amigo: Desafiar y Vos y él ------------------------------------------------ */
+/* --- el perfil de otro camionero: Desafiar y Vos y él ------------------------------------------ */
 
 const desafio = (extra = {}) => ({
   boton: U.botonDeDesafiar(),
-  pista: U.pistaDeDesafiar(),
   seccion: U.vosYEl({ alias: 'ruso_tbf', nombre: 'El Ruso', yo: 'tobias_tbf', datos: D.vosYElDe(), ...extra })
 });
 
-test('vos_y_el_solo_si_son_amigos', () => {
+test('desafiar_y_vos_y_el_con_cualquier_camionero', () => {
   const amigo = perfilDe({ esVos: false, loSeguis: true, sonAmigos: true });
   const html = S.perfilAjeno(amigo, { puedeSeguir: true, desafio: desafio() });
   assert.match(html, /data-accion="desafiar"[^>]*>[\s\S]*Desafiar<\/button>/);
   assert.match(html, /Vos y El Ruso/);
-  assert.doesNotMatch(html, /Seguilo y ya pueden desafiarse/);
+  assert.doesNotMatch(html, /Seguilo y ya pueden desafiarse/, 'seguir ya no es lo que habilita desafiar');
 
   // Los amigos pueden ser porque ÉL te sigue: seguir de un lado ya los hace amigos (parte 1 §6).
   const teSigue = S.perfilAjeno(perfilDe({ esVos: false, teSigue: true, sonAmigos: true }), { puedeSeguir: true, desafio: desafio() });
   assert.match(teSigue, /data-accion="desafiar"/);
   assert.match(teSigue, /Vos y El Ruso/);
 
-  // Sin ser amigos: ni el botón ni la comparación, y el hint de que seguirlo lo habilita.
-  const otro = S.perfilAjeno(perfilDe({ esVos: false }), { puedeSeguir: true, desafio: desafio() });
-  assert.doesNotMatch(otro, /data-accion="desafiar"|Vos y /);
-  assert.match(otro, /Seguilo y ya pueden desafiarse en los juegos/);
+  // Sin seguirse en ningún sentido, también (decisión del usuario del 25/10/2026): el botón y la comparación.
+  const otro = S.perfilAjeno(perfilDe({ esVos: false, sonAmigos: false }), { puedeSeguir: true, desafio: desafio() });
+  assert.match(otro, /data-accion="desafiar"/);
+  assert.match(otro, /Vos y El Ruso/);
+  assert.match(otro, /data-accion="seguir"/, 'sigue ofreciendo SEGUIR');
 
   // Tu propio perfil abierto como el de otro, y el que no tiene datos de duelos: nada de esto.
   const propio = S.perfilAjeno(perfilDe({ esVos: true, sonAmigos: false }), { puedeSeguir: false, desafio: desafio() });

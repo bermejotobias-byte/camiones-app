@@ -272,7 +272,7 @@ test('los_duelos_en_sus_tres_listas_con_el_historial', () => {
   });
   const html = duelos(lista);
 
-  assert.match(html, /Desafiar a un amigo/);
+  assert.match(html, /Desafiar a un camionero/);
   assert.match(html, /Las mismas 10 preguntas para los dos · No gasta ruedas ni suma a la liga/);
 
   // Para jugar: te desafió, de qué es y cuánto falta, con JUGAR.
@@ -338,7 +338,7 @@ test('la burbuja de DUELOS cuenta los de Para jugar y se apaga en la propia pest
 test('sin duelos cada lista dice que está vacía', () => {
   const html = duelos(D.listaDe());
   assert.match(html, /Nadie te desafió por ahora/);
-  assert.match(html, /No hay duelos esperando a un amigo/);
+  assert.match(html, /No hay duelos esperando al otro/);
   assert.match(html, /Todavía no terminaste ningún duelo/);
   assert.match(html, /Para jugar · 0/);
 });
@@ -395,24 +395,27 @@ test('si no llegó, la pestaña dice que no llegó y deja reintentar, sin tirar 
   }
 });
 
-test('la hoja de amigos: cargando, sin amigos, sin red y con la lista de la parte 1', () => {
+test('la hoja de desafiar: cargando, sin amigos, sin red y con la lista de la parte 1, y siempre buscar a otro', () => {
   assert.match(P.hojaDeAmigos({ juego: 'trivia', amigos: null }), /so-spinner/);
   assert.match(P.hojaDeAmigos({ juego: 'trivia', amigos: false }), /data-accion="reintentar-amigos"/);
 
   const vacia = P.hojaDeAmigos({ juego: 'trivia', amigos: [] });
-  assert.match(vacia, /Todavía no tenés amigos en la app/);
-  assert.match(vacia, /data-accion="buscar-amigos"/);
+  assert.match(vacia, /Todavía no tenés amigos en la app. Buscá a cualquier camionero/);
+  assert.match(vacia, /data-accion="buscar-amigos">Buscar a otro camionero</);
 
   const html = P.hojaDeAmigos({
     juego: 'donde',
     amigos: [{ alias: 'la_chata', nombreAMostrar: 'La Chata', nivel: 3, nivelNombre: 'Fletero', kilometros: 1, loSeguis: true }]
   });
   assert.match(html, /role="dialog"/);
-  assert.match(html, /Desafiar a un amigo/);
+  assert.match(html, /Desafiar a un camionero/);
   assert.match(html, /en ¿Dónde estoy\?/);
   assert.match(html, /so-persona/);
   assert.match(html, /Nivel 3 · Fletero/);
   assert.match(html, /data-accion="desafiar-a" data-alias="la_chata">Desafiar</);
+  // Se desafía a cualquiera (25/10/2026): con amigos en la lista también se puede ir a buscar a otro.
+  assert.match(html, /data-accion="buscar-amigos">Buscar a otro camionero</);
+  assert.ok(html.indexOf('cp-hoja-lista') < html.indexOf('buscar-amigos'), 'abajo de la lista');
 });
 
 test('mientras viaja un desafío el botón no responde, y uno sin fotos queda apagado con el mono', () => {

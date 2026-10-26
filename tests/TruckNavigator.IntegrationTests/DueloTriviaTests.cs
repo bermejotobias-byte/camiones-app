@@ -58,9 +58,7 @@ public sealed class DueloTriviaTests : IAsyncLifetime
     private static (DueloService Duelos, DueloTrivia Trivia) Servicios(AppDbContext db, TriviaBanco banco, int semilla = 7)
     {
         var dia = new DondeDia();
-        var social = new SocialService(
-            db, new PerfilSocialReader(db, new ProgressionReader(db)), new TriviaRankingReader(db), new DondeRankingReader(db, dia));
-        var duelos = new DueloService(db, banco, new DondeBanco([], "imagenes"), dia, social, new Random(semilla));
+        var duelos = new DueloService(db, banco, new DondeBanco([], "imagenes"), dia, new Random(semilla));
         return (duelos, new DueloTrivia(db, banco, duelos, new Random(semilla)));
     }
 

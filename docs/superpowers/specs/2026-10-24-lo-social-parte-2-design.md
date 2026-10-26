@@ -17,7 +17,7 @@ Son tres cosas, cada una con un público distinto:
 |---|---|---|
 | **Rankings** | Todos los camioneros | La EXP del juego en el día, la semana, el mes y el año |
 | **Liga** | 15 camioneros de tu nivel, armados por semana | La EXP del juego en la semana, con premio para los tres primeros |
-| **Duelos** | Un amigo | Una partida igual para los dos, que cada uno juega cuando puede |
+| **Duelos** | Cualquier camionero (desde el 25/10/2026; antes, un amigo) | Una partida igual para los dos, que cada uno juega cuando puede |
 
 La liga sale de las de Duolingo, estudiadas el 23/10/2026 en el teléfono del usuario con REA (el APK y
 las pantallas). La regla de la casa vale: **la estructura se copia, el tema se cambia.**
@@ -34,7 +34,9 @@ Es la **parte 2 de 4**. Siguen el chat privado (3) y los grupos de chat con su l
 - **Sin ascensos ni descensos por ahora.** No hay divisiones (Bronce, Plata…): hay una sola liga
   por juego, que se rearma cada semana.
 - **Los tres primeros ganan insignias y skins exclusivos para el avatar.**
-- **Los duelos son sólo entre amigos** (seguirse en cualquier sentido, parte 1 §6) y **sólo en la
+- **Los duelos son con cualquier camionero que tenga alias, lo sigas o no** (corrección del usuario del
+  25/10/2026, después de probarlos en el teléfono: *"que se pueda desafiar a cualquiera, sea seguidor
+  mutual o no"*; hasta ahí eran sólo entre amigos) y **sólo en la
   Trivia y en ¿Dónde estoy?**.
 - **Los duelos van aparte**: textual, *"no suma a esa liga de 15 la exp sumada"*. Tampoco suman a los
   rankings.
@@ -89,7 +91,7 @@ Y de la parte 1, que entran ahora:
 - la tarjeta de cada juego en Juegos: el enlace RANKING de hoy pasa a abrir Competir en la pestaña
   LIGA de ese juego, con *"Vas N.º en tu liga"*;
 - el final de cada partida (*Ver la liga*);
-- el perfil (*Te están esperando*) y el de un amigo (DESAFIAR, *Vos y él*).
+- el perfil (*Te están esperando*) y el de otro camionero (DESAFIAR, *Vos y él*), sea o no tu amigo.
 
 La pantalla de ranking de la trivia (`views/trivia-ranking.js`) **se retira**: su lugar es la pestaña
 RANKING de Competir. El ranking de hoy y de la semana que muestra el final de ¿Dónde estoy? se queda,
@@ -225,10 +227,11 @@ Bajar de puesto no se festeja ni se dice en ese momento: se ve en la tabla.
 
 ### Lo común a los dos juegos
 
-- **Sólo entre amigos.** DESAFIAR está en el perfil de un amigo y en la pestaña DUELOS, que abre la
-  lista de tus amigos. A quien no es tu amigo no se lo puede desafiar: el servidor lo rechaza aunque
-  la pantalla no ofrezca el botón. **La amistad se mira al desafiar, no al jugar**: si después uno deja
-  de seguir al otro, el duelo abierto se puede terminar igual. Es mi decisión.
+- **Con cualquier camionero con alias** (25/10/2026). DESAFIAR está en el perfil de cualquier otro
+  camionero —se llega desde los rankings, la liga, Buscar o las listas— y en la pestaña DUELOS, cuya
+  hoja tiene a tus amigos a mano y **BUSCAR A OTRO CAMIONERO**, que lleva a Buscar. Seguirse no hace
+  falta ni antes ni después. Un alias que no es de nadie (o de una cuenta sin alias) es un 404
+  `sin-camionero`.
 - **Desafiar crea el duelo con su contenido ya sorteado** (las 10 preguntas o las 5 fotos), y el
   desafiado **lo ve en el acto** en *Te están esperando* y en DUELOS. **Cada uno juega cuando puede, en
   cualquier orden.** Desafiar no te obliga a jugar primero: el que desafió lo encuentra en *Para jugar*
@@ -253,7 +256,7 @@ Bajar de puesto no se festeja ni se dice en ese momento: se ve en la tabla.
   una pregunta de la trivia.
 - **El historial del par** cuenta ganados, perdidos y empates entre esos dos, por juego y sumado, y se
   ve en cada duelo terminado (*"historial 4 – 2"*) y en *Vos y él*.
-- **REVANCHA** crea un duelo nuevo en el mismo juego, contra el mismo amigo.
+- **REVANCHA** crea un duelo nuevo en el mismo juego, contra el mismo rival.
 - **Ruedas, pistas, metas, récords y logros**: un duelo no gasta ruedas, **no da pistas**, no avanza
   metas ni logros, no cuenta para la racha de la trivia ni para el ranking ni la liga. Es mi decisión,
   salvo lo de la liga y los rankings, que es del usuario.
@@ -325,11 +328,13 @@ teléfono del duelo de ¿Dónde estoy? sí espera a que el usuario apruebe la ta
 
 ## 8. Vos y él
 
-En el perfil de un amigo (`Amigo.dc.html`), dos filas, una por juego, con:
+En el perfil de otro camionero (`Amigo.dc.html`), dos filas, una por juego, con:
 - tu EXP y la suya en la **semana** y desde **siempre** (las pestañas del tablero);
 - el historial de duelos de ese juego (*"Vos 4 – 2"*).
 
-Sólo entre amigos. Con alguien que no es tu amigo, la sección no está.
+Con cualquier camionero, como desafiar (25/10/2026): la EXP de cada juego ya es pública en los
+rankings, así que compararla no muestra nada nuevo. Sólo no está en tu propio perfil, sin alias propio
+y para el invitado.
 
 ## 9. Qué EXP va adónde
 
@@ -354,7 +359,7 @@ Con `puede()` (AD-51), no con `isSignedIn()`:
 | Ver los rankings | — | Sí | Sí |
 | Ver la liga | — | La tarjeta y los premios, con el mono: *"Con una cuenta entrás a la liga"* | Sí |
 | Entrar a la liga | — | No | Sí, jugando |
-| Desafiar, jugar un duelo | — | No: el mono dice el motivo, sin 401 | Con un amigo |
+| Desafiar, jugar un duelo | — | No: el mono dice el motivo, sin 401 | Con cualquier camionero |
 
 Una cuenta **sin alias** no entra a la liga ni desafía, y el mono la manda a elegir alias, como en la
 parte 1.
@@ -366,7 +371,7 @@ parte 1.
 | `GET /api/juegos/{juego}/ranking?periodo=dia\|semana\|mes\|anio` | El ranking de §5 |
 | `GET /api/juegos/{juego}/liga` | Tu grupo de esta semana (o que todavía no entraste), lo que falta para el cierre, los premios, la tabla y el globo del mono |
 | `GET /api/juegos/ligas/cierres` y `POST /api/juegos/ligas/cierres/{id}/visto` | Los cierres con premio que todavía no viste, y marcarlos |
-| `POST /api/duelos` | Desafiar a un amigo en un juego |
+| `POST /api/duelos` | Desafiar a un camionero en un juego |
 | `GET /api/duelos` | Tus duelos: para jugar, esperando y terminados |
 | `GET /api/duelos/{id}` | Un duelo, con el resultado del otro sólo si terminaste |
 | `POST /api/duelos/{id}/rechazar` y `/cancelar` | Rechazar (el desafiado) y cancelar (el que desafió) |
@@ -384,7 +389,8 @@ se agrega uno, el test lo frena hasta mirarlo.
 
 ## 12. Riesgos que se aceptan
 
-- **Sin Bloquear**, cualquiera que te siga es tu amigo y te puede desafiar. Lo acotan los topes de §7 y
+- **Sin Bloquear**, cualquier camionero te puede desafiar (desde el 25/10/2026 no hace falta ni que te
+  siga). Lo acotan los topes de §7 y
   RECHAZAR; el desafío no lleva texto libre, así que no es un canal de mensajes. Bloquear tiene que
   estar antes del chat (parte 3), que sí lo es.
 - **Pasarse las respuestas de un duelo** por WhatsApp entre amigos: no se puede evitar y no hay nada en
@@ -430,7 +436,7 @@ Además de las marcadas en el texto:
   - lo que viaja de un duelo antes de terminar: nada del otro, y nada de la correcta ni de la foto,
     recorriendo los valores (AD-57: los nombres no alcanzan);
   - la foto n+1 del duelo da 404;
-  - desafiar a quien no es amigo, los topes, rechazar, vencer;
+  - desafiar a cualquiera (y a un alias que no existe), los topes, rechazar, vencer;
   - el invitado y la cuenta sin alias.
 - **Tests de la web**: las pantallas contra el lienzo, como en Juegos; el globo del mono en sus tres
   casos; tu fila siempre a la vista; los datos de prueba con la forma de los records de C# (trampa de

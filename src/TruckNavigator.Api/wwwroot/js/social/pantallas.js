@@ -181,9 +181,9 @@ export function tuPerfil(perfil, { amigos = [], sinRed = false, esperando = '' }
  * - `puedeSeguir` es falso cuando el perfil es el tuyo: no hay a quién seguir ni reportar.
  *   El invitado sí ve SEGUIR: al tocarlo, la vista le ofrece la cuenta.
  * - `enviando`: mientras viaja el pedido, el botón no responde a otro toque.
- * - `desafio` (parte 2): `{ boton, seccion, pista }`, ya armados por competir/duelo.js. Con amigos van
- *   DESAFIAR y *Vos y él* (`Amigo.dc.html`); sin serlo, el hint de que seguir los habilita
- *   (`Otro.dc.html`). Sin `desafio` (o en tu propio perfil) no hay nada de eso. Conversar es de la parte 3.
+ * - `desafio` (parte 2): `{ boton, seccion }`, ya armados por competir/duelo.js: DESAFIAR y *Vos y él*
+ *   (`Amigo.dc.html`), con cualquier camionero, lo sigas o no (25/10/2026). Sin `desafio` (o en tu
+ *   propio perfil) no hay nada de eso. Conversar es de la parte 3.
  */
 export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desafio = null } = {}) {
   const alias = e(perfil.alias);
@@ -196,9 +196,8 @@ export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desa
     ? `<button type="button" class="so-btn so-borde so-ancho" data-accion="dejar" data-alias="${alias}"${espera}>${DIBUJO.tilde(18, '#43c98b')}Siguiendo</button>`
     : `<button type="button" class="so-btn so-celeste so-ancho" data-accion="seguir" data-alias="${alias}"${espera}>${DIBUJO.agregar}Seguir</button>`;
 
-  // Desafiar es entre amigos (seguirse en cualquier sentido, parte 1 §6); a quien no lo es, se le dice cómo.
-  const deDuelos = !desafio || !puedeSeguir ? ''
-    : perfil.sonAmigos ? `${desafio.boton}${desafio.seccion}` : (desafio.pista ?? '');
+  // Se desafía a cualquiera, lo sigas o no (decisión del usuario del 25/10/2026).
+  const deDuelos = !desafio || !puedeSeguir ? '' : `${desafio.boton}${desafio.seccion}`;
 
   return `
     <section class="social so-otro">

@@ -1,11 +1,10 @@
 /**
  * Los duelos en el perfil de un camionero (spec 2026-10-24-lo-social-parte-2 §4, §7, §8 y §10):
- * DESAFIAR y *Vos y él* sólo entre amigos, la hoja de elegir juego, *Desafío enviado*, VER EL DUELO
+ * DESAFIAR y *Vos y él* con cualquier camionero, la hoja de elegir juego, *Desafío enviado*, VER EL DUELO
  * con uno abierto y ¿DÓNDE ESTOY? apagado sin fotos. La vista del perfil de otro (views/camionero.js)
  * montada sobre el DOM de juguete con `api` reemplazado.
  *
- * Lo que se fija es lo que no se ve hasta tocar: el invitado no pide nada de duelos, un desconocido
- * tampoco, el doble toque manda un desafío, y la comparación no se pide de nuevo al cambiar de SEMANA
+ * Lo que se fija es lo que no se ve hasta tocar: el invitado no pide nada de duelos, el doble toque manda un desafío, y la comparación no se pide de nuevo al cambiar de SEMANA
  * a SIEMPRE.
  *
  * Correr con:  node --test tests/web/competir-perfil.test.mjs
@@ -84,20 +83,25 @@ test('el perfil de un amigo trae Vos y él y sus duelos, y dibuja DESAFIAR', asy
   assert.doesNotMatch(host.innerHTML, /Seguilo y ya pueden desafiarse/);
 });
 
-test('con alguien que no es tu amigo no se pide ni se dibuja nada de duelos, y se dice cómo habilitarlos', async (t) => {
-  const { host, servidor } = await montar(t, { perfil: perfilDe({ esVos: false }) });
+test('con alguien que no seguís ni te sigue también: Vos y él, sus duelos y DESAFIAR', async (t) => {
+  const { host, servidor } = await montar(t, { perfil: perfilDe({ esVos: false, sonAmigos: false }) });
 
-  assert.equal(servidor.de('vosYEl').length, 0, 'el servidor da 404: ni se pregunta');
-  assert.equal(servidor.de('duelos').length, 0);
-  assert.equal(host.buscarBoton('desafiar'), null);
-  assert.doesNotMatch(host.innerHTML, /Vos y /);
-  assert.match(host.innerHTML, /Seguilo y ya pueden desafiarse en los juegos/);
+  assert.deepEqual(servidor.de('vosYEl'), [['vosYEl', 'ruso_tbf']]);
+  assert.equal(servidor.de('duelos').length, 1);
+  assert.ok(host.buscarBoton('desafiar'));
+  assert.ok(host.buscarBoton('seguir'), 'y se lo puede seguir');
+  assert.match(host.innerHTML, /Vos y ruso_tbf/);
 });
 
-test('el invitado ve el perfil con el hint y no pide nada que le dé 401', async (t) => {
-  const { host, servidor } = await montar(t, { perfil: perfilDe({ esVos: false }), puede: () => ({ perfil: false }) });
+test('el invitado ve DESAFIAR, que le ofrece la cuenta, y no pide nada que le dé 401', async (t) => {
+  const { host, servidor, cuentas } = await montar(t, { perfil: perfilDe({ esVos: false }), puede: () => ({ perfil: false }) });
   assert.equal(servidor.de('vosYEl').length + servidor.de('duelos').length, 0);
-  assert.match(host.innerHTML, /Seguilo y ya pueden desafiarse/);
+  assert.doesNotMatch(host.innerHTML, /Vos y /, 'no tiene con qué compararse');
+
+  host.tocar('desafiar');
+  await vaciar();
+  assert.deepEqual(cuentas, ['duelos']);
+  assert.equal(servidor.de('desafiar').length, 0);
 });
 
 test('tu propio perfil abierto como el de otro no tiene DESAFIAR ni Vos y él', async (t) => {
@@ -107,16 +111,16 @@ test('tu propio perfil abierto como el de otro no tiene DESAFIAR ni Vos y él', 
   assert.doesNotMatch(host.innerHTML, /Vos y /);
 });
 
-test('seguirlo los hace amigos: recién ahí se piden la comparación y los duelos', async (t) => {
+test('seguirlo no vuelve a pedir la comparación ni los duelos: ya estaban', async (t) => {
   const { host, servidor } = await montar(t, { perfil: perfilDe({ esVos: false }) });
-  assert.equal(servidor.de('vosYEl').length, 0);
+  assert.equal(servidor.de('vosYEl').length, 1);
 
   host.tocar('seguir');
   await vaciar();
   assert.equal(servidor.de('socialSeguir').length, 1);
   assert.equal(servidor.de('vosYEl').length, 1);
-  assert.ok(host.buscarBoton('desafiar'), 'ya se pueden desafiar');
-  assert.doesNotMatch(host.innerHTML, /Seguilo y ya pueden desafiarse/);
+  assert.equal(servidor.de('duelos').length, 1);
+  assert.ok(host.buscarBoton('desafiar'));
 });
 
 test('SEMANA y SIEMPRE cambian los números sin volver a pedir la comparación', async (t) => {
