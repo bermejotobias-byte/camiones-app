@@ -135,6 +135,8 @@ test('la fila de crear cuenta del invitado también tiene el suyo', () => {
 });
 
 const ROJOS = ['#f0736a', '#b6362b'];
+// El verde y el rojo de la paleta son semanticos (exito, emergencia): ningun dibujo del zocalo los usa.
+const VERDES = ['#43c98b', '#1c7d51'];
 const tonos = (svg) => new Set([...svg.matchAll(/#[0-9a-fA-F]{3,6}/g)].map((m) => m[0].toLowerCase()));
 
 test('Cada_acceso_tiene_su_dibujo', () => {
@@ -147,6 +149,7 @@ test('Cada_acceso_tiene_su_dibujo', () => {
     assert.doesNotMatch(svg, /var\(--/, `${acceso.id} usa un token del tema`);
     // El rojo era del S.O.S. y ya no está en el zócalo.
     for (const rojo of ROJOS) assert.ok(!tonos(svg).has(rojo), `${acceso.id} lleva el rojo del S.O.S.`);
+    for (const verde of VERDES) assert.ok(!tonos(svg).has(verde), `${acceso.id} lleva el verde semántico`);
   }
 });
 

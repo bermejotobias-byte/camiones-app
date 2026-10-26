@@ -146,10 +146,11 @@ const DIBUJOS = {
   reportes:  ilu(F.triangulo, '#f5a524', '#9a6508', `<path d="M16 13v5.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="16" cy="22.8" r="1.7" fill="#fff"/>`),
 
   // PERFIL y CHAT del zocalo de cinco (26/10/2026): a dos tonos, con la sombra corrida 2 px como
-  // los demas y en la paleta fria. El azul de la persona y el verde del globo de dialogo se
-  // distinguen de sus vecinos del zocalo (celeste, violeta e indigo). El rojo ya no esta aca.
+  // los demas y en la paleta fria. El globo de dialogo va en el celeste del boceto aprobado
+  // (chat-bocetos.html, opcion A). El verde y el rojo son SEMANTICOS (exito, emergencia) y no van
+  // en un dibujo decorativo del zocalo.
   perfil:    ilu(F.persona, '#5b9cf2', '#2a5fb0'),
-  chat:      ilu(F.chat, '#43c98b', '#1c7d51', `<circle cx="12" cy="15" r="1.7" fill="#fff"/><circle cx="17.5" cy="15" r="1.7" fill="#fff"/><circle cx="23" cy="15" r="1.7" fill="#fff"/>`),
+  chat:      ilu(F.chat, '#35b8e8', '#1a6f9a', `<circle cx="12" cy="15" r="1.7" fill="#fff"/><circle cx="17.5" cy="15" r="1.7" fill="#fff"/><circle cx="23" cy="15" r="1.7" fill="#fff"/>`),
 
   // Los del zocalo, tal como estaban.
   ...Object.fromEntries(Object.entries(DEL_ZOCALO).map(([nombre, trazos]) => [nombre, (t) => caja(trazos, t)]))
