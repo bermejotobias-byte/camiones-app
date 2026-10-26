@@ -69,7 +69,7 @@ async function montar(t, {
 
   const host = anfitrion();
   const reloj = relojDePrueba();
-  const suceso = { idas: [], avisos: [], buenos: [], confirmaciones: [], urls: 0, audios: [] };
+  const suceso = { idas: [], avisos: [], buenos: [], confirmaciones: [], urls: 0, audios: [], abiertas: [], volver: null };
 
   const desmontar = charlaView(host, {
     go: (r) => suceso.idas.push(r),
@@ -88,6 +88,8 @@ async function montar(t, {
       oculta: () => false,
       crearUrl: () => `blob:${++suceso.urls}`,
       soltarUrl() {},
+      chatAbierta: (charla) => suceso.abiertas.push(charla),
+      alVolver: (f) => { suceso.volver = f; return () => { suceso.volver = null; }; },
       crearAudio: (url) => {
         const audio = { url, pausado: false, play: async () => {}, pause() { audio.pausado = true; }, addEventListener(tipo, f) { audio[tipo] = f; } };
         suceso.audios.push(audio);
@@ -585,13 +587,49 @@ test('Mandar_una_foto_de_la_galeria', async (t) => {
 });
 
 test('Cancelar_la_camara_no_manda_nada', async (t) => {
-  const { host, pedidos } = await montar(t, { deps: { elegirFoto: async () => null } });
+  const { host, pedidos, suceso } = await montar(t, { deps: { elegirFoto: async () => null } });
 
   host.tocar('mas');
   host.tocar('camara');
   await vaciar();
 
   assert.deepEqual(lasDe(pedidos, 'chatMandarArchivo'), []);
+  // Cancelar no es fallar: no se dice nada.
+  assert.deepEqual(suceso.avisos, []);
+});
+
+test('Un_fallo_de_la_foto_se_dice_con_su_motivo_y_no_manda_nada', async (t) => {
+  const motivo = 'No diste permiso para usar la cámara. Revisalo en los ajustes.';
+  const { host, pedidos, suceso } = await montar(t, { deps: { elegirFoto: async () => { throw new Error(motivo); } } });
+
+  host.tocar('mas');
+  host.tocar('camara');
+  await vaciar();
+
+  assert.deepEqual(suceso.avisos, [motivo]);
+  assert.deepEqual(lasDe(pedidos, 'chatMandarArchivo'), []);
+});
+
+/* --- la notificación de la charla abierta ------------------------------------------------------- */
+
+test('Abrir_la_charla_le_avisa_a_la_cascara_y_volver_a_la_app_tambien', async (t) => {
+  const { suceso, desmontar } = await montar(t);
+
+  // Al montar: la cáscara borra la notificación de esta charla.
+  assert.deepEqual(suceso.abiertas, [ID]);
+
+  // Volver a primer plano con la charla a la vista la borra otra vez (llegó una mientras tanto).
+  suceso.volver();
+  assert.deepEqual(suceso.abiertas, [ID, ID]);
+
+  // Desmontada, deja de escuchar.
+  desmontar();
+  assert.equal(suceso.volver, null);
+});
+
+test('El_invitado_no_le_avisa_nada_a_la_cascara', async (t) => {
+  const { suceso } = await montar(t, { puede: () => ({ perfil: false }) });
+  assert.deepEqual(suceso.abiertas, []);
 });
 
 /* --- MI UBICACIÓN ---------------------------------------------------------------------------------- */

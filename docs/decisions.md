@@ -4431,7 +4431,8 @@ una ubicación**: lo privado no pasa por un tercero. La cáscara recibe el aviso
 nuestra API** (`GET /api/chat/{id}/aviso`) y arma la notificación ella misma: el alias y la vista previa,
 una por charla (*El Ruso · 3 mensajes nuevos*), con **RESPONDER** (texto, sin abrir la app) y **MARCAR
 LEÍDO**. Si el pedido falla, dice *Mensaje nuevo* sin más; un 404 (nada que avisar: ya se leyó) saca la
-que había. Que la notificación la arme la cáscara es lo que permite callarla en el viaje y ponerle las dos
+que había. **Abrir la conversación también la saca**: la web avisa con `chatAbierta` al montar
+la charla y al volver a primer plano con ella a la vista. Que la notificación la arme la cáscara es lo que permite callarla en el viaje y ponerle las dos
 acciones. Sin credenciales del servidor el aviso va al log, como el mail (AD-17), y en Production el
 arranque corta.
 
@@ -4511,7 +4512,7 @@ muestran la hoja de cuenta sin pedir nada (AD-51).
   (la marca, el sonido, el token). Permisos nuevos, cada uno pedido en su momento: `RECORD_AUDIO` al grabar
   el primer audio, `CAMERA` al sacar la primera foto, y `POST_NOTIFICATIONS` al abrir CHAT o invitar.
   `Xamarin.Firebase.Messaging` va en 125.0.1.2, la que no mueve ningún AndroidX de los que fija MAUI.
-- **Lo que no hay**: moderación (L-12), cifrado de punta a punta (la spec pide decirlo en los términos, y todavía no lo dicen), cola guardada
+- **Lo que no hay**: moderación (L-12), cifrado de punta a punta (lo dicen las condiciones de la entrada), cola guardada
   de lo escrito sin señal, "en línea", "escribiendo…", borrar o editar mensajes, cancelar una invitación,
   y grupos.
 - **Lo que sólo se prueba en el teléfono**: la notificación con la app cerrada, RESPONDER y MARCAR LEÍDO,

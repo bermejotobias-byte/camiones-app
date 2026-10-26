@@ -842,6 +842,7 @@ export async function compartirTexto(texto) {
      {action:'sesion', sesion|null}                   -
      {action:'sonarChat'}                             -  (la cascara aplica la marca del viaje y los 10 s)
      {action:'permisoAvisos'}                         TN_permisoAvisos('si'|'no')
+     {action:'chatAbierta', charla}                   -  (la cascara borra la notificacion de esa charla)
 
    Y el pedido inverso, que cuelga app.js: `window.TN_avisoDeChat({ tipo, charla, numero })` (llego un
    aviso con la app abierta) y `window.TN_abrirCharla(id, texto)` (RESPONDER con la sesion vencida).
@@ -894,6 +895,17 @@ export function pasarSesion(sesion) {
 
 // Cada guardado de la sesion (entrar, renovar el token, salir) llega a la cascara.
 alCambiarLaSesion(pasarSesion);
+
+/**
+ * Avisa que esa conversacion esta a la vista: la cascara borra su notificacion (spec §7, "abrir la
+ * conversacion las borra"). Se llama al montar la charla y al volver a primer plano con ella abierta.
+ * El rastro no lleva la charla: alcanza con saber que se aviso.
+ */
+export function chatAbierta(charla) {
+  if (!isNative || !charla) return;
+  rastro('chatAbierta');
+  send({ action: 'chatAbierta', charla: String(charla) });
+}
 
 /* --- grabar un audio ----------------------------------------------------------------------------------- */
 

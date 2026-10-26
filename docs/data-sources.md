@@ -739,7 +739,7 @@ llega uno. La única forma de leerlos es consultar la tabla.
   mensaje hasta que el otro dice ACEPTAR—, AHORA NO con sus 7 días y el tope de 20 invitaciones sin
   contestar. **Antes de los grupos (parte 4) hay que volver a esto**: en un grupo no hay invitación que
   frene a nadie. Los mensajes tampoco están cifrados de punta a punta: el servidor los guarda y los puede
-  leer quien administre la base. La spec pide decirlo en los términos, y **todavía no lo dicen**.
+  leer quien administre la base. Las condiciones de la entrada lo dicen desde el 26/10/2026.
 - **Los reportes recibidos sobreviven a que la cuenta se borre** (la referencia queda en `NULL`), para
   que borrarse no sirva para limpiar un historial. Los que la cuenta hizo se borran con ella.
 - **No hay umbral ni acción automática.** La app no esconde ni suspende a nadie por tener reportes, a

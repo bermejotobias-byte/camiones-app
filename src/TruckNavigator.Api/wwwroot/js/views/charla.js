@@ -24,7 +24,7 @@
 import { api } from '../api.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { rutaA } from '../enrutar.js';
-import { elegirFoto, getPosition, grabarAudio, sonarChat } from '../platform.js';
+import { chatAbierta, elegirFoto, getPosition, grabarAudio, sonarChat } from '../platform.js';
 import { dejarDestinoPendiente, setState, state, tomarBorrador } from '../store.js';
 import { askConfirm, toastError, toastOk } from '../ui.js';
 import { frenoDeRed, esFalloDeRed } from '../mapa/reportes.js';
@@ -95,6 +95,15 @@ const porDefecto = {
   // Los puentes de la cáscara (platform.js); cancelar resuelve null y sólo un fallo rechaza.
   grabarAudio,
   elegirFoto,
+  // Avisarle a la cáscara que esta charla está a la vista: borra su notificación.
+  chatAbierta,
+  // Volver a primer plano (`visibilitychange` a visible). Devuelve cómo soltarlo.
+  alVolver: (f) => {
+    const doc = globalThis.document;
+    const oyente = () => { if (doc?.hidden !== true) f(); };
+    doc?.addEventListener?.('visibilitychange', oyente);
+    return () => doc?.removeEventListener?.('visibilitychange', oyente);
+  },
   ahora: () => Date.now(),
   poner: (f, ms) => setTimeout(f, ms),
   sacar: (t) => clearTimeout(t),
@@ -559,7 +568,14 @@ export function charlaView(host, { go, puede = () => ({ perfil: true }), args = 
 
   async function mandarFoto(origen) {
     cerrarCapa();
-    const foto = await d.elegirFoto(origen);
+    let foto;
+    try {
+      foto = await d.elegirFoto(origen);
+    } catch (error) {
+      // Un fallo con motivo (sin permiso de la cámara, no se pudo leer) se dice; cancelar resuelve null.
+      if (vivo) d.avisar(mensajeDeRechazo(error));
+      return;
+    }
     if (!vivo || !foto?.blob) return;
     const urlLocal = d.crearUrl(foto.blob);
     mandar({ tipo: 'foto' }, foto.blob, { urlLocal });
@@ -758,8 +774,13 @@ export function charlaView(host, { go, puede = () => ({ perfil: true }), args = 
 
   abrir();
 
+  // Abrir la conversación borra su notificación (spec §7): al montar y al volver a la app con ella a la vista.
+  d.chatAbierta(id);
+  const soltarAlVolver = d.alVolver(() => { if (vivo) d.chatAbierta(id); });
+
   return () => {
     vivo = false;
+    soltarAlVolver?.();
     if (charlaAbierta === yo) charlaAbierta = null;
     if (turno !== null) d.sacar(turno);
     if (turnoDeEnvio !== null) d.sacar(turnoDeEnvio);

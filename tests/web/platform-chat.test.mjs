@@ -263,6 +263,19 @@ test('la_posicion_de_la_cascara_trae_su_precision_para_MI_UBICACION', () => enNa
 
 /* --- el navegador: los respaldos --------------------------------------------------------------------- */
 
+test('chatAbierta_manda_la_charla_para_que_la_cascara_borre_su_aviso', () => enNativo(async () => {
+  nativo.chatAbierta('c0000000-0000-0000-0000-000000000001');
+  nativo.chatAbierta(null);
+
+  assert.deepEqual(enviados, [{ action: 'chatAbierta', charla: 'c0000000-0000-0000-0000-000000000001' }]);
+}));
+
+test('en_el_navegador_chatAbierta_no_manda_nada', () => enNavegador(async () => {
+  enviados.length = 0;
+  navegador.chatAbierta('c0000000-0000-0000-0000-000000000001');
+  assert.equal(enviados.length, 0);
+}));
+
 test('en_el_navegador_la_marca_del_viaje_y_la_sesion_no_mandan_nada_ni_fallan', () => enNavegador(async () => {
   enviados.length = 0;
   navegador.marcarViaje(true);
@@ -522,6 +535,8 @@ test('la_vista_de_la_charla_y_la_bandeja_usan_los_puentes_de_verdad', () => {
   assert.match(charla, /import \{[^}]*sonarChat[^}]*\} from '\.\.\/platform\.js'/);
   assert.match(charla, /^\s+grabarAudio,$/m);
   assert.match(charla, /^\s+elegirFoto,$/m);
+  assert.match(charla, /import \{[^}]*chatAbierta[^}]*\} from '\.\.\/platform\.js'/);
+  assert.match(charla, /^\s+chatAbierta,$/m);
   assert.doesNotMatch(charla, /la Task 12 lo cambia|Hasta entonces: cancelado/);
 
   assert.match(chat, /import \{[^}]*pedirPermisoDeAvisos[^}]*\} from '\.\.\/platform\.js'/);

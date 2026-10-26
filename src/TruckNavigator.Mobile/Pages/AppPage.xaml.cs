@@ -412,6 +412,12 @@ public partial class AppPage : ContentPage
                 case "permisoAvisos":
                     MainThread.BeginInvokeOnMainThread(async () => await AskNotificationPermissionAsync());
                     break;
+
+                // La conversacion esta a la vista: su notificacion se borra (spec §7).
+                case "chatAbierta":
+                    var abierta = root.TryGetProperty("charla", out var cual) ? cual.GetString() : null;
+                    ClearChatNotification(abierta);
+                    break;
             }
         }
         catch (JsonException)
@@ -1369,6 +1375,33 @@ public partial class AppPage : ContentPage
         }
 #else
         await Task.CompletedTask;
+#endif
+    }
+
+    /// <summary>
+    /// Abrir la conversacion borra su notificacion: la web avisa al montar la charla y al volver a la app con
+    /// ella a la vista. Solo un id de charla valido; el log no lo dice.
+    /// </summary>
+    private static void ClearChatNotification(string? charla)
+    {
+        if (!Guid.TryParse(charla, out var id))
+        {
+            Note("notificacion: pedido de borrar sin una charla valida", error: true);
+            return;
+        }
+
+        Note("notificacion: borrando la de la charla abierta");
+
+#if ANDROID
+        try
+        {
+            Platforms.Android.NotificacionesDeChat.Borrar(Android.App.Application.Context, id.ToString());
+            Note("notificacion: borrada");
+        }
+        catch (Exception ex)
+        {
+            Note($"notificacion: no se pudo borrar ({ex.GetType().Name})", error: true);
+        }
 #endif
     }
 

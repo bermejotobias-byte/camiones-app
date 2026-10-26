@@ -79,6 +79,15 @@ test('los términos dicen las cinco cosas que esta app tiene que decir', () => {
   assert.match(texto, /borr/);            // qué pasa al borrar la cuenta
 });
 
+test('dicen que el chat se guarda en el servidor y no tiene cifrado de punta a punta', () => {
+  // Spec de la parte 3, §14: el servidor guarda los mensajes y los puede leer quien lo administre.
+  const parrafo = TERMINOS.find((p) => /chat/i.test(p));
+
+  assert.ok(parrafo, 'ningún párrafo habla del chat');
+  assert.match(parrafo, /servidor/);
+  assert.match(parrafo, /no tienen cifrado de punta a punta/);
+});
+
 test('no prometen nada que la app no haga', () => {
   // Una cláusula que la app no cumple es peor que no tenerla: es letra chica
   // falsa, y este producto se apoya en decir lo que no sabe.

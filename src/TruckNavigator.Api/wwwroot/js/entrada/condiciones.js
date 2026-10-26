@@ -26,7 +26,8 @@ export const TERMINOS = [
   'La responsabilidad de circular es siempre del conductor: la ruta es una sugerencia. La señalización de la calle y las indicaciones de la autoridad valen más que lo que muestre la pantalla.',
   'Los reportes, los votos y los lugares nuevos los escribe la comunidad de camioneros. No están verificados por nosotros, y la aplicación los muestra siempre marcados como lo que son.',
   'De vos guardamos tu correo, tu alias, y la fecha de nacimiento y la nacionalidad si las cargás; también los camiones que declarás y los viajes que hacés con la app. No los vendemos ni los usamos para publicidad.',
-  'Podés borrar tu cuenta cuando quieras: se borran con ella tu perfil, tus camiones, tus viajes y tus contactos de emergencia.'
+  'Podés borrar tu cuenta cuando quieras: se borran con ella tu perfil, tus camiones, tus viajes y tus contactos de emergencia.',
+  'Los mensajes del chat, con sus fotos, audios y ubicaciones, se guardan en nuestro servidor y no tienen cifrado de punta a punta: quien administre el servidor podría leerlos. Nadie los modera; si alguien te molesta, bloquealo. Al borrar tu cuenta se borran tus charlas, de los dos lados.'
 ];
 
 export function condicionesView(host, { chip, onAcepto, onVerFuentes }) {
