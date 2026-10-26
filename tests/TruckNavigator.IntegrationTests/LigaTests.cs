@@ -576,7 +576,7 @@ public sealed class LigaTests : IAsyncLifetime
 
         var banco = TriviaPartidasTests.BancoDePrueba();
         var dia = new DondeDia();
-        var duelos = new DueloService(_db, banco, new DondeBanco([], _carpeta), dia, new Random(3));
+        var duelos = new DueloService(_db, banco, new DondeBanco([], _carpeta), dia, new BloqueoService(_db, new PerfilSocialReader(_db, new ProgressionReader(_db))), new Random(3));
         var trivia = new DueloTrivia(_db, banco, duelos, new Random(3));
         var duelo = await duelos.DesafiarAsync(yo, "ElRuso", JuegoDeCompetir.Trivia, Ahora);
 

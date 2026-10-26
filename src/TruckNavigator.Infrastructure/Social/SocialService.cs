@@ -62,12 +62,17 @@ public enum ReporteResultado
 /// pueden dejar 2001, y eso no rompe nada.
 /// </para>
 /// <para>Seguir no paga EXP: nada de aca pasa por el libro.</para>
+/// <para>
+/// <b>Bloquear (26/10/2026, §10)</b>: seguir y las sugerencias miran el bloqueo en los dos sentidos.
+/// Buscar no: el perfil de un bloqueado sigue siendo publico.
+/// </para>
 /// </remarks>
 public sealed class SocialService(
     AppDbContext db,
     PerfilSocialReader perfiles,
     TriviaRankingReader trivia,
-    DondeRankingReader donde)
+    DondeRankingReader donde,
+    BloqueoService bloqueos)
 {
     // Los codigos extendidos de SQLite para una clave primaria y un indice unico repetidos.
     private const int ClavePrimariaRepetida = 1555;
@@ -75,12 +80,21 @@ public sealed class SocialService(
 
     /* ------------------------------------------------------------- seguir */
 
-    /// <summary>Sigue a <paramref name="alias"/>. Volver a seguir a quien ya seguis es <c>Ok</c>.</summary>
+    /// <summary>
+    /// Sigue a <paramref name="alias"/>. Volver a seguir a quien ya seguis es <c>Ok</c>. Con un bloqueo
+    /// entre los dos, en cualquier sentido, tambien es <c>Ok</c> y no deja ninguna fila: el bloqueo no
+    /// se delata (spec §10), asi que el bloqueado no ve ningun error.
+    /// </summary>
     public async Task<SeguirResultado> SeguirAsync(Guid quien, string alias, CancellationToken ct)
     {
         if (await IdPorAliasAsync(alias, ct) is not { } seguido)
         {
             return SeguirResultado.NoExiste;
+        }
+
+        if (seguido != quien && await bloqueos.HayBloqueoAsync(quien, seguido, ct))
+        {
+            return SeguirResultado.Ok;
         }
 
         if (seguido != quien && await db.Seguimientos.AnyAsync(s => s.SeguidorId == quien && s.SeguidoId == seguido, ct))
@@ -151,7 +165,8 @@ public sealed class SocialService(
     /// <summary>
     /// Hasta <see cref="ReglasSociales.MaximoDeSugerencias"/>, por motivo y en el orden de la spec:
     /// te sigue, lo siguen tus amigos, cerca tuyo en la trivia y en ¿DONDE ESTOY?. Sin repetir a
-    /// nadie, sin los que ya seguis, sin los descartados, sin vos y sin cuentas sin alias.
+    /// nadie, sin los que ya seguis, sin los descartados, sin los bloqueados (en cualquier sentido),
+    /// sin vos y sin cuentas sin alias.
     /// </summary>
     public async Task<IReadOnlyList<Sugerencia>> SugerenciasAsync(Guid quien, DateTimeOffset ahora, CancellationToken ct)
     {
@@ -161,7 +176,11 @@ public sealed class SocialService(
         var descartados = db.SugerenciasDescartadas.Where(d => d.DriverId == quien).Select(d => d.DescartadoId);
         var conAlias = db.DriverProfiles.Where(p => p.Alias != null).Select(p => p.Id);
 
-        var afuera = (await seguidos.Concat(descartados).ToListAsync(ct)).ToHashSet();
+        // Los que bloqueaste y los que te bloquearon: ninguno aparece en las sugerencias del otro.
+        var bloqueados = db.Bloqueos.Where(b => b.QuienId == quien).Select(b => b.BloqueadoId)
+            .Concat(db.Bloqueos.Where(b => b.BloqueadoId == quien).Select(b => b.QuienId));
+
+        var afuera = (await seguidos.Concat(descartados).Concat(bloqueados).ToListAsync(ct)).ToHashSet();
         afuera.Add(quien);
 
         // 1. Te sigue, el mas reciente primero.
@@ -169,7 +188,8 @@ public sealed class SocialService(
             .Where(s => s.SeguidoId == quien
                 && conAlias.Contains(s.SeguidorId)
                 && !seguidos.Contains(s.SeguidorId)
-                && !descartados.Contains(s.SeguidorId))
+                && !descartados.Contains(s.SeguidorId)
+                && !bloqueados.Contains(s.SeguidorId))
             .OrderByDescending(s => s.Desde)
             .ThenBy(s => s.SeguidorId)
             .Select(s => s.SeguidorId)
@@ -180,14 +200,15 @@ public sealed class SocialService(
         //    sobra porque algunos ya salieron por "te sigue".
         var amigos = seguidos
             .Concat(db.Seguimientos.Where(s => s.SeguidoId == quien).Select(s => s.SeguidorId))
-            .Where(id => conAlias.Contains(id));
+            .Where(id => conAlias.Contains(id) && !bloqueados.Contains(id));
 
         var enComun = await db.Seguimientos.AsNoTracking()
             .Where(s => amigos.Contains(s.SeguidorId)
                 && s.SeguidoId != quien
                 && conAlias.Contains(s.SeguidoId)
                 && !seguidos.Contains(s.SeguidoId)
-                && !descartados.Contains(s.SeguidoId))
+                && !descartados.Contains(s.SeguidoId)
+                && !bloqueados.Contains(s.SeguidoId))
             .GroupBy(s => s.SeguidoId)
             .Select(g => new { Id = g.Key, Cuantos = g.Count() })
             .OrderByDescending(c => c.Cuantos)

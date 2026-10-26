@@ -24,7 +24,8 @@ export function camposDe(record) {
     if (!m) continue;
     return m[1]
       .split(',')
-      .map((p) => p.replace(/\[[^\]]*\]/g, '').trim().split(/\s+/).pop())
+      // Sin los atributos ni el valor por defecto de un campo opcional (`bool? Bloqueado = null`).
+      .map((p) => p.replace(/\[[^\]]*\]/g, '').replace(/=[\s\S]*$/, '').trim().split(/\s+/).pop())
       .map((n) => n[0].toLowerCase() + n.slice(1));
   }
   throw new Error(`no está el record ${record} en los fuentes de lo social`);
@@ -79,7 +80,9 @@ export function perfilDe({ esVos, ...cambios }) {
     sonAmigos: false,
     pistas: PISTAS,
     records: RECORDS,
-    ligas: LIGAS
+    ligas: LIGAS,
+    // Opcional (26/10/2026): true si lo bloqueaste, false si no, nulo sin sesion.
+    bloqueado: esVos ? false : null
   };
   return { ...base, ...cambios };
 }

@@ -34,7 +34,7 @@ public sealed class SocialServiceTests : IAsyncLifetime
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(Cadena).AddInterceptors(interceptores).Options);
 
     private static SocialService Servicio(AppDbContext db) =>
-        new(db, new PerfilSocialReader(db, new ProgressionReader(db)), new TriviaRankingReader(db), new DondeRankingReader(db, new DondeDia()));
+        new(db, new PerfilSocialReader(db, new ProgressionReader(db)), new TriviaRankingReader(db), new DondeRankingReader(db, new DondeDia()), new BloqueoService(db, new PerfilSocialReader(db, new ProgressionReader(db))));
 
     public async Task InitializeAsync()
     {

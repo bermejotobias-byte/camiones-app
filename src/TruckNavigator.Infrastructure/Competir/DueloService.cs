@@ -108,6 +108,7 @@ public sealed class DueloService(
     TriviaBanco trivia,
     DondeBanco donde,
     DondeDia dia,
+    BloqueoService bloqueos,
     Random? azar = null)
 {
     /// <summary>Cuantos duelos terminados trae la lista.</summary>
@@ -130,9 +131,13 @@ public sealed class DueloService(
             throw new DueloRechazo(RechazoDeDuelo.SinAlias, "Elegi tu alias para desafiar.");
         }
 
-        // Alias que no existe y alias de una cuenta sin alias son lo mismo: no hay a quien desafiar.
-        var rival = await IdPorAliasAsync(aliasDelRival, ct)
-            ?? throw new DueloRechazo(RechazoDeDuelo.SinCamionero, "No hay un camionero con ese alias.");
+        // Alias que no existe y alias de una cuenta sin alias son lo mismo: no hay a quien desafiar. Con un
+        // bloqueo entre los dos, en cualquier sentido, tambien: el mismo motivo y el mismo mensaje, para que
+        // el bloqueo no se delate (lo social, parte 3, spec §10).
+        if (await IdPorAliasAsync(aliasDelRival, ct) is not { } rival || await bloqueos.HayBloqueoAsync(retador, rival, ct))
+        {
+            throw new DueloRechazo(RechazoDeDuelo.SinCamionero, "No hay un camionero con ese alias.");
+        }
 
         if (rival == retador)
         {

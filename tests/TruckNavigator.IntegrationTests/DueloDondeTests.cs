@@ -74,7 +74,7 @@ public sealed class DueloDondeTests : IAsyncLifetime
     private (DueloService Duelos, DueloDonde Donde) Servicios(AppDbContext db, DondeBanco banco, DondeMapaArchivo? mapa = null, int semilla = 7)
     {
         var dia = new DondeDia();
-        var duelos = new DueloService(db, TriviaPartidasTests.BancoDePrueba(), banco, dia, new Random(semilla));
+        var duelos = new DueloService(db, TriviaPartidasTests.BancoDePrueba(), banco, dia, new BloqueoService(db, new PerfilSocialReader(db, new ProgressionReader(db))), new Random(semilla));
         return (duelos, new DueloDonde(db, banco, mapa ?? _mapa, duelos));
     }
 

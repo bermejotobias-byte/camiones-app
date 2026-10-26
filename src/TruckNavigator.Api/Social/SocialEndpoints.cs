@@ -25,6 +25,10 @@ public sealed record ReportarUsuarioRequest(string? Motivo, string? Texto);
 /// la app decide por el codigo y no por el texto.
 /// </para>
 /// <para>Seguir no paga EXP: nada de aca pasa por el libro.</para>
+/// <para>
+/// Bloquear (26/10/2026) suma <c>/bloqueados</c>: listar, bloquear y desbloquear. La lista de otro nunca
+/// se lee: es siempre la tuya.
+/// </para>
 /// </remarks>
 public static class SocialEndpoints
 {
@@ -188,6 +192,37 @@ public static class SocialEndpoints
         })
         .RequireAuthorization()
         .WithSummary("Reportar a un camionero. El mismo motivo dos veces es 409; el texto se recorta a 280.");
+
+        // Bloquear (lo social, parte 3, spec del 26/10/2026, §10). Las tres piden sesion. Que un bloqueo no se
+        // delata al bloqueado se resuelve en cada servicio que lo mira, no aca.
+        social.MapGet("/bloqueados", async (ClaimsPrincipal principal, BloqueoService bloqueos, CancellationToken ct) =>
+            CurrentUserId(principal) is { } yo
+                ? Results.Ok(await bloqueos.ListarAsync(yo, ct))
+                : Results.Unauthorized())
+        .RequireAuthorization()
+        .WithSummary("Los camioneros que bloqueaste, el mas nuevo primero.");
+
+        social.MapPut("/bloqueados/{alias}", async (
+            string alias, ClaimsPrincipal principal, BloqueoService bloqueos, CancellationToken ct) =>
+            CurrentUserId(principal) is { } yo
+                ? await bloqueos.BloquearAsync(yo, alias, DateTimeOffset.UtcNow, ct) ? Results.NoContent() : Results.NotFound()
+                : Results.Unauthorized())
+        .RequireAuthorization()
+        .WithSummary("Bloquear. Bloquear a quien ya bloqueaste no cambia nada (204); un alias que no existe, o el tuyo, es 404.");
+
+        social.MapDelete("/bloqueados/{alias}", async (
+            string alias, ClaimsPrincipal principal, BloqueoService bloqueos, CancellationToken ct) =>
+        {
+            if (CurrentUserId(principal) is not { } yo)
+            {
+                return Results.Unauthorized();
+            }
+
+            await bloqueos.DesbloquearAsync(yo, alias, ct);
+            return Results.NoContent();
+        })
+        .RequireAuthorization()
+        .WithSummary("Desbloquear. Si no lo habias bloqueado, tambien 204.");
 
         // La pagina publica del enlace, fuera de /api y sin sesion. Es la unica ruta fuera de /api
         // que mide el limite de tasa (RateLimitPlan).

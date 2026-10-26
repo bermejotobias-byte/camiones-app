@@ -55,7 +55,7 @@ public sealed class DueloServiceTests : IAsyncLifetime
     private static DueloService Servicio(AppDbContext db, DondeBanco? banco = null, int semilla = 7)
     {
         var dia = new DondeDia();
-        return new DueloService(db, TriviaPartidasTests.BancoDePrueba(), banco ?? BancoDeDuelos(), dia, new Random(semilla));
+        return new DueloService(db, TriviaPartidasTests.BancoDePrueba(), banco ?? BancoDeDuelos(), dia, new BloqueoService(db, new PerfilSocialReader(db, new ProgressionReader(db))), new Random(semilla));
     }
 
     private static DateTimeOffset En(int anio, int mes, int dia, int hora = 12) => new(anio, mes, dia, hora, 0, 0, BsAs);

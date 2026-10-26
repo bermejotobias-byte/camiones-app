@@ -50,6 +50,9 @@ public static class DependencyInjection
         // Usa los dos rankings, que tambien registra la API (DondeRankingReader pide DondeDia).
         services.AddScoped<SocialService>();
 
+        // Bloquear (26/10/2026): lo piden seguir, las sugerencias y desafiar. Usa el lector de perfiles para su lista.
+        services.AddScoped<BloqueoService>();
+
         services.AddHttpClient<ITruckRouteCalculator, GraphHopperRouteCalculator>(
             (provider, client) =>
             {

@@ -22,9 +22,16 @@ public sealed record CamionDelPerfil(string Nombre, string? Patente);
 /// El perfil de un camionero tal como lo ve quien lo mira (spec del 23/10/2026, §5).
 /// </summary>
 /// <remarks>
+/// <para>
 /// <b>Un test fija estos campos</b>: lo que viaja de otro camionero nunca lleva su nombre
 /// completo, su patente, su mail, su nacimiento ni su telefono. Un campo nuevo frena ese test
 /// hasta que alguien mire si un tercero lo puede ver.
+/// </para>
+/// <para>
+/// <see cref="Bloqueado"/> (26/10/2026) es opcional, para que la app instalada siga andando: <c>true</c>
+/// si vos lo bloqueaste, <c>false</c> si no (y en tu propio perfil), y nulo sin sesion. Solo dice lo que
+/// <b>vos</b> hiciste: que otro te bloqueo no viaja nunca.
+/// </para>
 /// </remarks>
 public sealed record PerfilSocial(
     string Alias,
@@ -47,7 +54,8 @@ public sealed record PerfilSocial(
     bool SonAmigos,
     IReadOnlyList<TrackView> Pistas,
     IReadOnlyList<RecordView> Records,
-    IReadOnlyList<InsigniaDeLiga> Ligas);
+    IReadOnlyList<InsigniaDeLiga> Ligas,
+    bool? Bloqueado = null);
 
 /// <summary>
 /// Una de las seis insignias de la liga semanal (dos juegos por tres puestos) y cuantas veces se gano.
@@ -326,6 +334,11 @@ public sealed class PerfilSocialReader(
             teSigue = await db.Seguimientos.AnyAsync(s => s.SeguidorId == perfil.Id && s.SeguidoId == yo, ct);
         }
 
+        // Sin sesion no hay a quien le toque bloquear: nulo. Con ella, solo lo que hiciste vos.
+        bool? bloqueado = quienMira is { } quien
+            ? !esVos && await db.Bloqueos.AnyAsync(b => b.QuienId == quien && b.BloqueadoId == perfil.Id, ct)
+            : null;
+
         return new PerfilSocial(
             alias,
             ReglasSociales.NombreAMostrar(perfil.FirstName, perfil.LastName, alias, esVos),
@@ -348,7 +361,8 @@ public sealed class PerfilSocialReader(
             SonAmigos: loSeguis || teSigue,
             pistas,
             records,
-            await InsigniasAsync(perfil.Id, ct));
+            await InsigniasAsync(perfil.Id, ct),
+            bloqueado);
     }
 
     private async Task<CamionDelPerfil?> CamionAsync(Guid? camionId, bool esVos, CancellationToken ct)

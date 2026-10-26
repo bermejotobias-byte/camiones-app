@@ -432,6 +432,123 @@ public sealed class SocialContractsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await anonimo.GetAsync("/u/el_ruso")).StatusCode);
     }
 
+    /* ------------------------------------------------------------ bloquear */
+
+    [Fact]
+    public async Task Bloqueados_sin_sesion_es_401()
+    {
+        await _servidor.CamioneroAsync("el_ruso");
+        using var anonimo = _servidor.Cliente(null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.GetAsync("/api/social/bloqueados")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.PutAsync("/api/social/bloqueados/el_ruso", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.DeleteAsync("/api/social/bloqueados/el_ruso")).StatusCode);
+
+        Assert.Equal(0, await _servidor.BloqueosAsync());
+    }
+
+    [Fact]
+    public async Task Bloquear_un_alias_que_no_existe_es_404()
+    {
+        var yo = await _servidor.CamioneroAsync("yo_camionero");
+        await _servidor.CamioneroAsync(null);
+        using var cliente = _servidor.Cliente(yo);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.PutAsync("/api/social/bloqueados/nadie_aca", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.PutAsync("/api/social/bloqueados/yo_camionero", null)).StatusCode);
+        Assert.Equal(0, await _servidor.BloqueosAsync());
+
+        // Desbloquear a quien no existe, o a quien no bloqueaste, es 204: lo pedido ya esta.
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.DeleteAsync("/api/social/bloqueados/nadie_aca")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Bloquear_y_desbloquear_cambian_la_lista()
+    {
+        var yo = await _servidor.CamioneroAsync("yo_camionero");
+        await _servidor.CamioneroAsync("el_ruso");
+        using var cliente = _servidor.Cliente(yo);
+
+        async Task<string[]> Lista()
+        {
+            using var json = await Leer(await cliente.GetAsync("/api/social/bloqueados"));
+            return [.. json.RootElement.EnumerateArray().Select(f => f.GetProperty("alias").GetString()!)];
+        }
+
+        Assert.Empty(await Lista());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.PutAsync("/api/social/bloqueados/EL_RUSO", null)).StatusCode);
+        Assert.Equal(["el_ruso"], await Lista());
+
+        // El doble toque no duplica nada.
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.PutAsync("/api/social/bloqueados/el_ruso", null)).StatusCode);
+        Assert.Equal(["el_ruso"], await Lista());
+        Assert.Equal(1, await _servidor.BloqueosAsync());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.DeleteAsync("/api/social/bloqueados/el_ruso")).StatusCode);
+        Assert.Empty(await Lista());
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.DeleteAsync("/api/social/bloqueados/el_ruso")).StatusCode);
+    }
+
+    [Fact]
+    public async Task La_lista_de_bloqueados_trae_alias_y_nivel_sin_nombre_ni_patente()
+    {
+        var yo = await _servidor.CamioneroAsync("yo_camionero");
+        var bloqueado = await _servidor.CamioneroAsync("el_ruso", Nombre, Apellido);
+        await _servidor.CamionAsync(bloqueado, "Mi camion", "Scania", "R450", Patente);
+        using var cliente = _servidor.Cliente(yo);
+        await cliente.PutAsync("/api/social/bloqueados/el_ruso", null);
+
+        using var respuesta = await cliente.GetAsync("/api/social/bloqueados");
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var json = await Leer(respuesta);
+
+        var fila = Assert.Single(json.RootElement.EnumerateArray().ToList());
+        Assert.Equal("el_ruso", fila.GetProperty("alias").GetString());
+        Assert.Equal("el_ruso", fila.GetProperty("nombreAMostrar").GetString());
+        Assert.Equal(
+            ["alias", "nombreAMostrar", "nivel", "nivelNombre", "kilometros", "loSeguis"],
+            fila.EnumerateObject().Select(p => p.Name));
+        SinNadaQueIdentifique(TextosQueViajan(json.RootElement), bloqueado);
+
+        // El mismo camionero, con su propia sesion, si trae su nombre y su patente: el test de arriba no es vacuo.
+        using var propio = await _servidor.Cliente(bloqueado).GetAsync("/api/social/perfiles/el_ruso");
+        using var suyo = await Leer(propio);
+        Assert.Equal($"{Nombre} {Apellido}", suyo.RootElement.GetProperty("nombreAMostrar").GetString());
+        Assert.Equal(PatenteEnLaChapa, suyo.RootElement.GetProperty("camion").GetProperty("patente").GetString());
+    }
+
+    [Fact]
+    public async Task El_perfil_dice_bloqueado_solo_a_quien_bloqueo()
+    {
+        var yo = await _servidor.CamioneroAsync("yo_camionero");
+        var ruso = await _servidor.CamioneroAsync("el_ruso");
+        var tercero = await _servidor.CamioneroAsync("la_chata");
+        using var cliente = _servidor.Cliente(yo);
+        await cliente.PutAsync("/api/social/bloqueados/el_ruso", null);
+
+        async Task<JsonElement> Perfil(Guid? quien, string alias)
+        {
+            using var c = _servidor.Cliente(quien);
+            using var json = await Leer(await c.GetAsync($"/api/social/perfiles/{alias}"));
+            return json.RootElement.Clone();
+        }
+
+        // Quien bloqueo lo ve; el bloqueado no ve nada distinto de siempre, ni un tercero.
+        Assert.True((await Perfil(yo, "el_ruso")).GetProperty("bloqueado").GetBoolean());
+        Assert.False((await Perfil(ruso, "yo_camionero")).GetProperty("bloqueado").GetBoolean());
+        Assert.False((await Perfil(tercero, "el_ruso")).GetProperty("bloqueado").GetBoolean());
+        Assert.False((await Perfil(yo, "yo_camionero")).GetProperty("bloqueado").GetBoolean());
+
+        // Sin sesion no hay a quien le toque bloquear: nulo (o ausente).
+        var anonimo = await Perfil(null, "el_ruso");
+        Assert.True(!anonimo.TryGetProperty("bloqueado", out var valor) || valor.ValueKind == JsonValueKind.Null);
+
+        // Desbloqueado, vuelve a false.
+        await cliente.DeleteAsync("/api/social/bloqueados/el_ruso");
+        Assert.False((await Perfil(yo, "el_ruso")).GetProperty("bloqueado").GetBoolean());
+    }
+
     /* --------------------------------------------------------------- apoyo */
 
     /// <summary>
@@ -462,6 +579,7 @@ public sealed class SocialContractsTests : IAsyncLifetime
             builder.Services.AddSingleton(new DondeDia());
             builder.Services.AddScoped<DondeRankingReader>();
             builder.Services.AddScoped<SocialService>();
+            builder.Services.AddScoped<BloqueoService>();
             // Vos y el (lo social, parte 2) vive en MapSocial y pide DueloService con lo que necesita.
             builder.Services.AddSingleton(TriviaPartidasTests.BancoDePrueba());
             builder.Services.AddSingleton(new DondeBanco([], Path.GetTempPath()));
@@ -576,6 +694,12 @@ public sealed class SocialContractsTests : IAsyncLifetime
         {
             await using var scope = _app.Services.CreateAsyncScope();
             return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Seguimientos.CountAsync();
+        }
+
+        public async Task<int> BloqueosAsync()
+        {
+            await using var scope = _app.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Bloqueos.CountAsync();
         }
 
         public async Task<int> ReportesAsync()

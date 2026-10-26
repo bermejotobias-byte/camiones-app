@@ -746,6 +746,7 @@ public sealed class CompetirContractsTests : IAsyncLifetime
             builder.Services.AddScoped<TriviaRankingReader>();
             builder.Services.AddScoped<DondeRankingReader>();
             builder.Services.AddScoped<SocialService>();
+            builder.Services.AddScoped<BloqueoService>();
             builder.Services.AddScoped<RankingDeJuego>();
             builder.Services.AddScoped<LigaService>();
             builder.Services.AddScoped<DueloService>();
