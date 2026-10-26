@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using TruckNavigator.Domain.Chat;
 using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Pois;
@@ -15,6 +16,7 @@ using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Social;
+using ReglasDeChat = TruckNavigator.Domain.Chat.Chat;
 using ReglasSociales = TruckNavigator.Domain.Social.Social;
 
 namespace TruckNavigator.Infrastructure.Persistence;
@@ -92,6 +94,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<DueloPreguntaDada> DueloPreguntas => Set<DueloPreguntaDada>();
 
     public DbSet<DueloFotoRespuesta> DueloFotos => Set<DueloFotoRespuesta>();
+
+    public DbSet<Charla> Charlas => Set<Charla>();
+
+    public DbSet<MensajeDeChat> MensajesDeChat => Set<MensajeDeChat>();
+
+    public DbSet<ArchivoDeChat> ArchivosDeChat => Set<ArchivoDeChat>();
+
+    public DbSet<DispositivoDeAviso> DispositivosDeAviso => Set<DispositivoDeAviso>();
+
+    public DbSet<Bloqueo> Bloqueos => Set<Bloqueo>();
 
     /// <summary>
     /// Guarda un instante como ticks UTC en lugar de texto.
@@ -826,6 +838,108 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         dueloFoto.HasOne<AppUser>()
             .WithMany()
             .HasForeignKey(f => f.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ------------------------------------------------- EL CHAT (26/10/2026)
+
+        var charla = modelBuilder.Entity<Charla>();
+
+        charla.HasKey(c => c.Id);
+        charla.Property(c => c.Saludo).HasMaxLength(ReglasDeChat.SaludoMaximo);
+        charla.Property(c => c.CreadaAt).HasConversion(UtcTicks);
+        charla.Property(c => c.AceptadaAt).HasConversion(NullableUtcTicks);
+        charla.Property(c => c.RechazadaAt).HasConversion(NullableUtcTicks);
+
+        // La bandeja se ordena por esto, y SQLite no sabe ordenar por DateTimeOffset (AD-20).
+        charla.Property(c => c.ActividadAt).HasConversion(UtcTicks);
+
+        // Una charla por par: la garantia es este indice, no una consulta previa. El par va ordenado
+        // (Chat.Par) para que A invite a B y B invite a A choquen: es lo que convierte dos invitaciones
+        // cruzadas en un si de los dos.
+        charla.HasIndex(c => new { c.ParMenor, c.ParMayor }).IsUnique();
+
+        // El tope de invitaciones sin contestar: las de un camionero en un estado.
+        charla.HasIndex(c => new { c.InvitadorId, c.Estado });
+
+        // Borrar la cuenta se lleva sus charlas, de los dos lados: el otro no se queda con una charla
+        // sin nadie. El indice de ParMenor ya lo cubre el unico del par.
+        charla.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(c => c.ParMenor)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        charla.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(c => c.ParMayor)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var archivoDeChat = modelBuilder.Entity<ArchivoDeChat>();
+
+        archivoDeChat.HasKey(a => a.Id);
+        archivoDeChat.Property(a => a.Tipo).IsRequired().HasMaxLength(32);
+        archivoDeChat.Property(a => a.Datos).IsRequired();
+        archivoDeChat.Property(a => a.CreadoAt).HasConversion(UtcTicks);
+
+        archivoDeChat.HasOne<Charla>()
+            .WithMany()
+            .HasForeignKey(a => a.CharlaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var mensaje = modelBuilder.Entity<MensajeDeChat>();
+
+        mensaje.HasKey(m => m.Id);
+        mensaje.Property(m => m.Texto).HasMaxLength(ReglasDeChat.TextoMaximo);
+        mensaje.Property(m => m.Etiqueta).HasMaxLength(ReglasDeChat.EtiquetaMaxima);
+        mensaje.Property(m => m.EnviadoAt).HasConversion(UtcTicks);
+        mensaje.Property(m => m.LeidoAt).HasConversion(NullableUtcTicks);
+
+        // El orden lo da el numero correlativo de la charla, y dos mensajes no pueden compartirlo: la
+        // base lo garantiza aunque dos mandados a la vez lean el mismo UltimoNumero.
+        mensaje.HasIndex(m => new { m.CharlaId, m.Numero }).IsUnique();
+
+        // Un mensaje no se guarda dos veces: el id lo genera el telefono y un reintento lo repite.
+        mensaje.HasIndex(m => new { m.EmisorId, m.IdDelTelefono }).IsUnique();
+
+        mensaje.HasOne<Charla>()
+            .WithMany()
+            .HasForeignKey(m => m.CharlaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        mensaje.HasOne<ArchivoDeChat>()
+            .WithMany()
+            .HasForeignKey(m => m.ArchivoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var dispositivo = modelBuilder.Entity<DispositivoDeAviso>();
+
+        // El token es la clave: el mismo telefono que entra con otra cuenta se lo queda la nueva.
+        dispositivo.HasKey(d => d.Token);
+        dispositivo.Property(d => d.Token).HasMaxLength(1024);
+        dispositivo.Property(d => d.RegistradoAt).HasConversion(UtcTicks);
+
+        dispositivo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var bloqueo = modelBuilder.Entity<Bloqueo>();
+
+        // La clave es el par: bloquear dos veces no puede dejar dos filas.
+        bloqueo.HasKey(b => new { b.QuienId, b.BloqueadoId });
+        bloqueo.Property(b => b.Desde).HasConversion(UtcTicks);
+
+        // "Quien me bloqueo" se pregunta por el bloqueado en cada pedido que escribe, invita o desafia.
+        bloqueo.HasIndex(b => b.BloqueadoId);
+
+        // Borrar la cuenta se lleva los bloqueos que hizo y los que recibio.
+        bloqueo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(b => b.QuienId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        bloqueo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(b => b.BloqueadoId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
