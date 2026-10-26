@@ -33,6 +33,9 @@
              Link="Mobile\BackendAddress.cs" />
     <Compile Include="..\..\src\TruckNavigator.Mobile\Services\ConnectionRetry.cs"
              Link="Mobile\ConnectionRetry.cs" />
+    <!-- La sesion de la cascara para los avisos del chat: renovar y reintentar (AD-62). -->
+    <Compile Include="..\..\src\TruckNavigator.Mobile\Services\SesionDeCascara.cs"
+             Link="Mobile\SesionDeCascara.cs" />
   </ItemGroup>
 
 </Project>

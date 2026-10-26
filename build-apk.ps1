@@ -140,6 +140,21 @@ if (-not (Test-Path $Keystore)) {
     Write-Host 'Guardala: si se pierde, el telefono deja de poder actualizar la app.' -ForegroundColor Yellow
 }
 
+# --- Firebase (los avisos del chat) -----------------------------------------
+#
+# google-services.json es la credencial del cliente de Firebase y vive FUERA del
+# repo, junto a la clave de firma: el csproj lo toma de ahi solo si existe. Sin
+# el, el APK compila y anda igual, pero sin notificaciones del chat (el log del
+# telefono dice "avisos: sin firebase"). Ver docs/deploy.md.
+
+$googleServices = "$env:LOCALAPPDATA\TruckNavigator\google-services.json"
+
+if (Test-Path $googleServices) {
+    Write-Host "Firebase: $googleServices" -ForegroundColor DarkGray
+} else {
+    Write-Warning "No está $googleServices : el APK sale SIN avisos del chat. Ver docs/deploy.md, 'Firebase'."
+}
+
 Write-Host 'Limpiando artefactos previos ...' -ForegroundColor Cyan
 Remove-Item "$project/obj" -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item "$project/bin" -Recurse -Force -ErrorAction SilentlyContinue

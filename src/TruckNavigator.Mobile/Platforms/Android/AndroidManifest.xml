@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-	<application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:networkSecurityConfig="@xml/network_security_config"></application>
+	<application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:networkSecurityConfig="@xml/network_security_config">
+		<!--
+		    La foto del chat sacada con la camara: la app de camara escribe en un
+		    archivo de la cache que este proveedor le presta solo para ese pedido
+		    (ver FotoDeChat). Solo comparte la carpeta "chat" de la cache.
+		-->
+		<provider android:name="androidx.core.content.FileProvider" android:authorities="ar.com.trucknavigator.caba.archivos" android:exported="false" android:grantUriPermissions="true">
+			<meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/archivos_de_chat" />
+		</provider>
+	</application>
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -28,4 +37,16 @@
 	<uses-permission android:name="android.permission.VIBRATE" />
 	<uses-feature android:name="android.hardware.location" android:required="false" />
 	<uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+	<!--
+	    El chat (lo social, parte 3). Cada permiso se pide en su momento, nunca al
+	    abrir la app: el microfono al grabar el primer audio, la camara al sacar
+	    la primera foto, y las notificaciones (arriba) al abrir CHAT o invitar.
+	    La galeria NO pide permiso: va por el selector de fotos del sistema, que
+	    devuelve solo la foto elegida.
+	-->
+	<uses-permission android:name="android.permission.RECORD_AUDIO" />
+	<uses-permission android:name="android.permission.CAMERA" />
+	<uses-feature android:name="android.hardware.microphone" android:required="false" />
+	<uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>
