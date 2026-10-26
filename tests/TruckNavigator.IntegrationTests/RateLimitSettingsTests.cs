@@ -24,6 +24,17 @@ public class RateLimitSettingsTests
         Assert.Equal(40, settings.WritePerMinute);
         Assert.Equal(300, settings.ReadPerMinute);
         Assert.Equal(60, settings.TriviaPerMinute);
+        Assert.Equal(120, settings.ChatPerMinute);
+    }
+
+    [Fact]
+    public void El_chat_deja_holgado_lo_que_hace_una_persona()
+    {
+        // La conversacion abierta consulta cada 3 s (20 por minuto), la bandeja cada 5 s (12) y escribir
+        // rapido son menos de 30 mensajes por minuto: 120 deja casi el doble de lo normal sumado.
+        var settings = new RateLimitSettings();
+
+        Assert.True(settings.ChatPerMinute >= (20 + 12 + 30) * 1.9, "el chat tiene que dejar casi el doble de lo normal");
     }
 
     [Fact]
@@ -52,6 +63,7 @@ public class RateLimitSettingsTests
         Assert.Equal(40, settings.PerMinuteFor(RateBucket.Write));
         Assert.Equal(300, settings.PerMinuteFor(RateBucket.Read));
         Assert.Equal(60, settings.PerMinuteFor(RateBucket.Trivia));
+        Assert.Equal(120, settings.PerMinuteFor(RateBucket.Chat));
         Assert.Equal(0, settings.PerMinuteFor(RateBucket.None));
     }
 

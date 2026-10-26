@@ -194,4 +194,38 @@ public class RateLimitPlanTests
         Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("POST", "/api/loquevenga"));
         Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("PATCH", "/api/loquevenga"));
     }
+
+    /// <summary>
+    /// El chat (26/10/2026, spec §9): todo /api/chat y /api/dispositivos, leer y escribir, van a su canasta.
+    /// La conversacion abierta consulta cada 3 s y escribir rapido son menos de 30 por minuto: en la de
+    /// escritura (40) un camionero charlando chocaria el limite, y quien inunda el chat no se queda sin mapa.
+    /// </summary>
+    [Theory]
+    [InlineData("GET", "/api/chat")]
+    [InlineData("GET", "/api/chat/")]
+    [InlineData("GET", "/api/chat/no-leidos")]
+    [InlineData("POST", "/api/chat/invitaciones")]
+    [InlineData("POST", "/api/chat/invitaciones/0d9b2e64-0000-0000-0000-000000000001/aceptar")]
+    [InlineData("POST", "/api/chat/invitaciones/0d9b2e64-0000-0000-0000-000000000001/ahora-no")]
+    [InlineData("GET", "/api/chat/0d9b2e64-0000-0000-0000-000000000001")]
+    [InlineData("POST", "/api/chat/0d9b2e64-0000-0000-0000-000000000001/mensajes")]
+    [InlineData("POST", "/api/chat/0d9b2e64-0000-0000-0000-000000000001/leido")]
+    [InlineData("GET", "/api/chat/0d9b2e64-0000-0000-0000-000000000001/archivos/0d9b2e64-0000-0000-0000-000000000002")]
+    [InlineData("GET", "/api/chat/0d9b2e64-0000-0000-0000-000000000001/aviso")]
+    [InlineData("PUT", "/api/dispositivos/token")]
+    [InlineData("DELETE", "/api/dispositivos/token")]
+    [InlineData("POST", "/API/Chat/0d9b2e64-0000-0000-0000-000000000001/Mensajes/")]
+    public void El_chat_y_los_dispositivos_van_a_su_canasta(string method, string path)
+    {
+        Assert.Equal(RateBucket.Chat, RateLimitPlan.BucketFor(method, path));
+    }
+
+    [Fact]
+    public void Lo_que_se_llama_parecido_al_chat_no_es_el_chat()
+    {
+        // Bloquear vive en lo social, con su regla general; y un rincon que empieza igual no es el chat.
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/chateo"));
+        Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/social/bloqueados"));
+        Assert.Equal(RateBucket.Write, RateLimitPlan.BucketFor("PUT", "/api/social/bloqueados/x"));
+    }
 }

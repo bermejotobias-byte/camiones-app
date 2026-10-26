@@ -55,6 +55,13 @@ public sealed class RateLimitSettings
     /// </summary>
     public int TriviaPerMinute { get; set; } = 60;
 
+    /// <summary>
+    /// Pedidos del chat por minuto, leer y escribir (26/10/2026). La conversacion abierta
+    /// consulta cada 3 segundos (20 por minuto), la bandeja cada 5 (12) y escribir rapido
+    /// son menos de 30 mensajes: 120 deja casi el doble de todo eso junto.
+    /// </summary>
+    public int ChatPerMinute { get; set; } = 120;
+
     /// <summary>Cuantos pedidos por minuto aguanta una canasta. Cero es "no se mide".</summary>
     public int PerMinuteFor(RateBucket bucket) => bucket switch
     {
@@ -65,6 +72,7 @@ public sealed class RateLimitSettings
         RateBucket.Write => WritePerMinute,
         RateBucket.Read => ReadPerMinute,
         RateBucket.Trivia => TriviaPerMinute,
+        RateBucket.Chat => ChatPerMinute,
         _ => 0
     };
 
@@ -92,7 +100,7 @@ public sealed class RateLimitSettings
                  {
                      RateBucket.Auth, RateBucket.Search, RateBucket.Routing,
                      RateBucket.Delivery, RateBucket.Write, RateBucket.Read,
-                     RateBucket.Trivia
+                     RateBucket.Trivia, RateBucket.Chat
                  })
         {
             Positivo(PerMinuteFor(bucket), $"{Section}:{bucket}PerMinute");

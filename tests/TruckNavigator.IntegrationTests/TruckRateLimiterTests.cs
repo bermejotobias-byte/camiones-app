@@ -104,6 +104,23 @@ public class TruckRateLimiterTests
         Assert.Equal(1, leyendo);
     }
 
+    [Fact]
+    public async Task Burning_the_chat_bucket_does_not_take_the_map_with_it()
+    {
+        // Quien inunda el chat (26/10/2026) sigue viendo el mapa, calculando rutas y reportando: es otra canasta.
+        using var limiter = TruckRateLimiter.PerMinute(Settings);
+        var camionero = Guid.NewGuid();
+        var mandar = Pedido("POST", "/api/chat/0d9b2e64-0000-0000-0000-000000000001/mensajes", usuario: camionero);
+
+        var charlando = await PasanAsync(limiter, mandar, Settings.ChatPerMinute + 5);
+
+        Assert.Equal(Settings.ChatPerMinute, charlando);
+        Assert.Equal(0, await PasanAsync(limiter, Pedido("GET", "/api/chat", usuario: camionero), 1));
+        Assert.Equal(1, await PasanAsync(limiter, Pedido("GET", "/api/pois", usuario: camionero), 1));
+        Assert.Equal(1, await PasanAsync(limiter, Pedido("POST", "/api/routes", usuario: camionero), 1));
+        Assert.Equal(1, await PasanAsync(limiter, Pedido("POST", "/api/reports", usuario: camionero), 1));
+    }
+
     [Theory]
     [InlineData("POST", "/api/auth/login", 10)]
     [InlineData("GET", "/api/places", 40)]

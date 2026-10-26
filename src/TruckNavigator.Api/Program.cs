@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using TruckNavigator.Api.Chat;
 using TruckNavigator.Api.Competir;
 using TruckNavigator.Api.Contracts;
 using TruckNavigator.Api.Identity;
@@ -1901,6 +1902,10 @@ app.MapSocial();
 // Lo social, parte 2 (spec 2026-10-24-lo-social-parte-2): los rankings, la liga y los duelos.
 // Los endpoints viven en Api/Competir/CompetirEndpoints.cs.
 app.MapCompetir();
+
+// Lo social, parte 3 (spec 2026-10-26-lo-social-parte-3-chat): el chat de a dos y los dispositivos de sus
+// avisos. Los endpoints viven en Api/Chat/ChatEndpoints.cs; bloquear esta con lo social.
+app.MapChat();
 
 trips.MapGet("/", async (
     int? limit,

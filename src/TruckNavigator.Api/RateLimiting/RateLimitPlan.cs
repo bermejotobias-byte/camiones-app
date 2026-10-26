@@ -33,7 +33,13 @@ public enum RateBucket
     /// Jugar la trivia: cada pregunta son dos escrituras, la siguiente y la respuesta
     /// (07/10/2026). Aparte para que un jugador rapido no se coma la canasta de escritura.
     /// </summary>
-    Trivia = 7
+    Trivia = 7,
+
+    /// <summary>
+    /// El chat de a dos y los dispositivos de sus avisos, leer y escribir (26/10/2026). Aparte para
+    /// que quien inunda el chat no se quede sin mapa, y para que charlar no gaste la de escritura.
+    /// </summary>
+    Chat = 8
 }
 
 /// <summary>
@@ -80,6 +86,10 @@ public static class RateLimitPlan
             "health" => RateBucket.None,
             "auth" => RateBucket.Auth,
             "places" => RateBucket.Search,
+
+            // El chat (spec 2026-10-26 §9): todo, leer y escribir, en su canasta. La conversacion abierta
+            // consulta cada 3 s; ver ChatPerMinute.
+            "chat" or "dispositivos" => RateBucket.Chat,
 
             // Buscar camioneros va con la busqueda (spec §8). Lo demas de lo social, por la regla general.
             "social" when Segment(resto, 1) == "buscar" && Segment(resto, 2).Length == 0 => RateBucket.Search,
