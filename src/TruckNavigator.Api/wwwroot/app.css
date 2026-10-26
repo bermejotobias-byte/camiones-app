@@ -8365,3 +8365,512 @@ button { font-family: inherit; font-size: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .cp-cierre .cp-anima, .cp-cierre .cp-anima *, .cp-cierre-titulo h1, .cp-cierre-premios { animation: none !important; }
 }
+
+/* --- el chat (parte 3) --- */
+/* ============================================================================
+   El chat de a dos — Charlas y la conversación (lo social, parte 3, 26/10/2026)
+   ----------------------------------------------------------------------------
+   docs/diseno/prototipo-chat/chat-bocetos.html, valor por valor: la bandeja, la
+   conversación, la hoja de mandar y la grabación. Lo arma js/chat/pantallas.js.
+
+   Como lo social y Competir, es oscuro en los dos temas: el asfalto con la luz
+   celeste arriba, las tarjetas satinadas (cp-satin), las caras con su color y
+   los botones con reborde (so-btn). Lo tuyo va en celeste oscuro a la derecha y
+   lo del otro en gris a la izquierda; el celeste lleno queda para lo no leído y
+   para lo que se toca (el micrófono, ENVIAR, ARMAR RUTA).
+
+   Las piezas que también usa el perfil (la hoja de invitar, la invitación en
+   Te están esperando) no cuelgan de .chat.
+   ========================================================================== */
+
+.chat {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0d1418;
+  color: #eaf1f5;
+  font-family: var(--ui);
+  line-height: 1.35;
+}
+
+.chat button,
+.ch-hoja button,
+.ch-esperando button { font-family: inherit; }
+
+/* --- la bandeja --- */
+.ch-bandeja { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: var(--safe-top); }
+
+.ch-luz {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 300px;
+  pointer-events: none;
+  background: radial-gradient(70% 60% at 50% 0%, rgba(53,184,232,.30), transparent 70%), linear-gradient(180deg,#0f1c26 0%, #0d1418 80%);
+}
+
+.ch-cabeza { position: relative; flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px 10px; }
+.ch-cabeza h2 { flex: 1; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.01em; }
+
+.ch-fab {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
+  color: #eaf1f5;
+  cursor: pointer;
+}
+
+.ch-fab-chico { width: 38px; height: 38px; }
+
+/* La lupa: un campo que se dibuja una vez y no se redibuja mientras se escribe. */
+.ch-buscar {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin: 0 16px 10px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: #1e2b33;
+  color: #6f8794;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ch-buscar[hidden] { display: none; }
+
+.ch-buscar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #eaf1f5;
+  font: inherit;
+  font-size: 15px;
+}
+
+.ch-buscar input::placeholder { color: #6f8794; }
+
+.ch-cuerpo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px calc(20px + var(--safe-bottom));
+}
+
+.ch-cuerpo > .so-caps + .ch-filas { margin-top: -4px; }
+
+.ch-cara { flex: none; display: grid; place-items: center; color: #fff; font-weight: 900; width: 48px; height: 48px; border-radius: 15px; font-size: 17px; }
+.ch-cara-chica { width: 38px; height: 38px; border-radius: 12px; font-size: 14px; }
+
+.ch-invitacion { border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ch-invitacion-arriba { display: flex; gap: 11px; align-items: center; }
+.ch-invitacion-texto { flex: 1; min-width: 0; }
+.ch-invitacion-texto b { font-size: 14.5px; display: block; }
+.ch-invitacion-texto i,
+.ch-invitacion-texto span { font-style: normal; font-size: 12.5px; color: #a8bcc7; overflow-wrap: anywhere; }
+.ch-invitacion-botones { display: flex; gap: 8px; }
+.ch-invitacion-botones .so-btn { flex: 1; }
+
+.ch-filas { display: flex; flex-direction: column; }
+
+.ch-fila {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid #1e2b33;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+button.ch-fila { cursor: pointer; }
+.ch-fila-texto { flex: 1; min-width: 0; }
+.ch-fila-texto b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-fila-texto span { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #a8bcc7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-fila-texto svg { flex: none; }
+.ch-fila-texto .ch-fila-espera { color: #6f8794; }
+.ch-fila.es-sin-leer .ch-fila-texto span { color: #eaf1f5; font-weight: 800; }
+.ch-fila-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: none; }
+.ch-hora { font-size: 11.5px; font-weight: 800; color: #6f8794; }
+.ch-fila.es-sin-leer .ch-hora { color: #8fdcf7; }
+
+/* El globo celeste de no leídos: lo no leído es lo único celeste lleno de la fila. */
+.ch-cuenta {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  background: #35b8e8;
+  color: #04222f;
+  font-size: 12px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 12px -2px rgba(53,184,232,.8);
+}
+
+.ch-espera { font-size: 11px; font-weight: 900; letter-spacing: .06em; color: #6f8794; text-transform: uppercase; border: 1.5px solid #27373f; border-radius: 8px; padding: 3px 7px; }
+
+.ch-nada { margin: 6px 0 0; font-size: 13.5px; color: #6f8794; }
+
+.ch-vacio { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 10px 10px; text-align: center; }
+.ch-vacio b { font-size: 18px; font-weight: 900; }
+.ch-vacio p { margin: 0 0 6px; max-width: 290px; font-size: 14px; color: #a8bcc7; }
+
+.ch-aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(245,132,58,.5);
+  border-radius: 14px;
+  background: rgba(245,132,58,.16);
+}
+
+.ch-aviso p { flex: 1; margin: 0; font-size: 13px; font-weight: 800; color: #ffb078; }
+.ch-aviso .so-btn { flex: none; }
+
+.ch-cargando { display: grid; place-items: center; padding: 60px 0; }
+.ch-fallo { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 10px; text-align: center; }
+.ch-fallo p { margin: 0; font-size: 15px; font-weight: 800; color: #c8d6de; }
+
+/* --- la conversación --- */
+.ch-charla { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.ch-conv-cabeza {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(6px + var(--safe-top)) 12px 10px;
+  border-bottom: 1px solid #24333c;
+  background: linear-gradient(180deg,#14202a, #101920);
+}
+
+.ch-quien { flex: 1; min-width: 0; }
+.ch-quien b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-quien span { font-size: 12px; color: #a8bcc7; font-weight: 700; }
+.ch-spinner-chico { width: 22px; height: 22px; border-width: 3px; }
+
+.ch-hilo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overflow-anchor: none;
+  padding: 12px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(90% 40% at 50% 100%, rgba(53,184,232,.07), transparent 70%), #0d1418;
+}
+
+/* Los mensajes se apilan contra el casillero, como en el boceto, aunque sean pocos. */
+.ch-mensajes { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.ch-anteriores { display: grid; place-items: center; min-height: 8px; }
+.ch-anteriores .so-btn { margin: 4px 0 10px; }
+
+.ch-dia { align-self: center; margin: 4px 0; font-size: 11px; font-weight: 900; letter-spacing: .1em; color: #6f8794; background: #151f26; border: 1px solid #24333c; padding: 4px 10px; border-radius: 10px; }
+
+.ch-msj { position: relative; max-width: 78%; padding: 8px 11px 6px; border-radius: 16px; font-size: 14.5px; line-height: 1.3; box-sizing: border-box; }
+.ch-msj.es-suyo { align-self: flex-start; background: #1e2b33; border-bottom-left-radius: 5px; }
+.ch-msj.es-mio { align-self: flex-end; background: linear-gradient(180deg,#1f5f7d,#174c66); border: 1px solid rgba(143,220,247,.25); border-bottom-right-radius: 5px; }
+.ch-msj.es-pendiente { opacity: .8; }
+
+/* El texto tal cual: los saltos de línea quedan, nada se interpreta. */
+.ch-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.ch-msj-hora { display: flex; justify-content: flex-end; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 800; margin-top: 3px; opacity: .75; }
+.ch-msj.es-mio .ch-msj-hora { color: #8fdcf7; opacity: 1; }
+.ch-reloj { display: inline-grid; place-items: center; }
+
+/* El audio: reproducir, la onda y la duración. */
+.ch-msj.ch-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; min-width: 210px; }
+.ch-msj.ch-audio .ch-msj-hora { flex-basis: 100%; margin-top: -4px; }
+
+.ch-play {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #35b8e8;
+  color: #04222f;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+  cursor: pointer;
+}
+
+.ch-msj.es-suyo .ch-play { background: #eaf1f5; color: #0d1418; }
+.ch-play-ico, .ch-pausa-ico { display: grid; }
+.ch-play .ch-pausa-ico,
+.ch-play.es-sonando .ch-play-ico { display: none; }
+.ch-play.es-sonando .ch-pausa-ico { display: grid; }
+
+.ch-onda { flex: 1; display: flex; align-items: center; gap: 2px; height: 26px; }
+.ch-onda i { width: 3px; border-radius: 2px; background: currentColor; opacity: .75; }
+.ch-dur { font-size: 11.5px; font-weight: 800; color: #a8bcc7; }
+
+/* La foto, achicada a lo ancho de la burbuja. */
+.ch-msj.ch-foto { padding: 4px; }
+.ch-msj.ch-foto .ch-msj-hora { padding: 0 6px 2px; }
+
+.ch-foto-img {
+  display: block;
+  width: 200px;
+  height: 140px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #16222a;
+  cursor: pointer;
+}
+
+.ch-foto-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* La ubicación: el mapita con el pin, qué es, dónde y a cuánto, y ARMAR RUTA. */
+.ch-msj.ch-ubic { padding: 4px; width: 230px; }
+.ch-msj.ch-ubic .ch-msj-hora { padding: 0 6px 2px; }
+.ch-mapa { height: 118px; border-radius: 12px; overflow: hidden; position: relative; background: #16222a; }
+.ch-mapa svg { display: block; width: 100%; height: 100%; }
+.ch-ubic-pie { padding: 7px 6px 2px; }
+.ch-ubic-pie b { display: block; font-size: 13.5px; }
+.ch-ubic-pie span { font-size: 11.5px; color: #8fdcf7; font-weight: 800; }
+.ch-armar { width: 100%; margin-top: 7px; }
+
+/* El casillero: el +, el campo y el micrófono que con texto pasa a ENVIAR. */
+.ch-pie { position: relative; flex: none; }
+
+.ch-escribir {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 10px calc(14px + var(--safe-bottom));
+  background: #101920;
+  border-top: 1px solid #24333c;
+}
+
+.ch-campo {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 44px;
+  height: 44px;
+  max-height: 120px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 22px;
+  outline: none;
+  background: #1e2b33;
+  color: #eaf1f5;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  resize: none;
+}
+
+.ch-campo::placeholder { color: #6f8794; font-weight: 700; }
+
+.ch-redondo { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; flex: none; cursor: pointer; }
+.ch-mas-adj { background: #1e2b33; color: #8fdcf7; }
+
+.ch-mic,
+.ch-enviar {
+  background: #35b8e8;
+  color: #04222f;
+  border-bottom: 3px solid #1a6f9a;
+  box-shadow: 0 0 18px -4px rgba(53,184,232,.9);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.ch-escribir .ch-enviar { display: none; }
+.ch-escribir.con-texto .ch-enviar { display: grid; }
+.ch-escribir.con-texto .ch-mic { display: none; }
+
+/* Grabando: encima del casillero, que queda debajo sin redibujarse. */
+.ch-grabando-capa { position: absolute; inset: 0; }
+.ch-grabando-capa:empty { display: none; }
+
+.ch-grabando {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px calc(14px + var(--safe-bottom));
+  background: #101920;
+  border-top: 1px solid #24333c;
+}
+
+.ch-punto { width: 10px; height: 10px; border-radius: 50%; background: #f0736a; box-shadow: 0 0 10px #f0736a; animation: ch-latir 1s ease-in-out infinite; }
+.ch-tiempo { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ch-deslizar { flex: 1; text-align: center; font-size: 12.5px; font-weight: 800; color: #6f8794; }
+.ch-mic-grande { width: 64px; height: 64px; margin: -14px 0 -6px; }
+
+@keyframes ch-latir { 50% { opacity: .35; } }
+
+/* --- las hojas --- */
+.ch-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+.ch-opcion {
+  border-radius: 16px;
+  padding: 14px 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #eaf1f5;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.ch-opcion-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; }
+
+.ch-menu { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #24333c; border-radius: 14px; background: #151f26; }
+
+.ch-menu-fila {
+  height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid #1e2b33;
+  background: transparent;
+  color: #eaf1f5;
+  font-size: 14.5px;
+  font-weight: 900;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ch-menu-fila:last-child { border-bottom: 0; }
+
+/* El mono y su globo naranja, como en la hoja Invitar a conversar del prototipo de lo social. */
+.ch-mono { display: flex; align-items: flex-end; gap: 8px; }
+.ch-mono .mascota { flex: none; margin: 0; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
+
+.ch-dice {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 14px;
+  padding: 11px 14px 12px;
+  border-radius: 14px;
+  background: rgba(245,132,58,.16);
+  border: 1px solid rgba(245,132,58,.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+.ch-dice::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  bottom: 20px;
+  border: 8px solid transparent;
+  border-left: 0;
+  border-right-color: rgba(245,132,58,.5);
+}
+
+.ch-dice b { display: block; font-size: 16px; font-weight: 900; color: #ffb078; overflow-wrap: anywhere; }
+.ch-dice span { font-size: 13px; color: #a8bcc7; }
+
+.ch-saludo-etiqueta { display: flex; flex-direction: column; gap: 6px; }
+.ch-saludo-etiqueta span { font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #6f8794; }
+
+.ch-saludo {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #27373f;
+  border-radius: 12px;
+  background: #0d1418;
+  color: #eaf1f5;
+  font: inherit;
+  font-size: 15px;
+  resize: none;
+}
+
+.ch-saludo::placeholder { color: #6f8794; }
+.ch-saludo:focus { outline: none; border-color: #35b8e8; box-shadow: 0 0 18px -6px rgba(53,184,232,.8); }
+
+/* La foto entera, con CERRAR. */
+.ch-foto-entera {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: calc(16px + var(--safe-top)) 16px calc(22px + var(--safe-bottom));
+  background: rgba(4,8,10,.94);
+  animation: so-aparecer .2s ease-out;
+}
+
+.ch-foto-entera-img { max-width: 100%; max-height: calc(100% - 80px); border-radius: 12px; object-fit: contain; }
+.ch-cerrar { min-width: 200px; }
+
+/* La invitación en Te están esperando (tu perfil), como en el prototipo de lo social. */
+.ch-esperando {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+.ch-esperando-arriba { display: flex; align-items: center; gap: 12px; }
+.ch-esperando-cara { position: relative; flex: none; }
+.ch-esperando-cara .ch-cara { width: 46px; height: 46px; border-radius: 14px; }
+
+.ch-esperando-insignia {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #35b8e8;
+  border: 2px solid #151f26;
+  display: grid;
+  place-items: center;
+  color: #04222f;
+}
+
+.ch-esperando .ch-invitacion-texto b { font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-punto, .ch-foto-entera { animation: none; }
+}

@@ -94,10 +94,18 @@ function describe(problem, status) {
   return problem.title || `El servidor respondio ${status}.`;
 }
 
-async function request(method, path, { body, auth = true, retryOn401 = true } = {}) {
+/**
+ * Un pedido a la API, con la sesion y la renovacion por 401.
+ *
+ * `form` manda un FormData (multipart: el audio y la foto del chat) sin
+ * Content-Type, que el navegador arma con su borde. `blob` devuelve el cuerpo
+ * como Blob (los archivos del chat: una <img src> no lleva el Authorization,
+ * asi que se piden aca y se muestran con URL.createObjectURL).
+ */
+async function request(method, path, { body, form, blob = false, auth = true, retryOn401 = true } = {}) {
   const headers = {};
 
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && form === undefined) headers['Content-Type'] = 'application/json';
   if (auth && session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
 
   let response;
@@ -106,7 +114,7 @@ async function request(method, path, { body, auth = true, retryOn401 = true } = 
     response = await fetch(apiBase + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body)
+      body: form ?? (body === undefined ? undefined : JSON.stringify(body))
     });
   } catch (cause) {
     throw new ApiError(describe(null, 0), 0, null);
@@ -116,13 +124,15 @@ async function request(method, path, { body, auth = true, retryOn401 = true } = 
   // un refresh que tambien da 401 entre en un bucle.
   if (response.status === 401 && auth && retryOn401 && session?.refreshToken) {
     if (await refresh()) {
-      return request(method, path, { body, auth, retryOn401: false });
+      return request(method, path, { body, form, blob, auth, retryOn401: false });
     }
 
     signOut();
   }
 
   if (response.status === 204) return null;
+
+  if (blob && response.ok) return response.blob();
 
   const text = await response.text();
   const payload = text ? safeJson(text) : null;
@@ -410,5 +420,49 @@ export const api = {
 
   // El motivo va por su nombre: Ofensivo, Suplanta, Spam u Otro. Dos veces el mismo es 409 `repetido`.
   socialReportar: (alias, motivo, texto) =>
-    post(`/api/social/perfiles/${encodeURIComponent(alias)}/reporte`, { motivo, texto: texto || null })
+    post(`/api/social/perfiles/${encodeURIComponent(alias)}/reporte`, { motivo, texto: texto || null }),
+
+  // Bloquear (lo social, parte 3, §10): la lista (filas como las de Siguiendo), bloquear y
+  // desbloquear. Bloquear a quien ya bloqueaste y desbloquear a quien no, 204 igual.
+  bloqueados: () => get('/api/social/bloqueados'),
+  bloquear: (alias) => put(`/api/social/bloqueados/${encodeURIComponent(alias)}`),
+  desbloquear: (alias) => del(`/api/social/bloqueados/${encodeURIComponent(alias)}`),
+
+  // El chat de a dos (spec 2026-10-26-lo-social-parte-3-chat §13). Todo pide sesion: la web
+  // pregunta `puede()` antes (el invitado no tiene 401). Los rechazos traen `motivo` (y `detalle`
+  // si el mensaje es invalido) en el problema; chat/reglas.js les pone palabras.
+  chat: () => get('/api/chat'),
+  chatNoLeidos: () => get('/api/chat/no-leidos'),
+  chatInvitar: (alias, saludo) => post('/api/chat/invitaciones', { alias, saludo: saludo || null }),
+  chatAceptar: (id) => post(`/api/chat/invitaciones/${encodeURIComponent(id)}/aceptar`),
+  chatAhoraNo: (id) => post(`/api/chat/invitaciones/${encodeURIComponent(id)}/ahora-no`),
+
+  // Sin nada, los ultimos 50; con `desde`, lo posterior a ese numero; con `antes`, los 50 anteriores.
+  chatConversacion: (id, { desde, antes } = {}) => get(`/api/chat/${encodeURIComponent(id)}${query({ desde, antes })}`),
+
+  // Texto `{ idDelTelefono, tipo: 'texto', texto }` o ubicacion `{ idDelTelefono, tipo: 'ubicacion',
+  // latitud, longitud, precision, etiqueta }`. El mismo idDelTelefono no se guarda dos veces.
+  chatMandar: (id, mensaje) => post(`/api/chat/${encodeURIComponent(id)}/mensajes`, mensaje),
+
+  // El audio y la foto, en multipart, con la sesion y el reintento por 401 de siempre.
+  chatMandarArchivo(id, { idDelTelefono, tipo, duracionMs, blob }) {
+    const form = new FormData();
+    form.append('idDelTelefono', idDelTelefono);
+    form.append('tipo', tipo);
+    if (duracionMs !== undefined && duracionMs !== null) form.append('duracionMs', String(Math.round(duracionMs)));
+    form.append('archivo', blob, tipo === 'foto' ? 'foto.jpg' : 'audio');
+    return request('POST', `/api/chat/${encodeURIComponent(id)}/mensajes`, { form });
+  },
+
+  // Sin `hasta`, todo lo del otro.
+  chatLeido: (id, hasta) =>
+    request('POST', `/api/chat/${encodeURIComponent(id)}/leido`, { body: hasta === undefined || hasta === null ? {} : { hasta } }),
+
+  // La url de un audio o una foto (el `archivo` de un mensaje ya es la ruta). No sirve para una
+  // <img src>: no lleva la sesion. Se baja con chatArchivo y se muestra con URL.createObjectURL.
+  chatArchivoUrl: (id, archivo) => currentApiBase()
+    + (String(archivo ?? '').startsWith('/') ? archivo : `/api/chat/${encodeURIComponent(id)}/archivos/${encodeURIComponent(archivo)}`),
+  chatArchivo: (id, archivo) => request('GET',
+    (String(archivo ?? '').startsWith('/') ? archivo : `/api/chat/${encodeURIComponent(id)}/archivos/${encodeURIComponent(archivo)}`),
+    { blob: true })
 };
