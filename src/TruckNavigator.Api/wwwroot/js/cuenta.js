@@ -62,6 +62,13 @@ export const MOTIVOS = {
     texto: 'Un duelo se juega contra un amigo y el resultado queda a tu nombre, así que necesita una cuenta.'
   },
 
+  // El chat de a dos (spec 2026-10-26-lo-social-parte-3-chat §11): el invitado ve la hoja del mono
+  // al tocar CHAT, CONVERSAR o una conversacion, sin pedir nada. El servidor no conoce su sesion.
+  chat: {
+    titulo: 'Para escribirle a otros camioneros necesitás una cuenta',
+    texto: 'Cada charla es entre dos personas con alias, así que necesitás el tuyo para que te respondan.'
+  },
+
   vencido: {
     titulo: 'Se terminó tu día de prueba',
     texto: 'Creá tu cuenta y seguí manejando conmigo: desde ahí los kilómetros empiezan a sumar.',

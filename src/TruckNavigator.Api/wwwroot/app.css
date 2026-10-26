@@ -2884,6 +2884,7 @@ button { font-family: inherit; font-size: inherit; }
 /* Un acceso: solo el dibujo, sin texto. La caja es cuadrada y grande para que el
    dedo tenga donde caer; el recuadro del activo se dibuja sobre ella. */
 .dock-item {
+  position: relative;
   width: 52px;
   height: 52px;
   border-radius: 14px;
@@ -2903,6 +2904,27 @@ button { font-family: inherit; font-size: inherit; }
 
 /* El activo: el recuadro redondeado de la referencia, en un tono apagado de la
    marca. No cambia el dibujo —que ya es de color— sino su marco. */
+/* El globo de CHAT: el total de no leidos mas las invitaciones sin contestar (9+ desde 10). Rojo
+   porque pide atencion, como el de cualquier chat; no tapa el toque del acceso. */
+.dock-globo {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ground);
+  pointer-events: none;
+}
+
 .dock-item.is-active {
   border-color: color-mix(in srgb, var(--brand) 55%, transparent);
   background: var(--brand-soft);
@@ -4399,6 +4421,9 @@ button { font-family: inherit; font-size: inherit; }
 /* La fila de la cuenta del invitado: invita, no reta. Es la unica del menu con
    el acento, porque es la unica accion que se le esta proponiendo. */
 .dock-row-destacada > .grow > b { color: var(--accent-ink); }
+
+/* El S.O.S. de MAS: su rojo ahi si significa emergencia (salio del zocalo en la parte 3 del chat). */
+.dock-row-sos > .grow > b { color: var(--danger); }
 
 /* La lista de Reportes en vivo: la fila del prototipo con el estado a la
    derecha. Los colores son los mismos que el pin del mapa, para que la lista y

@@ -9,7 +9,7 @@
 
 import { api, isSignedIn, signOut, setApiBase } from './api.js';
 import { initPlatform, call, pickContact, canPickContact } from './platform.js';
-import { prefs, state, setState, applyTheme, savePrefs, dejarBorrador } from './store.js';
+import { prefs, state, setState, subscribe, applyTheme, savePrefs, dejarBorrador } from './store.js';
 import {
   html, raw, icon, wire, q, qa, render, toastError, toastOk,
   askConfirm, withBusy, escapeHtml
@@ -176,6 +176,9 @@ const NECESITAN_CUENTA = {
   'trivia-metas': 'juegos',
   donde: 'juegos',
   duelo: 'duelos',
+
+  // CHAT del zocalo y una conversacion: el invitado ve la hoja del mono y no se pide nada.
+  chat: 'chat',
   charla: 'chat'
 };
 
@@ -258,6 +261,9 @@ function mount() {
   dock.setInvitado(estado.tipo === 'invitado');
   dock.setActive(name);
 
+  // El globo de CHAT se pide la primera vez que se sabe quien sos (al abrir la app y al entrar).
+  if (state.chatNoLeidos === null) refrescarElGloboDeChat();
+
   // Las pantallas que no existen sin cuenta. El invitado no se choca con una
   // pantalla vacia ni con un 401: el mono le dice por que, con el motivo de
   // ESA pantalla, y decide.
@@ -295,6 +301,29 @@ function swap(host) {
 const dock = createDock({ go });
 root.append(dock.nodo);
 
+/*
+ * El globo de CHAT (spec 2026-10-26 §11): `state.chatNoLeidos` es de quien lo sepa mejor —la bandeja,
+ * la conversacion y el aviso de FCM lo escriben— y el zocalo solo lo dibuja. Se pide al servidor al
+ * montar la app y cada vez que la app vuelve a estar a la vista; el invitado no pide nada.
+ */
+subscribe((s) => dock.setChatNoLeidos(s.chatNoLeidos));
+
+function refrescarElGloboDeChat() {
+  if (!puede().perfil) {
+    if (state.chatNoLeidos !== null) setState({ chatNoLeidos: null });
+    return;
+  }
+
+  api.chatNoLeidos()
+    .then((r) => { if (r && Number.isFinite(Number(r.total))) setState({ chatNoLeidos: Number(r.total) }); })
+    // Sin red el globo queda como estaba: no es un error que se le muestre a nadie.
+    .catch(() => {});
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !estado.pasoQueFalta) refrescarElGloboDeChat();
+});
+
 /* ---------------------------------------------------------------------------
    Menu lateral
 --------------------------------------------------------------------------- */
@@ -306,7 +335,7 @@ const MENU = [
   { name: 'camiones', label: 'Mis camiones', icon: 'truck' },
   { name: 'perfil', label: 'Mi perfil', icon: 'user' },
   { name: 'carnet', label: 'Mi carnet', icon: 'carnet' },
-  { name: 'chat', label: 'Chat', icon: 'chat', soon: true },
+  { name: 'chat', label: 'Chat', icon: 'chat' },
   { name: 'configuracion', label: 'Configuración', icon: 'settings' }
 ];
 

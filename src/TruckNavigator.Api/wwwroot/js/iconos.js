@@ -9,7 +9,8 @@
  *
  * Los colores son FIJOS a proposito y no salen de tokens del tema: un icono
  * ilustrado es un dibujo, no texto, y tiene que leerse igual de dia y de noche.
- * El rojo del S.O.S. es el unico semantico, porque es emergencia.
+ * El rojo del S.O.S. es el unico semantico, porque es emergencia (ya no esta en el zocalo: es
+ * la primera fila de MAS).
  *
  * Los nueve del zocalo estaban aca desde el 12/09/2026, dibujados para el
  * zocalo y aprobados asi; se mudaron sin tocarlos. Los demas vienen del
@@ -98,10 +99,6 @@ const DEL_ZOCALO = {
     <circle cx="16" cy="16" r="12" fill="#6b64d9"/>
     <circle cx="10" cy="16" r="2.1" fill="#fff"/><circle cx="16" cy="16" r="2.1" fill="#fff"/><circle cx="22" cy="16" r="2.1" fill="#fff"/>`,
 
-  perfil: `
-    <circle cx="16" cy="11" r="6" fill="#1a6f9a" transform="translate(0 1.5)"/><circle cx="16" cy="11" r="6" fill="#35b8e8"/>
-    <path d="M5 27c0-6 5-9 11-9s11 3 11 9z" fill="#1a6f9a" transform="translate(0 1.5)"/><path d="M5 27c0-6 5-9 11-9s11 3 11 9z" fill="#35b8e8"/>`,
-
   carnet: `
     <rect x="3" y="8" width="26" height="18" rx="4" fill="#3f3aa0" transform="translate(0 1.5)"/><rect x="3" y="8" width="26" height="18" rx="4" fill="#6b64d9"/>
     <circle cx="10.5" cy="16" r="3.2" fill="#fff"/><path d="M17 13h8M17 17.5h8M17 22h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
@@ -109,9 +106,6 @@ const DEL_ZOCALO = {
   camiones: `
     <path d="M3 9h15v12H3zM18 13h6l4 4v4h-10z" fill="#1a6f9a" transform="translate(0 1.5)"/><path d="M3 9h15v12H3zM18 13h6l4 4v4h-10z" fill="#35b8e8"/>
     <circle cx="8" cy="23" r="2.8" fill="#0d1418"/><circle cx="22" cy="23" r="2.8" fill="#0d1418"/>`,
-
-  chat: `
-    <path d="M28 15a10 10 0 0 1-10 10H6l3-4a10 10 0 1 1 19-6z" fill="#6d46c4" transform="translate(0 1.5)"/><path d="M28 15a10 10 0 0 1-10 10H6l3-4a10 10 0 1 1 19-6z" fill="#a97bf0"/>`,
 
   configuracion: `
     <circle cx="16" cy="16" r="10" fill="#4a6070" transform="translate(0 1.5)"/><circle cx="16" cy="16" r="10" fill="#8aa3b3"/>
@@ -149,6 +143,12 @@ const DIBUJOS = {
   // violeta de nivel y EXP, y el reporte en el ambar de su chapa.
   resumen:   ilu(F.barras, '#a97bf0', '#6d46c4'),
   reportes:  ilu(F.triangulo, '#f5a524', '#9a6508', `<path d="M16 13v5.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="16" cy="22.8" r="1.7" fill="#fff"/>`),
+
+  // PERFIL y CHAT del zocalo de cinco (26/10/2026): a dos tonos, con la sombra corrida 2 px como
+  // los demas y en la paleta fria. El azul de la persona y el verde del globo de dialogo se
+  // distinguen de sus vecinos del zocalo (celeste, violeta e indigo). El rojo ya no esta aca.
+  perfil:    ilu(F.persona, '#5b9cf2', '#2a5fb0'),
+  chat:      ilu(F.chat, '#43c98b', '#1c7d51', `<circle cx="12" cy="15" r="1.7" fill="#fff"/><circle cx="17.5" cy="15" r="1.7" fill="#fff"/><circle cx="23" cy="15" r="1.7" fill="#fff"/>`),
 
   // Los del zocalo, tal como estaban.
   ...Object.fromEntries(Object.entries(DEL_ZOCALO).map(([nombre, trazos]) => [nombre, (t) => caja(trazos, t)]))

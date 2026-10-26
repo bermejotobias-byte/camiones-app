@@ -1,5 +1,5 @@
 /**
- * El zocalo inferior: GPS · JUEGOS · S.O.S. · MAS.
+ * El zocalo inferior: GPS · JUEGOS · PERFIL · CHAT · MAS.
  *
  * Es la navegacion principal de la app, decidida en el brainstorm v3 §11 y
  * construida el 12/09/2026 sobre la captura del perfil de Duolingo con el menu
@@ -21,24 +21,38 @@
  * Los iconos son SVG en linea, rellenos y a dos tonos —el color y su sombra—,
  * que es lo que los hace parecer ilustraciones y no trazos. Los colores son
  * fijos a proposito: un icono ilustrado es un dibujo, no texto, y no cambia con
- * el tema. El rojo del S.O.S. es el unico semantico: es emergencia.
+ * el tema.
+ *
+ * Desde el 26/10/2026 (spec del chat, parte 3, §11) son CINCO: sale el S.O.S. —pasa a ser la
+ * primera fila de MAS, donde su rojo sigue significando emergencia— y entran PERFIL y CHAT. El
+ * rojo ya no esta en el zocalo, salvo el globo de CHAT: el numero de mensajes sin leer mas las
+ * invitaciones sin contestar, que se ve en cualquier pantalla (menos en el viaje, donde el zocalo
+ * se esconde).
  */
 
 import { html, raw, render, wire, qa } from './ui.js';
 import { icono } from './iconos.js';
+import { globo } from './chat/reglas.js';
 
 /**
- * Los cuatro accesos. `ruta` es a donde va cada uno; `cubre` son las pantallas
- * en las que ese acceso se marca como activo aunque no sea la suya —"mas"
- * queda prendido mientras se esta en cualquiera de sus pantallas, como en la
- * referencia.
+ * Los cinco accesos. `ruta` es a donde va cada uno; `cubre` son las pantallas en las que ese
+ * acceso se marca como activo aunque no sea la suya —"mas" queda prendido mientras se esta en
+ * cualquiera de sus pantallas, como en la referencia—.
+ *
+ * PERFIL se marca en tu perfil y en lo que cuelga de el (seguidos, amigos). El perfil de OTRO
+ * camionero (`camionero`) sigue marcando MAS: no es el tuyo, y marcar PERFIL ahi dejaria dos
+ * pantallas distintas bajo el mismo acceso. Una pantalla no puede figurar en dos accesos.
  */
 export const ACCESOS = [
-  { id: 'mapa',       label: 'GPS',    ruta: 'mapa',       cubre: ['mapa'] },
-  { id: 'juegos',     label: 'Juegos', ruta: 'juegos',     cubre: ['juegos', 'viborita', 'cruza', 'trivia', 'trivia-metas', 'competir', 'duelo'] },
-  { id: 'emergencia', label: 'S.O.S.', ruta: 'emergencia', cubre: ['emergencia'] },
-  { id: 'mas',        label: 'Más',    ruta: null,         cubre: ['perfil', 'resumen', 'reportes', 'carnet', 'camiones', 'configuracion', 'fuentes', 'camionero', 'seguidos', 'amigos'] }
+  { id: 'mapa',   label: 'GPS',    ruta: 'mapa',   cubre: ['mapa'] },
+  { id: 'juegos', label: 'Juegos', ruta: 'juegos', cubre: ['juegos', 'viborita', 'cruza', 'trivia', 'trivia-metas', 'competir', 'duelo'] },
+  { id: 'perfil', label: 'Perfil', ruta: 'perfil', cubre: ['perfil', 'seguidos', 'amigos'] },
+  { id: 'chat',   label: 'Chat',   ruta: 'chat',   cubre: ['chat', 'charla'] },
+  { id: 'mas',    label: 'Más',    ruta: null,     cubre: ['emergencia', 'resumen', 'reportes', 'carnet', 'camiones', 'configuracion', 'bloqueados', 'fuentes', 'camionero'] }
 ];
+
+/** El acceso que cubre una pantalla, o undefined si ninguno (la entrada, el alta). */
+export const accesoDe = (ruta) => ACCESOS.find((a) => a.cubre.includes(ruta));
 
 /**
  * Lo que abre "mas": las entradas del brainstorm v3 §12.
@@ -46,19 +60,24 @@ export const ACCESOS = [
  * Cada una lleva subtitulo porque la fila del prototipo es icono, titulo,
  * subtitulo y chevron: sin subtitulo es media fila, y el menu es justo la
  * pantalla que alguien abre para ver que sabe hacer la app.
+ *
+ * El S.O.S. va PRIMERO: salio del zocalo para dejarle el lugar a CHAT, pero tiene que seguir a un
+ * toque de MAS, y con su rojo, que ahi si significa emergencia.
  */
 export const MENU_MAS = [
+  { ruta: 'emergencia',    label: 'S.O.S.',       sub: 'Emergencias y tus contactos', sos: true },
   { ruta: 'perfil',        label: 'Mi perfil',    sub: 'Tu nivel, tus metas y tus logros' },
   { ruta: 'resumen',       label: 'Resumen',      sub: 'El centro de tu progreso', pronto: true },
   { ruta: 'reportes',      label: 'Reportes',     sub: 'Lo que la comunidad reportó cerca' },
   { ruta: 'camiones',      label: 'Mis camiones', sub: 'Cargar, editar y elegir con cuál manejás' },
   { ruta: 'carnet',        label: 'Mi carnet',    sub: 'Tu carnet de camionero, frente y dorso' },
-  { ruta: 'chat',          label: 'Chat',         sub: 'Hablar con otros camioneros', pronto: true },
+  { ruta: 'chat',          label: 'Chat',         sub: 'Hablar con otros camioneros' },
   { ruta: 'configuracion', label: 'Configuración', sub: 'Tema, vibración, idioma y servidor' }
 ];
 
 /**
- * El menu de un invitado: lo unico que puede abrir, mas la invitacion.
+ * El menu de un invitado: lo unico que puede abrir, mas la invitacion. El S.O.S. va primero: el
+ * 911 funciona en los cuatro estados.
  *
  * Un menu lleno de filas que no puede abrir es una lista de frustraciones.
  * Configuracion no es un lujo para el: ahi estan el tema, la vibracion y la
@@ -66,6 +85,7 @@ export const MENU_MAS = [
  * del backend cambio.
  */
 export const menuParaInvitado = (menu) => [
+  menu.find((entrada) => entrada.ruta === 'emergencia'),
   menu.find((entrada) => entrada.ruta === 'configuracion'),
   {
     ruta: 'cuenta-nueva',
@@ -105,21 +125,27 @@ export function createDock({ go }) {
   let pantallaCompleta = false;
   let permitido = false;         // antes de entrar (la entrada) no hay zocalo
   let invitado = false;          // sin cuenta, el menu es otro
+  let chatNoLeidos = null;       // el numero del globo de CHAT; null = no se sabe
 
   function draw() {
     render(nodo, html`
       <div class="dock-bar">
-        ${raw(ACCESOS.map((a) => `
+        ${raw(ACCESOS.map((a) => {
+          const nGlobo = a.id === 'chat' ? globo(chatNoLeidos) : '';
+
+          return `
           <button class="dock-item ${a.id === activo ? 'is-active' : ''}" data-acceso="${a.id}"
-                  aria-label="${a.label}" aria-current="${a.id === activo ? 'page' : 'false'}">
+                  aria-label="${a.label}${nGlobo ? `, ${nGlobo} sin leer` : ''}" aria-current="${a.id === activo ? 'page' : 'false'}">
             ${icono(a.id, 30)}
-          </button>`).join(''))}
+            ${nGlobo ? `<span class="dock-globo">${nGlobo}</span>` : ''}
+          </button>`;
+        }).join(''))}
       </div>
 
       <div class="dock-backdrop" id="dock-backdrop" ${hojaAbierta ? '' : 'hidden'}></div>
       <div class="dock-sheet ${hojaAbierta ? 'is-open' : ''}" id="dock-sheet" role="menu">
         ${raw((invitado ? menuParaInvitado(MENU_MAS) : MENU_MAS).map((m) => `
-          <button class="dock-row ${m.destacada ? 'dock-row-destacada' : ''}" role="menuitem"
+          <button class="dock-row ${m.destacada ? 'dock-row-destacada' : ''} ${m.sos ? 'dock-row-sos' : ''}" role="menuitem"
                   data-ruta="${m.ruta}" ${m.pronto ? 'disabled' : ''}>
             ${icono(m.ruta === 'cuenta-nueva' ? 'persona' : m.ruta, 28)}
             <span class="grow"><b>${m.label}</b><em class="sub">${m.sub}</em></span>
@@ -150,7 +176,7 @@ export function createDock({ go }) {
 
     if (!acceso) return;
 
-    // "Mas" no navega: abre o cierra su hoja. Los otros tres van derecho, y
+    // "Mas" no navega: abre o cierra su hoja. Los otros cuatro van derecho, y
     // cierran la hoja si estaba abierta.
     if (acceso.ruta === null) {
       hojaAbierta = !hojaAbierta;
@@ -176,8 +202,7 @@ export function createDock({ go }) {
 
   /** La pantalla que esta montada. Marca el acceso que la cubre. */
   function setActive(ruta) {
-    const acceso = ACCESOS.find((a) => a.cubre.includes(ruta));
-    activo = acceso?.id ?? null;
+    activo = accesoDe(ruta)?.id ?? null;
     hojaAbierta = false;
     draw();
   }
@@ -217,7 +242,17 @@ export function createDock({ go }) {
     draw();
   }
 
+  /**
+   * El numero del globo de CHAT: mensajes sin leer mas invitaciones sin contestar. Se redibuja
+   * solo si lo que se VE cambia (3 -> 4 si, 12 -> 13 no: los dos dicen 9+).
+   */
+  function setChatNoLeidos(valor) {
+    const antes = globo(chatNoLeidos);
+    chatNoLeidos = valor;
+    if (globo(valor) !== antes) draw();
+  }
+
   draw();
 
-  return { nodo, setActive, setPermitido, setInvitado };
+  return { nodo, setActive, setPermitido, setInvitado, setChatNoLeidos };
 }
