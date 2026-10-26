@@ -16,6 +16,7 @@ import { tuPerfil } from '../social/pantallas.js';
 import { montarPase } from '../social/pase.js';
 import { abrirHojaDeCompartir } from '../social/compartir.js';
 import { teEstanEsperando } from '../competir/duelo.js';
+import { crearInvitaciones } from '../chat/invitaciones.js';
 import { relojDelServidor } from '../juegos/trivia/reglas.js';
 import { mostrarCierres } from '../competir/cierre.js';
 import { rutaA } from '../enrutar.js';
@@ -141,6 +142,15 @@ export function profileView(host, { go, puede }) {
   // arma igual, sin esa sección: no es lo mismo que no haber traído lo social.
   let duelos = null;
 
+  // Las invitaciones a conversar (parte 3 del chat), de `api.chat()`: también van en *Te están
+  // esperando*, con ACEPTAR y AHORA NO. Si no llegan, el perfil se arma igual.
+  const invitaciones = crearInvitaciones({
+    go,
+    avisar: toastError,
+    avisarOk: toastOk,
+    alCambiar: () => draw()
+  });
+
   // Nivel, meta y progreso llegan calculados del servidor. No se derivan aca: la
   // regla vive en el dominio y el cliente solo la muestra.
   let progress = null;
@@ -185,10 +195,12 @@ export function profileView(host, { go, puede }) {
     amigos = [];
     socialSinRed = false;
     duelos = null;
+    invitaciones.poner([]);
 
     if (!profile?.alias) return;
 
     const pedidoDeDuelos = api.duelos().catch(() => null);
+    const pedidoDelChat = api.chat().catch(() => null);
 
     try {
       [social, amigos] = await Promise.all([api.socialPerfil(profile.alias), api.socialAmigos()]);
@@ -198,6 +210,7 @@ export function profileView(host, { go, puede }) {
     }
 
     duelos = await pedidoDeDuelos;
+    invitaciones.poner((await pedidoDelChat)?.recibidas);
   }
 
   /**
@@ -281,6 +294,8 @@ export function profileView(host, { go, puede }) {
       logros: () => alias && go(rutaA('camionero', alias, 'logros')),
       abrir: () => go(rutaA('camionero', boton.dataset.alias)),
       duelo: () => boton.dataset.id && go(rutaA('duelo', boton.dataset.id)),
+      'aceptar-charla': () => invitaciones.aceptar(boton.dataset.id),
+      'ahora-no-charla': () => invitaciones.ahoraNo(boton.dataset.id),
       'reintentar-social': async () => { await cargarSocial(); draw(); },
       compartir: () => social && abrirHojaDeCompartir(social),
       amigos: () => go('amigos'),
@@ -300,10 +315,14 @@ export function profileView(host, { go, puede }) {
      Perfil y progresion
   ------------------------------------------------------------------------ */
 
-  /** *Te están esperando*: los duelos de Para jugar, contra el reloj del servidor. Sin ninguno, nada. */
+  /**
+   * *Te están esperando*: las invitaciones a conversar y los duelos de Para jugar, contra el reloj del
+   * servidor. Sin ninguno, nada.
+   */
   function esperandoTuJuego() {
-    if (!duelos?.paraJugar?.length) return '';
-    return teEstanEsperando(duelos.paraJugar, { ahoraMs: relojDelServidor(duelos.ahora)() });
+    // Sin duelos todavia (o sin ninguno) las invitaciones alcanzan para que la seccion exista.
+    if (!duelos?.paraJugar?.length) return teEstanEsperando([], { invitaciones: invitaciones.html() });
+    return teEstanEsperando(duelos.paraJugar, { ahoraMs: relojDelServidor(duelos.ahora)(), invitaciones: invitaciones.html() });
   }
 
   function profileMarkup() {

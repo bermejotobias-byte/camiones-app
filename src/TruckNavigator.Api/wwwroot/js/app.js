@@ -41,6 +41,7 @@ import { finViajeView } from './views/fin-viaje.js';
 import { camioneroView } from './views/camionero.js';
 import { seguidosView } from './views/seguidos.js';
 import { amigosView } from './views/amigos.js';
+import { bloqueadosView } from './views/bloqueados.js';
 import { partirHash } from './enrutar.js';
 import { rutaA } from './enrutar.js';
 import { createDock } from './dock.js';
@@ -134,6 +135,10 @@ const ROUTES = {
   // perfiles (spec §10); las sugerencias y mandar tu perfil se lo dice la vista.
   amigos: amigosView,
 
+  // Configuracion -> Bloqueados (parte 3 del chat): los que bloqueaste, con DESBLOQUEAR. Sin cuenta
+  // no hay lista: NECESITAN_CUENTA le muestra la hoja del mono al invitado que llegue por la URL.
+  bloqueados: bloqueadosView,
+
   // Los reportes vigentes cerca: la cara visible de la Fase 5 (v3 §12).
   reportes: reportesView,
 
@@ -179,7 +184,8 @@ const NECESITAN_CUENTA = {
 
   // CHAT del zocalo y una conversacion: el invitado ve la hoja del mono y no se pide nada.
   chat: 'chat',
-  charla: 'chat'
+  charla: 'chat',
+  bloqueados: 'chat'
 };
 
 applyTheme();
@@ -678,6 +684,16 @@ function settingsView(host, { go }) {
         ${raw(icon('chevron', 18))}
       </button>
 
+      ${raw(puede().perfil ? `
+      <button class="fila" id="cfg-bloqueados">
+        ${icono('bloqueados', 32)}
+        <div class="grow">
+          <b>Bloqueados</b>
+          <span class="sub">Los camioneros que bloqueaste</span>
+        </div>
+        ${icon('chevron', 18)}
+      </button>` : '')}
+
       <button class="fila" id="cfg-fuentes">
         ${raw(icono('fuentes', 32))}
         <div class="grow">
@@ -700,6 +716,9 @@ function settingsView(host, { go }) {
     // español, y esa es justamente la razon de mostrarla: que se vea que el
     // lugar existe y que los otros tres estan en camino.
     '#cfg-idioma': () => go('idioma'),
+
+    // Con "?": el invitado no tiene la fila.
+    '#cfg-bloqueados?': () => go('bloqueados'),
     '#theme@change': (event) => {
       savePrefs({ theme: event.target.value });
       applyTheme();

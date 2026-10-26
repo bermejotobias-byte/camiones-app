@@ -8897,6 +8897,20 @@ button.ch-fila { cursor: pointer; }
 
 .ch-esperando .ch-invitacion-texto b { font-size: 15px; }
 
+/* CONVERSAR en el perfil de otro: comparte fila con SEGUIR / SIGUIENDO, mitad y mitad. */
+.ch-par-botones { display: flex; gap: 10px; }
+.ch-par-botones > .so-btn { flex: 1; width: auto; min-width: 0; }
+.ch-conversar { white-space: nowrap; }
+.ch-conversar-enviada { font-size: 12px; }
+.ch-desbloquear { min-height: 56px; font-size: 15px; }
+.ch-bloquear { color: #6f8794; }
+
+/* Configuracion -> Bloqueados: la misma lista que Siguiendo, sin pestanas. */
+.so-bloqueados .so-lista { padding-top: 6px; }
+
+/* BLOQUEAR USUARIO al pie, junto a REPORTAR USUARIO. */
+.ch-pie-ajeno { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; }
+
 @media (prefers-reduced-motion: reduce) {
   .ch-punto, .ch-foto-entera { animation: none; }
 }

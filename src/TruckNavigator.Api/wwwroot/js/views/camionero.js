@@ -5,6 +5,10 @@
  * El perfil es público: lo ve cualquiera, también el invitado, sin pedir cuenta. Lo que pide
  * cuenta es SEGUIR y REPORTAR, y eso se le dice al invitado antes de pedir nada (AD-51).
  *
+ * CONVERSAR y BLOQUEAR (parte 3 del chat, spec 2026-10-26 §5 y §10): CONVERSAR según `perfil.charla`, y
+ * con `perfil.bloqueado` ni CONVERSAR ni DESAFIAR, sino DESBLOQUEAR. El invitado ve CONVERSAR y le sale
+ * la hoja de cuenta, sin pedir nada.
+ *
  * El marcado es de social/pantallas.js; acá está el estado y los toques, todos por
  * `data-accion` sobre el anfitrión. Las dependencias que tocan la pantalla de afuera (la hoja de
  * cuenta, los avisos, volver) llegan en `deps` para poder probarla sin navegador.
@@ -14,7 +18,7 @@ import { api } from '../api.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { rutaA } from '../enrutar.js';
 import { state } from '../store.js';
-import { toastError, toastOk } from '../ui.js';
+import { askConfirm, toastError, toastOk } from '../ui.js';
 import { montarPase } from '../social/pase.js';
 import { crearSeguir } from '../social/seguir.js';
 import { abrirHojaDeCompartir } from '../social/compartir.js';
@@ -25,11 +29,14 @@ import {
   hojaDeDesafiar, hojaEnviado, vosYEl, botonDeDesafiar
 } from '../competir/duelo.js';
 import { mensajeDeDesafio } from '../competir/reglas.js';
+import { botonDeBloquear, botonDeConversar, botonDeDesbloquear, hojaDeInvitar } from '../chat/pantallas.js';
+import { mensajeDeRechazo } from '../chat/reglas.js';
 
 const porDefecto = {
   hojaDeCuenta,
   avisar: toastError,
   avisarOk: toastOk,
+  confirmar: askConfirm,
   volver: () => history.back(),
   compartir: (perfil) => abrirHojaDeCompartir(perfil),
   miAlias: () => state.profile?.alias ?? null,
@@ -53,6 +60,12 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
   let pidioDuelos = false;
   let desafiar = null;          // null | { elegido, enviando, sinFotos } : la hoja de elegir juego
   let enviado = null;           // null | DueloVista : Desafío enviado
+
+  // El chat (parte 3): la hoja de invitar con su saludo, y los pedidos en vuelo (un doble toque no
+  // acepta, invita ni bloquea dos veces).
+  let invitar = null;           // null | { saludo, enviando }
+  let aceptando = false;
+  let cambiandoBloqueo = false;
   let soltarPase = () => {};
   let vivo = true;
 
@@ -71,6 +84,8 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
       };
     }
   });
+
+  const bloqueado = () => perfil?.bloqueado === true;
 
   function dibujar() {
     if (!vivo) return;
@@ -91,14 +106,19 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
       host.innerHTML = perfilAjeno(perfil, {
         puedeSeguir: !perfil.esVos,
         enviando: seguir.enviando.has(perfil.alias),
-        desafio: {
+        // Con el otro bloqueado no hay DESAFIAR ni Vos y él (spec §10).
+        desafio: bloqueado() ? null : {
           boton: botonDeDesafiar(),
           // El invitado ve DESAFIAR (le ofrece la cuenta) pero no tiene con qué compararse.
           seccion: puede().perfil
             ? vosYEl({ alias: perfil.alias, nombre: perfil.nombreAMostrar, yo: d.miAlias(), ...comparacion })
             : ''
-        }
+        },
+        charla: bloqueado()
+          ? { aparte: botonDeDesbloquear(perfil.alias) }
+          : { fila: botonDeConversar(perfil.charla), pie: puede().perfil ? botonDeBloquear(perfil.alias) : '' }
       })
+        + (invitar ? hojaDeInvitar({ alias: perfil.alias, nombre: perfil.nombreAMostrar, ...invitar }) : '')
         + (hoja ? hojaDeReporte({ alias: perfil.alias, ...hoja }) : '')
         + (desafiar ? hojaDeDesafiar({ alias: perfil.alias, nombre: perfil.nombreAMostrar, abiertos: abiertos(), ...desafiar }) : '')
         + (enviado ? hojaEnviado(enviado) : '');
@@ -126,7 +146,7 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
 
   /** Los duelos abiertos con él y Vos y él: con cualquiera, y sólo con cuenta (el invitado no tiene duelos). */
   function cargarDuelos() {
-    if (!vivo || !perfil || perfil.esVos || !puede().perfil || pidioDuelos) return;
+    if (!vivo || !perfil || perfil.esVos || bloqueado() || !puede().perfil || pidioDuelos) return;
     pidioDuelos = true;
     cargarComparacion();
     api.duelos()
@@ -204,6 +224,133 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
     dibujar();
   }
 
+  /* --- el chat: CONVERSAR y la invitación ------------------------------------------------------- */
+
+  async function conversar() {
+    // El invitado no tiene charlas: se le muestra la cuenta y no se pide nada (AD-51).
+    if (!puede().perfil) {
+      if (await d.hojaDeCuenta('chat')) go('cuenta-nueva');
+      return;
+    }
+
+    const charla = perfil.charla ?? { estado: 'ninguna', charlaId: null };
+
+    if (charla.estado === 'ninguna') {
+      invitar = { saludo: '', enviando: false };
+      dibujar();
+    } else if (charla.estado === 'abierta') {
+      go(rutaA('charla', charla.charlaId));
+    } else if (charla.estado === 'te-invito') {
+      // Te había invitado él: tocar CONVERSAR acepta, y la conversación se abre.
+      if (aceptando) return;
+      aceptando = true;
+
+      try {
+        await api.chatAceptar(charla.charlaId);
+        if (vivo) go(rutaA('charla', charla.charlaId));
+      } catch (error) {
+        if (vivo) d.avisar(mensajeDeRechazo(error));
+      } finally {
+        aceptando = false;
+      }
+    }
+    // `invitaste`: el botón está apagado y no llega acá.
+  }
+
+  async function enviarInvitacion() {
+    if (!invitar || invitar.enviando) return;
+
+    const aEste = perfil.alias;
+    const saludo = invitar.saludo.trim().slice(0, 140);
+    invitar = { ...invitar, enviando: true };
+    dibujar();
+
+    try {
+      const charla = await api.chatInvitar(aEste, saludo);
+      if (!vivo) return;
+      invitar = null;
+
+      if (charla?.estado === 'abierta') {
+        // Él ya te había invitado: la charla quedó abierta y no hay nada que esperar.
+        perfil = { ...perfil, charla: { estado: 'abierta', charlaId: charla.id } };
+        dibujar();
+        go(rutaA('charla', charla.id));
+        return;
+      }
+
+      perfil = { ...perfil, charla: { estado: 'invitaste', charlaId: charla?.id ?? null } };
+      d.avisarOk('Invitación enviada');
+    } catch (error) {
+      if (!vivo) return;
+      invitar = { ...invitar, enviando: false };
+      d.avisar(mensajeDeRechazo(error));
+    }
+
+    dibujar();
+  }
+
+  /* --- bloquear y desbloquear --------------------------------------------------------------------- */
+
+  /** Vuelve a pedir el perfil, sin pantalla de carga: el bloqueo cambia la charla y los duelos. */
+  async function refrescarPerfil() {
+    const de = perfil.alias;
+
+    try {
+      const nuevo = await api.socialPerfil(de);
+      if (!vivo) return;
+      perfil = nuevo;
+      pidioDuelos = false;
+      duelos = null;
+    } catch {
+      // Sin red queda como estaba: lo que pidió ya se hizo.
+    }
+
+    dibujar();
+    cargarDuelos();
+  }
+
+  async function bloquear() {
+    if (!puede().perfil || cambiandoBloqueo) return;
+
+    const alias = perfil.alias;
+    const si = await d.confirmar({
+      title: `¿Bloquear a ${alias}?`,
+      message: 'No te va a poder escribir, ni invitar, ni desafiar. No se le avisa nada.',
+      confirmLabel: 'Bloquear',
+      danger: true
+    });
+    if (!si || !vivo || cambiandoBloqueo) return;
+
+    cambiandoBloqueo = true;
+    try {
+      await api.bloquear(alias);
+      if (!vivo) return;
+      d.avisarOk(`Bloqueaste a ${alias}.`);
+      await refrescarPerfil();
+    } catch (error) {
+      if (vivo) d.avisar(mensajeDeRechazo(error));
+    } finally {
+      cambiandoBloqueo = false;
+    }
+  }
+
+  async function desbloquear() {
+    if (cambiandoBloqueo) return;
+    cambiandoBloqueo = true;
+
+    try {
+      const alias = perfil.alias;
+      await api.desbloquear(alias);
+      if (!vivo) return;
+      d.avisarOk(`Desbloqueaste a ${alias}.`);
+      await refrescarPerfil();
+    } catch (error) {
+      if (vivo) d.avisar(mensajeDeRechazo(error));
+    } finally {
+      cambiandoBloqueo = false;
+    }
+  }
+
   async function reportar() {
     if (!puede().perfil) {
       if (await d.hojaDeCuenta('reportar-camionero')) go('cuenta-nueva');
@@ -249,7 +396,13 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
     reportar,
     motivo: (boton) => { hoja = { ...hoja, elegido: boton.dataset.motivo }; dibujar(); },
     'enviar-reporte': enviarReporte,
-    'cerrar-hoja': () => { hoja = null; dibujar(); },
+    'cerrar-hoja': () => { hoja = null; invitar = null; dibujar(); },
+
+    // El chat y el bloqueo (parte 3).
+    conversar,
+    'enviar-invitacion': enviarInvitacion,
+    bloquear,
+    desbloquear,
 
     // Compartir el perfil de otro comparte el suyo, con su alias (spec §8). Es público: el
     // invitado también puede.
@@ -282,6 +435,8 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
   // Lo escrito en el motivo "Otro" se guarda sin redibujar: redibujar cierra el teclado.
   const alEscribir = (event) => {
     if (hoja && event.target?.id === 'so-reporte-texto') hoja.texto = event.target.value ?? '';
+    // El saludo de la invitación también se guarda sin redibujar.
+    if (invitar && event.target?.id === 'ch-saludo') invitar.saludo = event.target.value ?? '';
   };
 
   host.addEventListener('click', alTocar);

@@ -49,7 +49,8 @@ const DIBUJO = {
   play: (t = 14) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>`,
   pausa: (t = 14) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`,
   reloj: (t = 11) => trazo(t, '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>', 2.6),
-  globo: (t = 13) => trazo(t, '<path d="M4 5h16v11H9l-5 4z"></path>', 3)
+  globo: (t = 13) => trazo(t, '<path d="M4 5h16v11H9l-5 4z"></path>', 3),
+  prohibido: (t = 16) => trazo(t, '<circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path>', 2.4)
 };
 
 /** El ícono de cada tipo de mensaje en la fila de la bandeja. El texto no lleva. */
@@ -428,16 +429,46 @@ export function hojaDePermiso() {
  * tiene que aceptar. Hasta que diga que sí, no le llega ningún mensaje."*, el saludo opcional de
  * hasta 140 y ENVIAR INVITACIÓN, apagado mientras se manda.
  */
-export function hojaDeInvitar({ alias = '', nombre = null, enviando = false } = {}) {
+export function hojaDeInvitar({ alias = '', nombre = null, enviando = false, saludo = '' } = {}) {
   const quien = e(nombre || alias);
   return hoja('Invitar a conversar', `
         <h3>Invitar a conversar</h3>
         ${elMonoDice('saludo', `${quien} tiene que aceptar.`, 'Hasta que diga que sí, no le llega ningún mensaje.')}
         <label class="ch-saludo-etiqueta">
           <span>Un saludo para presentarte (opcional)</span>
-          <textarea class="ch-saludo" id="ch-saludo" rows="2" maxlength="140" placeholder="¡Hola! Te vi en el ranking de la trivia"></textarea>
+          <textarea class="ch-saludo" id="ch-saludo" rows="2" maxlength="140" placeholder="¡Hola! Te vi en el ranking de la trivia">${e(saludo)}</textarea>
         </label>
         <button type="button" class="so-btn so-celeste so-ancho" data-accion="enviar-invitacion"${enviando ? ' disabled aria-busy="true"' : ''}>${enviando ? 'Enviando…' : 'Enviar invitación'}</button>`);
+}
+
+/**
+ * CONVERSAR en el perfil de otro camionero (spec §5, y el prototipo de lo social): borde de marca con
+ * el globo de diálogo. `charla` es `perfil.charla` (`{ estado, charlaId }`); sin él —el invitado, que
+ * no tiene charlas— se dibuja como `ninguna` y al tocarlo la vista le muestra la hoja de cuenta.
+ *
+ * - `ninguna`: abre la hoja de invitar.
+ * - `invitaste`: ya mandaste la invitación; queda apagado en *Invitación enviada* y no hace nada.
+ * - `te-invito`: te invitó él; tocarlo acepta y va a la charla.
+ * - `abierta`: va a la conversación.
+ */
+export function botonDeConversar(charla) {
+  const estado = charla?.estado ?? 'ninguna';
+
+  if (estado === 'invitaste') {
+    return `<button type="button" class="so-btn so-apagado ch-conversar-enviada" data-accion="conversar-enviada" disabled>${DIBUJO.reloj(17)}Invitación enviada</button>`;
+  }
+
+  return `<button type="button" class="so-btn so-borde-marca ch-conversar" data-accion="conversar" data-estado="${e(estado)}">${DIBUJO.globo(19)}Conversar</button>`;
+}
+
+/** DESBLOQUEAR: ocupa el lugar de CONVERSAR y DESAFIAR en el perfil de alguien que bloqueaste. */
+export function botonDeDesbloquear(alias) {
+  return `<button type="button" class="so-btn so-borde so-ancho ch-desbloquear" data-accion="desbloquear" data-alias="${e(alias)}">Desbloquear</button>`;
+}
+
+/** BLOQUEAR USUARIO, al pie del perfil de otro, junto a REPORTAR USUARIO. Se confirma antes. */
+export function botonDeBloquear(alias) {
+  return `<button type="button" class="so-reportar ch-bloquear" data-accion="bloquear" data-alias="${e(alias)}">${DIBUJO.prohibido(16)}BLOQUEAR USUARIO</button>`;
 }
 
 /** La foto a pantalla completa, con CERRAR. */

@@ -185,7 +185,7 @@ export function tuPerfil(perfil, { amigos = [], sinRed = false, esperando = '' }
  *   (`Amigo.dc.html`), con cualquier camionero, lo sigas o no (25/10/2026). Sin `desafio` (o en tu
  *   propio perfil) no hay nada de eso. Conversar es de la parte 3.
  */
-export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desafio = null } = {}) {
+export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desafio = null, charla = null } = {}) {
   const alias = e(perfil.alias);
   const chip = perfil.loSeguis
     ? `<span class="so-chip so-chip-amigos">${DIBUJO.tilde(11)}Amigos</span>`
@@ -199,6 +199,16 @@ export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desa
   // Se desafía a cualquiera, lo sigas o no (decisión del usuario del 25/10/2026).
   const deDuelos = !desafio || !puedeSeguir ? '' : `${desafio.boton}${desafio.seccion}`;
 
+  // El chat (parte 3, spec §5 y §10). `charla.fila` es CONVERSAR, que comparte fila con SEGUIR;
+  // `charla.aparte` es DESBLOQUEAR, que ocupa el lugar de CONVERSAR y DESAFIAR; `charla.pie` es BLOQUEAR
+  // USUARIO. Sin `charla` el perfil es el de siempre.
+  const conversar = puedeSeguir && charla?.fila ? charla.fila : '';
+  const filaDeBotones = conversar ? `<div class="ch-par-botones">${boton}${conversar}</div>` : boton;
+  const aparte = puedeSeguir ? charla?.aparte ?? '' : '';
+  const pie = puedeSeguir
+    ? `<div class="ch-pie-ajeno"><button type="button" class="so-reportar" data-accion="reportar">${DIBUJO.bandera}REPORTAR USUARIO</button>${charla?.pie ?? ''}</div>`
+    : '';
+
   return `
     <section class="social so-otro">
       <div class="so-luz"></div>
@@ -211,12 +221,13 @@ export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desa
       <div class="so-cuerpo">
         ${chip ? `<div class="so-chips">${chip}</div>` : ''}
         ${cifras(perfil)}
-        ${boton}
+        ${filaDeBotones}
+        ${aparte}
         ${deDuelos}
         ${resumen(perfil)}
         <button type="button" class="so-titulo-fila so-titulo-boton" data-accion="logros"><span class="so-caps">Logros</span>${DIBUJO.chevron}</button>
         ${filaDeInsignias(perfil)}
-        ${puedeSeguir ? `<button type="button" class="so-reportar" data-accion="reportar">${DIBUJO.bandera}REPORTAR USUARIO</button>` : ''}
+        ${pie}
       </div>
     </section>`;
 }
@@ -372,6 +383,42 @@ export function listaDeSeguidos(pagina, { lado = 'siguiendo', duenio, yo = null,
       <div class="so-lista">
         ${filas || (cargando ? '' : `<p class="so-vacio">${vacio}</p>`)}
         ${pie}
+      </div>
+    </section>`;
+}
+
+/* --- bloqueados -------------------------------------------------------------------------------- */
+
+/**
+ * Configuración → Bloqueados (spec 2026-10-26 §10): los camioneros que bloqueaste, el más nuevo
+ * primero, cada uno con DESBLOQUEAR. Vacía dice *"No bloqueaste a nadie."*. `perfiles` son filas como
+ * las de Siguiendo (`PerfilEnLista`); `quitando` son los alias con un pedido en vuelo.
+ */
+export function listaDeBloqueados(perfiles, { quitando = new Set() } = {}) {
+  const filas = (perfiles ?? []).map((p) => {
+    const alias = e(p.alias);
+    const espera = quitando.has(p.alias) ? ' disabled aria-busy="true"' : '';
+
+    return `
+      <div class="so-persona">
+        <button type="button" class="so-persona-abrir" data-accion="abrir" data-alias="${alias}">
+          ${cara(p.alias, p.nombreAMostrar, 'so-cara so-cara-lista')}
+          <span class="so-persona-texto"><b>${e(p.nombreAMostrar)}</b><span>Nivel ${e(p.nivel)} · ${e(p.nivelNombre)}</span></span>
+        </button>
+        <button type="button" class="so-btn so-borde so-mini" data-accion="desbloquear" data-alias="${alias}"${espera}>Desbloquear</button>
+      </div>`;
+  }).join('');
+
+  return `
+    <section class="social so-seguidos so-bloqueados">
+      <div class="so-seguidos-cabeza">
+        <div class="so-cabeza so-cabeza-izq">
+          <button type="button" class="so-fab so-fab-plano" data-accion="volver" aria-label="Volver">${DIBUJO.volver}</button>
+          <h2>Bloqueados</h2>
+        </div>
+      </div>
+      <div class="so-lista">
+        ${filas || '<p class="so-vacio">No bloqueaste a nadie.</p>'}
       </div>
     </section>`;
 }

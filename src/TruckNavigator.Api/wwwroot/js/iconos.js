@@ -138,6 +138,7 @@ const DIBUJOS = {
   ranking:   ilu(F.bandera, '#5b9cf2', '#2a5fb0'),
   agregar:   ilu(F.circulo, '#35b8e8', '#1a6f9a', `<path d="M16 10v12M10 16h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
   config:    ilu(F.engranaje, '#8aa3b3', '#4a6070', `<circle cx="16" cy="16" r="3.5" fill="#fff"/>`),
+  bloqueados: ilu(F.circulo, '#8aa3b3', '#4a6070', `<path d="M9.5 9.5l13 13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
 
   // Las dos filas del menu MAS que salieron sin dibujo: el progreso en el
   // violeta de nivel y EXP, y el reporte en el ambar de su chapa.

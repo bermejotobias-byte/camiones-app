@@ -387,11 +387,13 @@ export function vosYEl({ alias, yo = null, datos = null, periodo = 'semana', est
 
 /**
  * *Te están esperando*: los duelos de *Para jugar*, cada uno con su juego, quién es y si ya jugó
- * (nunca cuánto hizo). Sin ninguno no hay sección. La invitación a conversar es de la parte 3.
+ * (nunca cuánto hizo). Sin ninguno no hay sección. `invitaciones` son las de conversar (parte 3), ya
+ * armadas (chat/pantallas.js, `invitacionEnEspera`): van primero, como en el prototipo de lo social, y
+ * bastan por sí solas para que la sección exista.
  */
-export function teEstanEsperando(paraJugar, { ahoraMs = Date.now() } = {}) {
+export function teEstanEsperando(paraJugar, { ahoraMs = Date.now(), invitaciones = '' } = {}) {
   const lista = paraJugar ?? [];
-  if (!lista.length) return '';
+  if (!lista.length && !invitaciones) return '';
 
   const tarjetas = lista.map((d) => {
     const j = juegoDe(d.juego);
@@ -411,6 +413,6 @@ export function teEstanEsperando(paraJugar, { ahoraMs = Date.now() } = {}) {
 
   return `
         <div class="cp-esperando-seccion">
-          <p class="so-caps">Te están esperando</p>${tarjetas}
+          <p class="so-caps">Te están esperando</p>${invitaciones}${tarjetas}
         </div>`;
 }
