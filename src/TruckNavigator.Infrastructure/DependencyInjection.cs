@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TruckNavigator.Domain.Places;
 using TruckNavigator.Domain.Restrictions;
 using TruckNavigator.Domain.Routing;
+using TruckNavigator.Infrastructure.Chat;
 using TruckNavigator.Infrastructure.Email;
 using TruckNavigator.Infrastructure.Persistence;
 using TruckNavigator.Infrastructure.Places;
@@ -52,6 +53,11 @@ public static class DependencyInjection
 
         // Bloquear (26/10/2026): lo piden seguir, las sugerencias y desafiar. Usa el lector de perfiles para su lista.
         services.AddScoped<BloqueoService>();
+
+        // El chat de a dos (26/10/2026): el servicio y su avisador, que por FCM o, sin credenciales de
+        // Firebase, al log.
+        services.AddAvisos(configuration);
+        services.AddScoped<ChatService>();
 
         services.AddHttpClient<ITruckRouteCalculator, GraphHopperRouteCalculator>(
             (provider, client) =>

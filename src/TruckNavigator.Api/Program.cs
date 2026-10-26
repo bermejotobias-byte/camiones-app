@@ -26,6 +26,7 @@ using TruckNavigator.Domain.Trips;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure;
+using TruckNavigator.Infrastructure.Chat;
 using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Email;
 using TruckNavigator.Infrastructure.Identity;
@@ -218,6 +219,21 @@ await using (var scope = app.Services.CreateAsyncScope())
         app.Logger.LogWarning(
             "SMTP sin configurar: no se envian mails. Los enlaces de verificacion " +
             "aparecen en este log.");
+    }
+}
+
+// Lo mismo con los avisos del chat: sin la cuenta de servicio de Firebase los avisos van al log, y en
+// produccion un mensaje con la app cerrada no le llegaria a nadie.
+{
+    var firebase = app.Services.GetRequiredService<IOptions<FirebaseSettings>>().Value;
+
+    firebase.ExigirEnProduction(app.Environment.IsProduction());
+
+    if (!firebase.Configurado)
+    {
+        app.Logger.LogWarning(
+            "Firebase sin configurar: no se mandan avisos del chat. Cada aviso aparece en este log " +
+            "(sin el texto del mensaje).");
     }
 }
 
