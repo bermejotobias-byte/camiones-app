@@ -4,6 +4,7 @@ using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
+using TruckNavigator.Infrastructure.Chat;
 using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Persistence;
 using TruckNavigator.Infrastructure.Progression;
@@ -32,6 +33,10 @@ public sealed record CamionDelPerfil(string Nombre, string? Patente);
 /// si vos lo bloqueaste, <c>false</c> si no (y en tu propio perfil), y nulo sin sesion. Solo dice lo que
 /// <b>vos</b> hiciste: que otro te bloqueo no viaja nunca.
 /// </para>
+/// <para>
+/// <see cref="Charla"/> (26/10/2026) tambien es opcional: lo que la pantalla necesita para CONVERSAR con
+/// este camionero. Nulo sin sesion y en tu propio perfil.
+/// </para>
 /// </remarks>
 public sealed record PerfilSocial(
     string Alias,
@@ -55,7 +60,8 @@ public sealed record PerfilSocial(
     IReadOnlyList<TrackView> Pistas,
     IReadOnlyList<RecordView> Records,
     IReadOnlyList<InsigniaDeLiga> Ligas,
-    bool? Bloqueado = null);
+    bool? Bloqueado = null,
+    CharlaConVos? Charla = null);
 
 /// <summary>
 /// Una de las seis insignias de la liga semanal (dos juegos por tres puestos) y cuantas veces se gano.
@@ -339,6 +345,11 @@ public sealed class PerfilSocialReader(
             ? !esVos && await db.Bloqueos.AnyAsync(b => b.QuienId == quien && b.BloqueadoId == perfil.Id, ct)
             : null;
 
+        // Conversar es de a dos: sin sesion, o en tu propio perfil, no hay charla que mostrar.
+        var charla = quienMira is { } conSesion && !esVos
+            ? await ChatConVos.LeerAsync(db, conSesion, perfil.Id, ct)
+            : null;
+
         return new PerfilSocial(
             alias,
             ReglasSociales.NombreAMostrar(perfil.FirstName, perfil.LastName, alias, esVos),
@@ -362,7 +373,8 @@ public sealed class PerfilSocialReader(
             pistas,
             records,
             await InsigniasAsync(perfil.Id, ct),
-            bloqueado);
+            bloqueado,
+            charla);
     }
 
     private async Task<CamionDelPerfil?> CamionAsync(Guid? camionId, bool esVos, CancellationToken ct)

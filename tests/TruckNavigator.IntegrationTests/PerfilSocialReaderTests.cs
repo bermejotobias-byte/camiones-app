@@ -1,10 +1,12 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using TruckNavigator.Domain.Chat;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Social;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
+using TruckNavigator.Infrastructure.Chat;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Persistence;
 using TruckNavigator.Infrastructure.Progression;
@@ -156,7 +158,7 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
     [
         "alias", "nombreAMostrar", "numeroDeSocio", "desde", "nivel", "nivelNombre", "kilometros",
         "exp", "viajes", "logros", "camion", "siguiendo", "seguidores", "amigos", "esVos", "loSeguis",
-        "teSigue", "sonAmigos", "pistas", "records", "ligas", "bloqueado",
+        "teSigue", "sonAmigos", "pistas", "records", "ligas", "bloqueado", "charla",
     ];
 
     [Fact]
@@ -478,5 +480,57 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
 
         // LoSeguis es desde X: a los de 1..10 los sigue, a 11..14 no.
         Assert.All(amigos, a => Assert.Equal(int.Parse(a.Alias[^2..]) <= 10, a.LoSeguis));
+    }
+
+    [Fact]
+    public async Task La_charla_con_vos_en_cada_estado()
+    {
+        var yo = await CamioneroAsync("yo_tbf");
+        await CamioneroAsync("ninguna_tbf");
+        var invitaste = await CamioneroAsync("invitaste_tbf");
+        var teInvito = await CamioneroAsync("teinvito_tbf");
+        var abierta = await CamioneroAsync("abierta_tbf");
+        var dijoAhoraNo = await CamioneroAsync("ahorano_tbf");
+        var dijisteAhoraNo = await CamioneroAsync("dijiste_tbf");
+
+        var invitada = await CharlaAsync(yo, invitaste, EstadoDeCharla.Invitada);
+        var recibida = await CharlaAsync(teInvito, yo, EstadoDeCharla.Invitada);
+        var aceptada = await CharlaAsync(abierta, yo, EstadoDeCharla.Aceptada);
+        var rechazadaPorEl = await CharlaAsync(yo, dijoAhoraNo, EstadoDeCharla.Rechazada);
+        await CharlaAsync(dijisteAhoraNo, yo, EstadoDeCharla.Rechazada);
+
+        async Task<CharlaConVos?> De(string alias, Guid? quienMira) =>
+            (await _reader.LeerAsync(alias, quienMira, CancellationToken.None))!.Charla;
+
+        Assert.Equal(new CharlaConVos("ninguna", null), await De("ninguna_tbf", yo));
+        Assert.Equal(new CharlaConVos("invitaste", invitada), await De("invitaste_tbf", yo));
+        Assert.Equal(new CharlaConVos("te-invito", recibida), await De("teinvito_tbf", yo));
+        Assert.Equal(new CharlaConVos("abierta", aceptada), await De("abierta_tbf", yo));
+
+        // Un AHORA NO que te dijeron no se delata: para vos sigue invitada. Uno que dijiste vos no te frena.
+        Assert.Equal(new CharlaConVos("invitaste", rechazadaPorEl), await De("ahorano_tbf", yo));
+        Assert.Equal(new CharlaConVos("ninguna", null), await De("dijiste_tbf", yo));
+
+        // Del otro lado de la misma charla.
+        Assert.Equal(new CharlaConVos("te-invito", invitada), await De("yo_tbf", invitaste));
+        Assert.Equal(new CharlaConVos("invitaste", recibida), await De("yo_tbf", teInvito));
+
+        // Sin sesion, o en tu propio perfil, no hay charla.
+        Assert.Null(await De("abierta_tbf", null));
+        Assert.Null(await De("yo_tbf", yo));
+    }
+
+    private async Task<Guid> CharlaAsync(Guid invitador, Guid otro, EstadoDeCharla estado)
+    {
+        var (menor, mayor) = TruckNavigator.Domain.Chat.Chat.Par(invitador, otro);
+        var charla = new Charla
+        {
+            Id = Guid.NewGuid(), ParMenor = menor, ParMayor = mayor, InvitadorId = invitador, Estado = estado,
+            CreadaAt = T0, ActividadAt = T0, AceptadaAt = estado == EstadoDeCharla.Aceptada ? T0 : null,
+            RechazadaAt = estado == EstadoDeCharla.Rechazada ? T0 : null
+        };
+        _db.Charlas.Add(charla);
+        await _db.SaveChangesAsync();
+        return charla.Id;
     }
 }

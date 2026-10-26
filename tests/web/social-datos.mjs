@@ -82,7 +82,9 @@ export function perfilDe({ esVos, ...cambios }) {
     records: RECORDS,
     ligas: LIGAS,
     // Opcional (26/10/2026): true si lo bloqueaste, false si no, nulo sin sesion.
-    bloqueado: esVos ? false : null
+    bloqueado: esVos ? false : null,
+    // Opcional (26/10/2026): lo que hace falta para CONVERSAR; nulo en tu perfil y sin sesion.
+    charla: esVos ? null : { estado: 'ninguna', charlaId: null }
   };
   return { ...base, ...cambios };
 }
