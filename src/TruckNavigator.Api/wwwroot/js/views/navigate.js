@@ -40,7 +40,7 @@ import {
   featuresParaAvisos, bboxVisible, bboxDeRuta, tipoDeReporte, textoDelToast,
   hojaGalibo, fichaReporte, promptSigueAhi, deberiaPreguntar, frenoDeRed
 } from '../mapa/reportes.js';
-import { state, setState, prefs, savePrefs, selectedTruck } from '../store.js';
+import { state, setState, prefs, savePrefs, selectedTruck, tomarDestinoPendiente } from '../store.js';
 import {
   html, raw, icon, wire, q, qa, render, debounce, withBusy,
   formatDistance, formatDuration, arrivalTime, toast, toastOk, toastError,
@@ -53,6 +53,10 @@ import {
  * alcanza: hay que preguntar por la capacidad concreta.
  */
 export function navigateView(host, { openDrawer, go, puede }) {
+  // ARMAR RUTA en una ubicacion del chat: se toma UNA vez al montar, y cuando el mapa esta listo y
+  // el GPS dio el origen, se calcula como cualquier destino (como elegirLugar).
+  const destinoDelChat = tomarDestinoPendiente();
+
   let origin = null;          // { lat, lng, label }
   let destination = null;
   let route = null;
@@ -137,7 +141,11 @@ export function navigateView(host, { openDrawer, go, puede }) {
       // color se pinta cada galibo.
       gl.applyLayers(capasActivas(prefs));
       gl.useTruckHeight(selectedTruck()?.heightMeters);
-      locate({ silent: true });
+      locate({ silent: true }).then(() => {
+        if (!destinoDelChat) return;
+        setPoint('destination', destinoDelChat);
+        calculate(null);
+      });
       cargarLugares();
       cargarLugaresDelMapa();
       escucharElMapaParaReportes();

@@ -9,7 +9,7 @@
 
 import { api, isSignedIn, signOut, setApiBase } from './api.js';
 import { initPlatform, call, pickContact, canPickContact } from './platform.js';
-import { prefs, state, setState, applyTheme, savePrefs } from './store.js';
+import { prefs, state, setState, applyTheme, savePrefs, dejarBorrador } from './store.js';
 import {
   html, raw, icon, wire, q, qa, render, toastError, toastOk,
   askConfirm, withBusy, escapeHtml
@@ -33,6 +33,8 @@ import { cruzaView } from './views/cruza.js';
 import { triviaView } from './views/trivia.js';
 import { competirView } from './views/competir.js';
 import { dueloView } from './views/duelo.js';
+import { chatView } from './views/chat.js';
+import { charlaView, avisoDeChat } from './views/charla.js';
 import { triviaMetasView } from './views/trivia-metas.js';
 import { dondeView } from './views/donde.js';
 import { finViajeView } from './views/fin-viaje.js';
@@ -40,6 +42,7 @@ import { camioneroView } from './views/camionero.js';
 import { seguidosView } from './views/seguidos.js';
 import { amigosView } from './views/amigos.js';
 import { partirHash } from './enrutar.js';
+import { rutaA } from './enrutar.js';
 import { createDock } from './dock.js';
 
 /* ---------------------------------------------------------------------------
@@ -110,6 +113,12 @@ const ROUTES = {
   // Un duelo, `duelo/<id>`: jugarlo y su resultado. Pide cuenta (NECESITAN_CUENTA): el invitado no
   // tiene duelos y el servidor no conoce su sesion.
   duelo: dueloView,
+
+  // El chat de a dos (spec 2026-10-26-lo-social-parte-3-chat): Charlas, `chat`, y una
+  // conversacion, `charla/<id>`. Charlas le muestra al invitado la hoja de cuenta sin pedir nada;
+  // una conversacion pide cuenta (NECESITAN_CUENTA). El zocalo y la fila de MAS son de la Task 10.
+  chat: chatView,
+  charla: charlaView,
   'trivia-metas': triviaMetasView,
   donde: dondeView,
   fin: finViajeView,
@@ -166,7 +175,8 @@ const NECESITAN_CUENTA = {
   trivia: 'juegos',
   'trivia-metas': 'juegos',
   donde: 'juegos',
-  duelo: 'duelos'
+  duelo: 'duelos',
+  charla: 'chat'
 };
 
 applyTheme();
@@ -187,6 +197,22 @@ function go(name) {
 }
 
 window.addEventListener('hashchange', mount);
+
+/*
+ * Los dos pedidos de la cascara del chat (spec 2026-10-26 §7 y §8).
+ *
+ * - `TN_avisoDeChat({ tipo, charla, numero })`: llego un aviso de FCM con la app abierta. Con esa
+ *   conversacion a la vista, pide lo nuevo en el acto; en otra pantalla, sube el globo de CHAT y
+ *   suena el sonido del chat. Nunca una notificacion del sistema con la app abierta.
+ * - `TN_abrirCharla(id, texto)`: RESPONDER con la sesion vencida abrio la app; va a la
+ *   conversacion con lo escrito en el casillero.
+ */
+window.TN_avisoDeChat = (aviso) => avisoDeChat(aviso);
+window.TN_abrirCharla = (id, texto) => {
+  if (!id) return;
+  dejarBorrador(id, texto);
+  go(rutaA('charla', id));
+};
 
 function mount() {
   teardown?.();

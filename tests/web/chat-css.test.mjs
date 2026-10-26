@@ -72,7 +72,10 @@ const variantes = {
   'el permiso': P.hojaDePermiso(),
   'invitar': P.hojaDeInvitar({ alias: 'ElRuso', enviando: true }),
   'la foto entera': P.fotoEntera('blob:x'),
-  'te están esperando': P.invitacionEnEspera(D.invitacionDe())
+  'te están esperando': P.invitacionEnEspera(D.invitacionDe()),
+  'el invitado': P.bandejaDelInvitado(),
+  'la conversación armada': P.pantallaDeCharla({ charla: D.conversacionDe(), borrador: 'hola' }),
+  'ver anteriores': P.anteriores({ hay: true }) + P.anteriores({ cargando: true })
 };
 
 for (const [nombre, html] of Object.entries(variantes)) {

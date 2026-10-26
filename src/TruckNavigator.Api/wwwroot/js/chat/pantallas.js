@@ -142,7 +142,7 @@ export function cuerpoDeBandeja({ datos, ahoraMs = Date.now(), sinPermiso = fals
     ? `<div class="ch-filas">${charlas.map((c) => filaDeCharla(c, ahoraMs)).join('')}</div>`
     : filtro && todas.length
       ? `<p class="ch-nada">Ninguna charla con «${e(String(filtro).trim())}».</p>`
-      : '<p class="ch-nada">Cuando acepten tus invitaciones, las charlas aparecen acá.</p>';
+      : '<p class="ch-nada">Todavía no tenés charlas abiertas.</p>';
 
   return `${aviso}${invitaciones}<p class="so-caps">Tus charlas</p>${lista}`;
 }
@@ -168,7 +168,57 @@ export function bandeja({ datos, ahoraMs = Date.now(), sinPermiso = false } = {}
     </div>`;
 }
 
+/**
+ * Lo que ve el invitado en Charlas: la cabeza y el mono diciendo que el chat va con la cuenta. La
+ * vista no pide nada al servidor (AD-51) y abre la hoja de cuenta.
+ */
+export function bandejaDelInvitado() {
+  return `
+    <div class="ch-bandeja">
+      <div class="ch-luz"></div>
+      <header class="ch-cabeza">
+        <button type="button" class="ch-fab" data-accion="volver" aria-label="Volver">${DIBUJO.volver()}</button>
+        <h2>Charlas</h2>
+      </header>
+      <div class="ch-cuerpo">
+        <div class="ch-vacio">
+          ${mascota('saludo', { escala: 1.5 })}
+          <b>El chat va con tu cuenta</b>
+          <p>Del otro lado hay un camionero con su perfil: para escribirle hace falta saber quién sos.</p>
+          <button type="button" class="so-btn so-celeste" data-accion="crear-cuenta">Crear mi cuenta</button>
+        </div>
+      </div>
+    </div>`;
+}
+
 /* --- la conversación ---------------------------------------------------------------------------- */
+
+/**
+ * La conversación entera, armada una vez: la cabeza (que la vista reemplaza cuando llega), el hilo
+ * con su lugar para ir hacia atrás y sus mensajes, el pie con el casillero y la capa de grabar
+ * encima, y la capa de las hojas. Lo que cambia después se agrega o se reemplaza por pieza.
+ */
+export function pantallaDeCharla({ charla = null, borrador = '' } = {}) {
+  return `
+    <div class="ch-charla">
+      ${cabezaDeConversacion(charla)}
+      <div class="ch-hilo" id="ch-hilo">
+        <div class="ch-anteriores" id="ch-anteriores"></div>
+        <div class="ch-mensajes" id="ch-mensajes"></div>
+      </div>
+      <div class="ch-pie">
+        ${casillero({ texto: borrador })}
+        <div class="ch-grabando-capa" id="ch-grabando"></div>
+      </div>
+      <div class="ch-capa" id="ch-capa"></div>
+    </div>`;
+}
+
+/** Arriba del hilo: VER ANTERIORES si hay más viejos, la ruedita mientras llegan, o nada. */
+export function anteriores({ hay = false, cargando = false } = {}) {
+  if (cargando) return '<span class="so-spinner ch-spinner-chico"></span>';
+  return hay ? '<button type="button" class="so-btn so-borde so-mini" data-accion="anteriores">Ver anteriores</button>' : '';
+}
 
 /** La cabeza de la conversación: volver, la cara, el alias con su nivel, y el ⋮. Sin datos, sólo volver. */
 export function cabezaDeConversacion(charla) {

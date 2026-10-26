@@ -94,6 +94,17 @@ export class Nodo {
   addEventListener(tipo, f) { (this.oyentes[tipo] ??= []).push(f); }
   removeEventListener(tipo, f) { this.oyentes[tipo] = (this.oyentes[tipo] ?? []).filter((x) => x !== f); }
   replaceWith() {}
+  /** Agrega marcado al principio o al final, sin tocar los hijos que ya estaban (como el navegador). */
+  insertAdjacentHTML(donde, html) {
+    const nuevos = partir(String(html), this);
+    if (donde === 'afterbegin') this.hijos.unshift(...nuevos);
+    else this.hijos.push(...nuevos);
+  }
+  remove() {
+    if (!this.padre) return;
+    const i = this.padre.hijos.indexOf(this);
+    if (i >= 0) this.padre.hijos.splice(i, 1);
+  }
 }
 
 function serializar(n) {

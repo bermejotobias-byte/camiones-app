@@ -8737,7 +8737,8 @@ button.ch-fila { cursor: pointer; }
 
 @keyframes ch-latir { 50% { opacity: .35; } }
 
-/* --- las hojas --- */
+/* --- las hojas: van en su capa, aparte del hilo y del casillero, para que abrir una no los redibuje --- */
+.ch-capa:empty { display: none; }
 .ch-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
 .ch-opcion {
