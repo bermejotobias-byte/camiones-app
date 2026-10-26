@@ -11,7 +11,13 @@
  *     sin que la cascara nativa resuelva el permiso, asi que la posicion la manda
  *     el GPS nativo por el puente;
  *   · llamar por telefono — un `tel:` adentro del WebView no abre el discador solo.
+ *
+ * Y desde la parte 3 del chat (spec 2026-10-26 §12), los puentes del chat: grabar un audio, la foto,
+ * la marca del viaje, la sesion, el sonido y el permiso de los avisos. Cada uno con su respaldo de
+ * navegador, para verificar sin telefono.
  */
+
+import { alCambiarLaSesion, currentSession } from './api.js';
 
 /**
  * Hosts virtuales que usan los WebView embebidos para servir los assets.
@@ -103,16 +109,22 @@ export async function initPlatform() {
   // esta.
   send({ action: 'ready' });
 
-  const timeout = new Promise((resolve) =>
-    setTimeout(() => {
+  // La sesion que ya estaba guardada: la cascara la necesita para registrar el telefono en los avisos
+  // del chat sin esperar a que alguien vuelva a entrar o a que se renueve el token.
+  pasarSesion(currentSession());
+
+  let reloj;
+  const timeout = new Promise((resolve) => {
+    reloj = setTimeout(() => {
       gaveUp = true;
       resolve({
         apiBase: null,
         reason: 'La aplicación no informó la dirección del servidor.'
       });
-    }, 12_000));
+    }, 12_000);
+  });
 
-  return Promise.race([configArrived, timeout]);
+  return Promise.race([configArrived, timeout]).finally(() => clearTimeout(reloj));
 }
 
 /* ---------------------------------------------------------------------------
@@ -127,6 +139,12 @@ let positionWaiters = [];
  * Vienen tambien precision, velocidad y rumbo: el motor de guiado los necesita
  * para decidir si el camion se salio de la ruta —el umbral depende de cuanto
  * error informe el GPS— y cuanto pudo haber avanzado desde la posicion anterior.
+ *
+ * Contrato (la Task 13 de la cascara lo respeta): `TN_setPosition(lat, lng, accuracy, speed, heading)`.
+ * Los tres ultimos son OPCIONALES —un fix sin precision llega como `undefined` o `null`— y quien los
+ * lee no puede suponerlos. `getPosition()` resuelve `{ lat, lng, accuracy, ... }` con la precision en
+ * metros cuando la hay (`accuracy` de un `Location` de Android, `coords.accuracy` en el navegador), y
+ * MI UBICACION del chat la manda como `precision`.
  */
 window.TN_setPosition = (lat, lng, accuracy, speed, heading) => {
   const coords = { lat, lng, accuracy, speed, heading, at: Date.now() };
@@ -176,12 +194,15 @@ export function onTrackingFailed(listener) {
 export function getPosition() {
   if (isNative) {
     return new Promise((resolve, reject) => {
-      positionWaiters.push({ resolve, reject });
-      send({ action: 'locate' });
-
       // El puente no garantiza respuesta: si el permiso quedo denegado, la
-      // cascara puede no contestar nunca.
-      setTimeout(() => reject(new Error('La ubicación tardó demasiado.')), 15_000);
+      // cascara puede no contestar nunca. El reloj se apaga con la respuesta.
+      const espera = setTimeout(() => reject(new Error('La ubicación tardó demasiado.')), 15_000);
+
+      positionWaiters.push({
+        resolve: (coords) => { clearTimeout(espera); resolve(coords); },
+        reject: (error) => { clearTimeout(espera); reject(error); }
+      });
+      send({ action: 'locate' });
     });
   }
 
@@ -192,7 +213,8 @@ export function getPosition() {
     }
 
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }),
+      // La precision (en metros) viaja tambien: MI UBICACION del chat la manda junto al punto.
+      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }),
       (error) => reject(new Error(describeGeolocationError(error))),
       { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 }
     );
@@ -797,4 +819,385 @@ export async function compartirTexto(texto) {
   if (await copiar(texto)) return 'copiado';
 
   throw new Error('No se pudo compartir ni copiar el texto.');
+}
+
+/* ---------------------------------------------------------------------------
+   Los puentes del chat (spec 2026-10-26-lo-social-parte-3-chat §7, §8 y §12)
+
+   Todos siguen las reglas de los de arriba: mandan su accion con sus campos, dejan rastro ANTES de
+   mandar (`adb logcat -s Web`: un boton que no reacciona no dice de que lado esta el problema si
+   no queda nada escrito), **cancelar resuelve `null` y solo un fallo rechaza**, y la cascara
+   tiene que contestar siempre. Los que abren una pantalla de Android (la camara, la galeria, el
+   microfono) no llevan temporizador: la persona tarda lo que tarda. Un segundo pedido con el
+   primero abierto devuelve la MISMA promesa y no abre otra pantalla encima, como `pickContact`.
+
+   El contrato con la cascara (lo implementa la Task 13):
+
+     web -> cascara                                   cascara -> web
+     {action:'grabarAudio', on:true}                  (empieza a grabar)
+     {action:'grabarAudio', on:false}                 TN_audioListo(base64, tipo, duracionMs)
+     {action:'grabarAudio', on:false, cancelar:true}  TN_audioCancelado(motivo)  (sin motivo = cancelado)
+     {action:'foto', origen:'camara'|'galeria'}       TN_fotoLista(base64)  /  TN_fotoCancelada(motivo)
+     {action:'viaje', on}                             -
+     {action:'sesion', sesion|null}                   -
+     {action:'sonarChat'}                             -  (la cascara aplica la marca del viaje y los 10 s)
+     {action:'permisoAvisos'}                         TN_permisoAvisos('si'|'no')
+
+   Y el pedido inverso, que cuelga app.js: `window.TN_avisoDeChat({ tipo, charla, numero })` (llego un
+   aviso con la app abierta) y `window.TN_abrirCharla(id, texto)` (RESPONDER con la sesion vencida).
+--------------------------------------------------------------------------- */
+
+/** Un rastro de cada pedido al puente, sin datos de nadie: la accion y poco mas. */
+const rastro = (texto) => console.info(`puente: ${texto}`);
+
+/** Un base64 que viene de la cascara, como Blob. */
+function blobDeBase64(base64, tipo) {
+  const binario = atob(String(base64 ?? ''));
+  const bytes = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+  return new Blob([bytes], { type: tipo });
+}
+
+/** El tipo sin sus parametros (`audio/webm;codecs=opus` es `audio/webm`): el servidor mira ese. */
+const tipoSinParametros = (tipo, porDefecto) => String(tipo || porDefecto).split(';')[0].trim() || porDefecto;
+
+/** Un temporizador que no mantiene vivo el proceso donde eso importa (las pruebas en node). */
+function reloj(f, ms) {
+  const t = setTimeout(f, ms);
+  t?.unref?.();
+  return t;
+}
+
+/* --- la marca del viaje y la sesion -------------------------------------------------------------------- */
+
+/**
+ * Le dice a la cascara si hay un viaje en curso. Con viaje, un mensaje del chat **solo suena**: nada en
+ * la pantalla (spec §7). Se llama al arrancar, al retomar un viaje abierto y en las dos salidas
+ * (`closeTrip` y `arrive`), tambien para el invitado.
+ */
+export function marcarViaje(on) {
+  if (!isNative) return;
+  rastro(`viaje ${on ? 'en curso' : 'terminado'}`);
+  send({ action: 'viaje', on: Boolean(on) });
+}
+
+/**
+ * Le pasa la sesion a la cascara (o `null` al salir). La necesita para registrar el telefono en los
+ * avisos del chat (`POST /api/dispositivos`) y para sacarlo al salir. Se llama en cada guardado de la
+ * sesion y al arrancar.
+ */
+export function pasarSesion(sesion) {
+  if (!isNative) return;
+  rastro(`sesion ${sesion ? 'guardada' : 'cerrada'}`);
+  send({ action: 'sesion', sesion: sesion ?? null });
+}
+
+// Cada guardado de la sesion (entrar, renovar el token, salir) llega a la cascara.
+alCambiarLaSesion(pasarSesion);
+
+/* --- grabar un audio ----------------------------------------------------------------------------------- */
+
+/** Lo que espera la cascara al detener una grabacion antes de rendirse. */
+const ESPERA_DE_CERRAR_UNA_GRABACION_MS = 15_000;
+
+/** La grabacion de la cascara que esta abierta, o null. Una sola: no hay dos microfonos. */
+let grabacionNativa = null;
+
+function grabarAudioDeLaCascara() {
+  // Una grabacion que quedo abierta se corta: dos microfonos a la vez no tienen sentido.
+  grabacionNativa?.cancelar();
+
+  const g = { parada: false, cerrada: false, reloj: null };
+  g.promesa = new Promise((resolve, reject) => { g.resolver = resolve; g.rechazar = reject; });
+  // Una respuesta que llega sin nadie esperando (el permiso negado mientras el dedo aprieta) no puede
+  // ser un "unhandled rejection": detener() la entrega igual, es la misma promesa.
+  g.promesa.catch(() => {});
+
+  const cerrar = () => {
+    g.cerrada = true;
+    clearTimeout(g.reloj);
+    if (grabacionNativa === g) grabacionNativa = null;
+  };
+
+  g.terminar = (audio) => { if (g.cerrada) return; cerrar(); g.resolver(audio); };
+  g.fallar = (error) => { if (g.cerrada) return; cerrar(); g.rechazar(error); };
+
+  grabacionNativa = g;
+  rastro('grabarAudio empieza');
+  send({ action: 'grabarAudio', on: true });
+
+  g.cancelar = () => {
+    if (g.cerrada) return;
+    rastro('grabarAudio cancelada');
+    send({ action: 'grabarAudio', on: false, cancelar: true });
+    g.terminar(null);
+  };
+
+  g.detener = () => {
+    if (!g.parada && !g.cerrada) {
+      g.parada = true;
+      rastro('grabarAudio termina');
+      send({ action: 'grabarAudio', on: false });
+      g.reloj = reloj(() => g.fallar(new Error('No se pudo cerrar la grabación.')), ESPERA_DE_CERRAR_UNA_GRABACION_MS);
+    }
+    return g.promesa;
+  };
+
+  return g;
+}
+
+/** La cascara entrega el audio grabado: base64, su tipo (`audio/mp4`) y lo que duro. */
+window.TN_audioListo = (base64, tipo, duracionMs) => {
+  const tipoFinal = tipoSinParametros(tipo, 'audio/mp4');
+  grabacionNativa?.terminar({ blob: blobDeBase64(base64, tipoFinal), tipo: tipoFinal, duracionMs: Number(duracionMs) });
+};
+
+/** La cascara no entrego audio. Sin motivo es cancelado (`null`); con motivo es un fallo (rechaza). */
+window.TN_audioCancelado = (motivo) => {
+  if (motivo) grabacionNativa?.fallar(new Error(motivo));
+  else grabacionNativa?.terminar(null);
+};
+
+function grabarAudioDelNavegador() {
+  let flujo = null;
+  let grabador = null;
+  let cancelada = false;
+  let inicio = Date.now();
+  let suelto = false;
+  const trozos = [];
+
+  const soltar = () => {
+    if (suelto) return;
+    suelto = true;
+    flujo?.getTracks?.().forEach((pista) => pista.stop());
+  };
+
+  const listo = (async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      throw new Error('Este navegador no puede grabar audio.');
+    }
+
+    try {
+      flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      throw new Error('No diste permiso para usar el micrófono. Revisalo en los ajustes.');
+    }
+
+    grabador = new MediaRecorder(flujo);
+    grabador.ondataavailable = (e) => { if (e.data?.size) trozos.push(e.data); };
+    grabador.start();
+    inicio = Date.now();
+    return grabador;
+  })();
+  listo.catch(() => {});
+
+  return {
+    async detener() {
+      const g = await listo;
+      if (cancelada) return null;
+
+      return new Promise((resolve, reject) => {
+        g.onstop = () => {
+          soltar();
+          resolve({ blob: new Blob(trozos, { type: 'audio/webm' }), tipo: 'audio/webm', duracionMs: Date.now() - inicio });
+        };
+        g.onerror = () => { soltar(); reject(new Error('No se pudo grabar el audio.')); };
+        if (g.state === 'inactive') g.onstop();
+        else g.stop();
+      });
+    },
+
+    cancelar() {
+      cancelada = true;
+      listo.then((g) => {
+        g.onstop = null;
+        if (g.state !== 'inactive') g.stop();
+        soltar();
+      }).catch(() => {});
+    }
+  };
+}
+
+/**
+ * Empieza a grabar un audio. Devuelve `{ detener(), cancelar() }`:
+ *
+ *   - `detener()` -> `Promise<{ blob, tipo, duracionMs } | null>`: corta y entrega el audio; `null` si
+ *     se cancelo; rechaza si fallo (sin permiso, sin microfono).
+ *   - `cancelar()` descarta la grabacion.
+ *
+ * En la cascara es `send({ action: 'grabarAudio', on })` y la respuesta por `TN_audioListo` /
+ * `TN_audioCancelado`; el audio es `audio/mp4`. En el navegador, `MediaRecorder`: `audio/webm`.
+ * El servidor acepta esos dos.
+ */
+export function grabarAudio() {
+  return isNative ? grabarAudioDeLaCascara() : grabarAudioDelNavegador();
+}
+
+/* --- la foto ------------------------------------------------------------------------------------------- */
+
+/** El lado mayor de una foto del chat, en pixeles, y la calidad del JPEG (spec §6). */
+export const LADO_MAYOR_DE_LA_FOTO = 1600;
+export const CALIDAD_DE_LA_FOTO = 0.85;
+
+/** Las medidas de una foto llevada a `maximo` de lado mayor, sin agrandar las chicas. */
+export function ajustarFoto(ancho, alto, maximo = LADO_MAYOR_DE_LA_FOTO) {
+  const mayor = Math.max(ancho, alto);
+  if (mayor <= maximo) return { ancho, alto };
+
+  const escala = maximo / mayor;
+  return { ancho: Math.round(ancho * escala), alto: Math.round(alto * escala) };
+}
+
+/** El pedido de foto en curso, o null. Uno solo, como el selector de contactos. */
+let fotoWaiter = null;
+
+/** La cascara entrega la foto ya achicada (lado mayor 1600) y sin metadatos: un JPEG en base64. */
+window.TN_fotoLista = (base64) => {
+  const waiter = fotoWaiter;
+  fotoWaiter = null;
+  waiter?.resolve({ blob: blobDeBase64(base64, 'image/jpeg'), tipo: 'image/jpeg' });
+};
+
+/** La cascara no entrego foto: sin motivo es cancelado (`null`), con motivo es un fallo. */
+window.TN_fotoCancelada = (motivo) => {
+  const waiter = fotoWaiter;
+  fotoWaiter = null;
+
+  if (motivo) waiter?.reject(new Error(motivo));
+  else waiter?.resolve(null);
+};
+
+/**
+ * Re-codifica la foto en un lienzo: lado mayor 1.600 y JPEG 0,85. **Re-codificar es lo que borra el
+ * EXIF** —el GPS de donde se saco la foto no sale del telefono—: el lienzo solo conserva los pixeles.
+ */
+async function recodificarFoto(archivo) {
+  const bitmap = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
+  const { ancho, alto } = ajustarFoto(bitmap.width, bitmap.height);
+
+  const lienzo = document.createElement('canvas');
+  lienzo.width = ancho;
+  lienzo.height = alto;
+  lienzo.getContext('2d').drawImage(bitmap, 0, 0, ancho, alto);
+  bitmap.close?.();
+
+  const blob = await new Promise((resolve) => lienzo.toBlob(resolve, 'image/jpeg', CALIDAD_DE_LA_FOTO));
+  if (!blob) throw new Error('sin blob');
+
+  return { blob, tipo: 'image/jpeg' };
+}
+
+function elegirFotoDelNavegador(origen) {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    if (origen === 'camara') input.setAttribute('capture', 'environment');
+
+    input.addEventListener('change', async () => {
+      const archivo = input.files?.[0];
+      if (!archivo) { resolve(null); return; }
+
+      try {
+        resolve(await recodificarFoto(archivo));
+      } catch {
+        reject(new Error('No se pudo leer la foto.'));
+      }
+    });
+
+    // Cerrar el selector sin elegir no es un error.
+    input.addEventListener('cancel', () => resolve(null));
+    input.click();
+  });
+}
+
+/**
+ * Elige o saca una foto. `origen` es `'camara'` o `'galeria'`.
+ *
+ * @returns {Promise<{ blob: Blob, tipo: 'image/jpeg' } | null>} la foto, ya achicada y sin metadatos;
+ *   `null` si la persona salio sin elegir. Rechaza si fallo (no hay camara, no se pudo leer).
+ */
+export function elegirFoto(origen) {
+  if (origen !== 'camara' && origen !== 'galeria') {
+    return Promise.reject(new Error('El origen de la foto tiene que ser la cámara o la galería.'));
+  }
+
+  if (!isNative) return elegirFotoDelNavegador(origen);
+
+  if (fotoWaiter) return fotoWaiter.promise;
+
+  const waiter = {};
+  waiter.promise = new Promise((resolve, reject) => { waiter.resolve = resolve; waiter.reject = reject; });
+  fotoWaiter = waiter;
+
+  rastro(`foto ${origen}`);
+  send({ action: 'foto', origen });
+  return waiter.promise;
+}
+
+/* --- el sonido del chat y el permiso de los avisos ----------------------------------------------------- */
+
+/** Entre un sonido del chat y el siguiente: una charla animada no tiene que ser una campana. */
+export const INTERVALO_DEL_SONIDO_MS = 10_000;
+
+/** Cuando sono por ultima vez, en el navegador (en la cascara lleva la cuenta ella). */
+let ultimoSonidoDelChat = -Infinity;
+
+/**
+ * Hace sonar el aviso del chat. En la cascara es `send({ action: 'sonarChat' })`: ella aplica la marca
+ * del viaje (con viaje solo suena, sin notificacion) y el freno de 10 s. En el navegador reproduce
+ * `/sonidos/chat.wav` con el mismo freno. No falla nunca: un navegador que no deja sonar (sin gesto
+ * del usuario) no es motivo de ningun error.
+ */
+export async function sonarChat() {
+  if (isNative) {
+    rastro('sonarChat');
+    send({ action: 'sonarChat' });
+    return;
+  }
+
+  const ahora = Date.now();
+  if (ahora - ultimoSonidoDelChat < INTERVALO_DEL_SONIDO_MS) return;
+  ultimoSonidoDelChat = ahora;
+
+  try {
+    await new Audio('/sonidos/chat.wav').play();
+  } catch {
+    // Sin permiso para sonar: queda el globo.
+  }
+}
+
+let permisoWaiter = null;
+
+/** Lo que espera el permiso de notificaciones antes de darlo por no. */
+const ESPERA_DEL_PERMISO_MS = 120_000;
+
+/** La cascara entrega lo que decidio la persona: `'si'` o `'no'`. Cualquier otra cosa es `'no'`. */
+window.TN_permisoAvisos = (resultado) => {
+  const waiter = permisoWaiter;
+  permisoWaiter = null;
+  if (!waiter) return;
+
+  clearTimeout(waiter.reloj);
+  waiter.resolve(resultado === 'si' ? 'si' : 'no');
+};
+
+/**
+ * Pide el permiso de las notificaciones (Android 13 en adelante). `'si'` o `'no'`; en el navegador,
+ * `'si'`: no hay nada que pedir. Con el dialogo abierto, un segundo pedido comparte el primero.
+ */
+export function pedirPermisoDeAvisos() {
+  if (!isNative) return Promise.resolve('si');
+
+  if (permisoWaiter) return permisoWaiter.promise;
+
+  const waiter = {};
+  waiter.promise = new Promise((resolve) => { waiter.resolve = resolve; });
+  // Si la cascara no contesta nunca, es un no: el chat sigue andando sin avisos.
+  waiter.reloj = reloj(() => window.TN_permisoAvisos('no'), ESPERA_DEL_PERMISO_MS);
+  permisoWaiter = waiter;
+
+  rastro('permisoAvisos');
+  send({ action: 'permisoAvisos' });
+  return waiter.promise;
 }

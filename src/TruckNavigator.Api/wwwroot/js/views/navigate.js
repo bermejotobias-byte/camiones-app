@@ -15,7 +15,7 @@ import { api } from '../api.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { CLAVE_DEL_SALTO, CLAVE_DE_POSICION, CLAVE_DE_RECUADRO } from './reportes.js';
 import {
-  getPosition, watchPosition, watchHeading, speak, keepScreenAwake, onTrackingFailed,
+  getPosition, watchPosition, watchHeading, speak, keepScreenAwake, onTrackingFailed, marcarViaje,
   vibrate, VIBRACION, call
 } from '../platform.js';
 import {
@@ -2349,6 +2349,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
    * cuando el layout ya cambio.
    */
   function avisarViaje(enCurso) {
+    // La marca del viaje para la cascara (spec del chat §12): con viaje en curso un mensaje solo suena,
+    // sin notificacion en la pantalla. Va por el mismo camino que el zocalo, o sea por TODAS las
+    // salidas: closeTrip (las dos ramas) y arrive() pasan por stopNavigating, y el invitado tambien.
+    marcarViaje(enCurso);
     document.dispatchEvent(new CustomEvent('viaje', { detail: { enCurso } }));
     requestAnimationFrame(() => gl.resize());
   }
@@ -2626,6 +2630,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
     // necesita rutear. Se entra igual a la pantalla de viaje: es la unica que
     // tiene el boton para salir.
     if (!state.activeRoute) {
+      // El viaje esta abierto aunque no se pueda guiar: la cascara tiene que saberlo, y la salida
+      // (closeTrip -> stopNavigating) lo apaga.
+      marcarViaje(true);
       toastError('Retomamos tu viaje, pero no se pudo recuperar la ruta. Podés cerrarlo desde "Salir".');
       return;
     }

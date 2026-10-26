@@ -53,6 +53,19 @@ export function isSignedIn() {
   return Boolean(session?.accessToken);
 }
 
+/**
+ * Quien quiere enterarse de cada cambio de sesion: la cascara Android (platform.js, `pasarSesion`),
+ * que con el token registra el telefono para los avisos del chat y los baja al salir. Es un oyente
+ * y no un import para que este archivo siga sin depender de nada: platform.js toca `window` al
+ * cargarse, y las pruebas que usan la API sin navegador no tienen uno.
+ */
+const oyentesDeSesion = new Set();
+
+export function alCambiarLaSesion(oyente) {
+  oyentesDeSesion.add(oyente);
+  return () => oyentesDeSesion.delete(oyente);
+}
+
 function saveSession(next) {
   session = next;
 
@@ -60,6 +73,11 @@ function saveSession(next) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } else {
     localStorage.removeItem(STORAGE_KEY);
+  }
+
+  // En cada guardado (entrar, renovar) y al salir (null). Un oyente que falla no rompe la sesion.
+  for (const oyente of oyentesDeSesion) {
+    try { oyente(next); } catch (error) { console.error('sesion: un oyente fallo', error); }
   }
 }
 

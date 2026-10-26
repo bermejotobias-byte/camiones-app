@@ -17,13 +17,14 @@
  * - **Lo que viene del otro se escapa** (lo hacen las pantallas), y los archivos se bajan con la
  *   sesión y se muestran con `URL.createObjectURL`: una <img src> no lleva el Authorization.
  *
- * Los puentes de la cáscara (grabar, la foto, el sonido) llegan en `deps`: la Task 12 los conecta.
+ * Los puentes de la cáscara (grabar, la foto, el sonido) son los de platform.js, con su respaldo de
+ * navegador; `deps` los reemplaza en las pruebas.
  */
 
 import { api } from '../api.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { rutaA } from '../enrutar.js';
-import { getPosition } from '../platform.js';
+import { elegirFoto, getPosition, grabarAudio, sonarChat } from '../platform.js';
 import { dejarDestinoPendiente, setState, state, tomarBorrador } from '../store.js';
 import { askConfirm, toastError, toastOk } from '../ui.js';
 import { frenoDeRed, esFalloDeRed } from '../mapa/reportes.js';
@@ -66,14 +67,12 @@ export function escucharLaBandeja(vista) {
   return () => { if (bandejaAbierta === vista) bandejaAbierta = null; };
 }
 
-const sonarPorDefecto = async () => {}; // la Task 12 lo cambia por el puente (sonarChat)
-
 /**
  * El aviso que la cáscara recibe por FCM con la app abierta (`window.TN_avisoDeChat`, lo cuelga
  * app.js). Con la conversación de esa charla a la vista, pide lo nuevo en el acto y no suena; en
  * cualquier otra pantalla sube el globo de CHAT y suena el sonido del chat (spec §7 y §8).
  */
-export function avisoDeChat(aviso, { sonar = sonarPorDefecto } = {}) {
+export function avisoDeChat(aviso, { sonar = sonarChat } = {}) {
   if (aviso?.charla && charlaAbierta && charlaAbierta.id === String(aviso.charla)) {
     charlaAbierta.pedirYa();
     return;
@@ -93,9 +92,9 @@ const porDefecto = {
   confirmar: askConfirm,
   getPosition,
   borrador: tomarBorrador,
-  // La Task 12 los cambia por los puentes de la cáscara. Hasta entonces: cancelado.
-  grabarAudio: () => ({ detener: async () => null, cancelar() {} }),
-  elegirFoto: async () => null,
+  // Los puentes de la cáscara (platform.js); cancelar resuelve null y sólo un fallo rechaza.
+  grabarAudio,
+  elegirFoto,
   ahora: () => Date.now(),
   poner: (f, ms) => setTimeout(f, ms),
   sacar: (t) => clearTimeout(t),

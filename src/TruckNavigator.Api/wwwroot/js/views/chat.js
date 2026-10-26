@@ -21,6 +21,7 @@
 import { api } from '../api.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { rutaA } from '../enrutar.js';
+import { pedirPermisoDeAvisos } from '../platform.js';
 import { setState } from '../store.js';
 import { toastError } from '../ui.js';
 import { frenoDeRed } from '../mapa/reportes.js';
@@ -55,8 +56,8 @@ const guardar = (clave, valor) => {
 const porDefecto = {
   hojaDeCuenta,
   avisar: toastError,
-  // La Task 12 lo cambia por el puente de la cáscara (`TN_permisoAvisos`); en el navegador, 'si'.
-  pedirPermisoDeAvisos: async () => 'si',
+  // El puente de la cáscara (`TN_permisoAvisos`); en el navegador, 'si'.
+  pedirPermisoDeAvisos,
   ahora: () => Date.now(),
   poner: (f, ms) => setTimeout(f, ms),
   sacar: (t) => clearTimeout(t),
