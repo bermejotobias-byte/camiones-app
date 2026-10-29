@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Valorar un lugar — bocetos</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --hoja:#202125; --tarjeta:#2b3035; --filete:#3a4046; --pildora:#3c4043; --accion:#32ccfe; --sobre-accion:#0a1f2a;
+    --celeste:#32c8fb; --ink:#fff; --ink2:#bdc1c6; --ink3:#8a9096; --ok:#43c98b; --danger:#f0736a; --amarillo:#f9c531;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#06090b; color:var(--ink); font-family:Roboto,system-ui,sans-serif; }
+  .pagina { max-width:1640px; margin:0 auto; padding:28px 24px 60px; }
+  h1 { margin:0 0 4px; font-size:26px; font-weight:900; }
+  .bajada { margin:0 0 26px; color:var(--ink2); font-size:15px; max-width:900px; line-height:1.4; }
+  section { margin-bottom:46px; }
+  section > h2 { font-size:19px; font-weight:900; margin:0 0 4px; }
+  section > .sub { margin:0 0 18px; color:var(--ink2); font-size:14px; max-width:900px; }
+  .fila { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+  .pieza { width:360px; }
+  .pieza > h3 { margin:0 0 4px; font-size:15px; font-weight:700; }
+  .pieza > p { margin:0 0 10px; font-size:12.5px; color:var(--ink3); min-height:34px; }
+
+  .tel { position:relative; width:360px; height:740px; border-radius:38px; overflow:hidden;
+         box-shadow:0 0 0 9px #1a2026, 0 0 0 10px #2a333a, 0 30px 60px -20px rgba(0,0,0,.8); }
+  .mapa { position:absolute; inset:0; background:#1b2329; }
+  .mapa svg { position:absolute; inset:0; }
+  .pin { position:absolute; width:34px; height:34px; border-radius:50% 50% 50% 4px; transform:rotate(-45deg); background:#3c4043; border:3px solid #fff; display:grid; place-items:center; box-shadow:0 4px 10px rgba(0,0,0,.5); }
+  .pin span { transform:rotate(45deg); font-size:15px; }
+  .pin.elegido { width:44px; height:44px; background:var(--accion); }
+
+  .hoja { position:absolute; left:0; right:0; bottom:0; background:var(--hoja); border-radius:22px 22px 0 0; padding:8px 16px 18px; box-shadow:0 -8px 24px rgba(0,0,0,.45); }
+  .manija { width:36px; height:4px; border-radius:2px; background:#5f6368; margin:0 auto 12px; }
+  .cabeza { display:flex; gap:12px; align-items:flex-start; }
+  .cabeza .ico { width:44px; height:44px; border-radius:12px; background:var(--pildora); display:grid; place-items:center; font-size:22px; flex:none; }
+  .cabeza .tit { flex:1; min-width:0; }
+  .cabeza .tit b { display:block; font-size:21px; font-weight:500; line-height:1.15; }
+  .cabeza .tit span { display:block; font-size:13.5px; color:var(--ink2); margin-top:3px; }
+  .x { width:34px; height:34px; border-radius:50%; background:var(--pildora); display:grid; place-items:center; flex:none; color:var(--ink2); font-size:18px; }
+
+  .resumen { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; color:var(--ink2); flex-wrap:wrap; }
+  .resumen .pulgar { display:inline-flex; align-items:center; gap:5px; color:var(--ink); font-weight:700; }
+  .resumen .punto { color:var(--ink3); }
+  .chips { display:flex; gap:8px; overflow:hidden; margin-top:12px; flex-wrap:wrap; }
+  .chip { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:16px; background:var(--pildora); font-size:13px; font-weight:500; white-space:nowrap; }
+  .chip i { font-style:normal; font-size:15px; }
+  .chip small { color:var(--ink2); font-weight:400; }
+
+  .acciones { display:flex; gap:8px; margin-top:14px; overflow:hidden; }
+  .pildora { height:38px; padding:0 16px; border-radius:19px; background:var(--pildora); display:inline-flex; align-items:center; gap:7px; font-size:14px; font-weight:500; white-space:nowrap; flex:none; }
+  .pildora.celeste { background:var(--accion); color:var(--sobre-accion); }
+
+  .bloque { margin-top:14px; padding:12px 14px; border-radius:14px; background:var(--tarjeta); font-size:13px; color:var(--ink2); }
+  .bloque b { display:block; color:var(--ink); font-size:14px; font-weight:500; margin-bottom:2px; }
+  .titulo-sec { margin:18px 0 8px; font-size:15px; font-weight:500; }
+
+  /* pulgares */
+  .pulgares { display:flex; gap:12px; }
+  .pul { flex:1; height:56px; border-radius:16px; background:var(--tarjeta); border:2px solid var(--filete); display:flex; align-items:center; justify-content:center; gap:9px; font-size:15px; font-weight:500; color:var(--ink); cursor:pointer; transition: transform .12s, background .15s, border-color .15s; }
+  .pul svg { width:26px; height:26px; }
+  .pul.si.on { background:rgba(67,201,139,.16); border-color:var(--ok); color:#7fe0b0; }
+  .pul.no.on { background:rgba(240,115,106,.14); border-color:var(--danger); color:#ffaba4; }
+  .pul:active { transform:scale(.96); }
+  .exp { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .exp .op { border-radius:16px; background:var(--tarjeta); border:2px solid var(--filete); padding:12px 6px 10px; display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12.5px; font-weight:500; cursor:pointer; transition: transform .12s, background .15s, border-color .15s; text-align:center; }
+  .exp .op .gr { width:44px; height:44px; border-radius:50%; background:var(--pildora); display:grid; place-items:center; font-size:22px; transition: background .15s; }
+  .exp .op.on { border-color:var(--accion); background:rgba(50,204,254,.10); }
+  .exp .op.on .gr { background:var(--accion); }
+  .exp .op:active { transform:scale(.95); }
+  .ayuda { font-size:12.5px; color:var(--ink3); margin:8px 0 0; }
+  .boton { margin-top:16px; height:48px; border-radius:24px; background:var(--accion); color:var(--sobre-accion); display:grid; place-items:center; font-size:15px; font-weight:700; }
+  .boton.gris { background:transparent; color:var(--celeste); height:36px; margin-top:6px; font-weight:500; }
+
+  /* fin de viaje */
+  .fin { position:absolute; inset:0; background:linear-gradient(180deg,#0f1c26,#0d1418 50%); padding:40px 18px; font-family:'Nunito',Roboto,sans-serif; }
+  .fin h4 { margin:0; font-size:26px; font-weight:900; color:#ffb067; text-align:center; }
+  .fin .fichas { display:flex; gap:8px; margin:18px 0; }
+  .fin .ficha { flex:1; border-radius:14px; border:2px solid; padding:8px; text-align:center; font-size:11px; font-weight:800; letter-spacing:.08em; }
+  .fin .ficha b { display:block; font-size:20px; letter-spacing:0; margin-top:4px; }
+  .tarjeta-fin { border-radius:18px; background:#151f26; border:1px solid #24333c; padding:14px; font-family:Roboto,sans-serif; }
+  .tarjeta-fin .q { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+  .tarjeta-fin .q .ico { width:40px; height:40px; border-radius:12px; background:var(--pildora); display:grid; place-items:center; font-size:20px; }
+  .tarjeta-fin .q b { display:block; font-size:15px; font-weight:500; }
+  .tarjeta-fin .q span { font-size:12.5px; color:var(--ink2); }
+  .mini .pul { height:46px; }
+
+  /* demo de la animación */
+  .demo .hoja { transform:translateY(100%); transition: transform 380ms cubic-bezier(.2,0,0,1); }
+  .demo.abierta .hoja { transform:translateY(0); }
+  .demo.entera .hoja { height:690px; }
+  .demo .hoja { height:300px; transition: transform 380ms cubic-bezier(.2,0,0,1), height 380ms cubic-bezier(.2,0,0,1); }
+  .demo .pin { cursor:pointer; transition: transform .25s cubic-bezier(.2,0,0,1), width .25s, height .25s, background .25s; }
+  .controles { display:flex; gap:8px; margin-top:12px; }
+  .controles button { font-family:inherit; font-size:13px; padding:8px 12px; border-radius:10px; border:1px solid #3a4046; background:#1e2226; color:#fff; cursor:pointer; }
+  .nota { margin-top:30px; color:var(--ink3); font-size:13px; max-width:920px; line-height:1.45; }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <h1>Valorar un lugar — bocetos</h1>
+  <p class="bajada">La mano arriba / abajo reemplaza a <b>Apto / No apto</b> y significa lo mismo: si el lugar sirve para tu camión. La experiencia va aparte, con íconos que se tocan o no, como los elogios de Uber, y cambian según el tipo de lugar. Colores y letra: los de la pantalla del GPS. Son bocetos para reaccionar; tocá los botones, que responden.</p>
+
+  <section>
+    <h2>1 · La ficha del lugar, como en Google Maps</h2>
+    <p class="sub">Tocás el pin y la hoja sube a medias con lo esencial. Arrastrándola se abre entera. Probá la animación en la primera.</p>
+    <div class="fila">
+
+      <div class="pieza">
+        <h3>Tocar el pin (animación)</h3>
+        <p>Sube a medias con la curva de Maps; tocá "abrir entera" para el segundo tramo.</p>
+        <div class="tel demo" id="demo">
+          <div class="mapa">
+            <svg width="360" height="740"><path d="M-10 520 L140 430 L380 300" stroke="#2c3a43" stroke-width="16" fill="none"/><path d="M60 -10 L130 760" stroke="#26343c" stroke-width="10"/><path d="M-10 200 L380 260" stroke="#22303a" stroke-width="8"/></svg>
+            <div class="pin" id="pinDemo" style="left:158px;top:300px"><span>🛞</span></div>
+          </div>
+          <div class="hoja">
+            <div class="manija"></div>
+            <div class="cabeza"><div class="ico">🛞</div><div class="tit"><b>Gomería El Rulo</b><span>Gomería · 1,2 km · Av. Gral. Paz 10.400</span></div><div class="x">✕</div></div>
+            <div class="resumen"><span class="pulgar">👍 92 %</span><span>apto · 25 camioneros</span><span class="punto">·</span><span>Abierto 24 h</span></div>
+            <div class="chips"><span class="chip"><i>🙋</i>Atención <small>14</small></span><span class="chip"><i>⚡</i>Rapidez <small>11</small></span><span class="chip"><i>💲</i>Precio <small>6</small></span></div>
+            <div class="acciones"><span class="pildora celeste">➤ Ir</span><span class="pildora">📞 Llamar</span><span class="pildora">🔖 Guardar</span><span class="pildora">↗ Compartir</span></div>
+          </div>
+        </div>
+        <div class="controles"><button onclick="abrir()">Tocar el pin</button><button onclick="entera()">Abrir entera</button><button onclick="cerrar()">Cerrar</button></div>
+      </div>
+
+      <div class="pieza">
+        <h3>A medias</h3>
+        <p>Nombre, qué es, a cuánto, el porcentaje de apto y lo que más destacaron. Las acciones en píldoras.</p>
+        <div class="tel">
+          <div class="mapa">
+            <svg width="360" height="740"><path d="M-10 520 L140 430 L380 300" stroke="#2c3a43" stroke-width="16" fill="none"/><path d="M60 -10 L130 760" stroke="#26343c" stroke-width="10"/></svg>
+            <div class="pin elegido" style="left:152px;top:290px"><span>🍽️</span></div>
+          </div>
+          <div class="hoja">
+            <div class="manija"></div>
+            <div class="cabeza"><div class="ico">🍽️</div><div class="tit"><b>Parador La Ruta</b><span>Comida · 8 km · Ruta 9 km 52</span></div><div class="x">✕</div></div>
+            <div class="resumen"><span class="pulgar">👍 87 %</span><span>apto · 38 camioneros</span></div>
+            <div class="chips"><span class="chip"><i>🚻</i>Baños <small>21</small></span><span class="chip"><i>🙋</i>Atención <small>17</small></span><span class="chip"><i>🍲</i>Comida <small>30</small></span></div>
+            <div class="acciones"><span class="pildora celeste">➤ Ir</span><span class="pildora">📞 Llamar</span><span class="pildora">🔖 Guardar</span><span class="pildora">↗ Compartir</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pieza">
+        <h3>Entera</h3>
+        <p>Suma lo verificado, los votos de camiones como el tuyo y la valoración: la mano y, abajo, la experiencia.</p>
+        <div class="tel">
+          <div class="mapa"></div>
+          <div class="hoja" style="top:30px; border-radius:22px 22px 0 0;">
+            <div class="manija"></div>
+            <div class="cabeza"><div class="ico">🍽️</div><div class="tit"><b>Parador La Ruta</b><span>Comida · 8 km · Ruta 9 km 52</span></div><div class="x">✕</div></div>
+            <div class="resumen"><span class="pulgar">👍 87 %</span><span>apto · 38 camioneros</span></div>
+            <div class="acciones"><span class="pildora celeste">➤ Ir</span><span class="pildora">📞 Llamar</span><span class="pildora">🔖 Guardar</span></div>
+            <div class="bloque"><b>✓ Verificado · recibe semis y acoplados</b>Lo declara el comercio · 12 de octubre</div>
+            <div class="bloque"><b>Camiones como el tuyo</b>12 lo marcaron apto · 1 no apto</div>
+            <div class="titulo-sec">¿Es apto para tu camión?</div>
+            <div class="pulgares"><div class="pul si on" onclick="pulgar(this)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21h3V9H2zm20-11a2 2 0 00-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 002 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/></svg>Apto</div><div class="pul no" onclick="pulgar(this)"><svg viewBox="0 0 24 24" fill="currentColor" style="transform:rotate(180deg)"><path d="M2 21h3V9H2zm20-11a2 2 0 00-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 002 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/></svg>No apto</div></div>
+            <div class="titulo-sec">¿Qué estuvo bien? <span style="color:var(--ink3);font-size:13px;font-weight:400">opcional</span></div>
+            <div class="exp">
+              <div class="op on" onclick="this.classList.toggle('on')"><span class="gr">🚻</span>Baños</div>
+              <div class="op" onclick="this.classList.toggle('on')"><span class="gr">🙋</span>Atención</div>
+              <div class="op on" onclick="this.classList.toggle('on')"><span class="gr">🍲</span>Comida</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2 · Al llegar a destino, la hoja te pide la valoración</h2>
+    <p class="sub">Dos toques y listo. Primero la mano; después, si querés, la experiencia. Se puede cerrar con "Ahora no".</p>
+    <div class="fila">
+      <div class="pieza">
+        <h3>Llegaste a una gomería</h3>
+        <p>Los íconos cambian con el tipo de lugar. Acá: atención, rapidez, precio.</p>
+        <div class="tel">
+          <div class="mapa"><div class="pin elegido" style="left:152px;top:250px"><span>🛞</span></div></div>
+          <div class="hoja">
+            <div class="manija"></div>
+            <div class="cabeza"><div class="ico">🛞</div><div class="tit"><b>Llegaste a Gomería El Rulo</b><span>Gomería · Av. Gral. Paz 10.400</span></div></div>
+            <div class="titulo-sec" style="margin-top:16px">Valorá tu experiencia</div>
+            <div class="pulgares"><div class="pul si" onclick="pulgar(this)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21h3V9H2zm20-11a2 2 0 00-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 002 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/></svg>Apto</div><div class="pul no" onclick="pulgar(this)"><svg viewBox="0 0 24 24" fill="currentColor" style="transform:rotate(180deg)"><path d="M2 21h3V9H2zm20-11a2 2 0 00-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 002 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/></svg>No apto</div></div>
+            <p class="ayuda">¿Tu camión entró y pudo maniobrar?</p>
+            <div class="titulo-sec">¿Qué estuvo bien? <span style="color:var(--ink3);font-size:13px;font-weight:400">opcional</span></div>
+            <div class="exp">
+              <div class="op" onclick="this.classList.toggle('on')"><span class="gr">🙋</span>Atención</div>
+              <div class="op" onclick="this.classList.toggle('on')"><span class="gr">⚡</span>Rapidez</div>
+              <div class="op" onclick="this.classList.toggle('on')"><span class="gr">💲</span>Precio</div>
+            </div>
+            <div class="boton">Listo</div>
+            <div class="boton gris">Ahora no</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pieza">
+        <h3>Llegaste a un lugar de comida</h3>
+        <p>Baños, atención y comida, como pediste.</p>
+        <div class="tel">
+          <div class="mapa"><div class="pin elegido" style="left:152px;top:250px"><span>🍽️</span></div></div>
+          <div class="hoja">
+            <div class="manija"></div>
+            <div class="cabeza"><div class="ico">🍽️</div><div class="tit"><b>Llegaste a Parador La Ruta</b><span>Comida · Ruta 9 km 52</span></div></div>
+            <div class="titulo-sec" style="margin-top:16px">Valorá tu experiencia</div>
+            <div class="pulgares"><div class="pul si on" onclick="pulgar(this)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21h3V9H2zm20-11a2 2 0 00-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 002 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/></svg>Apto</div><div class="pul no" onclick="pulgar(this)"><svg viewBox="0 0 24 24" fill="currentColor" style="transform:rotate(180deg)"><path d="M2 21h3V9H2zm20-11a2 2 0 00-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 002 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/></svg>No apto</div></div>
+            <p class="ayuda">¿Tu camión entró y pudo maniobrar?</p>
+            <div class="titulo-sec">¿Qué estuvo bien? <span style="color:var(--ink3);font-size:13px;font-weight:400">opcional</span></div>
+            <div class="exp">
+              <div class="op on" onclick="this.classList.toggle('on')"><span class="gr">🚻</span>Baños</div>
+              <div class="op on" onclick="this.classList.toggle('on')"><span class="gr">🙋</span>Atención</div>
+              <div class="op" onclick="this.classList.toggle('on')"><span class="gr">🍲</span>Comida</div>
+            </div>
+            <div class="boton">Listo</div>
+            <div class="boton gris">Ahora no</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pieza">
+        <h3>Paraste en el camino</h3>
+        <p>Al terminar el viaje, en la pantalla del final, una tarjeta por lugar donde paraste. Un toque y listo.</p>
+        <div class="tel">
+          <div class="fin">
+            <h4>¡Llegaste!</h4>
+            <div style="text-align:center;color:#a8bcc7;font-size:13px;margin-top:4px">Pilar → Mercado Central</div>
+            <div class="fichas"><div class="ficha" style="border-color:#35b8e8;color:#8fdcf7">KM<b style="color:#fff">62</b></div><div class="ficha" style="border-color:#8a86f2;color:#c3c1ff">TIEMPO<b style="color:#fff">1 h 20</b></div><div class="ficha" style="border-color:#a97bf0;color:#c9a8ff">EXP<b style="color:#fff">+16</b></div></div>
+            <div class="tarjeta-fin">
+              <div class="q"><div class="ico">⛽</div><div><b>Paraste en YPF Ruta 9 km 41</b><span>Estación de servicio · 18 min</span></div></div>
+              <div class="pulgares mini"><div class="pul si" onclick="pulgar(this)">👍 Apto</div><div class="pul no" onclick="pulgar(this)">👎 No apto</div></div>
+              <div class="exp" style="margin-top:10px">
+                <div class="op" onclick="this.classList.toggle('on')"><span class="gr">🚻</span>Baños</div>
+                <div class="op" onclick="this.classList.toggle('on')"><span class="gr">🙋</span>Atención</div>
+                <div class="op" onclick="this.classList.toggle('on')"><span class="gr">🚿</span>Duchas</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="nota"><b>Supuestos míos para que corrijas:</b> los íconos de cada tipo de lugar —gomería y taller: atención, rapidez y precio; estación: baños, atención y duchas; comida: baños, atención y comida (lo tuyo); playa de camiones: seguridad, baños y duchas—; que los íconos son sólo de lo que estuvo bien; que la ficha muestra el porcentaje de apto y cuántas veces marcaron cada ícono; que "paraste" es quedarte quieto unos minutos a menos de 60 m; y las píldoras Guardar y Compartir.</p>
+</div>
+<script>
+  function pulgar(el) { const par = el.parentElement.querySelectorAll('.pul'); par.forEach(p => p.classList.remove('on')); el.classList.add('on'); }
+  const d = document.getElementById('demo');
+  function abrir() { d.classList.add('abierta'); d.classList.remove('entera'); document.getElementById('pinDemo').classList.add('elegido'); }
+  function entera() { d.classList.add('abierta', 'entera'); }
+  function cerrar() { d.classList.remove('abierta', 'entera'); document.getElementById('pinDemo').classList.remove('elegido'); }
+  document.getElementById('pinDemo').addEventListener('click', abrir);
+</script>
+</body>
+</html>
