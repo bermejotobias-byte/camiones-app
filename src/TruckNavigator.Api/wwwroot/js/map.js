@@ -1165,19 +1165,20 @@ export function center() {
 }
 
 /**
- * Los lugares (puntos de interes) sobre el mapa, como pines. Con el estilo a
- * medio cargar se espera, como con la ruta: la fuente todavia no existe.
+ * Los lugares (puntos de interes) sobre el mapa, como pines; `elegido` es el id del lugar de la
+ * ficha abierta, que se agranda y se pinta de celeste. Con el estilo a medio cargar se espera,
+ * como con la ruta: la fuente todavia no existe.
  */
-export function showPlaces(pois) {
+export function showPlaces(pois, elegido = null) {
   if (!map) return;
 
   if (!map.isStyleLoaded()) {
-    map.once('idle', () => showPlaces(pois));
+    map.once('idle', () => showPlaces(pois, elegido));
     return;
   }
 
   instalarLugares(map);
-  mostrarLugares(map, pois);
+  mostrarLugares(map, pois, elegido);
 }
 
 /** Los reportes de la comunidad sobre el mapa, como pines. Misma espera que los lugares. */

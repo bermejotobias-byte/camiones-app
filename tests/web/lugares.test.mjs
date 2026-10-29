@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 
 import {
   estadoDelPin, contadorDelPin, featuresDeLugares, pinSvg, categoriasParaPedir, calcomaniaDeCategoria,
-  metrosEntre, fichaDeLugar, fichaLugar, nombresDePines, instalarLugares, mostrarLugares
+  metrosEntre, fichaDeLugar, fichaLugar, nombresDePines, nombresDePinesElegidos, instalarLugares, mostrarLugares
 } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/lugares.js';
 
 const sinVotos = { suitable: 0, notSuitable: 0, seal: 'NoVotesYet', forYourTruck: null, yourVote: null, contributed: null };
@@ -242,4 +242,50 @@ test('instalar sobre un mapa que ya no existe no rompe (medido en el teléfono: 
   // eventos; el anfitrion llega con null y antes explotaba en el WeakSet.
   assert.doesNotThrow(() => instalarLugares(null));
   assert.doesNotThrow(() => mostrarLugares(null, []));
+});
+
+/* ---------------------------------------------------------------------------
+   El pin elegido (valorar un lugar, 29/10/2026): se agranda y se pinta del celeste de acción
+--------------------------------------------------------------------------- */
+
+test('el lugar elegido viaja con su pin de celeste y marcado como elegido; los demás no cambian', () => {
+  const pois = [lugar(), lugar({ id: 'b2', name: 'Taller El Tano', category: 'RepairShop' })];
+  const geojson = featuresDeLugares(pois, 'b2');
+  const [a, b] = geojson.features;
+
+  assert.deepEqual(a.properties, { id: 'a1', nombre: 'Gomería Los Amigos', icono: 'pin-gomeria-sin', estado: 'sin', contador: '' });
+  assert.equal(b.properties.icono, 'pin-taller-elegido');
+  assert.equal(b.properties.elegido, true);
+  assert.equal(b.properties.estado, 'sin', 'el estado real sigue siendo el del dato');
+});
+
+test('sin elegido, o con uno que no está, nada cambia', () => {
+  assert.deepEqual(featuresDeLugares([lugar()], null), featuresDeLugares([lugar()]));
+  assert.deepEqual(featuresDeLugares([lugar()], 'otro'), featuresDeLugares([lugar()]));
+});
+
+test('el pin elegido se dibuja con el disco celeste de acción y el anillo blanco', () => {
+  const svg = pinSvg('gomeria', 'elegido');
+  assert.ok(svg.includes('fill="#32ccfe"'), 'el disco');
+  assert.ok(svg.includes('stroke="#ffffff"'), 'el anillo');
+  assert.ok(svg.includes('r="11.5"'), 'la calcomanía de la gomería adentro');
+});
+
+test('las imágenes del elegido se registran de antemano, una por categoría, aparte de las 19 de siempre', () => {
+  assert.equal(nombresDePines().length, 19, 'las de siempre no cambian');
+  assert.deepEqual(nombresDePinesElegidos().slice(0, 2), ['pin-gomeria-elegido', 'pin-taller-elegido']);
+  assert.equal(nombresDePinesElegidos().length, 6);
+});
+
+test('la capa agranda el pin elegido, lo deja opaco y esconde su contador', () => {
+  const capas = [];
+  const mapa = { on() {}, hasImage: () => true, getSource: () => null, addSource() {}, addLayer: (c) => capas.push(c) };
+  instalarLugares(mapa);
+
+  const pines = capas.find((c) => c.id === 'lugar-pin');
+  assert.deepEqual(pines.layout['icon-size'], ['case', ['==', ['get', 'elegido'], true], 1.3, 1]);
+  assert.deepEqual(pines.paint['icon-opacity'][0], 'case');
+
+  const contador = capas.find((c) => c.id === 'lugar-contador');
+  assert.deepEqual(contador.filter, ['all', ['!=', ['get', 'contador'], ''], ['!=', ['get', 'elegido'], true]]);
 });

@@ -1885,7 +1885,12 @@ button { font-family: inherit; font-size: inherit; }
    el rojo son de lo correcto y de lo que no, y solo van en las manos. */
 
 /* La ficha se muestra a medias recortada en alto (hoja-arrastrable.js): lo de abajo existe, no se ve. */
-.gps-hoja-ficha.arrastrable { overflow-y: hidden; overscroll-behavior: contain; max-height: none; will-change: height, transform; }
+.gps-hoja-ficha.arrastrable { overflow-y: hidden; overscroll-behavior: contain; max-height: none; will-change: height, transform; padding-bottom: 0; }
+
+/* El aire de abajo va DENTRO de cada parte, no en la hoja: a medias la hoja se corta justo al final de la
+   primera parte, y con el relleno afuera se veria asomar el principio de la segunda. */
+.gps-hoja-ficha.arrastrable .gps-ficha-medio,
+.gps-hoja-ficha.arrastrable .gps-ficha-resto { padding-bottom: calc(15px + var(--safe-bottom)); }
 .gps-hoja-ficha.arrastrable.es-entera { overflow-y: auto; }
 .gps-hoja-ficha.arrastrable.arrastrando { user-select: none; -webkit-user-select: none; }
 

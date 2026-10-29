@@ -28,7 +28,10 @@ export { calcomaniaDeCategoria };
    Que pin le toca a cada lugar
 --------------------------------------------------------------------------- */
 
-const ANILLO = { verificado: '#ffffff', comunidad: '#32ccfe', sin: '#8b949e' };
+const ANILLO = { verificado: '#ffffff', comunidad: '#32ccfe', sin: '#8b949e', elegido: '#ffffff' };
+
+/** El disco del pin: oscuro, salvo el del lugar elegido, que se pinta del celeste de accion (el boceto). */
+const DISCO = { elegido: '#32ccfe' };
 
 const votos = (poi) => (poi.community?.suitable ?? 0) + (poi.community?.notSuitable ?? 0);
 
@@ -55,13 +58,19 @@ export function contadorDelPin(poi) {
    Al mapa y al servidor
 --------------------------------------------------------------------------- */
 
-/** Los lugares como GeoJSON de puntos, con lo que la capa necesita para dibujar cada pin. */
-export function featuresDeLugares(pois) {
+/**
+ * Los lugares como GeoJSON de puntos, con lo que la capa necesita para dibujar cada pin.
+ * El lugar `elegido` (el de la ficha abierta) lleva el pin celeste y `elegido: true` para que la
+ * capa lo agrande; en los demas las propiedades son las de siempre.
+ */
+export function featuresDeLugares(pois, elegido = null) {
   return {
     type: 'FeatureCollection',
     features: (pois ?? []).map((poi) => {
       const estado = estadoDelPin(poi);
       const contador = contadorDelPin(poi);
+      const calcomania = calcomaniaDeCategoria(poi.category);
+      const esElegido = elegido !== null && poi.id === elegido;
 
       return {
         type: 'Feature',
@@ -69,9 +78,10 @@ export function featuresDeLugares(pois) {
         properties: {
           id: poi.id,
           nombre: poi.name,
-          icono: `pin-${calcomaniaDeCategoria(poi.category)}-${estado}`,
+          icono: `pin-${calcomania}-${esElegido ? 'elegido' : estado}`,
           estado,
-          contador: contador === null ? '' : String(contador)
+          contador: contador === null ? '' : String(contador),
+          ...(esElegido ? { elegido: true } : {})
         }
       };
     })
@@ -102,7 +112,7 @@ export function pinSvg(calcomania, estado) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PIN_ANCHO * 2}" height="${PIN_ALTO * 2}" viewBox="0 0 ${PIN_ANCHO} ${PIN_ALTO}">` +
     `<path d="M11 28l5 9 5-9z" fill="${anillo}"/>` +
     `<circle cx="16" cy="16" r="15.6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>` +
-    `<circle cx="16" cy="16" r="14.5" fill="#2b3035" stroke="${anillo}" stroke-width="3"/>` +
+    `<circle cx="16" cy="16" r="14.5" fill="${DISCO[estado] ?? '#2b3035'}" stroke="${anillo}" stroke-width="3"/>` +
     `<svg x="7" y="7" width="18" height="18" viewBox="0 0 32 32" overflow="visible">${inner}</svg>` +
     '</svg>';
 }
@@ -120,6 +130,11 @@ export function nombresDePines() {
     ...CATEGORIAS.flatMap((c) => ESTADOS.map((estado) => `pin-${c.calcomania}-${estado}`)),
     'lugar-badge'
   ];
+}
+
+/** Las imagenes del pin elegido: una por categoria. Se dibujan de antemano como las otras. */
+export function nombresDePinesElegidos() {
+  return CATEGORIAS.map((c) => `pin-${c.calcomania}-elegido`);
 }
 
 /* ---------------------------------------------------------------------------
@@ -158,7 +173,7 @@ function registrarImagen(map, nombre, svg) {
 function pedirImagen(map, id) {
   if (id === 'lugar-badge') return registrarImagen(map, id, badgeSvg());
 
-  const partes = /^pin-([a-z]+)-(verificado|comunidad|sin)$/i.exec(id);
+  const partes = /^pin-([a-z]+)-(verificado|comunidad|sin|elegido)$/i.exec(id);
   if (partes) registrarImagen(map, id, pinSvg(partes[1], partes[2]));
 }
 
@@ -178,7 +193,7 @@ export function instalarLugares(map) {
   // cada una al encontrarla, la carga tarda un instante y avisa por consola
   // "could not be loaded" (medido en el telefono el 18/09/2026). El oyente
   // queda de respaldo: un estilo nuevo pierde las imagenes.
-  for (const id of nombresDePines()) pedirImagen(map, id);
+  for (const id of [...nombresDePines(), ...nombresDePinesElegidos()]) pedirImagen(map, id);
 
   if (map.getSource(FUENTE)) return;
 
@@ -193,14 +208,15 @@ export function instalarLugares(map) {
     source: FUENTE,
     layout: {
       'icon-image': ['get', 'icono'],
-      'icon-size': 1,
+      // El lugar elegido (el de la ficha abierta) crece: se ve cual es.
+      'icon-size': ['case', ['==', ['get', 'elegido'], true], 1.3, 1],
       'icon-anchor': 'bottom',
       'icon-allow-overlap': true,
       'icon-ignore-placement': true
     },
     paint: {
-      // Lo que nadie confirmo se ve, pero apagado.
-      'icon-opacity': ['match', ['get', 'estado'], 'sin', 0.72, 1]
+      // Lo que nadie confirmo se ve, pero apagado; el elegido, nunca.
+      'icon-opacity': ['case', ['==', ['get', 'elegido'], true], 1, ['match', ['get', 'estado'], 'sin', 0.72, 1]]
     }
   });
 
@@ -210,7 +226,8 @@ export function instalarLugares(map) {
     minzoom: 13,
     type: 'symbol',
     source: FUENTE,
-    filter: ['!=', ['get', 'contador'], ''],
+    // El elegido crece y su contador quedaria suelto adentro del pin: no lo lleva.
+    filter: ['all', ['!=', ['get', 'contador'], ''], ['!=', ['get', 'elegido'], true]],
     layout: {
       'icon-image': 'lugar-badge',
       'icon-size': 1,
@@ -230,9 +247,9 @@ export function instalarLugares(map) {
   });
 }
 
-/** Pone estos lugares en el mapa (o ninguno). */
-export function mostrarLugares(map, pois) {
-  map?.getSource(FUENTE)?.setData(featuresDeLugares(pois));
+/** Pone estos lugares en el mapa (o ninguno), con el de la ficha abierta destacado si hay. */
+export function mostrarLugares(map, pois, elegido = null) {
+  map?.getSource(FUENTE)?.setData(featuresDeLugares(pois, elegido));
 }
 
 /* ---------------------------------------------------------------------------

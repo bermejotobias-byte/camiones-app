@@ -16,7 +16,7 @@ import { hojaDeCuenta } from '../cuenta.js';
 import { CLAVE_DEL_SALTO, CLAVE_DE_POSICION, CLAVE_DE_RECUADRO } from './reportes.js';
 import {
   getPosition, watchPosition, watchHeading, speak, keepScreenAwake, onTrackingFailed, marcarViaje,
-  vibrate, VIBRACION, call
+  vibrate, VIBRACION, call, compartirTexto
 } from '../platform.js';
 import {
   prepareRoute, advance, shouldReroute, pendingAnnouncement,
@@ -35,7 +35,8 @@ import { hojaReposo } from '../mapa/reposo.js';
 import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS } from '../mapa/buscar.js';
 import { hojaCapas, capasActivas } from '../mapa/capas.js';
 import { hojaAportar, hojaMarcar, nombreValido } from '../mapa/aportar.js';
-import { categoriasParaPedir, fichaDeLugar, fichaLugar, metrosEntre } from '../mapa/lugares.js';
+import { categoriasParaPedir, metrosEntre } from '../mapa/lugares.js';
+import { crearFicha } from '../mapa/ficha.js';
 import {
   featuresParaAvisos, bboxVisible, bboxDeRuta, tipoDeReporte, textoDelToast,
   hojaGalibo, fichaReporte, promptSigueAhi, deberiaPreguntar, frenoDeRed
@@ -154,7 +155,11 @@ export function navigateView(host, { openDrawer, go, puede }) {
       // Si se llego tocando una fila de "Reportes", la camara va ahi de una.
       volarAlDelSalto();
     },
-    onTap: (feature) => { hideSuggestions(); explicarSimbolo(feature); },
+    onTap: (feature) => {
+      hideSuggestions();
+      if (!feature && stage === 'ficha') { cerrarFicha(); return; }
+      explicarSimbolo(feature);
+    },
     onLongPress: (point) => setPointFromMap(point),
     // El usuario movio el mapa durante el viaje: la camara deja de seguir al
     // camion y aparece "Volver a centrar" (waze-08).
@@ -343,6 +348,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
     host0.classList.toggle('is-eligiendo', stage === 'route' || stage === 'detalles');
     if (pregunta) pregunta.hidden = stage !== 'search';
 
+    // La hoja es una sola: si ahora es de otra pantalla, la ficha le deja el nodo limpio (sin su altura puesta a mano).
+    if (stage !== 'ficha') fichaCtl.desmontar();
+
     if (stage === 'navigation') return drawNavigation();
     if (stage === 'route') return drawRutas();
     if (stage === 'detalles') return drawDetalles();
@@ -386,13 +394,13 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
     if (!categorias) {
       lugaresEnMapa = [];
-      gl.showPlaces([]);
+      mostrarLugaresEnMapa();
       return;
     }
 
     try {
       lugaresEnMapa = await api.pois(categorias, selectedTruck()?.id, prefs.lugares?.soloAptos ? true : undefined);
-      gl.showPlaces(lugaresEnMapa);
+      mostrarLugaresEnMapa();
     } catch (error) {
       toastError(`No se pudieron traer los lugares: ${error.message}`);
     }
@@ -1026,17 +1034,45 @@ export function navigateView(host, { openDrawer, go, puede }) {
   }
 
   /* ------------------------------------------------------------------------
-     La ficha de un lugar y el voto (el prototipo, tableros "Lugar")
+     La ficha de un lugar (js/mapa/ficha.js, boceto 1 de valorar un lugar)
 
-     Tocar un pin en reposo abre la ficha como hoja inferior: lo verificado
-     separado de lo comunitario, el voto propio, Llamar e Ir. Votar de nuevo
-     cambia el voto; tocar el voto que ya esta lo retira. Lo que paga lo dice
-     el servidor (`earned`): el toast del voto es lo unico que dice EXP en el
-     mapa. Los votos nunca tocan lo verificado (AD-46).
+     Tocar un pin en reposo sube la ficha desde abajo hasta la mitad y agranda el pin;
+     agarrada de la manija o de la cabeza se abre entera. Tocar el mapa o la cruz la cierra.
+     Ahi mismo se valora: la mano (apto / no apto, que alimenta el sello de la comunidad) y,
+     aparte, los iconos de lo que estuvo bien. Los votos nunca tocan lo verificado (AD-46).
+
+     La hoja es la de siempre (`#sheet`, clavada abajo); `navigate.js` solo le presta el mapa,
+     el camion y los avisos. Lo que dice y lo que hace cada boton esta en `ficha.js`.
   ------------------------------------------------------------------------ */
 
-  let ficha = null;   // el lugar abierto, mientras la hoja esta
+  let ficha = null;   // el lugar abierto, mientras la hoja esta (para saber que pin destacar)
   let ultimaPosicion = null;
+
+  /** Los pines, con el de la ficha abierta destacado. */
+  function mostrarLugaresEnMapa() {
+    gl.showPlaces(lugaresEnMapa, ficha?.id ?? null);
+  }
+
+  const fichaCtl = crearFicha({
+    nodo: () => sheetAs('gps-hoja-ficha'),
+    camion: selectedTruck,
+    posicion: () => ultimaPosicion,
+    api,
+    puedeValorar: () => puede().reportar,
+    pedirCuenta: () => { hojaDeCuenta('votar').then((crear) => crear && go('cuenta-nueva')); },
+    toast,
+    toastError,
+    llamar: call,
+    compartir: compartirTexto,
+    alElegir: (lugar) => { ficha = lugar; mostrarLugaresEnMapa(); },
+    alVotar: mostrarLugaresEnMapa,
+    alIr: irAlLugar,
+    alCerrar: () => {
+      ficha = null;
+      stage = 'search';
+      drawSheet();
+    }
+  });
 
   function abrirFicha(id) {
     const lugar = lugaresEnMapa.find((p) => p.id === id);
@@ -1049,71 +1085,24 @@ export function navigateView(host, { openDrawer, go, puede }) {
       return;
     }
 
-    ficha = lugar;
     stage = 'ficha';
     drawSheet();
+    fichaCtl.abrir(lugar);
   }
 
   function cerrarFicha() {
-    ficha = null;
-    stage = 'search';
-    drawSheet();
+    fichaCtl.cerrar();
   }
 
   function drawFicha() {
-    const hoja = sheetAs('gps-hoja-ficha');
-    hoja.innerHTML = fichaLugar(fichaDeLugar(ficha, { camion: selectedTruck(), desde: ultimaPosicion }));
-
-    hoja.onclick = (event) => {
-      const boton = event.target.closest('[data-accion]');
-      if (!boton) return;
-
-      const { accion, veredicto } = boton.dataset;
-      if (accion === 'cerrar') cerrarFicha();
-      if (accion === 'votar') votarLugar(veredicto, boton);
-      if (accion === 'llamar') call(ficha.phone);
-      if (accion === 'ir') irAlLugar();
-    };
+    // Cada vez que se dibuja la hoja desde otro lado (el camion cambio): el contenido, no la subida.
+    if (fichaCtl.abierta()) fichaCtl.redibujar();
   }
 
-  async function votarLugar(veredicto, boton) {
-    const camion = selectedTruck();
-    if (!camion) { toast('Elegí un camión para votar: el voto dice para qué tipo vale.'); return; }
-
-    const lugar = ficha;
-    const retirar = lugar.community?.yourVote === veredicto;
-
-    await withBusy(boton, retirar ? 'Retirando' : 'Guardando', async () => {
-      try {
-        if (retirar) {
-          await api.retirePoiVote(lugar.id);
-          lugar.community = await comunidadActualizada(lugar);
-          toast('Voto retirado.');
-        } else {
-          const { community, earned } = await api.votePoi(lugar.id, camion.id, veredicto);
-          lugar.community = community;
-          toast(earned?.contributionExperience ? `Voto guardado • +${earned.contributionExperience} EXP` : 'Voto guardado.');
-        }
-      } catch (error) {
-        toastError(`No se pudo votar: ${error.message}`);
-        return;
-      }
-
-      // El pin puede cambiar de estado (de "sin confirmar" a "de la comunidad").
-      gl.showPlaces(lugaresEnMapa);
-      if (ficha === lugar) drawFicha();
-    });
-  }
-
-  /** Despues de retirar el voto el servidor no devuelve la ficha: se vuelve a pedir. */
-  async function comunidadActualizada(lugar) {
-    const actual = (await api.pois(lugar.category, selectedTruck()?.id)).find((p) => p.id === lugar.id);
-    return actual?.community ?? { ...lugar.community, yourVote: null };
-  }
-
-  function irAlLugar() {
-    const destino = { label: ficha.name, latitude: ficha.latitude, longitude: ficha.longitude };
-    cerrarFicha();
+  function irAlLugar(lugar) {
+    const destino = { label: lugar.name, latitude: lugar.latitude, longitude: lugar.longitude };
+    // La ruta se arma ya: la ficha se va sin animacion para no pisar la pantalla que sigue.
+    fichaCtl.cerrarYa();
     elegirLugar(destino);
   }
 
