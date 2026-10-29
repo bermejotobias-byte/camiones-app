@@ -4519,3 +4519,104 @@ muestran la hoja de cuenta sin pedir nada (AD-51).
   el sonido durante un viaje sin nada en la pantalla, grabar y escuchar un audio, la cámara y la galería
   (con una foto de costado), y el permiso de cada cosa. La costura nativa-web falla de formas que desde la
   máquina no se ven.
+
+
+## AD-63 · Valorar un lugar: la mano es el apto de siempre, la experiencia va aparte y se pide al terminar
+
+**Fecha:** 29/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-29-valorar-lugares-design.md` ·
+**Bocetos:** `docs/diseno/prototipo-valorar/valorar-bocetos.html` · **Rama:** `valorar-lugares`, apilada
+sobre `lo-social-3`
+
+### Qué se decidió
+
+Que valorar un lugar sea **rápido, simple y didáctico**, y que se pida **en el momento en que se sabe algo
+del lugar**: al llegar a él y al terminar un viaje en el que paraste en otros. Tres cosas juntas:
+
+1. **La ficha del lugar, como en Google Maps**: sube hasta la mitad al tocar el pin, se arrastra hasta
+   quedar entera o se cierra, y el pin elegido crece y se pinta de celeste. Reemplaza a la ficha de AD-46.
+2. **La mano arriba / abajo** en lugar de *Apto / No apto*, **con el mismo significado**: si el lugar sirve
+   para tu camión.
+3. **Tres íconos de experiencia por tipo de lugar** (baños, atención, comida, duchas, rapidez, precio,
+   seguridad), que se marcan sólo si estuvieron bien.
+
+### La mano es el apto de siempre
+
+No se creó un voto nuevo: la mano **es** `Suitable` / `NotSuitable`. Así siguen valiendo, sin migrar nada, el
+sello de la comunidad, los votos de *camiones como el tuyo*, la graduación de un lugar aportado (AD-49) y las
+2 EXP una vez por lugar con su índice único del libro (AD-46). **Los íconos no entran en nada de eso**: viajan
+con el voto y los conteos son de todos los votantes, con la mano arriba o abajo, porque la comida puede ser
+buena aunque el camión no entre, y eso es justo lo que separa la experiencia. Un test fija que el sello y la
+graduación dan lo mismo con los mismos votos, con y sin íconos.
+
+### La experiencia va en el voto, y se conserva
+
+- Una columna `PoiVote.Destacados` (la lista de códigos en el orden del catálogo) y no una tabla: es chica,
+  siempre se lee con el voto y borrar el voto la borra. La fila vieja migra con `""`.
+- **El catálogo vive en el dominio** (`PoiExperiencia`), como el de los reportes: agregar un ícono o un tipo
+  es una fila, cada código es estable, y la web lo repite en `mapa/valorar.js` con un test que lee el archivo
+  de C# y compara.
+- **No hay íconos sin mano** y no pagan EXP: sin mano no hay voto al que colgarlos, y si pagaran se marcarían
+  y desmarcarían para cobrar. Un código ajeno al tipo, repetido o sin voto es un 400 con la clave
+  `destacados`, antes de tocar ninguna fila.
+- **Sin `destacados` se conservan; `[]` los borra; retirar el voto se los lleva.** La app instalada no
+  conoce el campo: si cambiar la mano lo borrara, un teléfono viejo le sacaría los íconos a cualquiera. Por la
+  misma razón el campo es opcional en el PUT y en el `PoiDto`. En la ficha, tocar otra vez la mano marcada
+  retira el voto.
+
+### Cuándo se pide, y por qué nunca durante la navegación
+
+- **Al llegar**: si el destino es un lugar de la app (el pin elegido lleva su `poiId`) o si al llegar hay uno a
+  **60 m o menos** (elegiste la dirección y no el pin; el más cercano), sube *Llegaste a…* con las dos manos,
+  los tres íconos, LISTO (apagado hasta que hay una mano) y *Ahora no*.
+- **Si paraste en el camino**: **5 minutos o más a 60 m o menos de un lugar de la app** durante el viaje. Al
+  terminar, la pantalla del final suma hasta **3 tarjetas** *Paraste en…* (las paradas más largas, sin el
+  destino ni el lugar de donde saliste), con un toque en la mano que guarda. Si el viaje se abandona igual
+  se muestran —paraste aunque no hayas llegado—, en una hoja sobre el mapa con LISTO, porque abandonar no
+  tiene pantalla de final.
+- **Nunca durante la navegación** (la regla del GPS sobrio): la hoja sube **después de apagarla**, en las
+  **dos** salidas que llegan —`arrive()` y *Llegué*—, con el viaje ya cerrado, y la pantalla del final espera a
+  LISTO o *Ahora no*. Si el servidor no pudo cerrar el viaje la hoja sube igual: el voto no depende de eso.
+  Cubrir una sola dejaba la otra pidiendo encima del guiado (la misma lección que `closeTrip` y `arrive()`).
+- **Para no molestar**: lo ya votado no se pide, y se pregunta **al servidor en el momento** porque la lista que
+  tiene la app puede ser vieja (si ese pedido falla o tarda más de 4 s se pide igual: votar dos veces no cobra
+  dos veces); después de *Ahora no* ese lugar no vuelve por 7 días. **El invitado no ve nada de esto**, igual
+  que no ve el resto de lo que pide cuenta (AD-51), y al tocar una mano o un ícono en la ficha ve su propio
+  motivo del mono (`valorar`).
+
+### Las paradas se cuentan en el teléfono
+
+El servidor no sigue la posición de nadie y no tiene por qué: con las posiciones del GPS del viaje, el
+teléfono lleva la cuenta contra la lista de lugares que ya baja la app (todas las categorías, no sólo las
+prendidas en el mapa). Tres decisiones finas:
+
+- **Un candidato se corta sólo con dos posiciones seguidas lejos.** El GPS salta; una lectura a 300 m en
+  medio de una parada de veinte minutos la dejaba en dos que no llegaban a cinco. El tiempo corre hasta la
+  última lectura cerca, no hasta que te fuiste.
+- **Sobreviven a cerrar la app**: el viaje vive en el servidor y se retoma con `/api/trips/active`, así que lo
+  contado se guarda en `localStorage` por viaje, con try/catch, sólo `{lugar, desde, cuánto}` y 20 como tope.
+  Con una parada abierta se escribe cada 30 s y no cada segundo. Se **olvidan al mostrarlas**. Si se pierden,
+  se pierden las tarjetas y nada más.
+- **El origen no cuenta**: quedarse cinco minutos en el depósito antes de arrancar no es una parada.
+
+### Guardar para después
+
+La ficha de los bocetos traía **Guardar**. No se construyó: los lugares guardados de AD-43 son sólo Casa y
+Depósito, y sumar *cualquier lugar* pide cambiar ese modelo (una lista, su pantalla y su borrado), que no es
+el centro de esto. La spec lo dejaba como "para después si pide más", y pidió más. **Compartir** sí está, y
+manda un enlace de **openstreetmap.org** (el mapa base del proyecto es OSM, nunca Google). Si se retoma, la
+píldora ya tiene su lugar en la ficha.
+
+### Consecuencias
+
+- **API**: `PUT /api/pois/{id}/vote` suma `destacados` (opcional); el bloque `community` suma `destacados` y
+  `yourHighlights` (opcionales); `GET /api/pois/{id}` es nuevo. Los endpoints de lugares pasaron de
+  `Program.cs` a `Api/Pois/PoiEndpoints.cs` para probarlos por HTTP.
+- **Tablas**: sólo la columna `PoiVotes.Destacados`, en la migración `Destacados`.
+- **Web**: `mapa/valorar.js` (las piezas), `ficha.js` y `hoja-arrastrable.js` (la ficha), `paradas.js` (el
+  contador y lo que se guarda), `llegada.js` (la hoja y las tarjetas, con dependencias inyectadas para
+  probarlo sin MapLibre) y `tarjetas.js`; `navigate.js` sólo las engancha.
+- **Lo que no hay**: Guardar, estrellas, comentarios y fotos, íconos de lo que estuvo mal (eso es la mano
+  abajo), pedir fuera de un viaje, y moderación de nada de esto (L-12 sigue abierto).
+- **Lo que sólo se prueba en el teléfono**: el arrastre con el dedo y la sensación de la animación, y un
+  viaje de verdad con una parada y una llegada. Desde la máquina se simula con pasos de 25 m o menos (con
+  saltos más grandes los avisos de ruta se pierden) y se ve la lógica, no el dedo.

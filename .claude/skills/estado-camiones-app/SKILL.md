@@ -36,6 +36,23 @@ mostrar los 386 archivos— y **no se borra**: es el único lugar con los 181
 commits uno por uno, cuyos mensajes cargan buena parte del porqué
 (`git log cuentas-de-usuario`).
 
+**Punta al 29/10/2026: Valorar un lugar, construido en la rama `valorar-lugares`** (AD-63), **apilada
+sobre `lo-social-3`**, sin push ni PR. La ficha del lugar sube y se arrastra como en Google Maps (a medias,
+entera, cerrada, con el pin elegido celeste); la mano arriba / abajo **es el apto de siempre** (mismo sello,
+mismos votos de tu tipo de camión, misma graduación, mismas 2 EXP una vez por lugar) y aparte hay **tres
+íconos de experiencia por tipo de lugar** que se guardan con el voto, no existen sin él, no pagan y no
+tocan ningún sello. **Se pide al terminar el viaje, nunca durante la navegación**: al llegar a un lugar de
+la app (por el pin o a 60 m) sube *Llegaste a…* en `arrive()` **y** en *Llegué*, y las paradas de 5 minutos
+a 60 m de un lugar (contadas en el teléfono, por viaje, con dos lecturas lejos para cortar) van como hasta 3
+tarjetas *Paraste en…* a la pantalla del final o, al abandonar, a una hoja sobre el mapa. Lo ya votado no se
+pide, *Ahora no* vale 7 días y el invitado no ve nada (su ficha tiene el motivo `valorar`). **Guardar no
+está** (los lugares guardados son sólo Casa y Depósito); Compartir manda un enlace de openstreetmap.org. Se
+construyó en tres tandas de subagentes (A–C, el plan en `docs/superpowers/plans/2026-10-29-valorar-lugares.md`).
+Tests: **739 unitarios, 976 de integración (15 contra GraphHopper) y 3398 web**, 1715 en .NET. **Falta el
+teléfono**: el arrastre con el dedo, la sensación de la animación y un viaje de verdad con una parada y una
+llegada; desde la máquina se vio la lógica con pasos de 25 m o menos, no el dedo. La skill de diseño tiene su
+§26.
+
 **Punta al 26/10/2026: Lo social, parte 3 —el chat de a dos—, construida en la rama `lo-social-3`**
 (AD-62), **apilada sobre `lo-social-2`**, sin push ni PR. Charlas y la conversación con cualquier
 camionero con alias: **la invitación una vez** (CONVERSAR con un saludo; nada llega hasta ACEPTAR; AHORA

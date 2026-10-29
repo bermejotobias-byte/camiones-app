@@ -1480,3 +1480,53 @@ motivo (*Para escribirle a otros camioneros necesitás una cuenta*), sin pedir n
 
 **Lo que no se promete**: no hay "en línea" ni "escribiendo…", un mensaje no se edita ni se borra, y lo
 escrito sin señal se pierde si se cierra la app antes de que vuelva.
+
+## 26. Valorar un lugar — la ficha como Maps y la hoja de llegada — 29/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-29-valorar-lugares-design.md`, decisión en AD-63, bocetos
+aprobados en `docs/diseno/prototipo-valorar/valorar-bocetos.html` (la ficha a medias y entera, la hoja
+*Llegaste a…* y la tarjeta *Paraste en…* del final). El marcado está en `js/mapa/valorar.js`, la ficha viva
+en `js/mapa/ficha.js` y `js/mapa/hoja-arrastrable.js`, la hoja y las tarjetas en `js/mapa/llegada.js` y
+`js/mapa/tarjetas.js`, y el aspecto en las clases `gps-*` de `app.css` (`/* --- valorar un lugar --- */`),
+sobre los tokens del GPS de §17: **es el idioma de Waze, no el de las pantallas oscuras de lo social**.
+
+**La ficha como Google Maps.** La hoja es el `#sheet` de siempre, clavada abajo (`.gps-hoja-ficha`,
+`position: absolute`), y tiene tres estados: cerrada, **a medias** y **entera**.
+- Tocar el pin lo agranda (×1,3) y lo pinta del celeste de acción `#32ccfe` con anillo blanco; la hoja sube
+  a la mitad con **380 ms y `cubic-bezier(.2, 0, 0, 1)`**: arranca rápido y frena suave. Con
+  `prefers-reduced-motion`, sin animación.
+- Se arrastra desde la manija (zona de agarre mucho mayor que su dibujo de 4 px) o la cabeza. Soltar elige
+  el estado por **dónde quedó y hacia dónde iba**: con una velocidad de 0,5 o más pasa al siguiente en ese
+  sentido, aunque haya recorrido poco; si no, al más cercano. Tocar el mapa vacío o la cruz cierra.
+- **A medias** llega hasta el final del bloque `.gps-ficha-medio` (tope 62 % del alto): nombre,
+  *Categoría · distancia · dirección*, el resumen (la mano verde, **87 %**, *apto · 38 camioneros*, o *Nadie la
+  valoró todavía* en gris), los íconos más marcados como chips con su número, y las píldoras **Ir** (celeste),
+  **Llamar** y **Compartir**. **Entera** (tope: la capa menos 70) suma lo verificado, los votos de camiones
+  como el tuyo, el aporte de la comunidad y el bloque de valorar. La app dibuja siempre la entera y la hoja
+  la recorta: arrastrar sólo revela.
+- **Guardar no está** (AD-63): una píldora que no hace nada es peor que ninguna.
+
+**Las manos y los íconos** (`bloqueDeValorar`). Dos manos de 56 de alto, radio 16, borde de 2: **Apto** y
+**No apto**. **El verde y el rojo son de lo correcto y de lo que no (§10), y por eso sólo van en las manos
+marcadas** (`--gps-ok`, `--gps-peligro`, con su versión de día): los íconos de la experiencia se marcan en el
+celeste de acción, nunca en verde. Los siete íconos (`exp-banos`, `exp-atencion`, `exp-comida`,
+`exp-duchas`, `exp-rapidez`, `exp-precio`, `exp-seguridad`) son **un solo trazo en `currentColor`**, sin color
+fijo, dentro de un círculo de 44: no son emojis. Tres por tipo de lugar, en cuadros de tres columnas; **sin
+mano se ven apagados** (`sin-mano`, `aria-disabled`, no `disabled`) y tocarlos explica *Primero elegí Apto o
+No apto.* en vez de callar.
+
+**La hoja de llegada** (`.gps-hoja-llegada`, `hojaDeLlegada`). La misma hoja clavada abajo que la ficha y la de
+capas (`max-height: calc(100% - 70px)`, scroll adentro, `gps-llegada-sube .32s`): **"Llegaste a Gomería El
+Rulo"** en 22/700 y *Categoría · dirección* debajo, **Valorá tu experiencia**, las dos manos con
+*¿Tu camión entró y pudo maniobrar?* en letra chica, **¿Qué estuvo bien?** *opcional* con los tres íconos, y
+abajo **LISTO** (48 de alto, radio 24, celeste de acción; **apagado hasta que hay una mano**) y *Ahora no*
+(36, celeste, sin fondo). Sube **sólo con la navegación apagada**: nunca hay una encima del guiado.
+
+**La tarjeta *Paraste en…*** (`.gps-tarjeta-parada`, `tarjetaDeParada`): radio 18, el dibujo de la categoría
+en 40, **"Paraste en YPF Ruta 9 km 41"** en 15/500 y *Categoría · 18 min* en 12,5; las manos bajan a 46 y no
+llevan títulos. **No hay LISTO: un toque en la mano guarda.** En la pantalla del final van bajo las fichas y
+los logros (`.fin-paradas`, alineadas a la izquierda, 12 de separación); al abandonar el viaje, en una hoja
+sobre el mapa con título *Paraste en el camino*, las tarjetas sobre fondo de píldora y LISTO.
+
+**Lo que no se promete**: estrellas, comentarios, fotos ni íconos de lo que estuvo mal (eso es la mano
+abajo). Lo que sólo se ve en el teléfono: el arrastre con el dedo y la sensación de la animación.
