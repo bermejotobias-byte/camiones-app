@@ -179,6 +179,10 @@
   --gps-reportar:      #4e411e;   /* el boton amarillo de aportar */
   --gps-amarillo:      #f9c531;   /* fuera de la Red; el dibujo de aportar */
   --gps-rojo:          #e9463f;   /* S.O.S.; el galibo que NO se pasa, en el mapa */
+  --gps-ok:            #43c98b;   /* la mano de "apto": el verde es de lo correcto */
+  --gps-ok-texto:      #7fe0b0;
+  --gps-peligro:       #f0736a;   /* la mano de "no apto" */
+  --gps-peligro-texto: #ffaba4;
   --gps-ink:           #ffffff;
   --gps-ink-2:         #c9cdd2;   /* "39 min • 32 km" */
   --gps-ink-3:         #8e959c;   /* placeholders, cruces, secundarios */
@@ -301,6 +305,10 @@
   --gps-reportar:      #fff3c4;
   --gps-amarillo:      #e0a800;
   --gps-rojo:          #d8392f;
+  --gps-ok:            #1c7d51;
+  --gps-ok-texto:      #14633f;
+  --gps-peligro:       #d8392f;
+  --gps-peligro-texto: #9a2a21;
   --gps-ink:           #111418;
   --gps-ink-2:         #5b6672;
   --gps-ink-3:         #6f7a86;
@@ -1867,7 +1875,143 @@ button { font-family: inherit; font-size: inherit; }
 .gps-voto-botones { display: flex; gap: 8px; flex: none; }
 .gps-voto-botones .gps-pildora.chica { height: 40px; min-width: 0; padding: 0 16px; font-size: 17px; }
 
-.gps-hoja-ficha .gps-acciones { padding: 8px 0 0; }
+/* Tres pildoras en una fila (Ir, Llamar, Compartir): mas bajas que las de 48, como el boceto. */
+.gps-hoja-ficha .gps-acciones { padding: 14px 0 0; gap: 8px; }
+.gps-hoja-ficha .gps-acciones .gps-pildora { height: 40px; padding: 0 12px; min-width: 0; font-size: 15px; gap: 6px; }
+
+/* --- valorar un lugar --------------------------------------------------------
+   La mano arriba / abajo y los tres iconos de la experiencia (spec 29/10/2026,
+   bocetos en docs/diseno/prototipo-valorar). Los colores son los del GPS; el verde y
+   el rojo son de lo correcto y de lo que no, y solo van en las manos. */
+
+/* La ficha se muestra a medias recortada en alto (hoja-arrastrable.js): lo de abajo existe, no se ve. */
+.gps-hoja-ficha.arrastrable { overflow-y: hidden; overscroll-behavior: contain; max-height: none; will-change: height, transform; }
+.gps-hoja-ficha.arrastrable.es-entera { overflow-y: auto; }
+.gps-hoja-ficha.arrastrable.arrastrando { user-select: none; -webkit-user-select: none; }
+
+/* Se arrastra desde la manija y desde la cabeza: el navegador no tiene que scrollear ahi. */
+.gps-hoja-ficha.arrastrable .gps-ficha-medio > .gps-manija,
+.gps-hoja-ficha.arrastrable .gps-ficha-cabeza { touch-action: none; cursor: grab; }
+.gps-hoja-ficha.arrastrable .gps-ficha-medio > .gps-manija { position: relative; }
+
+/* La manija mide 4 de alto y un dedo no le acierta: la zona de agarre es mucho mas grande que el dibujo. */
+.gps-hoja-ficha.arrastrable .gps-ficha-medio > .gps-manija::after { content: ""; position: absolute; left: -70px; right: -70px; top: -14px; bottom: -12px; }
+
+/* El pin elegido sube con la hoja; la hoja no tiene transicion si el sistema pide menos movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  .gps-hoja-ficha, .gps-hoja-ficha.arrastrable { transition: none !important; }
+}
+
+.gps-resumen { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--gps-ink-2); }
+.gps-resumen-mano { display: inline-flex; align-items: center; gap: 5px; color: var(--gps-ink); font-weight: 700; }
+.gps-resumen-mano svg { color: var(--gps-ok); }
+.gps-resumen-vacio { color: var(--gps-ink-3); }
+
+.gps-exp-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.gps-exp-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--gps-pildora); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.gps-exp-chip svg { flex: none; }
+.gps-exp-chip small { color: var(--gps-ink-2); font-size: 13px; font-weight: 400; }
+
+.gps-ficha-resto { padding-top: 4px; }
+
+.gps-valorar-titulo { margin: 18px 0 8px; font-size: 15px; font-weight: 500; }
+.gps-valorar-titulo small { color: var(--gps-ink-3); font-size: 13px; font-weight: 400; }
+.gps-valorar-ayuda { margin: 8px 0 0; font-size: 12.5px; color: var(--gps-ink-3); }
+
+.gps-manos { display: flex; gap: 12px; }
+
+.gps-mano {
+  flex: 1;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--gps-tarjeta);
+  border: 2px solid var(--gps-filete);
+  color: var(--gps-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s, background .15s, border-color .15s;
+}
+
+.gps-mano svg { width: 26px; height: 26px; flex: none; }
+.gps-mano:active { transform: scale(.96); }
+.gps-mano.si.on { background: color-mix(in srgb, var(--gps-ok) 16%, transparent); border-color: var(--gps-ok); color: var(--gps-ok-texto); }
+.gps-mano.no.on { background: color-mix(in srgb, var(--gps-peligro) 14%, transparent); border-color: var(--gps-peligro); color: var(--gps-peligro-texto); }
+.gps-valorar.compacto .gps-mano { height: 46px; }
+
+.gps-exp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.gps-valorar.compacto .gps-exp { margin-top: 10px; }
+
+.gps-exp-op {
+  border-radius: 16px;
+  background: var(--gps-tarjeta);
+  border: 2px solid var(--gps-filete);
+  color: var(--gps-ink);
+  padding: 12px 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s, background .15s, border-color .15s, opacity .15s;
+}
+
+.gps-exp-gr { width: 44px; height: 44px; border-radius: 50%; background: var(--gps-pildora); display: grid; place-items: center; transition: background .15s, color .15s; line-height: 0; }
+.gps-exp-op:active { transform: scale(.95); }
+.gps-exp-op.on { border-color: var(--gps-accion); background: color-mix(in srgb, var(--gps-accion) 10%, transparent); }
+.gps-exp-op.on .gps-exp-gr { background: var(--gps-accion); color: var(--gps-sobre-accion); }
+.gps-exp-op.sin-mano { opacity: .5; }
+
+/* La hoja de llegada y la tarjeta del final reusan la cabecera de la ficha. */
+.gps-hoja-llegada .gps-ficha-cabeza { padding-bottom: 0; }
+
+.gps-boton-listo {
+  width: 100%;
+  height: 48px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--gps-accion);
+  color: var(--gps-sobre-accion);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gps-boton-listo:disabled { opacity: .4; cursor: default; }
+
+.gps-boton-ahora-no {
+  width: 100%;
+  height: 36px;
+  margin-top: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--gps-celeste);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gps-tarjeta-parada { border-radius: 18px; background: var(--gps-hoja); border: 1px solid var(--gps-filete); padding: 14px; color: var(--gps-ink); font-family: var(--gps-ui); }
+.gps-parada-cabeza { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.gps-parada-cabeza .gps-ficha-ico { width: 40px; height: 40px; border-radius: 12px; }
+.gps-parada-cabeza .gps-ficha-titulo b { font-size: 15px; font-weight: 500; }
+.gps-parada-cabeza .gps-ficha-titulo span { font-size: 12.5px; color: var(--gps-ink-2); }
 
 /* --- la hoja de capas ------------------------------------------------------- */
 

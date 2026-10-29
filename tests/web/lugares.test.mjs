@@ -202,19 +202,22 @@ test('sin camión elegido la comunidad se cuenta entre todos y la pregunta es ge
   assert.equal(ficha.sub, 'Gomería');
 });
 
-test('la ficha dibujada: cerrar, los dos votos (el propio en celeste), Llamar sólo con teléfono, e Ir', () => {
+// La ficha cambió con la spec de valorar (29/10/2026): el voto Apto / No apto es ahora la mano
+// (data-accion="mano"), y la ficha suma Compartir. El detalle está en valorar.test.mjs.
+test('la ficha dibujada: cerrar, las dos manos (la propia marcada), Llamar sólo con teléfono, Ir y Compartir', () => {
   const con = fichaLugar(fichaDeLugar(lugar({ phone: '11 4444-5555', community: { ...sinVotos, yourVote: 'Suitable' } }), { camion }));
 
   assert.ok(con.includes('data-accion="cerrar"'));
-  assert.ok(con.includes('data-accion="votar" data-veredicto="Suitable"'));
-  assert.ok(con.includes('data-accion="votar" data-veredicto="NotSuitable"'));
+  assert.ok(/data-accion="mano"[^>]*data-veredicto="Suitable"/.test(con));
+  assert.ok(/data-accion="mano"[^>]*data-veredicto="NotSuitable"/.test(con));
   assert.ok(con.includes('data-accion="llamar"'));
   assert.ok(con.includes('data-accion="ir"'));
+  assert.ok(con.includes('data-accion="compartir"'));
 
   const apto = con.match(/<button[^>]*data-veredicto="Suitable"[^>]*>/)[0];
   const noApto = con.match(/<button[^>]*data-veredicto="NotSuitable"[^>]*>/)[0];
-  assert.ok(apto.includes('celeste'));
-  assert.ok(!noApto.includes('celeste'));
+  assert.ok(apto.includes('aria-pressed="true"'));
+  assert.ok(noApto.includes('aria-pressed="false"'));
 
   const sin = fichaLugar(fichaDeLugar(lugar(), { camion }));
   assert.ok(!sin.includes('data-accion="llamar"'));

@@ -113,6 +113,52 @@ const DEL_ZOCALO = {
 };
 
 /* ---------------------------------------------------------------------------
+   Valorar un lugar (29/10/2026): las dos manos y los siete iconos de la experiencia.
+
+   A diferencia del resto NO son de dos tonos ni llevan color fijo: son un solo trazo en
+   `currentColor`, porque cambian de color con el estado —gris de pildora, celeste de accion
+   cuando estan marcados, verde o rojo en las manos—. Los pinta el CSS (`.gps-mano`,
+   `.gps-exp-op`), no el dibujo. Dibujos propios en la caja de 32, no emojis: se ven iguales en
+   todos los telefonos.
+--------------------------------------------------------------------------- */
+
+/** La mano: el pulgar de la caja de 24 de la referencia aprobada, llevado a 32. */
+const MANO = `<path d="M2 21h3V9H2zm20-11a2 2 0 00-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 002 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/>`;
+
+/** Un trazo de 2,6 sin relleno, redondeado, en el color del texto. */
+const trazo = (formas) => `<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${formas}</g>`;
+
+const DE_LA_EXPERIENCIA = {
+  // Dos figuras separadas por una raya: el cartel de los baños.
+  'exp-banos': trazo(
+    '<path d="M16 5v22"/><circle cx="8.5" cy="7" r="2.2"/><path d="M5 27V16a3.5 3.5 0 0 1 7 0v11M8.5 19v8"/>' +
+    '<circle cx="23.5" cy="7" r="2.2"/><path d="M23.5 12l-4 9h8zM21.5 21v6M25.5 21v6"/>'),
+
+  // La campanilla del mostrador: la atencion.
+  'exp-atencion': trazo('<path d="M6 22a10 10 0 0 1 20 0z"/><path d="M4 26h24M16 8v3M13 7h6"/>'),
+
+  // Un plato hondo con vapor.
+  'exp-comida': trazo('<path d="M4 15h24c0 6-5 11-12 11S4 21 4 15z"/><path d="M11 5c-1.4 1.8 1.4 3 0 5M17 5c-1.4 1.8 1.4 3 0 5M23 5c-1.4 1.8 1.4 3 0 5"/>'),
+
+  // La rosa de la ducha con sus gotas.
+  'exp-duchas': trazo('<path d="M5 28V11a6 6 0 0 1 6-6h5"/><path d="M13 13a7 7 0 0 1 14 0z"/><path d="M15 18v2M20 17v4M25 18v2M17.5 24v2M22.5 24v2"/>'),
+
+  // El rayo, lleno: lo rapido.
+  'exp-rapidez': '<path d="M18 3L7 18h8l-2 11 12-16h-8z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+
+  // Una moneda con el signo pesos.
+  'exp-precio': trazo('<circle cx="16" cy="16" r="12"/><path d="M20.5 12.3c0-1.9-2.1-3-4.5-3s-4.5 1.1-4.5 3.2 2 2.9 4.5 3.6 4.5 1.4 4.5 3.6-2.1 3.2-4.5 3.2-4.5-1.1-4.5-3M16 6.5v2.8M16 22.7v2.8"/>'),
+
+  // Un escudo con tilde: lo seguro.
+  'exp-seguridad': trazo('<path d="M16 3l11 4v9c0 6-5 10-11 13C10 26 5 22 5 16V7z"/><path d="M11 16l3.5 3.5L21 12.5"/>')
+};
+
+const DE_LAS_MANOS = {
+  'mano-arriba': `<g fill="currentColor" transform="translate(2.67 2.67) scale(1.1111)">${MANO}</g>`,
+  'mano-abajo': `<g fill="currentColor" transform="rotate(180 16 16) translate(2.67 2.67) scale(1.1111)">${MANO}</g>`
+};
+
+/* ---------------------------------------------------------------------------
    Todos los dibujos, por nombre
 --------------------------------------------------------------------------- */
 
@@ -153,7 +199,10 @@ const DIBUJOS = {
   chat:      ilu(F.chat, '#35b8e8', '#1a6f9a', `<circle cx="12" cy="15" r="1.7" fill="#fff"/><circle cx="17.5" cy="15" r="1.7" fill="#fff"/><circle cx="23" cy="15" r="1.7" fill="#fff"/>`),
 
   // Los del zocalo, tal como estaban.
-  ...Object.fromEntries(Object.entries(DEL_ZOCALO).map(([nombre, trazos]) => [nombre, (t) => caja(trazos, t)]))
+  ...Object.fromEntries(Object.entries(DEL_ZOCALO).map(([nombre, trazos]) => [nombre, (t) => caja(trazos, t)])),
+
+  // Valorar un lugar: monocromos, el color lo pone el estado.
+  ...Object.fromEntries(Object.entries({ ...DE_LA_EXPERIENCIA, ...DE_LAS_MANOS }).map(([nombre, trazos]) => [nombre, (t) => caja(trazos, t)]))
 };
 
 /** Los nombres que existen. Hay un test que los cruza con lo que usan las pantallas. */

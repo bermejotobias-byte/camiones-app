@@ -18,6 +18,11 @@
 import { CALCOMANIAS, calcomania, dibujo, pildora, flechaIr } from './piezas.js';
 import { escapeHtml } from '../ui.js';
 import { CATEGORIAS } from './buscar.js';
+import {
+  CATEGORIA_EN_SINGULAR, calcomaniaDeCategoria, resumenDeVotos, destacadosOrdenados, resumenMarkup, chipsDeExperiencia, bloqueDeValorar
+} from './valorar.js';
+
+export { calcomaniaDeCategoria };
 
 /* ---------------------------------------------------------------------------
    Que pin le toca a cada lugar
@@ -44,11 +49,6 @@ export function contadorDelPin(poi) {
   if (estadoDelPin(poi) !== 'comunidad') return null;
   const total = votos(poi);
   return total > 0 ? total : null;
-}
-
-/** La calcomania de una categoria del servidor (PoiCategory); el pin generico si no la conoce. */
-export function calcomaniaDeCategoria(categoria) {
-  return CATEGORIAS.find((c) => c.categoria === categoria)?.calcomania ?? 'lugar';
 }
 
 /* ---------------------------------------------------------------------------
@@ -247,15 +247,6 @@ export function mostrarLugares(map, pois) {
    Los votos nunca tocan lo verificado (AD-46).
 --------------------------------------------------------------------------- */
 
-const CATEGORIA_EN_SINGULAR = {
-  TyreShop: 'Gomería',
-  RepairShop: 'Taller',
-  FuelStation: 'Estación de servicio',
-  TruckFriendlyEatery: 'Comida',
-  HeavyRoadsideAssistance: 'Auxilio pesado',
-  TruckParking: 'Playa de camiones'
-};
-
 const EVIDENCIA = {
   Operator: 'Lo declara el comercio',
   Official: 'Lo dice una fuente oficial',
@@ -389,41 +380,59 @@ export function fichaDeLugar(poi, { camion = null, desde = null } = {}) {
     comunidad: bloqueComunidad(poi),
     voto: poi.community?.yourVote ?? null,
     pregunta: camion ? `¿Es apto para ${camion.name}?` : '¿Es apto para tu camión?',
-    telefono: poi.phone ?? null
+    telefono: poi.phone ?? null,
+
+    // Valorar un lugar (29/10/2026): el resumen de la comunidad, los iconos mas marcados con su
+    // conteo y los que marcaste vos.
+    categoria: poi.category,
+    resumen: resumenDeVotos(poi.community),
+    destacados: destacadosOrdenados(poi.community, poi.category),
+    tusDestacados: poi.community?.yourHighlights ?? []
   };
 }
 
-/** La ficha dibujada; navigate.js la engancha por data-accion. */
-export function fichaLugar(f) {
-  const voto = (veredicto, texto) => pildora(texto, {
-    clase: f.voto === veredicto ? 'celeste chica' : 'chica',
-    icono: f.voto === veredicto ? dibujo('check', 16, 3) : '',
-    datos: `data-accion="votar" data-veredicto="${veredicto}"`
-  });
+/**
+ * La ficha dibujada; navigate.js la engancha por data-accion (el boceto 1 de valorar un lugar).
+ *
+ * A medias —lo que se ve al tocar el pin— son la cabecera, el resumen, los iconos mas marcados y
+ * las acciones. Entera suma lo verificado, lo que dice la comunidad, quien lo aporto y la
+ * valoracion: las dos manos y los iconos para marcar. La hoja se muestra a medias recortada en alto
+ * (js/mapa/hoja-arrastrable.js), no redibujada: por eso la app dibuja SIEMPRE la entera y arrastrar
+ * solo revela lo que ya esta.
+ *
+ * @param {object} f                       lo de fichaDeLugar
+ * @param {{estado?: 'medio'|'entera'}} o
+ */
+export function fichaLugar(f, { estado = 'entera' } = {}) {
+  const resto = estado === 'entera' ? `
+  <div class="gps-ficha-resto">
+    ${f.aportado ? `<div class="gps-etiqueta-comunidad">${calcomania('comunidad', 16)}<span>${escapeHtml(f.aportado)}</span></div>` : ''}
+    ${f.verificado ? `
+    <div class="gps-bloque gps-bloque-${f.verificado.nivel}">
+      <div class="gps-bloque-titulo"><i>${dibujo(f.verificado.nivel === 'no-apto' ? 'cerrar' : 'check', 14, 3.2)}</i><b>${escapeHtml(f.verificado.titulo)}</b></div>
+      <span>${escapeHtml(f.verificado.sub)}</span>
+    </div>` : ''}
+    <div class="gps-bloque gps-bloque-comunidad">
+      <div class="gps-bloque-titulo">${calcomania('comunidad', 20)}<b>${escapeHtml(f.comunidad.titulo)}</b></div>
+      <span>${escapeHtml(f.comunidad.sub)}</span>
+    </div>
+    ${bloqueDeValorar({ categoria: f.categoria, voto: f.voto, destacados: f.tusDestacados, pregunta: f.pregunta })}
+  </div>` : '';
 
   return `
-  <div class="gps-manija"></div>
-  <div class="gps-ficha-cabeza">
-    <div class="gps-ficha-ico">${calcomania(f.calcomania, 32)}</div>
-    <div class="gps-ficha-titulo"><b>${escapeHtml(f.nombre)}</b><span>${escapeHtml(f.sub)}</span></div>
-    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 22, 2.4)}</button>
-  </div>
-  ${f.aportado ? `<div class="gps-etiqueta-comunidad">${calcomania('comunidad', 16)}<span>${escapeHtml(f.aportado)}</span></div>` : ''}
-  ${f.verificado ? `
-  <div class="gps-bloque gps-bloque-${f.verificado.nivel}">
-    <div class="gps-bloque-titulo"><i>${dibujo(f.verificado.nivel === 'no-apto' ? 'cerrar' : 'check', 14, 3.2)}</i><b>${escapeHtml(f.verificado.titulo)}</b></div>
-    <span>${escapeHtml(f.verificado.sub)}</span>
-  </div>` : ''}
-  <div class="gps-bloque gps-bloque-comunidad">
-    <div class="gps-bloque-titulo">${calcomania('comunidad', 20)}<b>${escapeHtml(f.comunidad.titulo)}</b></div>
-    <span>${escapeHtml(f.comunidad.sub)}</span>
-  </div>
-  <div class="gps-voto">
-    <span>${escapeHtml(f.pregunta)}</span>
-    <div class="gps-voto-botones">${voto('Suitable', 'Apto')}${voto('NotSuitable', 'No apto')}</div>
-  </div>
-  <div class="gps-acciones">
-    ${f.telefono ? pildora('Llamar', { icono: dibujo('telefono', 18, 2.4), datos: 'data-accion="llamar"' }) : ''}
-    ${pildora('Ir', { clase: 'celeste', icono: flechaIr(16), datos: 'data-accion="ir"' })}
-  </div>`;
+  <div class="gps-ficha-medio">
+    <div class="gps-manija"></div>
+    <div class="gps-ficha-cabeza">
+      <div class="gps-ficha-ico">${calcomania(f.calcomania, 32)}</div>
+      <div class="gps-ficha-titulo"><b>${escapeHtml(f.nombre)}</b><span>${escapeHtml(f.sub)}</span></div>
+      <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 22, 2.4)}</button>
+    </div>
+    ${resumenMarkup(f.resumen)}
+    ${chipsDeExperiencia(f.destacados)}
+    <div class="gps-acciones">
+      ${pildora('Ir', { clase: 'celeste', icono: flechaIr(16), datos: 'data-accion="ir"' })}
+      ${f.telefono ? pildora('Llamar', { icono: dibujo('telefono', 18, 2.4), datos: 'data-accion="llamar"' }) : ''}
+      ${pildora('Compartir', { icono: dibujo('compartir', 18, 2.4), datos: 'data-accion="compartir"' })}
+    </div>
+  </div>${resto}`;
 }

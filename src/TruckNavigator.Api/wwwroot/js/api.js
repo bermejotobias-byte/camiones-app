@@ -276,9 +276,18 @@ export const api = {
 
   // El voto lleva el camion: de el sale el tipo que se guarda. Votar de nuevo
   // cambia el voto; `earned` viene null cuando ese lugar ya habia pagado.
-  votePoi: (id, truckId, verdict) =>
-    request('PUT', `/api/pois/${id}/vote`, { body: { truckId, verdict } }),
+  //
+  // `destacados` son los iconos de experiencia que se destacan (valorar un lugar,
+  // 29/10/2026). Ausente CONSERVA los que ya tenia el voto —la app instalada no los
+  // manda y no tiene que borrarselos a nadie—; una lista vacia los borra; un codigo
+  // que no es del tipo de lugar es un 400. Retirar el voto se los lleva.
+  votePoi: (id, truckId, verdict, destacados) =>
+    request('PUT', `/api/pois/${id}/vote`, { body: destacados === undefined ? { truckId, verdict } : { truckId, verdict, destacados } }),
   retirePoiVote: (id) => del(`/api/pois/${id}/vote`),
+
+  // Un lugar por su id, con lo mismo que la lista (votos de camiones como el elegido y
+  // el voto propio). Despues de retirar un voto el servidor no devuelve la ficha.
+  poi: (id, truckId) => request('GET', `/api/pois/${id}${query({ truckId })}`),
 
   // reportes de la comunidad (spec del 19/09/2026)
   //
