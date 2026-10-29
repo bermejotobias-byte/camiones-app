@@ -1978,6 +1978,39 @@ button { font-family: inherit; font-size: inherit; }
 .gps-exp-op.on .gps-exp-gr { background: var(--gps-accion); color: var(--gps-sobre-accion); }
 .gps-exp-op.sin-mano { opacity: .5; }
 
+/* La hoja de llegada ("Llegaste a…") y la de paradas al abandonar: clavadas abajo, como las otras hojas
+   altas. Suben DESPUES de apagar la navegacion; nunca hay una sobre el mapa mientras se guia. */
+.gps-hoja-llegada {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  max-height: calc(100% - 70px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0 15px calc(15px + var(--safe-bottom));
+  background: var(--gps-hoja);
+  color: var(--gps-ink);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, .45);
+  font-family: var(--gps-ui);
+  animation: gps-llegada-sube .32s cubic-bezier(.2, 0, 0, 1);
+}
+
+.gps-hoja-llegada .gps-manija { margin: 10px auto 14px; }
+
+@keyframes gps-llegada-sube { from { transform: translateY(100%); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gps-hoja-llegada { animation: none; }
+}
+
+/* La hoja de paradas: titulo, las tarjetas una bajo otra y LISTO. */
+.gps-paradas-titulo { font-size: 22px; font-weight: 700; line-height: 1.15; padding-bottom: 12px; }
+.gps-paradas-lista { display: flex; flex-direction: column; gap: 12px; }
+.gps-hoja-llegada .gps-tarjeta-parada { background: var(--gps-pildora); }
+
+/* En la pantalla del final las tarjetas van bajo las fichas, alineadas a la izquierda. */
+.fin-paradas { display: flex; flex-direction: column; gap: 12px; text-align: left; margin-top: 6px; }
+
 /* La hoja de llegada y la tarjeta del final reusan la cabecera de la ficha. */
 .gps-hoja-llegada .gps-ficha-cabeza { padding-bottom: 0; }
 

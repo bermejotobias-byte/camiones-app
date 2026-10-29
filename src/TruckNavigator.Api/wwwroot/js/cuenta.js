@@ -23,6 +23,13 @@ export const MOTIVOS = {
     texto: 'Decir si algo sigue ahí mueve la confiabilidad de lo que reportó otro, así que no puede ser anónimo.'
   },
 
+  // Valorar un lugar (spec 2026-10-29): la mano y los iconos de la ficha. El voto cuenta para el sello de
+  // la comunidad y paga EXP, asi que lleva el nombre de alguien.
+  valorar: {
+    titulo: 'Para valorar un lugar necesitás una cuenta',
+    texto: 'Tu mano y lo que marcás cuentan para otros camioneros con un camión como el tuyo, y eso lleva tu alias.'
+  },
+
   lugar: {
     titulo: 'Guardar Casa y Depósito pide cuenta',
     texto: 'Tus lugares viven en el servidor para que sigan ahí cuando cambies de teléfono.'

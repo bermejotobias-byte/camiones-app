@@ -107,7 +107,14 @@ export const state = {
    * El numero del globo de CHAT: mensajes sin leer mas invitaciones sin contestar. Null mientras
    * no se sabe (el invitado, o antes del primer pedido).
    */
-  chatNoLeidos: null
+  chatNoLeidos: null,
+
+  /**
+   * Los lugares donde se paro durante el viaje que se cerro llegando, para las tarjetas "Paraste en…" de
+   * la pantalla del final: `[{ poi, minutos }]` (js/mapa/llegada.js los deja, js/views/fin-viaje.js los toma
+   * UNA vez, como `cerrado`). Vacio si no hay ninguno que pedir.
+   */
+  paradasParaValorar: []
 };
 
 /** ARMAR RUTA: deja el destino para el mapa. */

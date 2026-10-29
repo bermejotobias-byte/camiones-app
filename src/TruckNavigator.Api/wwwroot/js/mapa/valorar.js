@@ -210,3 +210,16 @@ export function tarjetaDeParada({ poi, minutos }, { voto = null, destacados = []
     ${bloqueDeValorar({ categoria: poi.category, voto, destacados, compacto: true })}
   </article>`;
 }
+
+/**
+ * La hoja sobre el mapa con las tarjetas de "Paraste en…" cuando se abandono el viaje: abandonar no
+ * tiene pantalla de final, y paraste aunque no hayas llegado. Las tarjetas se dibujan en
+ * `.gps-paradas-lista` (tarjetas.js); LISTO cierra.
+ */
+export function hojaDeParadas() {
+  return `
+  <div class="gps-manija"></div>
+  <div class="gps-paradas-titulo">Paraste en el camino</div>
+  <div class="gps-paradas-lista"></div>
+  <button type="button" class="gps-boton-listo" data-accion="listo"><span>Listo</span></button>`;
+}
