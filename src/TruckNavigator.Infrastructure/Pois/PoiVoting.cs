@@ -26,15 +26,44 @@ public sealed record VoteResult(CommunityView Community, ContributionEarnings? E
 /// </remarks>
 public sealed class PoiVoting(AppDbContext db, ProgressionRecorder progression, CommunityReader community)
 {
+    /// <summary>
+    /// Emite o cambia el voto. <paramref name="destacados"/> son los iconos de experiencia que
+    /// destaca (<see cref="PoiExperiencia"/>): <c>null</c> conserva los del voto que habia,
+    /// una lista los reemplaza (vacia, los borra). Un codigo que no es del tipo de ese lugar, o
+    /// repetido, tira <see cref="ArgumentException"/> con el motivo <b>antes de tocar nada</b>.
+    /// Los iconos no entran al sello, a la graduacion ni a lo que paga.
+    /// </summary>
     public async Task<VoteResult> CastAsync(
         Guid driverId,
         Guid poiId,
         TruckProfile truck,
         PoiVerdict verdict,
+        IReadOnlyList<string>? destacados,
         DateTimeOffset when,
         CancellationToken ct = default)
     {
         var truckClass = PoiSuitability.FieldFor(truck);
+
+        // Se valida antes de abrir la fila: un pedido rechazado no deja nada a medias.
+        string? normalized = null;
+
+        if (destacados is not null)
+        {
+            var category = await db.PointsOfInterest
+                .Where(p => p.Id == poiId)
+                .Select(p => (PoiCategory?)p.Category)
+                .FirstOrDefaultAsync(ct);
+
+            if (category is { } cat)
+            {
+                if (PoiExperiencia.Motivo(cat, destacados) is { } motivo)
+                {
+                    throw new ArgumentException($"Iconos invalidos para este lugar: {motivo}.", nameof(destacados));
+                }
+
+                normalized = string.Join(',', PoiExperiencia.Normalizar(cat, destacados));
+            }
+        }
 
         var vote = await db.PoiVotes.FirstOrDefaultAsync(v => v.PoiId == poiId && v.DriverId == driverId, ct);
 
@@ -49,6 +78,12 @@ public sealed class PoiVoting(AppDbContext db, ProgressionRecorder progression, 
         vote.TruckClass = truckClass;
         vote.Verdict = verdict;
         vote.UpdatedAt = when;
+
+        // Sin lista se conservan los de antes; una lista (incluso vacia) los reemplaza.
+        if (normalized is not null)
+        {
+            vote.Destacados = normalized;
+        }
 
         await db.SaveChangesAsync(ct);
 

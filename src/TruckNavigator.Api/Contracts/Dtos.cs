@@ -182,13 +182,20 @@ public sealed record ContributedDto(DateOnly At, string? ByAlias);
 /// <param name="ForYourTruck">Solo los votos de camiones del tipo del indicado en la consulta; null sin camion.</param>
 /// <param name="YourVote">El voto de quien consulta; null sin sesion o sin voto.</param>
 /// <param name="Contributed">Quien lo aporto; null en lo relevado.</param>
+/// <param name="Destacados">
+/// Cuantos destacaron cada icono de experiencia (<c>atencion</c>, <c>banos</c>...) entre todos los votos,
+/// solo los que tienen al menos uno. Aparte del sello: no cambia lo que la comunidad recomienda.
+/// </param>
+/// <param name="YourHighlights">Los iconos que destacaste; null sin sesion o sin voto.</param>
 public sealed record CommunityDto(
     int Suitable,
     int NotSuitable,
     string Seal,
     CommunityForTruckDto? ForYourTruck,
     string? YourVote,
-    ContributedDto? Contributed)
+    ContributedDto? Contributed,
+    IReadOnlyDictionary<string, int>? Destacados = null,
+    IReadOnlyList<string>? YourHighlights = null)
 {
     public static CommunityDto From(CommunityView view, PointOfInterest poi, string? contributedByAlias) => new(
         view.All.Suitable,
@@ -200,7 +207,9 @@ public sealed record CommunityDto(
         view.YourVote?.ToString(),
         poi.ContributedAt is { } at
             ? new ContributedDto(DateOnly.FromDateTime(at.ToOffset(TimeSpan.FromHours(-3)).DateTime), contributedByAlias)
-            : null);
+            : null,
+        view.Destacados,
+        view.TusDestacados);
 
     /// <summary>Sin votos y sin camion: lo que tiene un lugar del que todavia nadie opino.</summary>
     public static CommunityDto Empty(PointOfInterest poi, string? contributedByAlias) =>
@@ -748,7 +757,11 @@ public sealed record AddedPoiDto(PoiDto Poi, ContributionEarnedDto? Earned);
 
 /// <summary>El voto que se emite: con que camion y que dice.</summary>
 /// <param name="Verdict"><c>Suitable</c> o <c>NotSuitable</c>, en texto, como todo enum del contrato.</param>
-public sealed record VoteRequest(Guid TruckId, string Verdict);
+/// <param name="Destacados">
+/// Los iconos de experiencia que destaca, de los tres que valen para ese tipo de lugar. Sin el campo se
+/// conservan los que ya habia; <c>[]</c> los borra; uno de otro tipo o repetido es un 400.
+/// </param>
+public sealed record VoteRequest(Guid TruckId, string Verdict, IReadOnlyList<string>? Destacados = null);
 
 /// <summary>
 /// Lo que vuelve despues de votar: la ficha ya actualizada y lo que pago —null si

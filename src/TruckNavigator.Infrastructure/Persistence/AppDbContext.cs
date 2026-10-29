@@ -209,6 +209,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         vote.Property(v => v.CastAt).HasConversion(UtcTicks);
         vote.Property(v => v.UpdatedAt).HasConversion(UtcTicks);
 
+        // Los iconos de experiencia que destaco, "atencion,precio". No nula y vacia por defecto: una
+        // cadena vacia es "ninguno" (como Trip.Stops, que una fila vieja no puede dejar ilegible).
+        vote.Property(v => v.Destacados).HasMaxLength(64);
+
         // La ficha cuenta los votos de un lugar: el indice es por lugar. El de la
         // clave ya cubre la consulta "que vote yo aca".
         vote.HasIndex(v => v.PoiId);

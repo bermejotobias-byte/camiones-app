@@ -829,6 +829,11 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                     b.Property<long>("CastAt")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Destacados")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TruckClass")
                         .IsRequired()
                         .HasMaxLength(16)
