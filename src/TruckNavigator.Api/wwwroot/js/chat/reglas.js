@@ -160,8 +160,8 @@ const POR_MOTIVO = {
   'sin-camionero': 'No hay ningún camionero con ese alias.',
   'a-uno-mismo': 'No podés conversar con vos mismo.',
   tope: 'Ya tenés 20 invitaciones sin contestar. Esperá a que te respondan.',
-  'en-espera': 'Todavía no podés volver a invitarlo. Probá en unos días.',
-  'ya-invitaste': 'Ya lo invitaste. Hasta que acepte, no le llega nada.',
+  // Un solo motivo para una invitación sin contestar y una con AHORA NO: el que invita no los distingue.
+  'ya-invitaste': 'Ya lo invitaste. Si no te contesta, podés volver a invitarlo pasados 7 días.',
   'no-existe': 'Esa charla ya no está.',
   'no-se-puede': 'No podés escribirle a alguien que bloqueaste.'
 };

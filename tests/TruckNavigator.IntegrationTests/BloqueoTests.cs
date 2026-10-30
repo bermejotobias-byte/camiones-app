@@ -5,6 +5,7 @@ using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Social;
 using TruckNavigator.Domain.Users;
+using TruckNavigator.Infrastructure.Chat;
 using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Juegos;
@@ -292,14 +293,13 @@ public sealed class BloqueoTests : IAsyncLifetime
     /* ------------------------------------------------------------- charlas */
 
     [Fact]
-    public async Task Bloquear_borra_la_invitacion_pendiente_y_no_una_charla_aceptada()
+    public async Task Bloquear_borra_la_invitacion_tuya_y_no_una_charla_aceptada()
     {
         var yo = await CamioneroAsync("ElGaucho");
-        var ruso = await CamioneroAsync("ElRuso");
+        await CamioneroAsync("ElRuso");
         var chata = await CamioneroAsync("LaChata");
         var lenta = await CamioneroAsync("LaLenta");
 
-        var invitoElRuso = await CharlaAsync(ruso, yo, EstadoDeCharla.Invitada);
         var invitoYo = await CharlaAsync(yo, chata, EstadoDeCharla.Invitada);
         var aceptada = await CharlaAsync(yo, lenta, EstadoDeCharla.Aceptada);
         _db.MensajesDeChat.Add(new MensajeDeChat
@@ -309,18 +309,51 @@ public sealed class BloqueoTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        await _bloqueos.BloquearAsync(yo, "ElRuso", Ahora, CancellationToken.None);
         await _bloqueos.BloquearAsync(yo, "LaChata", Ahora, CancellationToken.None);
         await _bloqueos.BloquearAsync(yo, "LaLenta", Ahora, CancellationToken.None);
 
-        // Las dos invitaciones pendientes se cierran (la de ellos y la mia); la charla aceptada y sus mensajes, no.
-        Assert.False(await _db.Charlas.AnyAsync(c => c.Id == invitoElRuso.Id || c.Id == invitoYo.Id));
+        // La invitacion que mande yo se borra (y no vuelve al desbloquear); la charla aceptada y sus mensajes, no.
+        Assert.False(await _db.Charlas.AnyAsync(c => c.Id == invitoYo.Id));
         Assert.True(await _db.Charlas.AnyAsync(c => c.Id == aceptada.Id));
         Assert.Equal(1, await _db.MensajesDeChat.CountAsync(m => m.CharlaId == aceptada.Id));
 
-        // Y no vuelven al desbloquear.
+        await _bloqueos.DesbloquearAsync(yo, "LaChata", CancellationToken.None);
+        Assert.False(await _db.Charlas.AnyAsync(c => c.Id == invitoYo.Id));
+    }
+
+    [Fact]
+    public async Task Bloquear_cierra_como_ahora_no_la_invitacion_del_bloqueado_y_para_el_sigue_esperando()
+    {
+        var yo = await CamioneroAsync("ElGaucho");
+        var ruso = await CamioneroAsync("ElRuso");
+        var invitoElRuso = await CharlaAsync(ruso, yo, EstadoDeCharla.Invitada);
+        var chat = new ChatService(_db, _bloqueos, new AvisadorQueAnota());
+
+        // Antes de bloquear, el Ruso ve su invitacion esperando y su CONVERSAR dice "invitaste".
+        var antesBandeja = await chat.BandejaAsync(ruso, Ahora, CancellationToken.None);
+        var antesPerfil = await chat.ConVosAsync(ruso, yo, Ahora, CancellationToken.None);
+        Assert.Equal(("ElGaucho", "esperando"), (antesBandeja.Charlas.Single().Alias, antesBandeja.Charlas.Single().Estado));
+        Assert.Equal("invitaste", antesPerfil.Estado);
+
+        await _bloqueos.BloquearAsync(yo, "ElRuso", Ahora.AddHours(1), CancellationToken.None);
+
+        // La fila no se borra: queda cerrada como un AHORA NO, con su fecha y sin mover la actividad.
+        var fila = await _db.Charlas.AsNoTracking().SingleAsync(c => c.Id == invitoElRuso.Id);
+        Assert.Equal((EstadoDeCharla.Rechazada, ruso, Ahora.AddHours(1), Ahora), (fila.Estado, fila.InvitadorId, fila.RechazadaAt, fila.ActividadAt));
+
+        // El bloqueado no nota nada: la misma fila Esperando en su bandeja y el mismo CONVERSAR en su perfil...
+        var despuesBandeja = await chat.BandejaAsync(ruso, Ahora.AddHours(1), CancellationToken.None);
+        Assert.Equal(("ElGaucho", "esperando"), (despuesBandeja.Charlas.Single().Alias, despuesBandeja.Charlas.Single().Estado));
+        Assert.Equal(antesPerfil, await chat.ConVosAsync(ruso, yo, Ahora.AddHours(1), CancellationToken.None));
+        Assert.Equal(antesPerfil, (await Perfiles(_db).LeerAsync("ElGaucho", ruso, CancellationToken.None))!.Charla);
+
+        // ...y como cualquier invitacion sin contestar, pasados los 7 dias de mandada vuelve a poder invitar.
+        Assert.Equal("ninguna", (await chat.ConVosAsync(ruso, yo, Ahora.AddDays(7), CancellationToken.None)).Estado);
+
+        // Al desbloquear no vuelve a la bandeja de quien bloqueo.
         await _bloqueos.DesbloquearAsync(yo, "ElRuso", CancellationToken.None);
-        Assert.False(await _db.Charlas.AnyAsync(c => c.Id == invitoElRuso.Id));
+        Assert.Empty((await chat.BandejaAsync(yo, Ahora, CancellationToken.None)).Recibidas);
+        Assert.Equal("ninguna", (await chat.ConVosAsync(yo, ruso, Ahora, CancellationToken.None)).Estado);
     }
 
     /* ------------------------------------------------------------- bloquear */

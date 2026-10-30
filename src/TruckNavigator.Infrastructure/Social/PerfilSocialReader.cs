@@ -347,7 +347,7 @@ public sealed class PerfilSocialReader(
 
         // Conversar es de a dos: sin sesion, o en tu propio perfil, no hay charla que mostrar.
         var charla = quienMira is { } conSesion && !esVos
-            ? await ChatConVos.LeerAsync(db, conSesion, perfil.Id, ct)
+            ? await ChatConVos.LeerAsync(db, conSesion, perfil.Id, (reloj ?? TimeProvider.System).GetUtcNow(), ct)
             : null;
 
         return new PerfilSocial(

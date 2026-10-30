@@ -519,7 +519,7 @@ public sealed class ChatContractsTests : IAsyncLifetime
             Assert.Equal(("invalido", "largo"), await Rechazo(r));
         }
 
-        // AHORA NO y volver a invitar enseguida: 400 en-espera.
+        // AHORA NO y volver a invitar enseguida: 400 ya-invitaste, el mismo motivo que sin contestar.
         using (var invitar = await deAna.PostAsJsonAsync("/api/chat/invitaciones", new { alias = "Beto" }))
         {
             using var json = await Leer(invitar);
@@ -530,7 +530,7 @@ public sealed class ChatContractsTests : IAsyncLifetime
         using (var r = await deAna.PostAsJsonAsync("/api/chat/invitaciones", new { alias = "Beto" }))
         {
             Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-            Assert.Equal("en-espera", (await Rechazo(r)).Motivo);
+            Assert.Equal("ya-invitaste", (await Rechazo(r)).Motivo);
         }
 
         // Veinte sin contestar y la que sigue: 400 tope.

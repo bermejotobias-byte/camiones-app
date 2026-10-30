@@ -48,7 +48,7 @@ tarjetas *Paraste en…* a la pantalla del final o, al abandonar, a una hoja sob
 pide, *Ahora no* vale 7 días y el invitado no ve nada (su ficha tiene el motivo `valorar`). **Guardar no
 está** (los lugares guardados son sólo Casa y Depósito); Compartir manda un enlace de openstreetmap.org. Se
 construyó en tres tandas de subagentes (A–C, el plan en `docs/superpowers/plans/2026-10-29-valorar-lugares.md`).
-Tests: **739 unitarios, 976 de integración (15 contra GraphHopper) y 3398 web**, 1715 en .NET. **Falta el
+Tests: **741 unitarios, 980 de integración (15 contra GraphHopper) y 3403 web**, 1721 en .NET. **Falta el
 teléfono**: el arrastre con el dedo, la sensación de la animación y un viaje de verdad con una parada y una
 llegada; desde la máquina se vio la lógica con pasos de 25 m o menos, no el dedo. La skill de diseño tiene su
 §26.

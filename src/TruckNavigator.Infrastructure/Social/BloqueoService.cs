@@ -41,10 +41,11 @@ public sealed class BloqueoService(AppDbContext db, PerfilSocialReader perfiles)
     /// </summary>
     /// <remarks>
     /// En una sola transaccion, para que no quede a medias: guarda el bloqueo, le saca el seguir al
-    /// bloqueado (si te seguia deja de seguirte; vos seguis a quien seguias), <b>borra la invitacion a
-    /// conversar pendiente del par</b> (no hay mensajes que perder, y asi no vuelve al desbloquear) y
-    /// cancela los duelos abiertos entre los dos. Una charla aceptada no se toca: sus mensajes quedan
-    /// guardados y vuelve tal cual al desbloquear.
+    /// bloqueado (si te seguia deja de seguirte; vos seguis a quien seguias), <b>cierra la invitacion
+    /// a conversar pendiente del par</b> (la tuya se borra; la del bloqueado pasa a AHORA NO para que no
+    /// se delate el bloqueo, y en los dos casos no vuelve al desbloquear) y cancela los duelos abiertos
+    /// entre los dos. Una charla aceptada no se toca: sus mensajes quedan guardados y vuelve tal cual
+    /// al desbloquear.
     /// </remarks>
     public async Task<bool> BloquearAsync(Guid yo, string alias, DateTimeOffset ahora, CancellationToken ct)
     {
@@ -77,9 +78,19 @@ public sealed class BloqueoService(AppDbContext db, PerfilSocialReader perfiles)
             .Where(s => s.SeguidorId == otro && s.SeguidoId == yo)
             .ExecuteDeleteAsync(ct);
 
+        // La invitacion que mande yo se borra: al bloqueado no le llega nada, asi que no hay nada que delatar.
         await db.Charlas
-            .Where(c => c.ParMenor == menor && c.ParMayor == mayor && c.Estado == EstadoDeCharla.Invitada)
+            .Where(c => c.ParMenor == menor && c.ParMayor == mayor && c.Estado == EstadoDeCharla.Invitada && c.InvitadorId == yo)
             .ExecuteDeleteAsync(ct);
+
+        // La que mando el bloqueado NO se borra: desaparecer de su bandeja (y que su CONVERSAR cambie) seria
+        // la unica senal del bloqueo que le llega sin buscarla. Se cierra como un AHORA NO: para el sigue
+        // esperando, y no vuelve a mi bandeja al desbloquear. La actividad no se mueve.
+        await db.Charlas
+            .Where(c => c.ParMenor == menor && c.ParMayor == mayor && c.Estado == EstadoDeCharla.Invitada && c.InvitadorId == otro)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(c => c.Estado, EstadoDeCharla.Rechazada).SetProperty(c => c.RechazadaAt, (DateTimeOffset?)ahora),
+                ct);
 
         await db.Duelos
             .Where(d => d.ParMenor == menor && d.ParMayor == mayor && d.Estado == EstadoDeDuelo.Abierto)

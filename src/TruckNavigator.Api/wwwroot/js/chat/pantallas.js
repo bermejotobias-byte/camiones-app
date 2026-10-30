@@ -446,8 +446,10 @@ export function hojaDeInvitar({ alias = '', nombre = null, enviando = false, sal
  * el globo de diálogo. `charla` es `perfil.charla` (`{ estado, charlaId }`); sin él —el invitado, que
  * no tiene charlas— se dibuja como `ninguna` y al tocarlo la vista le muestra la hoja de cuenta.
  *
- * - `ninguna`: abre la hoja de invitar.
- * - `invitaste`: ya mandaste la invitación; queda apagado en *Invitación enviada* y no hace nada.
+ * - `ninguna`: abre la hoja de invitar (también cuando una invitación tuya sin aceptar —con AHORA NO o sin
+ *   respuesta— cumplió 7 días: el servidor la vuelve a ofrecer y mandarla es un recordatorio).
+ * - `invitaste`: ya mandaste la invitación hace menos de 7 días; queda apagado en *Invitación enviada* y no
+ *   hace nada. Es igual haya o no AHORA NO: el que invita no lo sabe.
  * - `te-invito`: te invitó él; tocarlo acepta y va a la charla.
  * - `abierta`: va a la conversación.
  */

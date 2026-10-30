@@ -42,11 +42,12 @@ public sealed class Charla
 
     public EstadoDeCharla Estado { get; set; }
 
+    /// <summary>Cuando se mando la invitacion, o la ultima vez que se volvio a mandar.</summary>
     public DateTimeOffset CreadaAt { get; set; }
 
     public DateTimeOffset? AceptadaAt { get; set; }
 
-    /// <summary>Cuando dijo AHORA NO el invitado: desde aca corren los <see cref="Chat.DiasTrasAhoraNo"/> dias.</summary>
+    /// <summary>Cuando dijo AHORA NO el invitado. Los dias para volver a invitar corren desde <see cref="CreadaAt"/>, no desde aca.</summary>
     public DateTimeOffset? RechazadaAt { get; set; }
 
     /// <summary>La hora del ultimo movimiento. Ordena la bandeja, la mas reciente primero.</summary>

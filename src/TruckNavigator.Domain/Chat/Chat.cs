@@ -14,11 +14,11 @@ public enum RespuestaAInvitar
     /// <summary>Ya hay una charla aceptada: se va a ella.</summary>
     YaAbierta,
 
-    /// <summary>Ya invite y el otro no contesto.</summary>
+    /// <summary>
+    /// Ya invite hace menos de <see cref="Chat.DiasParaVolverAInvitar"/> dias. Es lo mismo si el otro no
+    /// contesto que si dijo AHORA NO: el que invita no puede distinguirlos.
+    /// </summary>
     YaInvitaste,
-
-    /// <summary>Invite y dijo AHORA NO hace menos de <see cref="Chat.DiasTrasAhoraNo"/> dias.</summary>
-    EnEspera,
 
     /// <summary>Tengo <see cref="Chat.InvitacionesAbiertasMaximas"/> invitaciones sin contestar.</summary>
     Tope
@@ -58,8 +58,11 @@ public static class Chat
     /// <summary>Lo que pesa, como mucho, una foto ya achicada.</summary>
     public const int FotoBytesMaximos = 2 * 1024 * 1024;
 
-    /// <summary>Despues de AHORA NO, los dias que el que invito no puede volver a invitar.</summary>
-    public const int DiasTrasAhoraNo = 7;
+    /// <summary>
+    /// Desde que se mando una invitacion, los dias que el que invito no puede volver a mandarla. Pasados,
+    /// la reenvia como un recordatorio, haya contestado AHORA NO o no (decision del usuario del 30/10/2026).
+    /// </summary>
+    public const int DiasParaVolverAInvitar = 7;
 
     /// <summary>Invitaciones sin contestar que puede tener mandadas un camionero.</summary>
     public const int InvitacionesAbiertasMaximas = 20;
@@ -84,9 +87,17 @@ public static class Chat
     /// charla del par, si la hay; <paramref name="abiertasMias"/>, las invitaciones mias sin contestar.
     /// </summary>
     /// <remarks>
-    /// El tope solo frena lo que mandaria una invitacion nueva: aceptar la del otro, ir a la charla
-    /// abierta o esperar no suman una. El que dijo AHORA NO puede invitar cuando quiera; los
-    /// <see cref="DiasTrasAhoraNo"/> dias son para el que invito.
+    /// <para>
+    /// Una invitacion mia sin aceptar, con AHORA NO o sin respuesta, se puede volver a mandar a los
+    /// <see cref="DiasParaVolverAInvitar"/> dias de mandada (o de la ultima vez que se mando): le vuelve
+    /// a llegar al otro como un recordatorio. Antes, la respuesta es la misma en los dos casos
+    /// (<see cref="RespuestaAInvitar.YaInvitaste"/>): si cambiara, el que invita sabria quien dijo AHORA NO.
+    /// </para>
+    /// <para>
+    /// El tope se mira igual para una invitacion nueva, un recordatorio y una con AHORA NO reenviada: con
+    /// 20 abiertas, tratar distinto a una de ellas tambien delataria el AHORA NO. Aceptar la del otro, ir
+    /// a la charla abierta o esperar no suman una. El que dijo AHORA NO puede invitar cuando quiera.
+    /// </para>
     /// </remarks>
     public static RespuestaAInvitar QueHacerAlInvitar(
         Guid yo, Charla? existente, int abiertasMias, DateTimeOffset ahora)
@@ -101,20 +112,31 @@ public static class Chat
             case EstadoDeCharla.Aceptada:
                 return RespuestaAInvitar.YaAbierta;
 
+            case EstadoDeCharla.Invitada when existente.InvitadorId != yo:
+                // Dos invitaciones cruzadas son un si.
+                return RespuestaAInvitar.AceptarLaSuya;
+
             case EstadoDeCharla.Invitada:
-                return existente.InvitadorId == yo ? RespuestaAInvitar.YaInvitaste : RespuestaAInvitar.AceptarLaSuya;
+            case EstadoDeCharla.Rechazada when existente.InvitadorId == yo:
+                return PasoElPlazoDeVolverAInvitar(existente.CreadaAt, ahora)
+                    ? Nueva(abiertasMias)
+                    : RespuestaAInvitar.YaInvitaste;
 
             case EstadoDeCharla.Rechazada:
-                var desde = existente.RechazadaAt ?? existente.ActividadAt;
-
-                return existente.InvitadorId == yo && ahora - desde < TimeSpan.FromDays(DiasTrasAhoraNo)
-                    ? RespuestaAInvitar.EnEspera
-                    : Nueva(abiertasMias);
+                // Dije AHORA NO yo: invito cuando quiera.
+                return Nueva(abiertasMias);
 
             default:
                 throw new ArgumentOutOfRangeException(nameof(existente), existente.Estado, null);
         }
     }
+
+    /// <summary>
+    /// Si ya pasaron los <see cref="DiasParaVolverAInvitar"/> dias desde que se mando (o se reenvio) una
+    /// invitacion mia sin aceptar.
+    /// </summary>
+    public static bool PasoElPlazoDeVolverAInvitar(DateTimeOffset enviadaAt, DateTimeOffset ahora) =>
+        ahora - enviadaAt >= TimeSpan.FromDays(DiasParaVolverAInvitar);
 
     private static RespuestaAInvitar Nueva(int abiertasMias) =>
         abiertasMias >= InvitacionesAbiertasMaximas ? RespuestaAInvitar.Tope : RespuestaAInvitar.Invitar;

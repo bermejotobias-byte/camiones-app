@@ -15,7 +15,6 @@ public enum RechazoDeChat
     SinCamionero,
     AUnoMismo,
     Tope,
-    EnEspera,
     YaInvitaste,
     NoExiste,
     Invalido,
@@ -66,7 +65,7 @@ public sealed class ChatService(AppDbContext db, BloqueoService bloqueos, IAvisa
     /// invitacion, <c>abierta</c> si el otro ya habia invitado (dos invitaciones cruzadas son un si) o si
     /// ya estaba abierta.
     /// </summary>
-    /// <exception cref="ChatRechazo">Sin alias, a uno mismo, a un alias que no existe, un saludo largo, un bloqueo tuyo, el tope o la espera.</exception>
+    /// <exception cref="ChatRechazo">Sin alias, a uno mismo, a un alias que no existe, un saludo largo, un bloqueo tuyo, el tope o una invitacion mandada hace menos de 7 dias.</exception>
     public async Task<CharlaVista> InvitarAsync(
         Guid yo, string alias, string? saludo, DateTimeOffset ahora, CancellationToken ct = default)
     {
@@ -109,10 +108,8 @@ public sealed class ChatService(AppDbContext db, BloqueoService bloqueos, IAvisa
             switch (ReglasDeChat.QueHacerAlInvitar(yo, existente, abiertas, ahora))
             {
                 case RespuestaAInvitar.YaInvitaste:
-                    throw new ChatRechazo(RechazoDeChat.YaInvitaste, "Ya invitaste a esa persona.");
-
-                case RespuestaAInvitar.EnEspera:
-                    throw new ChatRechazo(RechazoDeChat.EnEspera, "Todavia no podes volver a invitar a esa persona.");
+                    // Un solo motivo para "sin contestar" y "AHORA NO": distinguirlos delataria el AHORA NO.
+                    throw new ChatRechazo(RechazoDeChat.YaInvitaste, "Ya invitaste a esa persona. Podes volver a mandarsela pasados unos dias.");
 
                 case RespuestaAInvitar.Tope:
                     throw new ChatRechazo(RechazoDeChat.Tope, "Ya tenes demasiadas invitaciones sin contestar.");
@@ -150,10 +147,12 @@ public sealed class ChatService(AppDbContext db, BloqueoService bloqueos, IAvisa
             }
             else
             {
-                // Un AHORA NO ya vencido, o el de quien dijo que no y ahora invita: la misma fila vuelve a empezar.
+                // Un recordatorio (mi invitacion sin aceptar, con AHORA NO o sin respuesta, a los 7 dias) o el de
+                // quien dijo que no y ahora invita: la misma fila vuelve a empezar. Un recordatorio sin saludo
+                // nuevo conserva el que ya tenia.
                 charla = existente;
+                charla.Saludo = limpio ?? (existente.InvitadorId == yo ? existente.Saludo : null);
                 charla.InvitadorId = yo;
-                charla.Saludo = limpio;
                 charla.Estado = EstadoDeCharla.Invitada;
                 charla.CreadaAt = ahora;
                 charla.ActividadAt = ahora;
@@ -194,7 +193,8 @@ public sealed class ChatService(AppDbContext db, BloqueoService bloqueos, IAvisa
 
     /// <summary>
     /// AHORA NO: cierra la invitacion sin avisar. Para quien invito sigue esperando, y no puede volver a
-    /// invitar por <see cref="ReglasDeChat.DiasTrasAhoraNo"/> dias.
+    /// mandarla hasta pasados <see cref="ReglasDeChat.DiasParaVolverAInvitar"/> dias desde que la mando, igual que
+    /// si no hubiera contestado.
     /// </summary>
     public async Task AhoraNoAsync(Guid yo, Guid charlaId, DateTimeOffset ahora, CancellationToken ct = default)
     {
@@ -223,7 +223,8 @@ public sealed class ChatService(AppDbContext db, BloqueoService bloqueos, IAvisa
 
     /// <summary>
     /// Abre la charla. Si dos pedidos la abren a la vez, el segundo choca con el numero 1 del saludo: se
-    /// relee y, si ya esta abierta, es lo que se pedia.
+    /// relee y, si ya esta abierta, es lo que se pedia; si la invitacion ya no esta (quien invito bloqueo justo antes),
+    /// es un <c>NoExiste</c>.
     /// </summary>
     private async Task AbrirAsync(Charla charla, DateTimeOffset ahora, CancellationToken ct)
     {
@@ -259,6 +260,13 @@ public sealed class ChatService(AppDbContext db, BloqueoService bloqueos, IAvisa
                 .Where(c => c.Id == charla.Id)
                 .Select(c => (EstadoDeCharla?)c.Estado)
                 .FirstOrDefaultAsync(ct);
+
+            if (estado is null or EstadoDeCharla.Rechazada)
+            {
+                // Quien invito bloqueo (o la cerro) justo antes de este guardado: la invitacion ya no esta.
+                // Para quien acepta es lo mismo que una invitacion que no existe, y no un error del servidor.
+                throw new ChatRechazo(RechazoDeChat.NoExiste, "No existe esa invitacion.");
+            }
 
             if (estado != EstadoDeCharla.Aceptada)
             {
@@ -319,8 +327,8 @@ public sealed class ChatService(AppDbContext db, BloqueoService bloqueos, IAvisa
     }
 
     /// <summary>Lo que el perfil de <paramref name="otro"/> necesita para CONVERSAR.</summary>
-    public Task<CharlaConVos> ConVosAsync(Guid yo, Guid otro, CancellationToken ct = default) =>
-        ChatConVos.LeerAsync(db, yo, otro, ct);
+    public Task<CharlaConVos> ConVosAsync(Guid yo, Guid otro, DateTimeOffset ahora, CancellationToken ct = default) =>
+        ChatConVos.LeerAsync(db, yo, otro, ahora, ct);
 
     /* ------------------------------------------------------------- mensajes */
 
