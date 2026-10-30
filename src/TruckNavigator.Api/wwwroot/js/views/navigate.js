@@ -767,6 +767,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
   /** En reposo, al quedar quieto el mapa: el recuadro visible, con un segundo de espera. */
   function escucharElMapaParaReportes() {
+    // Salir del mapa no cierra el viaje: con uno abierto, la marca de viaje de la cascara se queda.
+    stopNavigating({ marca: !state.activeTrip });
     quitarIdle?.();
     quitarIdle = gl.onIdle(debounce(() => {
       if (stage !== 'navigation') cargarReportes();
@@ -2348,16 +2350,18 @@ export function navigateView(host, { openDrawer, go, puede }) {
    * devuelve su alto al mapa, que hay que redimensionar al frame siguiente,
    * cuando el layout ya cambio.
    */
-  function avisarViaje(enCurso) {
+  function avisarViaje(enCurso, { marca = true } = {}) {
     // La marca del viaje para la cascara (spec del chat §12): con viaje en curso un mensaje solo suena,
-    // sin notificacion en la pantalla. Va por el mismo camino que el zocalo, o sea por TODAS las
-    // salidas: closeTrip (las dos ramas) y arrive() pasan por stopNavigating, y el invitado tambien.
-    marcarViaje(enCurso);
+    // sin notificacion en la pantalla. Va por el mismo camino que el zocalo, pero solo la sacan las DOS
+    // salidas que cierran el viaje: closeTrip (las dos ramas) y arrive() pasan por stopNavigating, y el
+    // invitado tambien. Desmontar el mapa con el viaje todavia abierto (el S.O.S., abrir una charla desde
+    // un aviso) no la saca: ante la duda, callar.
+    if (marca) marcarViaje(enCurso);
     document.dispatchEvent(new CustomEvent('viaje', { detail: { enCurso } }));
     requestAnimationFrame(() => gl.resize());
   }
 
-  function stopNavigating() {
+  function stopNavigating({ marca = true } = {}) {
     stopWatching?.();
     stopWatching = null;
 
@@ -2366,7 +2370,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     gl.setDestinationFlag(null);
     showZoomControls(true);
     desmontarViaje();
-    avisarViaje(false);
+    avisarViaje(false, { marca });
 
     prepared = null;
     routeAlerts = [];
@@ -2716,7 +2720,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
   return () => {
     stopListeningTracking();
     stopListeningHeading();
-    stopNavigating();
+    // Salir del mapa no cierra el viaje: con uno abierto, la marca de viaje de la cascara se queda.
+    stopNavigating({ marca: !state.activeTrip });
     quitarIdle?.();
     pararRefrescoDeReportes();
     cerrarSigueAhi();

@@ -373,7 +373,6 @@ public static class ChatEndpoints
         RechazoDeChat.SinCamionero => "sin-camionero",
         RechazoDeChat.AUnoMismo => "a-uno-mismo",
         RechazoDeChat.Tope => "tope",
-        RechazoDeChat.EnEspera => "en-espera",
         RechazoDeChat.YaInvitaste => "ya-invitaste",
         RechazoDeChat.NoExiste => "no-existe",
         RechazoDeChat.Invalido => "invalido",

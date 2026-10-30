@@ -29,7 +29,11 @@ import {
   hojaDeDesafiar, hojaEnviado, vosYEl, botonDeDesafiar
 } from '../competir/duelo.js';
 import { mensajeDeDesafio } from '../competir/reglas.js';
-import { botonDeBloquear, botonDeConversar, botonDeDesbloquear, hojaDeInvitar } from '../chat/pantallas.js';
+import {
+  botonDeBloquear, botonDeConversar, botonDeDesbloquear, hojaDeInvitar, hojaDePermiso
+} from '../chat/pantallas.js';
+import { MARCA_PERMISO, MARCA_PREGUNTADO, guardarMarca, leerMarca } from '../chat/permiso.js';
+import { pedirPermisoDeAvisos } from '../platform.js';
 import { mensajeDeRechazo } from '../chat/reglas.js';
 
 const porDefecto = {
@@ -40,7 +44,11 @@ const porDefecto = {
   volver: () => history.back(),
   compartir: (perfil) => abrirHojaDeCompartir(perfil),
   miAlias: () => state.profile?.alias ?? null,
-  reducirMovimiento: () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  reducirMovimiento: () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+  // El permiso de notificaciones al mandar la primera invitación (chat §7): el puente de la cáscara y la marca.
+  pedirPermisoDeAvisos,
+  leer: leerMarca,
+  guardar: guardarMarca
 };
 
 export function camioneroView(host, { go, puede, args = [], deps = {} }) {
@@ -64,6 +72,7 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
   // El chat (parte 3): la hoja de invitar con su saludo, y los pedidos en vuelo (un doble toque no
   // acepta, invita ni bloquea dos veces).
   let invitar = null;           // null | { saludo, enviando }
+  let permiso = false;          // la hoja del mono que ofrece las notificaciones, tras la primera invitación
   let aceptando = false;
   let cambiandoBloqueo = false;
   let soltarPase = () => {};
@@ -119,6 +128,7 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
           : { fila: botonDeConversar(perfil.charla), pie: puede().perfil ? botonDeBloquear(perfil.alias) : '' }
       })
         + (invitar ? hojaDeInvitar({ alias: perfil.alias, nombre: perfil.nombreAMostrar, ...invitar }) : '')
+        + (permiso ? hojaDePermiso() : '')
         + (hoja ? hojaDeReporte({ alias: perfil.alias, ...hoja }) : '')
         + (desafiar ? hojaDeDesafiar({ alias: perfil.alias, nombre: perfil.nombreAMostrar, abiertos: abiertos(), ...desafiar }) : '')
         + (enviado ? hojaEnviado(enviado) : '');
@@ -280,12 +290,32 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
 
       perfil = { ...perfil, charla: { estado: 'invitaste', charlaId: charla?.id ?? null } };
       d.avisarOk('Invitación enviada');
+
+      // La primera invitación que se manda es la otra puerta del permiso de notificaciones (chat §7): sin
+      // él, quien invita no se entera de que le aceptaron. La misma hoja y la misma marca que al abrir CHAT.
+      if (d.leer(MARCA_PREGUNTADO) === null) {
+        d.guardar(MARCA_PREGUNTADO, '1');
+        permiso = true;
+      }
     } catch (error) {
       if (!vivo) return;
       invitar = { ...invitar, enviando: false };
       d.avisar(mensajeDeRechazo(error));
     }
 
+    dibujar();
+  }
+
+  async function habilitarAvisos() {
+    permiso = false;
+    dibujar();
+    const respuesta = await d.pedirPermisoDeAvisos();
+    d.guardar(MARCA_PERMISO, respuesta === 'si' ? 'si' : 'no');
+  }
+
+  function ahoraNoAlPermiso() {
+    permiso = false;
+    d.guardar(MARCA_PERMISO, 'no');
     dibujar();
   }
 
@@ -396,7 +426,9 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
     reportar,
     motivo: (boton) => { hoja = { ...hoja, elegido: boton.dataset.motivo }; dibujar(); },
     'enviar-reporte': enviarReporte,
-    'cerrar-hoja': () => { hoja = null; invitar = null; dibujar(); },
+    'cerrar-hoja': () => { hoja = null; invitar = null; if (permiso) ahoraNoAlPermiso(); else dibujar(); },
+    'permiso-si': habilitarAvisos,
+    'permiso-no': ahoraNoAlPermiso,
 
     // El chat y el bloqueo (parte 3).
     conversar,

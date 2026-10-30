@@ -44,7 +44,12 @@ function reemplazar(t, cambios) {
 const charlaEn = (estado, charlaId = 'c0000000-0000-0000-0000-000000000009') => ({ estado, charlaId: estado === 'ninguna' ? null : charlaId });
 const OTRO = (cambios = {}) => perfilDe({ esVos: false, loSeguis: true, sonAmigos: true, ...cambios });
 
-async function montar(t, { perfil = OTRO(), puede = () => ({ perfil: true }), api: cambios = {}, confirmar = async () => true } = {}) {
+async function montar(t, {
+  perfil = OTRO(), puede = () => ({ perfil: true }), api: cambios = {}, confirmar = async () => true,
+  marcas = {}, respuestaDelPermiso = 'si'
+} = {}) {
+  const guardado = new Map(Object.entries(marcas));
+  const pedidosDePermiso = [];
   const servidor = reemplazar(t, {
     socialPerfil: perfil,
     vosYEl: C.vosYElDe(),
@@ -69,12 +74,15 @@ async function montar(t, { perfil = OTRO(), puede = () => ({ perfil: true }), ap
       volver() {},
       compartir() {},
       miAlias: () => 'tobias_tbf',
-      reducirMovimiento: () => true
+      reducirMovimiento: () => true,
+      leer: (clave) => guardado.get(clave) ?? null,
+      guardar: (clave, valor) => guardado.set(clave, valor),
+      pedirPermisoDeAvisos: async () => { pedidosDePermiso.push(1); return respuestaDelPermiso; }
     }
   });
   t.after(teardown);
   await vaciar();
-  return { host, servidor, ...suceso, teardown };
+  return { host, servidor, ...suceso, teardown, guardado, pedidosDePermiso };
 }
 
 /* --- CONVERSAR en cada estado ------------------------------------------------------------------- */
@@ -173,6 +181,77 @@ test('lo_escrito_en_el_saludo_sobrevive_a_un_redibujo', async (t) => {
   assert.equal(campo.textContent, 'Hola &lt;b&gt;Ruso&lt;/b&gt;', 'vuelve escapado, no como marcado');
 });
 
+/* --- el permiso de notificaciones al mandar la primera invitación (spec §7) --------------------------- */
+
+const MARCA_PREGUNTADO = 'tn.chat.permisoPreguntado';
+const MARCA_PERMISO = 'tn.chat.permisoAvisos';
+
+async function invitarPrimeraVez(t, opciones = {}) {
+  const montado = await montar(t, { perfil: OTRO({ charla: charlaEn('ninguna') }), ...opciones });
+  montado.host.tocar('conversar');
+  montado.host.tocar('enviar-invitacion');
+  await vaciar();
+  return montado;
+}
+
+test('la_primera_invitacion_ofrece_las_notificaciones_con_la_hoja_del_mono_y_la_marca_de_CHAT', async (t) => {
+  const { host, guardado, pedidosDePermiso } = await invitarPrimeraVez(t);
+
+  assert.match(host.innerHTML, /Notificaciones del chat/, 'la hoja del mono');
+  assert.match(host.innerHTML, /¿Te aviso cuando te escriban\?/);
+  assert.equal(guardado.get(MARCA_PREGUNTADO), '1', 'la misma marca que al abrir CHAT');
+  assert.equal(pedidosDePermiso.length, 0, 'todavía no se pidió nada al teléfono');
+  assert.ok(host.buscarBoton('permiso-si') && host.buscarBoton('permiso-no'));
+
+  host.tocar('permiso-si');
+  await vaciar();
+
+  assert.equal(pedidosDePermiso.length, 1);
+  assert.equal(guardado.get(MARCA_PERMISO), 'si');
+  assert.doesNotMatch(host.innerHTML, /Notificaciones del chat/, 'la hoja se cierra');
+  assert.match(host.innerHTML, /Invitación enviada/, 'y la invitación sigue enviada');
+});
+
+test('AHORA_NO_a_las_notificaciones_y_cerrar_la_hoja_guardan_que_no_sin_pedir_nada', async (t) => {
+  const uno = await invitarPrimeraVez(t);
+  uno.host.tocar('permiso-no');
+  await vaciar();
+  assert.equal(uno.guardado.get(MARCA_PERMISO), 'no');
+  assert.equal(uno.pedidosDePermiso.length, 0);
+  assert.doesNotMatch(uno.host.innerHTML, /Notificaciones del chat/);
+
+  const otro = await invitarPrimeraVez(t);
+  otro.host.tocar('cerrar-hoja');
+  await vaciar();
+  assert.equal(otro.guardado.get(MARCA_PERMISO), 'no');
+  assert.doesNotMatch(otro.host.innerHTML, /Notificaciones del chat/);
+});
+
+test('si_el_teléfono_no_da_el_permiso_queda_guardado_que_no', async (t) => {
+  const { host, guardado } = await invitarPrimeraVez(t, { respuestaDelPermiso: 'no' });
+  host.tocar('permiso-si');
+  await vaciar();
+  assert.equal(guardado.get(MARCA_PERMISO), 'no');
+});
+
+test('si_ya_se_preguntó_al_abrir_CHAT_no_se_vuelve_a_preguntar_al_invitar', async (t) => {
+  const { host, guardado, pedidosDePermiso, oks } = await invitarPrimeraVez(t, { marcas: { [MARCA_PREGUNTADO]: '1' } });
+
+  assert.doesNotMatch(host.innerHTML, /Notificaciones del chat/);
+  assert.equal(pedidosDePermiso.length, 0);
+  assert.equal(guardado.has(MARCA_PERMISO), false, 'y no toca lo que ya contestó');
+  assert.deepEqual(oks, ['Invitación enviada']);
+});
+
+test('si_la_invitacion_falla_no_se_ofrece_nada', async (t) => {
+  const { host, guardado } = await invitarPrimeraVez(t, {
+    api: { chatInvitar: () => { throw new ApiError('x', 400, { motivo: 'tope' }); } }
+  });
+
+  assert.doesNotMatch(host.innerHTML, /Notificaciones del chat/);
+  assert.equal(guardado.has(MARCA_PREGUNTADO), false, 'la marca queda para la primera que sí salga');
+});
+
 test('si_el_otro_ya_te_habia_invitado_la_charla_queda_abierta_y_se_va_a_ella', async (t) => {
   const { host, idas } = await montar(t, {
     perfil: OTRO({ charla: charlaEn('ninguna') }),
@@ -187,7 +266,7 @@ test('si_el_otro_ya_te_habia_invitado_la_charla_queda_abierta_y_se_va_a_ella', a
 });
 
 test('un_rechazo_de_la_invitacion_se_dice_y_la_hoja_sigue_para_reintentar', async (t) => {
-  const rechazo = new ApiError('x', 409, { motivo: 'en-espera' });
+  const rechazo = new ApiError('x', 400, { motivo: 'ya-invitaste' });
   const { host, avisos } = await montar(t, {
     perfil: OTRO({ charla: charlaEn('ninguna') }),
     api: { chatInvitar: () => { throw rechazo; } }
@@ -197,7 +276,7 @@ test('un_rechazo_de_la_invitacion_se_dice_y_la_hoja_sigue_para_reintentar', asyn
   host.tocar('enviar-invitacion');
   await vaciar();
 
-  assert.deepEqual(avisos, ['Todavía no podés volver a invitarlo. Probá en unos días.']);
+  assert.deepEqual(avisos, ['Ya lo invitaste. Si no te contesta, podés volver a invitarlo pasados 7 días.']);
   assert.match(host.innerHTML, /Invitar a conversar/);
   assert.equal(host.buscarBoton('enviar-invitacion').disabled, false);
 });

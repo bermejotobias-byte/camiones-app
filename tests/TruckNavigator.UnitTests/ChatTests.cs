@@ -13,14 +13,15 @@ public class ChatTests
     private static readonly Guid Yo = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private static readonly Guid Otro = Guid.Parse("00000000-0000-0000-0000-000000000002");
 
-    private static Charla Charla(EstadoDeCharla estado, Guid invitador, DateTimeOffset? rechazadaAt = null) => new()
+    private static Charla Charla(
+        EstadoDeCharla estado, Guid invitador, DateTimeOffset? rechazadaAt = null, DateTimeOffset? creadaAt = null) => new()
     {
         Id = Guid.NewGuid(),
         ParMenor = Yo,
         ParMayor = Otro,
         InvitadorId = invitador,
         Estado = estado,
-        CreadaAt = Ahora.AddDays(-30),
+        CreadaAt = creadaAt ?? Ahora.AddDays(-30),
         RechazadaAt = rechazadaAt,
         ActividadAt = Ahora.AddDays(-30)
     };
@@ -34,7 +35,7 @@ public class ChatTests
         Assert.Equal(120000, Chat.AudioMaximoMs);
         Assert.Equal(1600, Chat.FotoLadoMayor);
         Assert.Equal(2 * 1024 * 1024, Chat.FotoBytesMaximos);
-        Assert.Equal(7, Chat.DiasTrasAhoraNo);
+        Assert.Equal(7, Chat.DiasParaVolverAInvitar);
         Assert.Equal(20, Chat.InvitacionesAbiertasMaximas);
         Assert.Equal(10, Chat.SegundosEntreSonidosEnViaje);
         Assert.Equal(12, Chat.HorasDeLaMarcaDeViaje);
@@ -89,29 +90,46 @@ public class ChatTests
     }
 
     [Fact]
-    public void Una_invitacion_mia_sin_contestar_es_ya_invitaste()
+    public void Una_invitacion_mia_sin_contestar_es_ya_invitaste_hasta_los_7_dias()
     {
-        var mia = Charla(EstadoDeCharla.Invitada, invitador: Yo);
+        var mia = Charla(EstadoDeCharla.Invitada, invitador: Yo, creadaAt: Ahora.AddDays(-7).AddMinutes(1));
 
         Assert.Equal(RespuestaAInvitar.YaInvitaste, Chat.QueHacerAlInvitar(Yo, mia, 0, Ahora));
         Assert.Equal(RespuestaAInvitar.YaInvitaste, Chat.QueHacerAlInvitar(Yo, mia, 20, Ahora));
     }
 
     [Fact]
-    public void Ahora_no_deja_en_espera_7_dias_al_que_invito()
+    public void Una_invitacion_mia_sin_contestar_se_reenvia_a_los_7_dias_y_el_tope_la_cuenta()
     {
-        var rechazadaAt = Ahora.AddDays(-6).AddHours(-23);
-        var rechazada = Charla(EstadoDeCharla.Rechazada, invitador: Yo, rechazadaAt);
+        var hace7 = Charla(EstadoDeCharla.Invitada, invitador: Yo, creadaAt: Ahora.AddDays(-7));
 
-        Assert.Equal(RespuestaAInvitar.EnEspera, Chat.QueHacerAlInvitar(Yo, rechazada, 0, Ahora));
+        Assert.Equal(RespuestaAInvitar.Invitar, Chat.QueHacerAlInvitar(Yo, hace7, 1, Ahora));
+        Assert.Equal(RespuestaAInvitar.Invitar, Chat.QueHacerAlInvitar(Yo, hace7, 19, Ahora));
+        Assert.Equal(RespuestaAInvitar.Tope, Chat.QueHacerAlInvitar(Yo, hace7, 20, Ahora));
+    }
 
-        // A los 7 justos ya puede.
-        var hace7 = Charla(EstadoDeCharla.Rechazada, invitador: Yo, Ahora.AddDays(-7));
+    [Fact]
+    public void Con_ahora_no_es_lo_mismo_que_sin_contestar_y_cuenta_desde_que_se_mando()
+    {
+        // El AHORA NO fue hace una hora, pero la invitacion se mando hace 6 dias y 23 horas: sigue sin poder.
+        var rechazada = Charla(EstadoDeCharla.Rechazada, invitador: Yo, Ahora.AddHours(-1), creadaAt: Ahora.AddDays(-6).AddHours(-23));
+        var sinContestar = Charla(EstadoDeCharla.Invitada, invitador: Yo, creadaAt: Ahora.AddDays(-6).AddHours(-23));
+
+        Assert.Equal(RespuestaAInvitar.YaInvitaste, Chat.QueHacerAlInvitar(Yo, rechazada, 0, Ahora));
+        Assert.Equal(Chat.QueHacerAlInvitar(Yo, sinContestar, 0, Ahora), Chat.QueHacerAlInvitar(Yo, rechazada, 0, Ahora));
+
+        // A los 7 de mandada ya puede, aunque el AHORA NO sea de ayer, y el tope la mira como a la otra.
+        var hace7 = Charla(EstadoDeCharla.Rechazada, invitador: Yo, Ahora.AddDays(-1), creadaAt: Ahora.AddDays(-7));
         Assert.Equal(RespuestaAInvitar.Invitar, Chat.QueHacerAlInvitar(Yo, hace7, 0, Ahora));
         Assert.Equal(RespuestaAInvitar.Invitar, Chat.QueHacerAlInvitar(Yo, hace7, 19, Ahora));
-
-        // Y una invitacion nueva tambien pasa por el tope.
         Assert.Equal(RespuestaAInvitar.Tope, Chat.QueHacerAlInvitar(Yo, hace7, 20, Ahora));
+    }
+
+    [Fact]
+    public void El_plazo_de_volver_a_invitar_es_de_7_dias_justos()
+    {
+        Assert.False(Chat.PasoElPlazoDeVolverAInvitar(Ahora.AddDays(-7).AddTicks(1), Ahora));
+        Assert.True(Chat.PasoElPlazoDeVolverAInvitar(Ahora.AddDays(-7), Ahora));
     }
 
     [Fact]

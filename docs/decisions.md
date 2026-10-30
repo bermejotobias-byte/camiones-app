@@ -4393,9 +4393,14 @@ ACEPTAR**: es lo único que frena a un desconocido, porque no hay moderación. L
 - **Una charla por par**, con un índice único sobre el par ordenado. **Dos invitaciones cruzadas son un sí
   de los dos**: la segunda abre la charla. La carrera se prueba con un interceptor, no con `WhenAll`.
 - **AHORA NO** cierra la invitación **sin avisarle nada al que invitó** (ni siquiera mueve su fila en la
-  bandeja: subirla delataba el rechazo) y no deja volver a invitar por **7 días**. El que dijo AHORA NO sí
-  puede invitar.
-- **20 invitaciones sin contestar** como tope por camionero (AHORA NO cuenta como contestada).
+  bandeja: subirla delataba el rechazo). **Una invitación mía sin aceptar —con AHORA NO o sin respuesta— se
+  puede reenviar a los 7 días de mandada**, como un recordatorio que le vuelve a llegar al otro, con su aviso
+  (decisión del usuario del 30/10/2026; antes, AHORA NO bloqueaba 7 días y la app no ofrecía invitar nunca
+  más). Antes de los 7 días, **un solo motivo** (`ya-invitaste`) para las dos y CONVERSAR en *Invitación
+  enviada*: dos motivos distintos le habrían dicho al que invita quién dijo AHORA NO. El que dijo AHORA NO
+  puede invitar cuando quiera.
+- **20 invitaciones sin contestar** como tope por camionero (AHORA NO cuenta como contestada). Un recordatorio
+  o un AHORA NO reenviado pasan por el mismo tope: tratarlos distinto con 20 abiertas delataría el AHORA NO.
 - Aceptada, el saludo pasa a ser el primer mensaje.
 
 ### Los mensajes: cuatro tipos, ninguno se edita
@@ -4477,7 +4482,10 @@ ni invitar, ni desafiar, ni seguir**; deja de seguirte, los duelos abiertos del 
 invitación pendiente se cierra. **No se le avisa nada**: sus mensajes se guardan `Oculto` y le salen con ✓
 para siempre, su invitación queda *Esperando*, su desafío da `sin-camionero` como un alias que no existe, su
 SEGUIR no hace nada visible. Para vos lo oculto **no existe** —ni en la conversación, ni en los no leídos,
-ni en el globo, ni en el aviso— y **sigue oculto al desbloquear**. Es de un lado, y la regla vale en el
+ni en el globo, ni en el aviso— y **sigue oculto al desbloquear**. La invitación pendiente se cierra según quién la mandó:
+**la tuya se borra; la del bloqueado se cierra como un AHORA NO** (`Rechazada`, con su fecha), porque borrarla
+le sacaba la fila *Esperando* de su bandeja y le cambiaba el CONVERSAR: la única señal del bloqueo que le
+llegaba sin buscarla. Aceptar justo cuando el otro bloquea termina en un 404 (`no-existe`), no en un 500. Es de un lado, y la regla vale en el
 servidor en cada pedido, en los dos sentidos. `no-se-puede` sólo le sale a quien bloqueó, y es 404: lo que
 no se puede con alguien que bloqueaste se parece a lo que no existe.
 

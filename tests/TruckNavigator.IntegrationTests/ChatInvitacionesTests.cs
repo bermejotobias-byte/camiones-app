@@ -345,29 +345,117 @@ public sealed class ChatInvitacionesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Ahora_no_no_deja_volver_a_invitar_por_7_dias()
+    public async Task Ahora_no_no_deja_volver_a_invitar_por_7_dias_y_se_ve_igual_que_sin_contestar()
+    {
+        var ana = await CamioneroAsync("Ana");
+        var beto = await CamioneroAsync("Beto");
+        var cata = await CamioneroAsync("Cata");
+        var conAhoraNo = await _chat.InvitarAsync(ana, "Beto", "Hola", Ahora);
+        await _chat.InvitarAsync(ana, "Cata", "Hola", Ahora);
+        await _chat.AhoraNoAsync(beto, conAhoraNo.Id, Ahora.AddHours(30));
+
+        // Antes de los 7 dias de mandada, el mismo motivo y la misma respuesta para las dos: Ana no distingue.
+        foreach (var alias in new[] { "Beto", "Cata" })
+        {
+            var seisDias = await RechazoAsync(_chat.InvitarAsync(ana, alias, null, Ahora.AddDays(7).AddMinutes(-1)));
+            Assert.Equal(RechazoDeChat.YaInvitaste, seisDias.Motivo);
+            Assert.Equal("Ya invitaste a esa persona. Podes volver a mandarsela pasados unos dias.", seisDias.Message);
+        }
+
+        Assert.Equal(EstadoDeCharla.Rechazada, (await _db.Charlas.AsNoTracking().SingleAsync(c => c.ParMenor == beto || c.ParMayor == beto)).Estado);
+
+        // Y en el perfil: Invitacion enviada en las dos, y a los 7 dias de mandada, CONVERSAR vuelve en las dos.
+        foreach (var otro in new[] { beto, cata })
+        {
+            Assert.Equal("invitaste", (await _chat.ConVosAsync(ana, otro, Ahora.AddDays(7).AddMinutes(-1))).Estado);
+            Assert.Equal(new CharlaConVos("ninguna", null), await _chat.ConVosAsync(ana, otro, Ahora.AddDays(7)));
+        }
+    }
+
+    [Fact]
+    public async Task A_los_7_dias_se_reenvia_la_invitacion_con_AHORA_NO_y_le_vuelve_a_llegar()
     {
         var ana = await CamioneroAsync("Ana");
         var beto = await CamioneroAsync("Beto");
         var invitada = await _chat.InvitarAsync(ana, "Beto", "Hola", Ahora);
-        await _chat.AhoraNoAsync(beto, invitada.Id, Ahora);
-
-        var seisDias = await RechazoAsync(_chat.InvitarAsync(ana, "Beto", null, Ahora.AddDays(6)));
-        Assert.Equal(RechazoDeChat.EnEspera, seisDias.Motivo);
-        Assert.Equal(EstadoDeCharla.Rechazada, (await _db.Charlas.AsNoTracking().SingleAsync()).Estado);
-
+        await _chat.AhoraNoAsync(beto, invitada.Id, Ahora.AddDays(1));
         _avisos.Avisos.Clear();
+
         var sieteDias = await _chat.InvitarAsync(ana, "Beto", "Otra vez", Ahora.AddDays(7));
 
         Assert.Equal("esperando", sieteDias.Estado);
         var charla = await _db.Charlas.AsNoTracking().SingleAsync();
         Assert.Equal((EstadoDeCharla.Invitada, ana, "Otra vez"), (charla.Estado, charla.InvitadorId, charla.Saludo));
+        Assert.Equal((Ahora.AddDays(7), Ahora.AddDays(7)), (charla.CreadaAt, charla.ActividadAt));
         Assert.Null(charla.RechazadaAt);
         Assert.Equal(invitada.Id, charla.Id);
-        Assert.Equal("invitacion", Assert.Single(_avisos.Avisos).Tipo);
+        Assert.Equal(new AvisadorQueAnota.Aviso("invitacion", beto, charla.Id, null), Assert.Single(_avisos.Avisos));
 
         var deBeto = await _chat.BandejaAsync(beto, Ahora.AddDays(7), default);
-        Assert.Equal("Ana", Assert.Single(deBeto.Recibidas).Alias);
+        var recibida = Assert.Single(deBeto.Recibidas);
+        Assert.Equal(("Ana", "Otra vez", Ahora.AddDays(7)), (recibida.Alias, recibida.Saludo, recibida.At));
+        Assert.Equal(1, (await _chat.NoLeidosAsync(beto)).Invitaciones);
+
+        // Y el plazo corre de nuevo desde este envio.
+        Assert.Equal(
+            RechazoDeChat.YaInvitaste,
+            (await RechazoAsync(_chat.InvitarAsync(ana, "Beto", null, Ahora.AddDays(13)))).Motivo);
+    }
+
+    [Fact]
+    public async Task A_los_7_dias_se_reenvia_la_invitacion_sin_respuesta_como_un_recordatorio()
+    {
+        var ana = await CamioneroAsync("Ana");
+        var beto = await CamioneroAsync("Beto");
+        var invitada = await _chat.InvitarAsync(ana, "Beto", "Hola", Ahora);
+        _avisos.Avisos.Clear();
+
+        var recordatorio = await _chat.InvitarAsync(ana, "Beto", null, Ahora.AddDays(7));
+
+        // Sin saludo nuevo conserva el que tenia; la misma fila, con la fecha del recordatorio.
+        Assert.Equal((invitada.Id, "esperando"), (recordatorio.Id, recordatorio.Estado));
+        var charla = await _db.Charlas.AsNoTracking().SingleAsync();
+        Assert.Equal((EstadoDeCharla.Invitada, ana, "Hola"), (charla.Estado, charla.InvitadorId, charla.Saludo));
+        Assert.Equal((Ahora.AddDays(7), Ahora.AddDays(7)), (charla.CreadaAt, charla.ActividadAt));
+        Assert.Equal(new AvisadorQueAnota.Aviso("invitacion", beto, charla.Id, null), Assert.Single(_avisos.Avisos));
+
+        // Con saludo nuevo lo cambia.
+        await _chat.InvitarAsync(ana, "Beto", "Che, contestame", Ahora.AddDays(14));
+        Assert.Equal("Che, contestame", (await _db.Charlas.AsNoTracking().SingleAsync()).Saludo);
+        Assert.Equal(2, _avisos.Avisos.Count);
+
+        // Beto la ve de nuevo, y al aceptar el saludo vigente es el mensaje 1.
+        var deBeto = await _chat.BandejaAsync(beto, Ahora.AddDays(14), default);
+        Assert.Equal("Che, contestame", Assert.Single(deBeto.Recibidas).Saludo);
+        await _chat.AceptarAsync(beto, invitada.Id, Ahora.AddDays(14));
+        Assert.Equal("Che, contestame", (await _db.MensajesDeChat.AsNoTracking().SingleAsync()).Texto);
+    }
+
+    [Fact]
+    public async Task El_recordatorio_a_quien_te_bloqueo_no_le_avisa_y_el_tope_lo_cuenta_como_cualquiera()
+    {
+        var ana = await CamioneroAsync("Ana");
+        var beto = await CamioneroAsync("Beto");
+        await _chat.InvitarAsync(ana, "Beto", null, Ahora);
+        await BloquearAsync(beto, ana);
+        _avisos.Avisos.Clear();
+
+        Assert.Equal("esperando", (await _chat.InvitarAsync(ana, "Beto", null, Ahora.AddDays(8))).Estado);
+        Assert.Empty(_avisos.Avisos);
+
+        // Con 20 abiertas, un recordatorio y un AHORA NO reenviado dan lo mismo: tope.
+        var cata = await CamioneroAsync("Cata");
+        var conAhoraNo = await _chat.InvitarAsync(ana, "Cata", null, Ahora);
+        await _chat.AhoraNoAsync(cata, conAhoraNo.Id, Ahora);
+        for (var i = 0; i < ReglasDeChat.InvitacionesAbiertasMaximas - 1; i++)
+        {
+            await CamioneroAsync($"Camionero{i:00}");
+            await _chat.InvitarAsync(ana, $"Camionero{i:00}", null, Ahora);
+        }
+
+        // Beto esta pendiente y Cata con AHORA NO: 20 abiertas (Beto + 19), las dos en tope a los 8 dias.
+        Assert.Equal(RechazoDeChat.Tope, (await RechazoAsync(_chat.InvitarAsync(ana, "Beto", null, Ahora.AddDays(16)))).Motivo);
+        Assert.Equal(RechazoDeChat.Tope, (await RechazoAsync(_chat.InvitarAsync(ana, "Cata", null, Ahora.AddDays(16)))).Motivo);
     }
 
     [Fact]
@@ -527,30 +615,34 @@ public sealed class ChatInvitacionesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Aceptar_mientras_el_otro_bloquea()
+    public async Task Aceptar_mientras_el_otro_bloquea_es_un_404_y_no_un_error_del_servidor()
     {
         var ana = await CamioneroAsync("Ana");
         var beto = await CamioneroAsync("Beto");
         var invitada = await _chat.InvitarAsync(ana, "Beto", "Hola", Ahora);
 
-        // Beto ya leyo la invitacion y, justo antes de guardar el ACEPTAR, Ana lo bloquea.
+        // Beto ya leyo la invitacion y, justo antes de guardar el ACEPTAR, Ana lo bloquea de verdad: el
+        // BloquearAsync real, que ademas borra la invitacion que ella mando.
         var antes = new UnaVezAntesDeGuardar(async () =>
         {
             await using var contexto = Contexto();
-            contexto.Bloqueos.Add(new Bloqueo { QuienId = ana, BloqueadoId = beto, Desde = Ahora });
-            await contexto.SaveChangesAsync();
+            var bloqueado = await new BloqueoService(contexto, new PerfilSocialReader(contexto, new ProgressionReader(contexto)))
+                .BloquearAsync(ana, "Beto", Ahora, CancellationToken.None);
+            Assert.True(bloqueado);
         });
         await using var deBeto = Contexto(antes);
 
-        var vista = await Servicio(deBeto).AceptarAsync(beto, invitada.Id, Ahora);
+        var rechazo = await RechazoAsync(Servicio(deBeto).AceptarAsync(beto, invitada.Id, Ahora));
 
         Assert.True(antes.Corrio);
-        Assert.Equal("abierta", vista.Estado);
-        Assert.Equal(EstadoDeCharla.Aceptada, (await _db.Charlas.AsNoTracking().SingleAsync()).Estado);
+        Assert.Equal(RechazoDeChat.NoExiste, rechazo.Motivo);
+        Assert.Empty(await CharlasAsync());
+        Assert.Empty(await _db.MensajesDeChat.AsNoTracking().ToListAsync());
 
-        // La charla quedo, y no aparece en la bandeja de quien bloqueo.
-        Assert.Empty((await _chat.BandejaAsync(ana, Ahora, default)).Charlas);
-        Assert.Equal("Ana", Assert.Single((await _chat.BandejaAsync(beto, Ahora, default)).Charlas).Alias);
+        // Beto no ve nada raro: ni charla ni invitacion en su bandeja.
+        var bandeja = await _chat.BandejaAsync(beto, Ahora, default);
+        Assert.Empty(bandeja.Charlas);
+        Assert.Empty(bandeja.Recibidas);
     }
 
     [Fact]

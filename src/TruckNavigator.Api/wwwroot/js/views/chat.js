@@ -28,30 +28,17 @@ import { frenoDeRed } from '../mapa/reportes.js';
 import { relojDelServidor } from '../juegos/trivia/reglas.js';
 import { bandeja, bandejaDelInvitado, cuerpoDeBandeja, hojaDePermiso } from '../chat/pantallas.js';
 import { mensajeDeRechazo } from '../chat/reglas.js';
+import { MARCA_PERMISO, MARCA_PREGUNTADO, guardarMarca, leerMarca } from '../chat/permiso.js';
 import { escucharLaBandeja } from './charla.js';
 
 /** Cada cuánto se vuelve a pedir la bandeja con la pantalla a la vista. */
 export const INTERVALO_DE_LA_BANDEJA_MS = 5_000;
 
-/** Las marcas del permiso de notificaciones: si ya se preguntó, y qué contestó el teléfono. */
-export const MARCA_PREGUNTADO = 'tn.chat.permisoPreguntado';
-export const MARCA_PERMISO = 'tn.chat.permisoAvisos';
+/** Las marcas del permiso de notificaciones (chat/permiso.js): la misma hoja y la misma marca para CHAT y para la primera invitación. */
+export { MARCA_PREGUNTADO, MARCA_PERMISO };
 
-const leer = (clave) => {
-  try {
-    return globalThis.localStorage?.getItem(clave) ?? null;
-  } catch {
-    return null;
-  }
-};
-
-const guardar = (clave, valor) => {
-  try {
-    globalThis.localStorage?.setItem(clave, valor);
-  } catch {
-    // Sin almacenamiento (una ventana privada) se vuelve a preguntar la próxima vez: no rompe nada.
-  }
-};
+const leer = leerMarca;
+const guardar = guardarMarca;
 
 const porDefecto = {
   hojaDeCuenta,

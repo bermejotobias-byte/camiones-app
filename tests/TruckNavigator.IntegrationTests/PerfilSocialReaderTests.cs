@@ -44,7 +44,7 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
         await _connection.OpenAsync();
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
         await _db.Database.MigrateAsync();
-        _reader = new PerfilSocialReader(_db, new ProgressionReader(_db));
+        _reader = new PerfilSocialReader(_db, new ProgressionReader(_db), reloj: new RelojFijo(T0.AddHours(1)));
     }
 
     public async Task DisposeAsync()
@@ -518,6 +518,18 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
         // Sin sesion, o en tu propio perfil, no hay charla.
         Assert.Null(await De("abierta_tbf", null));
         Assert.Null(await De("yo_tbf", yo));
+
+        // A los 7 dias de mandada, la invitacion tuya sin aceptar -con AHORA NO o sin respuesta- vuelve a ofrecer invitar.
+        var pasados = new PerfilSocialReader(_db, new ProgressionReader(_db), reloj: new RelojFijo(T0.AddDays(7)));
+        Assert.Equal(new CharlaConVos("ninguna", null), (await pasados.LeerAsync("invitaste_tbf", yo, CancellationToken.None))!.Charla);
+        Assert.Equal(new CharlaConVos("ninguna", null), (await pasados.LeerAsync("ahorano_tbf", yo, CancellationToken.None))!.Charla);
+        Assert.Equal(new CharlaConVos("te-invito", recibida), (await pasados.LeerAsync("teinvito_tbf", yo, CancellationToken.None))!.Charla);
+        Assert.Equal(new CharlaConVos("abierta", aceptada), (await pasados.LeerAsync("abierta_tbf", yo, CancellationToken.None))!.Charla);
+    }
+
+    private sealed class RelojFijo(DateTimeOffset hora) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => hora.ToUniversalTime();
     }
 
     private async Task<Guid> CharlaAsync(Guid invitador, Guid otro, EstadoDeCharla estado)

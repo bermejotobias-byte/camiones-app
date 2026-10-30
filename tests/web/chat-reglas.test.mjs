@@ -152,7 +152,7 @@ test('kmEntre_mide_sobre_la_tierra', () => {
 
 test('mensajeDeRechazo_cada_motivo_con_su_texto', () => {
   const error = (motivo, detalle) => ({ status: 400, message: 'del servidor', problem: { motivo, detalle } });
-  const motivos = ['sin-alias', 'sin-camionero', 'a-uno-mismo', 'tope', 'en-espera', 'ya-invitaste', 'no-existe', 'no-se-puede'];
+  const motivos = ['sin-alias', 'sin-camionero', 'a-uno-mismo', 'tope', 'ya-invitaste', 'no-existe', 'no-se-puede'];
   const detalles = ['vacio', 'largo', 'corto', 'fuera', 'formato', 'pesado'];
 
   const textos = [

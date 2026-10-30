@@ -25,7 +25,7 @@ competir (2). La parte 4 son **los grupos**, que se apoyan en todo lo de acá.
 - **No hay chat público.** Descartado por ahora (el brainstorm v3 §12 lo pedía). **Quedan los grupos**, en
   la parte 4.
 - **Se puede invitar a cualquier camionero con alias**, como los desafíos desde el 25/10/2026.
-- **AHORA NO no deja insistir enseguida.**
+- **AHORA NO no deja insistir enseguida, y una invitación sin contestar se puede recordar a los 7 días** (30/10/2026, §5).
 - **Los mensajes llegan como notificación de la app**, aunque esté cerrada.
 - **Se mandan texto, audio, fotos y ubicación.**
 - **Durante el viaje, un mensaje sólo avisa con un sonido.**
@@ -85,17 +85,24 @@ competir (2). La parte 4 son **los grupos**, que se apoyan en todo lo de acá.
 - **Al otro le llega** como notificación (*X quiere conversar*) y en *Te quieren escribir* y *Te están
   esperando*.
 - **ACEPTAR** abre la charla para los dos. **El saludo, si había, es el primer mensaje** de la charla.
-- **AHORA NO** la cierra sin avisarle nada al que invitó: para él sigue *Esperando*. **Durante 7 días no
-  se puede volver a invitar** a quien dijo AHORA NO; después sí (es mi decisión, el usuario pidió que no
-  se pueda insistir enseguida). CONVERSAR en ese tiempo sigue en *Invitación enviada*.
-- **Una invitación no vence**: espera hasta que la contesten.
+- **AHORA NO** la cierra sin avisarle nada al que invitó: para él sigue *Esperando*.
+- **La invitación se puede volver a mandar a los 7 días** (decisión del usuario del 30/10/2026): cualquier
+  invitación mía sin aceptar —con AHORA NO o sin respuesta— se puede reenviar **a los 7 días de mandada (o de
+  la última vez que se mandó)**, como un recordatorio que **le vuelve a llegar al otro** (con su aviso y
+  otra vez en *Te quieren escribir*). El plazo corre desde que se mandó, no desde el AHORA NO. **Antes de los
+  7 días, para el que invita es lo mismo haya o no AHORA NO**: un solo motivo en la API (`ya-invitaste`) y
+  CONVERSAR en *Invitación enviada*; si fueran distintos, el que invita sabría quién dijo AHORA NO. Pasados
+  los 7 días, CONVERSAR vuelve a ofrecer invitar (con la hoja de siempre) en los dos casos. El reenvío
+  actualiza la fecha de la charla y el saludo si se manda uno nuevo (sin saludo nuevo conserva el anterior).
+- **Una invitación no vence**: espera hasta que la contesten, y quien la mandó puede recordarla cada 7 días.
 - **CANCELAR** una invitación propia: no hace falta en esta parte.
 - **Una vez aceptada, la charla no se cierra nunca** (salvo Bloquear o borrar la cuenta). No hay "salir"
   de una charla ni borrarla de la bandeja en esta parte.
 - **Tope**: **20 invitaciones sin contestar mandadas** por camionero (es mi decisión, como el de los
   duelos: sin moderación, el tope es lo que frena a quien invita a todos). Una invitación que recibió
   AHORA NO **cuenta como contestada**: no ocupa lugar del tope, aunque el que invitó la siga viendo
-  *Esperando*.
+  *Esperando*. Un recordatorio o un AHORA NO reenviado pasan por el mismo tope que una invitación nueva:
+  tratarlas distinto con 20 abiertas delataría el AHORA NO.
 - **Los 7 días son para el que invitó.** El que dijo AHORA NO **sí puede invitar** al otro cuando quiera
   (cambió de opinión); esa invitación nueva funciona como cualquier otra.
 
@@ -206,10 +213,13 @@ competir (2). La parte 4 son **los grupos**, que se apoyan en todo lo de acá.
 - **Desde el ⋮ de la conversación y desde el perfil del otro** (en el ⋮ junto a Reportar). Se confirma
   con `askConfirm` (CLAUDE.md: `confirm()` no existe en el WebView).
 - **Qué hace**: el bloqueado **no te puede escribir, ni invitar, ni desafiar, ni seguir**. Si te seguía,
-  deja de seguirte; **los duelos abiertos entre los dos se cancelan** (no cuentan para el historial); una
-  invitación pendiente entre los dos se cierra. Tampoco aparece en tus sugerencias ni vos en las suyas.
+  deja de seguirte; **los duelos abiertos entre los dos se cancelan** (no cuentan para el historial); la
+  invitación pendiente entre los dos se cierra: **la que mandaste vos se borra; la que mandó el bloqueado se
+  cierra como un AHORA NO** (no se borra: que desaparezca de su bandeja y su CONVERSAR cambie delataría el
+  bloqueo, y es lo único que le llegaría sin buscarlo). Tampoco aparece en tus sugerencias ni vos en las suyas.
 - **No se le avisa nada.** Para él, sus mensajes salen con ✓ y nunca llegan a ✓✓; sus invitaciones
-  quedan *Esperando*; sus desafíos dan el mismo rechazo que un alias que no existe (`sin-camionero`); su
+  quedan *Esperando* (también la que ya había mandado antes del bloqueo, y a los 7 días puede reenviarla
+  sin que le llegue a nadie); sus desafíos dan el mismo rechazo que un alias que no existe (`sin-camionero`); su
   SEGUIR no hace nada visible de error (es mi decisión: el bloqueo no se delata).
 - **Lo que él manda mientras está bloqueado se guarda, oculto para vos**: cada mensaje lleva una marca
   de *no entregado*. Él lo sigue viendo en su charla con ✓, en cualquier teléfono y al recargar (si
@@ -280,13 +290,13 @@ que desde la máquina no se ven**: todo lo nativo se prueba en el teléfono del 
 | `GET` · `PUT` · `DELETE /api/social/bloqueados[/{alias}]` | Listar, bloquear y desbloquear |
 
 El perfil ajeno (`PerfilSocial`) suma lo que la pantalla necesita para CONVERSAR (sin charla, invitación
-mandada, en espera por AHORA NO, charla abierta con su id) y si lo bloqueaste. Son **campos nuevos y
+mandada (con o sin AHORA NO: no se distingue), charla abierta con su id) y si lo bloqueaste. Son **campos nuevos y
 opcionales**, para que la app instalada siga andando (la regla de `alternatives` y de `liga`).
 
 ## 14. Riesgos que se aceptan
 
 - **Sin moderación**, cualquiera con alias puede invitarte. Lo acotan la invitación (no llega ningún
-  mensaje hasta que aceptás), AHORA NO con sus 7 días, el tope de 20, Bloquear y REPORTAR USUARIO, que
+  mensaje hasta que aceptás), AHORA NO con sus 7 días de espera para reenviar, el tope de 20, Bloquear y REPORTAR USUARIO, que
   sigue sin quién lo lea (L-12). **Antes de los grupos (parte 4) hay que volver a esto**: en un grupo no
   hay invitación que frene.
 - **Los mensajes no están cifrados de punta a punta**: el servidor los guarda y los puede leer quien
@@ -297,7 +307,7 @@ opcionales**, para que la app instalada siga andando (la regla de `alternatives`
 ## 15. Decisiones mías (se pueden corregir)
 
 - Dos invitaciones cruzadas son un sí de los dos.
-- AHORA NO bloquea volver a invitar **7 días**.
+- Una invitación mía sin aceptar, con AHORA NO o sin respuesta, se puede reenviar a los **7 días** de mandada; antes, el mismo motivo para las dos (decisión del usuario, 30/10/2026).
 - **20 invitaciones** sin contestar como tope.
 - Texto hasta **2.000** caracteres, saludo hasta **140**, foto de lado mayor **1.600 px** y hasta **2 MB**.
 - Audio de **1 segundo a 2 minutos**.
