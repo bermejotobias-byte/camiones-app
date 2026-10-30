@@ -4605,6 +4605,17 @@ prendidas en el mapa). Tres decisiones finas:
   Con una parada abierta se escribe cada 30 s y no cada segundo. Se **olvidan al mostrarlas**. Si se pierden,
   se pierden las tarjetas y nada más.
 - **El origen no cuenta**: quedarse cinco minutos en el depósito antes de arrancar no es una parada.
+- **Si la app se reabre con el viaje abierto** no hay contador en memoria: al terminar se leen las paradas
+  que el viaje dejó guardadas y se muestran antes de olvidarlas, no se borran sin que nadie las vea.
+
+### Salir de la vista con la hoja de llegada arriba (revisión final, 30/10/2026)
+
+Si la hoja *Llegaste a…* se cancela porque la vista del mapa se desmontó (el S.O.S., una pestaña del zócalo,
+un aviso del chat), **el final no salta a `#fin`**: no se le roba la pantalla a quien se fue a Emergencia.
+`alTerminar` resuelve `{ cancelado }` y `arrive()`, *Llegué* y `valorarAlTerminar` no siguen si es `true`. El
+viaje ya quedó cerrado en el servidor y las paradas se descartan, como al cancelar siempre. LISTO y *Ahora no*
+siguen yendo al final. Y un ícono tocado en la ficha mientras la mano todavía viaja (cambiar o retirar) lee
+el veredicto cuando le toca salir de la cola, no al tocar: si la mano se retiró, no manda nada.
 
 ### Guardar para después
 

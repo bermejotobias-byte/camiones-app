@@ -311,8 +311,8 @@ public static class PoiEndpoints
 
     /// <summary>
     /// Arma los <see cref="PoiDto"/> de un lote de lugares: la aptitud para el camion indicado, lo que la
-    /// comunidad dice âva aparte de lo verificado y siempre viaja: una consulta de votos por lote,
-    /// filtrada por el tipo del camion, con tu voto y tus iconos si hay sesionâ y los alias de quienes
+    /// comunidad dice (va aparte de lo verificado y siempre viaja: una consulta de votos por lote,
+    /// filtrada por el tipo del camion, con tu voto y tus iconos si hay sesion) y los alias de quienes
     /// aportaron lugares. Lo usan la lista y el lugar por id, para que digan lo mismo.
     /// </summary>
     private static async Task<List<PoiDto>> BuildAsync(

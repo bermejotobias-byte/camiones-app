@@ -119,7 +119,7 @@ const alLlegarA = (poiId, extra = {}) => ({
 /** Lanza `alTerminar` y deja que corra hasta que se queda esperando la hoja (o termina). */
 async function lanzar(m, datos) {
   const terminado = { listo: false };
-  const promesa = m.llegada.alTerminar(datos).then(() => { terminado.listo = true; });
+  const promesa = m.llegada.alTerminar(datos).then((resultado) => { terminado.listo = true; terminado.resultado = resultado; });
   await vaciar();
   return { promesa, terminado };
 }
@@ -325,7 +325,7 @@ test('el controlador nunca tira: si algo falla por dentro el final igual sigue',
   assert.deepEqual(m.eventos.at(-1), 'cerrar');
 });
 
-test('cancelar con la hoja arriba la cierra sin guardar y el final deja de esperar', async () => {
+test('cancelar con la hoja arriba la cierra sin guardar y dice cancelado: quien llama NO sigue al final', async () => {
   const m = montar();
   const { promesa, terminado } = await lanzar(m, alLlegarA('gomeria'));
 
@@ -333,12 +333,13 @@ test('cancelar con la hoja arriba la cierra sin guardar y el final deja de esper
   await promesa;
 
   assert.equal(terminado.listo, true);
+  assert.deepEqual(terminado.resultado, { cancelado: true }, 'la vista se desmonto (S.O.S., zocalo): el final no le roba la pantalla');
   assert.equal(m.solo('votePoi').length, 0);
   assert.equal(seNegoHace7Dias('gomeria', T0 + 100 * MIN), false, 'cancelar no es Ahora no');
   assert.equal(m.hoja.innerHTML, '');
 });
 
-test('cancelar mientras se le pregunta al servidor no sube nada despues', async () => {
+test('cancelar mientras se le pregunta al servidor no sube nada despues, y tambien dice cancelado', async () => {
   let responder;
   const m = montar({ api: { poi: () => new Promise((r) => { responder = r; }) }, espera: 5000 });
   const promesa = m.llegada.alTerminar(alLlegarA('gomeria'));
@@ -346,9 +347,29 @@ test('cancelar mientras se le pregunta al servidor no sube nada despues', async 
 
   m.llegada.cancelar();
   responder({ ...GOMERIA, community: { ...sinVotar } });
-  await promesa;
 
+  assert.deepEqual(await promesa, { cancelado: true });
   assert.equal(m.nodosPedidos(), 0);
+});
+
+test('las salidas normales (LISTO, Ahora no, y no pedir nada) dicen cancelado: false: el final SI sigue', async () => {
+  const a = montar();
+  const lanzada = await lanzar(a, alLlegarA('gomeria'));
+  a.hoja.tocar('ahora-no');
+  await lanzada.promesa;
+  assert.deepEqual(lanzada.terminado.resultado, { cancelado: false });
+
+  const b = montar();
+  const lanzadaB = await lanzar(b, alLlegarA('estacion'));   // otro lugar: el Ahora no de arriba vale para la gomeria
+  b.hoja.tocar('mano', { veredicto: 'Suitable' });
+  await vaciar();
+  b.hoja.tocar('listo');
+  await lanzadaB.promesa;
+  assert.deepEqual(lanzadaB.terminado.resultado, { cancelado: false });
+
+  const c = montar();
+  const sinNada = await lanzar(c, alLlegarA('sin-lugar', { destino: { lat: -33, lng: -58 } }));
+  assert.deepEqual(sinNada.terminado.resultado, { cancelado: false });
 });
 
 /* ---------------------------------------------------------------------------
@@ -434,6 +455,40 @@ test('al abandonar: las tarjetas van en una hoja sobre el mapa con LISTO, y el d
   assert.equal(terminado.listo, true);
   assert.equal(m.hoja.innerHTML, '');
   assert.deepEqual(m.eventos.slice(-1), ['cerrar']);
+});
+
+test('la app se reabrio con el viaje abierto: sin contador en memoria, las paradas guardadas se muestran antes de olvidarlas', async () => {
+  guardar(contadorQueParo([[ESTACION, 12], [COMEDOR, 40]]));
+  assert.equal(leer('v1').length, 2);
+
+  // Llegué: sin contador (contador: null), las paradas del viaje se leen del almacen.
+  const m = montar();
+  await lanzar(m, alLlegarA('sin-lugar', { contador: null, destino: { lat: -33, lng: -58 } }));
+
+  assert.deepEqual(m.paradasDejadas().map((t) => t.poi.id), ['comedor', 'estacion'], 'se leyeron y se muestran');
+  assert.deepEqual(leer('v1'), [], 'y recien entonces se olvidan');
+});
+
+test('abandonar un viaje retomado, sin contador: las paradas guardadas van en la hoja sobre el mapa', async () => {
+  guardar(contadorQueParo([[ESTACION, 20]]));
+
+  const m = montar();
+  const { promesa, terminado } = await lanzar(m, alLlegarA('gomeria', { modo: 'abandono', contador: null }));
+
+  assert.ok(m.hoja.innerHTML.includes('Paraste en Lugar estacion'));
+  assert.deepEqual(leer('v1'), []);
+
+  m.hoja.tocar('listo');
+  await promesa;
+  assert.deepEqual(terminado.resultado, { cancelado: false });
+});
+
+test('sin contador y sin nada guardado no hay tarjetas ni se rompe', async () => {
+  const m = montar();
+  const { terminado } = await lanzar(m, alLlegarA('sin-lugar', { contador: null, destino: { lat: -33, lng: -58 } }));
+
+  assert.equal(terminado.listo, true);
+  assert.equal(m.paradasDejadas(), null);
 });
 
 test('al abandonar sin paradas no sube nada', async () => {
@@ -618,6 +673,7 @@ test('arrive() pide la valoracion DESPUES de apagar la navegacion y antes de ir 
 
   assert.ok(apagar >= 0 && pedir > apagar, 'primero se apaga');
   assert.ok(fin > pedir, 'el final espera a la hoja');
+  assert.ok(/const \{ cancelado \} = await valorarAlTerminar\(trip, 'llego'\)/.test(f) && /if \(!cancelado\) go\('fin'\)/.test(f), 'y no salta si la vista se desmonto con la hoja arriba');
   assert.ok(f.includes("valorarAlTerminar(trip, 'llego-sin-cerrar')"), 'si cerrar falla, igual se pide');
   assert.ok(f.indexOf("valorarAlTerminar(trip, 'llego-sin-cerrar')") > f.indexOf('catch (error)'), 'y es despues del error');
   assert.ok(f.indexOf('trip.invitado') < f.indexOf('finishTrip') && !/invitado[\s\S]{0,200}valorarAlTerminar/.test(f.slice(0, f.indexOf('finishTrip'))), 'el invitado nunca la pide');
@@ -633,8 +689,9 @@ test('Llegué (closeTrip con arrived) pide la valoracion despues de apagar la na
 
   assert.ok(apagar > 0 && pedirLlegue > apagar, 'primero se apaga');
   assert.ok(fin > pedirLlegue, 'el final espera a la hoja');
+  assert.ok(/const \{ cancelado \} = await valorarAlTerminar\(trip, 'llego'\)/.test(f) && /if \(!cancelado\) go\('fin'\)/.test(f), 'y no salta si la vista se desmonto con la hoja arriba');
   assert.ok(pedirAbandono > fin, 'abandonar tambien pide, pero no va al final');
-  assert.ok(!/invitado[\s\S]*?go\(arrived/.test('') && f.indexOf('trip?.invitado') < desdeServidor, 'el invitado se cierra antes y no pide');
+  assert.ok(f.indexOf('trip?.invitado') < desdeServidor, 'el invitado se cierra antes y no pide');
   assert.ok(!f.slice(0, desdeServidor).includes('valorarAlTerminar'), 'el invitado nunca pide');
 });
 
@@ -644,6 +701,8 @@ test('valorarAlTerminar apaga la navegacion si por algun camino siguiera prendid
   const pedir = f.indexOf('llegada.alTerminar');
 
   assert.ok(apagar >= 0 && pedir > apagar);
+  assert.ok(f.includes('if (cancelado) return { cancelado }') && f.indexOf('if (cancelado)') < f.indexOf('drawSheet()'), 'cancelado: no dibuja una hoja en una vista que ya no esta');
+  assert.ok(f.includes('leerParadas(trip.id)'), 'abandonar sin contador mira lo que quedo guardado');
 });
 
 test('la posicion del viaje se cuenta sin el invitado y se guarda', () => {

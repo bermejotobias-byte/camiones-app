@@ -11,6 +11,9 @@
  *    votar dos veces no cobra dos veces), y despues de "Ahora no" no se vuelve a pedir por 7 dias.
  *  - Quien llama espera: `alTerminar` resuelve cuando la hoja se cerro (LISTO o Ahora no), y recien
  *    entonces la pantalla sigue al final. Nunca tira: si algo falla, el viaje igual termina.
+ *  - Resuelve `{ cancelado }`: si la pantalla se desmonto con la hoja arriba (S.O.S., el zocalo, un
+ *    aviso del chat) `cancelado` es true y quien llama NO sigue al final ni dibuja: no se le roba la
+ *    pantalla a quien se fue a Emergencia. Las salidas normales (LISTO, Ahora no) dan `cancelado: false`.
  *
  * Es un modulo con dependencias inyectadas para probarlo entero sobre el DOM de juguete
  * (tests/web/valorar-llegada.test.mjs): `navigate.js` solo le pasa la hoja, el camion y el servidor.
@@ -18,7 +21,7 @@
 
 import { hojaDeLlegada, hojaDeParadas, EXPERIENCIA } from './valorar.js';
 import { montarTarjetas } from './tarjetas.js';
-import { lugarDeLlegada, paradasParaValorar, olvidar, ahoraNo, seNegoHace7Dias } from './paradas.js';
+import { lugarDeLlegada, paradasParaValorar, olvidar, ahoraNo, seNegoHace7Dias, crearContador, leer as leerParadas } from './paradas.js';
 
 /** Cuanto se espera al servidor para saber si ya votaste; pasado esto, se pide igual. */
 const ESPERA_DEL_SERVIDOR_MS = 4000;
@@ -162,9 +165,11 @@ export function crearLlegada(d) {
    *        servidor no cerro el viaje (la hoja sube igual, las paradas esperan al cierre de verdad);
    *        'abandono': se salio sin llegar (las tarjetas van en una hoja sobre el mapa).
    * @param {string}   p.viajeId
-   * @param {object}   p.contador   el contador de paradas del viaje (paradas.js), o null
+   * @param {object}   p.contador   el contador de paradas del viaje (paradas.js), o null; sin el (la app se
+   *        reabrio con el viaje abierto) se toman las paradas que el viaje dejo guardadas
    * @param {{poiId?:string, lat:number, lng:number}} p.destino
    * @param {object[]} p.lugares    los lugares de la app (PoiDto)
+   * @returns {Promise<{cancelado:boolean}>}
    */
   async function alTerminar({ modo, viajeId, contador, destino, lugares }) {
     cancelado = false;
@@ -179,6 +184,8 @@ export function crearLlegada(d) {
       cierreDeLaHoja?.();
       d.alCerrar();
     }
+
+    return { cancelado };
   }
 
   async function pedir({ modo, viajeId, contador, destino, lugares }) {
@@ -196,8 +203,12 @@ export function crearLlegada(d) {
     const delDestino = llego ? lugarDeLlegada(lugares, destino) : null;
     const destinoId = delDestino?.id ?? null;
 
-    const paradas = cierraElViaje && contador
-      ? paradasParaValorar(contador, { destinoId })
+    // Sin contador en memoria (se reabrio la app con el viaje abierto) las paradas que quedaron guardadas
+    // se leen y se muestran antes de olvidarlas: no se borran sin que nadie las vea.
+    const cuenta = contador ?? (cierraElViaje && viajeId ? crearContador({ viajeId, lugares: [], paradas: leerParadas(viajeId) }) : null);
+
+    const paradas = cierraElViaje && cuenta
+      ? paradasParaValorar(cuenta, { destinoId })
         .map((p) => ({ poi: lugares.find((l) => l.id === p.poiId), minutos: p.minutos }))
         .filter((p) => p.poi && !seNegoHace7Dias(p.poi.id, ms))
       : [];
@@ -232,7 +243,7 @@ export function crearLlegada(d) {
   return {
     alTerminar,
 
-    /** La pantalla se va con la hoja arriba: se cierra sin guardar nada y `alTerminar` resuelve. */
+    /** La pantalla se va con la hoja arriba: se cierra sin guardar nada y `alTerminar` resuelve con `cancelado`. */
     cancelar: () => { cancelado = true; cierreDeLaHoja?.(); }
   };
 }

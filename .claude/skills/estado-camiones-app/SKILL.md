@@ -63,7 +63,7 @@ notificaciones van por **FCM con sólo ids**: la cáscara pide el contenido con 
 (una marca en `Preferences` o el servicio de GPS vivo, vence a las 12 h: ante la duda, callar). El zócalo
 pasó a cinco (GPS · JUEGOS · PERFIL · CHAT · MÁS, con el S.O.S. arriba en MÁS). Se construyó en cinco
 tandas de subagentes (A–E, el plan en `docs/superpowers/plans/2026-10-26-lo-social-parte-3-chat.md`).
-Tests: **727 unitarios, 959 de integración (15 contra GraphHopper) y 3243 web**, 1686 en .NET. **Falta
+Tests: **727 unitarios, 959 de integración (15 contra GraphHopper) y 3409 web**, 1721 en .NET. **Falta
 el proyecto de Firebase**, que crea el usuario con su cuenta (`docs/deploy.md`, "Firebase"): hasta
 entonces el APK compila y anda **sin avisos** (`avisos: sin firebase` en el log) y la API de Production
 **no arranca** sin la cuenta de servicio. **Falta todo lo nativo en el teléfono**: la notificación con la

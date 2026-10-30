@@ -119,6 +119,10 @@ Tres por tipo, siempre los mismos y en el mismo orden (aprobados con los bocetos
   mapa todavía montado, sube la hoja; **la pantalla del final espera a LISTO o *Ahora no*** y después
   sigue como hoy. Si cerrar el viaje falló, la hoja sube igual (el voto no depende del viaje). Así nada
   sube mientras se navega.
+- **Si la vista se desmonta con la hoja arriba** (S.O.S., una pestaña del zócalo, un aviso del chat), la
+  hoja se cancela y **el final no salta**: no se le roba la pantalla a quien se fue a Emergencia (revisión
+  final, AD-63). El viaje ya está cerrado en el servidor y las paradas se descartan. LISTO y *Ahora no* sí
+  siguen al final.
 - Si hay más de un lugar a 60 m, va el más cercano.
 
 ### Si paraste en el camino

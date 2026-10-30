@@ -1154,7 +1154,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
     // Nada sube mientras se navega: por si algun camino llegara aca con el guiado prendido.
     if (prepared || stopWatching) stopNavigating();
 
-    if (modo === 'abandono' && !contador) return;
+    // Abandonar sin contador (la app se reabrio) solo pide si el viaje dejo paradas guardadas.
+    if (modo === 'abandono' && !contador && !leerParadas(trip.id).length) return { cancelado: false };
 
     const fin = { lat: trip.destinationLatitude, lng: trip.destinationLongitude };
     const poiId = destination && metrosEntre(destination, fin) < 30 ? destination.poiId : undefined;
@@ -1164,13 +1165,19 @@ export function navigateView(host, { openDrawer, go, puede }) {
       ? lugaresDelViaje
       : await Promise.race([cargarLugaresDelViaje(), new Promise((resolver) => setTimeout(() => resolver([]), 4000))]);
 
-    await llegada.alTerminar({ modo, viajeId: trip.id, contador, destino: { ...fin, poiId }, lugares });
+    const { cancelado } = await llegada.alTerminar({ modo, viajeId: trip.id, contador, destino: { ...fin, poiId }, lugares });
 
     // Si el servidor no cerro el viaje sigue abierto, y su cuenta tambien.
     if (modo !== 'llego-sin-cerrar') contador = null;
 
+    // Si la vista se desmonto con la hoja arriba (S.O.S., el zocalo, un aviso del chat) ya no hay hoja
+    // que dibujar, y quien llama no sigue al final: no se le roba la pantalla a quien se fue a otra.
+    if (cancelado) return { cancelado };
+
     // Al final del viaje se va a la pantalla del final; en las otras la hoja vuelve a ser la de reposo.
     if (modo !== 'llego') drawSheet();
+
+    return { cancelado };
   }
 
   function abrirFicha(id) {
@@ -2358,8 +2365,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
           // Recien ahora, con la navegacion apagada y el viaje cerrado, sube la hoja de valorar el lugar de la
           // llegada; el final espera a LISTO o Ahora no.
-          await valorarAlTerminar(trip, 'llego');
-          go('fin');
+          const { cancelado } = await valorarAlTerminar(trip, 'llego');
+          if (!cancelado) go('fin');
           return;
         }
         deliveryOrder = null;
@@ -2781,11 +2788,12 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
       // La navegacion ya esta apagada: ahora si puede subir la hoja de valorar el lugar de la llegada, y el
       // final espera a LISTO o Ahora no.
-      await valorarAlTerminar(trip, 'llego');
+      const { cancelado } = await valorarAlTerminar(trip, 'llego');
 
       // La pantalla de fin de viaje reemplaza al aviso de antes: ahi se ven los
-      // kilometros, la EXP y lo desbloqueado, y ahi esta la mascota.
-      go('fin');
+      // kilometros, la EXP y lo desbloqueado, y ahi esta la mascota. Si la vista se desmonto con la
+      // hoja arriba (el S.O.S., una pestana del zocalo) el final no salta: el viaje ya esta cerrado.
+      if (!cancelado) go('fin');
       return;
     } catch (error) {
       toastError(error.message);

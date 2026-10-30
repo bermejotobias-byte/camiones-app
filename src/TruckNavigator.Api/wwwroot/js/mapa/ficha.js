@@ -209,12 +209,11 @@ export function crearFicha(d) {
     if (!camion) return;
 
     const poi = actual;
-    const voto = poi.community?.yourVote;
     const catalogo = EXPERIENCIA[poi.category] ?? [];
     if (!catalogo.some((e) => e.codigo === codigo)) return;
 
     // Los iconos son de quien ya voto la mano: sin ella no hay nada que mandar.
-    if (!voto) { d.toast('Primero elegí Apto o No apto.'); return; }
+    if (!poi.community?.yourVote) { d.toast('Primero elegí Apto o No apto.'); return; }
 
     const antes = poi.community;
     const marcados = new Set(antes.yourHighlights ?? []);
@@ -235,6 +234,18 @@ export function crearFicha(d) {
     iconosEnCamino++;
 
     encolar(async () => {
+      // El veredicto se lee ACA, cuando le toca salir de la cola: si la mano todavia viajaba (cambiar
+      // o retirar) ya termino, y mandar el que se leyo al tocar dejaba guardada la mano equivocada.
+      const voto = poi.community?.yourVote;
+
+      if (!voto) {
+        // La mano se retiro mientras tanto: los iconos se fueron con ella y no hay nada que mandar.
+        iconosEnCamino--;
+        d.toast('Primero elegí Apto o No apto.');
+        if (actual === poi) dibujar();
+        return;
+      }
+
       try {
         const { community } = await d.api.votePoi(poi.id, camion.id, voto, lista);
         iconosEnCamino--;

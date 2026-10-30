@@ -320,6 +320,48 @@ test('dos íconos tocados seguidos se mandan de a uno, en orden, y el segundo ll
   assert.deepEqual(ficha.abierta().community.yourHighlights, ['banos', 'comida']);
 });
 
+test('un ícono tocado mientras la mano cambia de veredicto sale con el veredicto NUEVO', async () => {
+  const resueltos = [];
+  const { hoja, ficha, solo } = montar({
+    api: { votePoi: (id, truck, veredicto, lista) => new Promise((r) => resueltos.push(() => r({ community: { ...sinVotar, yourVote: veredicto, yourHighlights: lista ?? [] }, earned: null }))) }
+  });
+  ficha.abrir(lugar({ community: { ...sinVotar, yourVote: 'Suitable', yourHighlights: [] } }));
+
+  hoja.tocar('mano', { veredicto: 'NotSuitable' });
+  await vaciar();
+  hoja.tocar('destacado', { codigo: 'banos' });   // la mano todavía viaja: se ve el Apto de antes
+  await vaciar();
+  assert.equal(solo('votePoi').length, 1, 'el ícono espera a la mano');
+
+  resueltos.shift()();
+  await vaciar();
+  resueltos.shift()();
+  await vaciar();
+
+  assert.deepEqual(solo('votePoi')[0], ['votePoi', 'p1', 'c1', 'NotSuitable']);
+  assert.deepEqual(solo('votePoi')[1], ['votePoi', 'p1', 'c1', 'NotSuitable', ['banos']], 'no Suitable, que dejaba guardada la mano equivocada');
+  assert.equal(ficha.abierta().community.yourVote, 'NotSuitable');
+});
+
+test('un ícono tocado mientras se retira la mano no manda nada: el voto retirado no vuelve a nacer', async () => {
+  let soltar;
+  const { hoja, ficha, solo, avisos } = montar({ api: { retirePoiVote: () => new Promise((r) => { soltar = r; }) } });
+  ficha.abrir(lugar({ community: { ...sinVotar, yourVote: 'Suitable', yourHighlights: [] } }));
+
+  hoja.tocar('mano', { veredicto: 'Suitable' });   // retirar
+  await vaciar();
+  hoja.tocar('destacado', { codigo: 'banos' });
+  await vaciar();
+
+  soltar(null);
+  await vaciar();
+
+  assert.equal(solo('votePoi').length, 0, 'ni un PUT');
+  assert.equal(ficha.abierta().community.yourVote, null);
+  assert.deepEqual(avisos.at(-1), ['toast', 'Primero elegí Apto o No apto.']);
+  assert.ok(!/aria-pressed="true"/.test(hoja.innerHTML.match(/<button[^>]*data-codigo="banos"[^>]*>/)[0]), 'y el ícono no queda marcado');
+});
+
 test('si el servidor rechaza el ícono, vuelve a lo que dice el servidor y avisa', async () => {
   const { hoja, ficha, avisos } = montar({
     api: {
