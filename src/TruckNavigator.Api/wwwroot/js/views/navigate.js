@@ -767,8 +767,6 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
   /** En reposo, al quedar quieto el mapa: el recuadro visible, con un segundo de espera. */
   function escucharElMapaParaReportes() {
-    // Salir del mapa no cierra el viaje: con uno abierto, la marca de viaje de la cascara se queda.
-    stopNavigating({ marca: !state.activeTrip });
     quitarIdle?.();
     quitarIdle = gl.onIdle(debounce(() => {
       if (stage !== 'navigation') cargarReportes();

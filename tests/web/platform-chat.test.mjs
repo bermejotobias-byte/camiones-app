@@ -521,6 +521,11 @@ test('la_marca_del_viaje_sale_al_empezar_al_retomar_y_en_las_DOS_salidas_tambien
   assert.match(limpieza, /stopNavigating\(\{ marca: !state\.activeTrip \}\)/, 'salir del mapa con un viaje abierto conserva la marca');
   assert.doesNotMatch(limpieza, /stopNavigating\(\)/, 'la limpieza no puede sacar la marca a ciegas');
 
+  // Y es la ÚNICA llamada con `marca`: una copia en otra función (se coló una en escucharElMapaParaReportes,
+  // que corre al cargar el mapa y apagaba la navegación) rompe el viaje.
+  assert.equal((navigate.match(/stopNavigating\(\{ marca: /g) ?? []).length, 1, 'una sola llamada con marca');
+  assert.doesNotMatch(cuerpo('escucharElMapaParaReportes', '\n  }\n'), /stopNavigating/, 'escuchar los reportes no apaga la navegación');
+
   // closeTrip: los dos caminos (el del invitado y el del servidor) apagan la navegación.
   const cierre = cuerpo('closeTrip', '\n  /* ----');
   const invitado = cierre.slice(cierre.indexOf('trip?.invitado'), cierre.indexOf('await withBusy'));
