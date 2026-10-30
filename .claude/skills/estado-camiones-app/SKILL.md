@@ -48,7 +48,7 @@ tarjetas *Paraste en…* a la pantalla del final o, al abandonar, a una hoja sob
 pide, *Ahora no* vale 7 días y el invitado no ve nada (su ficha tiene el motivo `valorar`). **Guardar no
 está** (los lugares guardados son sólo Casa y Depósito); Compartir manda un enlace de openstreetmap.org. Se
 construyó en tres tandas de subagentes (A–C, el plan en `docs/superpowers/plans/2026-10-29-valorar-lugares.md`).
-Tests: **741 unitarios, 980 de integración (15 contra GraphHopper) y 3403 web**, 1721 en .NET. **Falta el
+Tests: **741 unitarios, 980 de integración (15 contra GraphHopper) y 3409 web**, 1721 en .NET. **Falta el
 teléfono**: el arrastre con el dedo, la sensación de la animación y un viaje de verdad con una parada y una
 llegada; desde la máquina se vio la lógica con pasos de 25 m o menos, no el dedo. La skill de diseño tiene su
 §26.
@@ -63,7 +63,7 @@ notificaciones van por **FCM con sólo ids**: la cáscara pide el contenido con 
 (una marca en `Preferences` o el servicio de GPS vivo, vence a las 12 h: ante la duda, callar). El zócalo
 pasó a cinco (GPS · JUEGOS · PERFIL · CHAT · MÁS, con el S.O.S. arriba en MÁS). Se construyó en cinco
 tandas de subagentes (A–E, el plan en `docs/superpowers/plans/2026-10-26-lo-social-parte-3-chat.md`).
-Tests: **727 unitarios, 959 de integración (15 contra GraphHopper) y 3409 web**, 1721 en .NET. **Falta
+Tests: **727 unitarios, 959 de integración (15 contra GraphHopper) y 3243 web**, 1686 en .NET. **Falta
 el proyecto de Firebase**, que crea el usuario con su cuenta (`docs/deploy.md`, "Firebase"): hasta
 entonces el APK compila y anda **sin avisos** (`avisos: sin firebase` en el log) y la API de Production
 **no arranca** sin la cuenta de servicio. **Falta todo lo nativo en el teléfono**: la notificación con la
