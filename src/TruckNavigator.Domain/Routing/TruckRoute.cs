@@ -239,7 +239,9 @@ public interface ITruckRouteCalculator
 ///   <item>
 ///     <b>Tramos que dependen de la excepcion de acceso.</b> Circular fuera de
 ///     la Red "para llegar al destino por el camino mas corto" es legal, pero
-///     hay que poder justificarlo. Menos es mejor.
+///     hay que poder justificarlo. Menos es mejor. Un tramo local de fuera de CABA
+///     no cuenta: ahi no hay excepcion que justificar, y contarlo recomendaba de Posadas
+///     a Rosario una ruta mas de una hora mas lenta por tener menos tramos.
 ///   </item>
 ///   <item>
 ///     <b>Duracion</b>, pero con tolerancia: dos rutas que difieren en menos de
@@ -285,9 +287,12 @@ public sealed class TruckRouteComparer : IComparer<TruckRoute>
             return bloqueosX.CompareTo(bloqueosY);
         }
 
-        if (x.AccessLegs.Count != y.AccessLegs.Count)
+        var accesosX = x.AccessLegs.Count(DependeDeLaExcepcion);
+        var accesosY = y.AccessLegs.Count(DependeDeLaExcepcion);
+
+        if (accesosX != accesosY)
         {
-            return x.AccessLegs.Count.CompareTo(y.AccessLegs.Count);
+            return accesosX.CompareTo(accesosY);
         }
 
         if (Math.Abs(x.DurationSeconds - y.DurationSeconds) > EquivalentSeconds)
@@ -299,6 +304,9 @@ public sealed class TruckRouteComparer : IComparer<TruckRoute>
         // porque aca mas es mejor.
         return y.HeavyNetworkSharePercent.CompareTo(x.HeavyNetworkSharePercent);
     }
+
+    private static bool DependeDeLaExcepcion(RouteRestrictionNote tramo) =>
+        !tramo.Findings.Any(f => f.Kind == RestrictionKind.LocalStretch);
 }
 
 /// <summary>Error recuperable del motor de ruteo (sin ruta, punto inalcanzable, etc.).</summary>

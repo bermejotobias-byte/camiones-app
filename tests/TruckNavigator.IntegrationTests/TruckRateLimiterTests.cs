@@ -159,7 +159,7 @@ public class TruckRateLimiterTests
 
     [Theory]
     [InlineData("GET", "/api/health")]
-    [InlineData("GET", "/tiles/amba.pmtiles")]
+    [InlineData("GET", "/tiles/servicio.pmtiles")]
     [InlineData("GET", "/js/app.js")]
     public async Task What_is_not_the_API_never_gets_cut(string method, string path)
     {

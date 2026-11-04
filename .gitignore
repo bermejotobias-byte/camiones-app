@@ -15,7 +15,7 @@ routing/*.jar
 routing/*.osm.pbf
 routing/graph-cache/
 
-## Osmosis, que descarga crop-amba.ps1 para recortar el extract al AMBA
+## Osmosis, que usa crop-servicio.ps1 para recortar el extract, y pmtiles
 routing/tools/
 
 ## APKs: los genera build-apk.ps1, no se versionan

@@ -153,6 +153,46 @@ public class RutaFueraDeCabaTests
     }
 
     [Fact]
+    public async Task Las_alternativas_exploran_menos_solo_si_el_viaje_sale_de_CABA()
+    {
+        var adentro = Motor(Respuesta([Barracas, Palermo], [[0, 1, "primary"]]));
+        var afuera = Motor(Respuesta([Avellaneda, Palermo], [[0, 1, "primary"]]));
+
+        await Calculador(adentro).CalculateAlternativesAsync(Semi(), Barracas, Palermo, Noon);
+        await Calculador(afuera).CalculateAlternativesAsync(Semi(), Avellaneda, Palermo, Noon);
+
+        Assert.DoesNotContain("max_exploration_factor", adentro.Pedidos[0]);
+        Assert.Contains("\"alternative_route.max_exploration_factor\":1.07", afuera.Pedidos[0]);
+    }
+
+    [Fact]
+    public async Task Un_punto_fuera_del_grafo_dice_que_queda_fuera_del_mapa()
+    {
+        var motor = new MotorDeMentira(HttpStatusCode.BadRequest,
+            """{"message":"Cannot find point 0: -29.7555,-57.0861","hints":[]}""");
+
+        var error = await Assert.ThrowsAsync<RoutingException>(
+            () => Calculador(motor).CalculateAsync(Semi(), new GeoPoint(-29.7555, -57.0861), Palermo, Noon));
+
+        Assert.Equal(RoutingMessages.PuntoFueraDelMapa, error.Message);
+        Assert.Equal(
+            "Ese punto queda fuera del mapa. Por ahora las rutas llegan hasta la frontera: elegí el paso de frontera como origen.",
+            error.Message);
+    }
+
+    [Fact]
+    public async Task Sin_conexion_entre_los_puntos_dice_lo_de_siempre()
+    {
+        var motor = new MotorDeMentira(HttpStatusCode.BadRequest,
+            """{"message":"Connection between locations not found","hints":[]}""");
+
+        var error = await Assert.ThrowsAsync<RoutingException>(
+            () => Calculador(motor).CalculateAsync(Semi(), Barracas, Palermo, Noon));
+
+        Assert.Equal("Connection between locations not found", error.Message);
+    }
+
+    [Fact]
     public void La_respuesta_dice_el_enCaba_de_cada_ruta()
     {
         var ruta = new TruckRoute(1, 1, [], [], [], [], 0) { EnCaba = PresenciaEnCaba.Parte };

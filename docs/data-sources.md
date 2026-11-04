@@ -24,9 +24,10 @@ Argentina tarda menos de un minuto.
 borrar `argentina-latest.osm.pbf` y `graph-cache`, y volver a correr el script
 (`run-graphhopper.ps1 -Rebuild`).
 
-**Recorte al AMBA:** el grafo que se usa sale de `amba-latest.osm.pbf`, que
-produce `routing/crop-amba.ps1` cortando el extract del país al rectángulo
-`-59.30, -35.20` / `-57.90, -34.00`. Son 44 MB contra 408 MB, y el grafo baja de
+**Recorte de servicio:** el grafo que se usa sale de `servicio-latest.osm.pbf`, que
+produce `routing/crop-servicio.ps1` cortando el extract del país al rectángulo
+`-61, -35.2` / `-53.5, -25.4`, del AMBA a Misiones (AD-64). Lo que sigue es lo que
+midió el recorte anterior, que iba sólo por el AMBA: Son 44 MB contra 408 MB, y el grafo baja de
 337 MB a 42 MB con la memoria de GraphHopper de 1.073 MB a 533 MB —sin cambiar
 ninguna ruta— para que entre en un servidor chico. Ver [deploy.md](deploy.md).
 
@@ -373,11 +374,11 @@ Confirmarlos pide relevamiento o pedido de información pública.
 
 ## 6. Mapa base vectorial
 
-Lo genera `data/build-basemap.ps1` y queda en `routing/amba.pmtiles` — no se
+Lo genera `data/build-basemap.ps1` y queda en `routing/servicio.pmtiles` — no se
 versiona, igual que el extract de OSM y el grafo de GraphHopper.
 
 **Origen:** build diario del planeta que publica Protomaps, del que se extrae
-sólo el AMBA. El rectángulo es **el mismo** con el que se recorta el grafo de
+sólo el rectángulo de servicio. El rectángulo es **el mismo** con el que se recorta el grafo de
 ruteo y se acotan los resultados del geocoder: que coincidan garantiza que todo
 lo que el buscador encuentra se puede ver y rutear.
 

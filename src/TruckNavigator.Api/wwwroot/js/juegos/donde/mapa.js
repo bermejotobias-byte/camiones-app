@@ -1,7 +1,7 @@
 /**
  * El mapa de ¿DÓNDE ESTOY? (spec 2026-10-16-donde-estoy-design, §8): MapLibre a pantalla
  * completa, SIN tiles. Lo único que dibuja es el GeoJSON de la provincia (límite, rutas, ciudades,
- * lagos) sobre un fondo oscuro, así que no necesita `amba.pmtiles` ni red. El GeoJSON llega ya
+ * lagos) sobre un fondo oscuro, así que no necesita `servicio.pmtiles` ni red. El GeoJSON llega ya
  * cargado: no viaja en el APK, lo baja la vista desde el backend.
  *
  * Tres trampas de MapLibre que este archivo ya pagó (CLAUDE.md):

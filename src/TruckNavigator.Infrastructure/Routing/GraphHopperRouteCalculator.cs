@@ -318,6 +318,15 @@ public sealed class GraphHopperRouteCalculator(
             // son la misma ruta con dos cuadras distintas, y elegir no cambia
             // nada.
             payload["alternative_route.max_share_factor"] = 0.7;
+
+            // Cuanto explora el motor buscando alternativas. Es lo que cuesta en un
+            // viaje largo: 1.263 km tardan 2,8 s sin alternativas y unos 10 s con el
+            // valor de fabrica, y un pedido corre en un solo hilo, asi que mas
+            // procesadores no lo arreglan (medido el 04/11/2026). En CABA no se toca.
+            if (!LimiteDeCaba.TodosAdentro(waypoints))
+            {
+                payload["alternative_route.max_exploration_factor"] = ExplorationFactorOutsideCaba;
+            }
         }
 
         logger.LogDebug("Solicitando ruta a GraphHopper para el camion {TruckName}", truck.Name);
@@ -328,7 +337,14 @@ public sealed class GraphHopperRouteCalculator(
         {
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             logger.LogWarning("GraphHopper respondio {Status}: {Body}", response.StatusCode, body);
-            throw new RoutingException(ExtractMessage(body, response.StatusCode.ToString()));
+
+            var mensaje = ExtractMessage(body, response.StatusCode.ToString());
+
+            // El motor lo dice en ingles y con coordenadas: el camionero en Brasil o
+            // fuera del rectangulo necesita saber que hacer.
+            throw new RoutingException(mensaje.StartsWith("Cannot find point", StringComparison.Ordinal)
+                ? RoutingMessages.PuntoFueraDelMapa
+                : mensaje);
         }
 
         var document = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
@@ -359,6 +375,9 @@ public sealed class GraphHopperRouteCalculator(
     /// elegir entre mas de tres opciones no es ayudar.
     /// </remarks>
     private const int MaxAlternatives = 3;
+
+    /// <summary>Medido contra 1,1 (8 a 9 s) y 1,05, que ya pierde casi todas las alternativas.</summary>
+    private const double ExplorationFactorOutsideCaba = 1.07;
 
     private TruckRoute BuildRoute(JsonElement path, TruckProfile truck, DateTimeOffset departure, bool viajeEnCaba)
     {

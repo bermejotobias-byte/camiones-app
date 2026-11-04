@@ -71,7 +71,7 @@ public class RateLimitPlanTests
 
     [Theory]
     [InlineData("GET", "/api/health")]
-    [InlineData("GET", "/tiles/amba.pmtiles")]
+    [InlineData("GET", "/tiles/servicio.pmtiles")]
     [InlineData("GET", "/js/app.js")]
     [InlineData("GET", "/data/galibos.geojson")]
     [InlineData("GET", "/")]
@@ -180,7 +180,7 @@ public class RateLimitPlanTests
 
         // Un perfil que se llama "buscar" no es la busqueda, y lo demas fuera de /api sigue sin medirse.
         Assert.Equal(RateBucket.Read, RateLimitPlan.BucketFor("GET", "/api/social/perfiles/buscar"));
-        Assert.Equal(RateBucket.None, RateLimitPlan.BucketFor("GET", "/tiles/amba.pmtiles"));
+        Assert.Equal(RateBucket.None, RateLimitPlan.BucketFor("GET", "/tiles/servicio.pmtiles"));
         Assert.Equal(RateBucket.None, RateLimitPlan.BucketFor("GET", "/u"));
         Assert.Equal(RateBucket.None, RateLimitPlan.BucketFor("GET", "/usuarios.html"));
     }

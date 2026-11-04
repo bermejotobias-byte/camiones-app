@@ -145,6 +145,17 @@ public class RutaFueraDeCabaMotorTests
     }
 
     [GraphHopperFact]
+    public async Task De_Posadas_a_Rosario_recomienda_la_mas_rapida_aunque_tenga_mas_tramos_locales()
+    {
+        var rutas = await Calculador().CalculateAlternativesAsync(
+            Semirremolque(), new GeoPoint(-27.3671, -55.8961), new GeoPoint(-32.9468, -60.6393), Noon);
+
+        Assert.True(rutas.Count > 1, "Sin alternativas no se prueba nada");
+        Assert.True(rutas[0].DurationSeconds <= rutas.Min(r => r.DurationSeconds) + TruckRouteComparer.EquivalentSeconds,
+            $"Recomienda {rutas[0].DistanceMeters / 1000:F0} km en {rutas[0].DurationSeconds / 3600:F1} h");
+    }
+
+    [GraphHopperFact]
     public async Task De_Federal_a_Villaguay_no_se_mete_por_caminos_chicos()
     {
         var camino = await Motor(ModeloDelViaje(Federal, Villaguay), Federal, Villaguay, "road_class");

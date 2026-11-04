@@ -1933,7 +1933,7 @@ primero y el nombre gris cede.
 - La capa se borra al limpiar la ruta, pero **su fuente no**: es la del mapa
   base, y borrarla se llevaría puesto el mapa entero. Por eso `calle-actual` está
   en `ROUTE_LAYERS` y no en `ROUTE_SOURCES`.
-- Si el mapa base cae al raster de OSM (falta `amba.pmtiles`), no existe la
+- Si el mapa base cae al raster de OSM (falta `servicio.pmtiles`), no existe la
   fuente `base` y la función sale sin hacer nada, en vez de tirar.
 - El alta reintenta con `once('idle')` si el estilo no terminó de cargar. Sin eso
   la capa no se crea nunca y el nombre no aparece **en todo el viaje**, de forma
@@ -4678,6 +4678,17 @@ a Rosario, de 579 a 655 km); y sin regla la ruta usa la RP 20 entre Federal y Vi
 2. **Un viaje de CABA que roza la General Paz por afuera sigue siendo de CABA.** La mano de afuera queda del lado de
    la Provincia, y Retiro a Saavedra salía `parte` con la línea *Fuera de CABA sólo conocemos…*, sin moverse un metro.
    Si el origen, las paradas y el destino están adentro, la ruta no se parte en el límite y es `toda`.
+
+### Lo que costó medirlo por la API
+
+- **Las alternativas son lo caro de un viaje largo, y más procesador no las acelera.** Bernardo de Irigoyen a la
+  General Paz tarda 2,8 s sin alternativas y unos 10 s con ellas, igual con uno que con dos procesadores, porque un
+  pedido corre en un hilo. Los viajes que salen de CABA piden `alternative_route.max_exploration_factor` 1,07 y bajan
+  a 7–8 s (meta: menos de 10). El precio: algunos viajes largos ofrecen menos opciones (Posadas a la General Paz,
+  de dos a una; con 1,05 se pierden casi todas). En CABA no se toca.
+- **Un tramo local no compite con la duración.** `TruckRouteComparer` contaba los tramos de acceso antes que el
+  tiempo, y de Posadas a Rosario recomendaba 15,8 h en vez de 14,4 por tener menos tramos locales. Afuera no hay
+  excepción que justificar, así que esos tramos ya no cuentan en ese escalón.
 
 ### Lo que no hay
 

@@ -23,6 +23,34 @@ namespace TruckNavigator.UnitTests;
 /// </remarks>
 public class TruckRouteComparerTests
 {
+    /// <remarks>
+    /// De Posadas a Rosario la app recomendaba una ruta de 15,8 h en vez de una de 14,4
+    /// porque tenia menos tramos locales. Fuera de CABA un tramo local no es una
+    /// excepcion que haya que justificar: no puede pesar mas que una hora de viaje.
+    /// </remarks>
+    [Fact]
+    public void Un_tramo_local_no_le_gana_a_la_duracion()
+    {
+        RouteRestrictionNote Local() => new(0, 1, "Calle", 100, true,
+        [
+            new RestrictionFinding(
+                RestrictionKind.LocalStretch, "Tramo local", null, null,
+                RestrictionSourceType.Osm, "regla", RestrictionSourceType.Osm, "dato")
+        ]);
+
+        TruckRoute Con(double segundos, int locales)
+        {
+            var notas = Enumerable.Range(0, locales).Select(_ => Local()).ToList();
+
+            return new TruckRoute(1000, segundos, Geometria, [], notas, notas, 90);
+        }
+
+        var corta = Con(segundos: 40_000, locales: 12);
+        var larga = Con(segundos: 44_000, locales: 3);
+
+        Assert.True(TruckRouteComparer.Instance.Compare(corta, larga) < 0);
+    }
+
     private static readonly IReadOnlyList<GeoPoint> Geometria =
         [new GeoPoint(-34.60, -58.38), new GeoPoint(-34.61, -58.39)];
 

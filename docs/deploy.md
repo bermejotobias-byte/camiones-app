@@ -6,13 +6,27 @@ de ese lado.
 
 | Pieza | Tamaño | Memoria |
 |---|---|---|
-| GraphHopper + grafo del AMBA | 46 MB (jar) + 42 MB (grafo) | 533 MB medidos |
+| GraphHopper + grafo del rectángulo de servicio | 46 MB (jar) + 110 MB (grafo) | 674 MB medidos con un procesador |
 | API + SQLite | pocos MB | ~100 MB |
 
-Antes el grafo cubría Argentina entera: 337 MB y 1.073 MB de memoria. El recorte
-al AMBA (`routing/crop-amba.ps1`) lo bajó a 42 MB y 533 MB **sin cambiar ninguna
-ruta** — Retiro → Mataderos con semirremolque sigue dando 28.182 m, 33,0 min y
-91,8 % sobre la Red. Con eso entra en la VM más barata que haya.
+El país entero son 337 MB de grafo y 1.073 MB de memoria. El recorte
+(`routing/crop-servicio.ps1`, 152 MB de `.pbf` contra 408 MB) va del AMBA a
+Misiones, y medido el 04/11/2026 con los topes de la imagen (`-Xmx1g`, un solo
+procesador, en un i5-11400H) da:
+
+| Pedido por la API, con alternativas | Tiempo |
+|---|---|
+| Bernardo de Irigoyen → General Paz, 1.263 km | 7,1 a 8,6 s (6 pedidos) |
+| Posadas → General Paz, 987 km | 6,6 s |
+| Paso de los Libres → General Paz, 663 km | 4,4 s |
+| Retiro → Mataderos, en CABA | 0,3 s |
+
+La importación tarda 19 s en esa máquina y entra en `-Xmx3g`. **Dos procesadores no
+aceleran un pedido** (9,2 a 10,6 s contra 9,5 a 11,3 s, medido con el factor de
+exploración de fábrica) y suben la memoria a 1.100 MB: un pedido corre en un hilo. Lo que
+cuesta en un viaje largo son las alternativas (2,8 s sin ellas), y por eso los viajes que
+salen de CABA piden `max_exploration_factor` 1,07 (AD-64). **Falta medirlo en la VM de
+verdad**: un vCPU barato puede ser más lento que este; el tope del pedido es de 60 s.
 
 > El recorte usa el **mismo rectángulo** con el que el geocoder acota sus
 > resultados. Mantener esa coincidencia garantiza que todo lo que el buscador
@@ -109,11 +123,11 @@ dos imágenes en GHCR.
 
 Antes de la primera corrida hay que dejarle dos cosas:
 
-- **`amba.pmtiles` como asset de un release con el tag `mapa-base-amba`.** Son
-  54 MB, no se versionan y no se generan en CI. Sin ese archivo la API no sirve
+- **`servicio.pmtiles` como asset de un release con el tag `mapa-base-servicio`.** Son
+  601 MB a zoom 15, que también entran en la imagen de la API; no se versionan y no se generan en CI. Sin ese archivo la API no sirve
   `/tiles` y el mapa cae al raster de OSM **en silencio**, así que el workflow
   corta si no lo encuentra.
-- **`routing/config-truck.yml` commiteado apuntando a `amba-latest.osm.pbf`.** En
+- **`routing/config-truck.yml` commiteado apuntando a `servicio-latest.osm.pbf`.** En
   el árbol de trabajo local apunta al país entero, porque hace falta para levantar
   GraphHopper sin el recorte en disco. El workflow verifica esto y falla claro si
   el cambio local se coló en un commit.
@@ -168,7 +182,7 @@ embebidos en cada arranque, y respeta lo que haya cargado el usuario. Ver
 
 | Qué | Cómo |
 |---|---|
-| Red vial (OSM) | Volver a bajar el extract, correr `crop-amba.ps1 -Rebuild` y reconstruir la imagen |
+| Red vial (OSM) | Volver a bajar el extract, correr `crop-servicio.ps1 -Rebuild` y reconstruir la imagen |
 | Puntos de interés | `./data/fetch-caba-pois.ps1` y redeploy de la API |
 | Perfiles de camión | Se cargan desde la app, no requieren deploy |
 
