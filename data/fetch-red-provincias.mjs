@@ -54,7 +54,7 @@ export function alturaUtil(tags) {
 
 /* ---------------------------------------------------------------------- lector de PBF */
 
-class Lector {
+export class Lector {
   constructor(b) { this.b = b; this.i = 0; this.f = b.length; }
   v() { let r = 0, m = 1, c; const b = this.b; do { c = b[this.i++]; r += (c & 127) * m; m *= 128; } while (c >= 128); return r; }
   z() { const n = this.v(); return n % 2 === 0 ? n / 2 : -(n + 1) / 2; }
@@ -71,7 +71,7 @@ class Lector {
 }
 
 /** Recorre el archivo llamando a `nodo(id, lon, lat, tags|null)` y `via(id, tags, refs)`. Los nodos vienen antes que las vias. */
-function leerPbf(archivo, { nodo, via }) {
+export function leerPbf(archivo, { nodo, via }) {
   const fd = fs.openSync(archivo, 'r');
   const tam = fs.fstatSync(fd).size;
   const largo = Buffer.alloc(4);

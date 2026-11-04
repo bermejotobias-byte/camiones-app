@@ -19,23 +19,31 @@ public sealed class GraphHopperRouteCalculator(
     IRestrictionEvaluator restrictionEvaluator,
     IOptions<GraphHopperOptions> options,
     ILogger<GraphHopperRouteCalculator> logger,
-    IRouteBlockadeSource? blockades = null) : ITruckRouteCalculator
+    IRouteBlockadeSource? blockades = null,
+    IPuentesLimitados? puentes = null) : ITruckRouteCalculator
 {
     // Los cierres y galibos que la comunidad valido: entran como areas del custom
     // model en cada pedido (spec de reportes, 19/09/2026). Sin fuente —los tests
     // que arman el calculador a mano— no hay bloqueos, y el modelo es el de siempre.
     private readonly IRouteBlockadeSource _blockades = blockades ?? NoRouteBlockades.Instance;
+    private readonly IPuentesLimitados _puentes = puentes ?? SinPuentesLimitados.Instance;
 
     private async Task<CustomModel> CustomModelForAsync(
         TruckProfile truck,
         DateTimeOffset departure,
         IReadOnlyList<GeoPoint> puntos,
+        IReadOnlyList<PuenteLimitado> puentesBloqueados,
         CancellationToken ct)
     {
         var activos = await _blockades.ActiveAsync(truck, departure, ct);
 
-        return routingPolicy.BuildCustomModel(truck, departure, activos, puntos);
+        return routingPolicy.BuildCustomModel(truck, departure, [.. activos, .. BloqueosDe(puentesBloqueados)], puntos);
     }
+
+    // Un punto por calzada. El nombre va a un identificador del custom model: sin guiones.
+    private static IEnumerable<RouteBlockade> BloqueosDe(IReadOnlyList<PuenteLimitado> puentesBloqueados) =>
+        puentesBloqueados.SelectMany(p => p.Puntos.Select((punto, calzada) =>
+            new RouteBlockade($"{p.Id}c{calzada}", punto.Latitude, punto.Longitude, null)));
 
     // max_weight_except va junto con max_weight: sin el, el evaluador no sabe que
     // el motor dejo pasar el tramo por una excepcion y lo marca como prohibido.
@@ -175,7 +183,8 @@ public sealed class GraphHopperRouteCalculator(
         CancellationToken cancellationToken)
     {
         var n = puntos.Count;
-        var customModel = await CustomModelForAsync(truck, departure, puntos, cancellationToken);
+        // Sin puentes: una matriz con vueltas no vale el costo para un caso tan raro, y se bloquean en la ruta final.
+        var customModel = await CustomModelForAsync(truck, departure, puntos, [], cancellationToken);
         var costos = new double[n][];
 
         for (var i = 0; i < n; i++)
@@ -270,6 +279,16 @@ public sealed class GraphHopperRouteCalculator(
     /// </remarks>
     private const int MatrixParallelism = 8;
 
+    /// <summary>Cuantas veces se pide la ruta como mucho: la primera y dos esquivando puentes.</summary>
+    private const int MaxVueltasDePuentes = 3;
+
+    private const string SinConexion = "Connection between locations not found";
+
+    /// <summary>
+    /// Pide la ruta y esquiva los puentes que este camion no cruza, sin mandarlos todos de entrada: 58 puentes
+    /// en el modelo llevaron Corrientes de 607 ms a 5,7 s. Se rutea, se miran los que la ruta pisa, se bloquean
+    /// esos y se rutea otra vez. Para el camion que no pisa ninguno es un solo pedido, con el modelo de siempre.
+    /// </summary>
     /// <param name="waypoints">
     /// Todos los puntos por los que pasa la ruta, en orden. Dos para una ruta
     /// comun; los que hagan falta para un reparto.
@@ -283,7 +302,51 @@ public sealed class GraphHopperRouteCalculator(
     {
         ArgumentNullException.ThrowIfNull(truck);
 
-        var customModel = await CustomModelForAsync(truck, departure, waypoints, cancellationToken);
+        var limitan = PuentesEnRuta.DeMenosDe(_puentes.Todos(), truck.GrossWeightTons);
+        var bloqueados = new List<PuenteLimitado>();
+
+        for (var vuelta = 1; ; vuelta++)
+        {
+            IReadOnlyList<TruckRoute> rutas;
+
+            try
+            {
+                rutas = await PedirRutasAsync(truck, waypoints, departure, alternativas, bloqueados, cancellationToken);
+            }
+            catch (RoutingException ex) when (bloqueados.Count > 0 && ex.Message == SinConexion)
+            {
+                throw new RoutingException(RoutingMessages.PuenteSinDesvio(bloqueados[^1]));
+            }
+
+            // Mira todas las rutas devueltas. Un puente ya bloqueado no cuenta como nuevo: si el bloqueo no cambio
+            // la ruta (pasa una calle al lado, a menos de 30 m) seguir pidiendo daria siempre lo mismo.
+            var pendientes = limitan.Except(bloqueados).ToList();
+            var nuevos = rutas.SelectMany(r => PuentesEnRuta.Pisados(pendientes, r.Geometry)).Distinct().ToList();
+
+            if (nuevos.Count == 0) return rutas;
+
+            if (vuelta == MaxVueltasDePuentes)
+            {
+                // Se acabaron las vueltas, pero si hay una ruta que no pisa ninguno decir "el unico camino" seria mentira.
+                var limpias = rutas.Where(r => PuentesEnRuta.Pisados(pendientes, r.Geometry).Count == 0).ToList();
+
+                return limpias.Count > 0 ? limpias : throw new RoutingException(RoutingMessages.PuenteSinDesvio(nuevos[0]));
+            }
+
+            logger.LogDebug("Vuelta {Vuelta}: la ruta pisa {Puentes} puentes que {TruckName} no cruza", vuelta, nuevos.Count, truck.Name);
+            bloqueados.AddRange(nuevos);
+        }
+    }
+
+    private async Task<IReadOnlyList<TruckRoute>> PedirRutasAsync(
+        TruckProfile truck,
+        IReadOnlyList<GeoPoint> waypoints,
+        DateTimeOffset departure,
+        bool alternativas,
+        IReadOnlyList<PuenteLimitado> puentesBloqueados,
+        CancellationToken cancellationToken)
+    {
+        var customModel = await CustomModelForAsync(truck, departure, waypoints, puentesBloqueados, cancellationToken);
 
         var request = new
         {

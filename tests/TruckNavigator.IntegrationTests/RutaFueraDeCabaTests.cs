@@ -201,4 +201,276 @@ public class RutaFueraDeCabaTests
         Assert.Equal("toda", RouteResponse.From(ruta with { EnCaba = PresenciaEnCaba.Toda }, "t", "a").EnCaba);
         Assert.Equal("nada", RouteResponse.From(ruta with { EnCaba = PresenciaEnCaba.Nada }, "t", "a").EnCaba);
     }
+
+    /* ------------------------------------------------------------ los puentes por peso */
+
+    private static readonly GeoPoint PuenteUno = new(-28.57, -58.72);
+    private static readonly GeoPoint PuenteDos = new(-28.80, -58.60);
+    private static readonly GeoPoint PuenteTres = new(-29.10, -58.40);
+    private static readonly GeoPoint Salida = new(-28.40, -58.80);
+    private static readonly GeoPoint Llegada = new(-29.50, -58.20);
+
+    private static TruckProfile Bitren() => new()
+    {
+        Name = "Bitren",
+        GrossWeightKg = 75_000,
+        HeightMeters = 4.20,
+        WidthMeters = 2.55,
+        LengthMeters = 6.00,
+        NumberOfAxles = 9,
+        VehicleType = VehicleType.SemiTrailer
+    };
+
+    private static PuenteLimitado Puente(string id, double toneladas, params GeoPoint[] puntos) =>
+        new(id, $"RN 12 km {id}", toneladas, puntos);
+
+    private sealed class PuentesDePrueba(params PuenteLimitado[] puentes) : IPuentesLimitados
+    {
+        public IReadOnlyList<PuenteLimitado> Todos() => puentes;
+    }
+
+    private sealed class BloqueosDePrueba(params RouteBlockade[] bloqueos) : IRouteBlockadeSource
+    {
+        public Task<IReadOnlyList<RouteBlockade>> ActiveAsync(TruckProfile truck, DateTimeOffset when, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<RouteBlockade>>(bloqueos);
+    }
+
+    /// <summary>Contesta segun el guion: cada vuelta lo suyo, y la ultima se repite. La matriz, aparte.</summary>
+    private sealed class MotorConGuion(params (HttpStatusCode Status, string Cuerpo)[] guion) : HttpMessageHandler
+    {
+        public List<string> Pedidos { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var pedido = await request.Content!.ReadAsStringAsync(ct);
+
+            (HttpStatusCode Status, string Cuerpo) respuesta;
+
+            lock (Pedidos)
+            {
+                respuesta = pedido.Contains("\"calc_points\":false")
+                    ? (HttpStatusCode.OK, """{"paths":[{"distance":1000.0}]}""")
+                    : guion[Math.Min(Pedidos.Count(p => !p.Contains("\"calc_points\":false")), guion.Length - 1)];
+
+                Pedidos.Add(pedido);
+            }
+
+            return new HttpResponseMessage(respuesta.Status)
+            {
+                Content = new StringContent(respuesta.Cuerpo, Encoding.UTF8, "application/json")
+            };
+        }
+    }
+
+    private static GraphHopperRouteCalculator Calculador(HttpMessageHandler motor, IPuentesLimitados puentes, IRouteBlockadeSource? bloqueos = null) => new(
+        new HttpClient(motor) { BaseAddress = new Uri("http://motor/") },
+        new CabaTruckRoutingPolicy(),
+        new CabaRestrictionEvaluator(),
+        Options.Create(new GraphHopperOptions { BaseUrl = "http://motor" }),
+        NullLogger<GraphHopperRouteCalculator>.Instance,
+        bloqueos,
+        puentes);
+
+    private static (HttpStatusCode, string) Pasa(params GeoPoint[] geometria) =>
+        (HttpStatusCode.OK, Respuesta([Salida, .. geometria, Llegada], [[0, geometria.Length + 1, "trunk"]]));
+
+    private static readonly (HttpStatusCode, string) SinCamino =
+        (HttpStatusCode.BadRequest, """{"message":"Connection between locations not found","hints":[]}""");
+
+    [Fact]
+    public async Task Sin_puentes_pisados_un_solo_pedido_y_el_modelo_sin_nada()
+    {
+        var motor = new MotorConGuion(Pasa(new GeoPoint(-29.0, -58.0)));
+
+        await Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno))).CalculateAsync(Bitren(), Salida, Llegada, Noon);
+
+        Assert.DoesNotContain("in_p1", Assert.Single(motor.Pedidos));
+    }
+
+    [Fact]
+    public async Task Un_camion_igual_al_limite_lo_cruza_sin_otra_vuelta()
+    {
+        var motor = new MotorConGuion(Pasa(PuenteUno));
+
+        await Calculador(motor, new PuentesDePrueba(Puente("p1", 40, PuenteUno))).CalculateAsync(Semi(), Salida, Llegada, Noon);
+
+        Assert.Single(motor.Pedidos);
+    }
+
+    [Fact]
+    public async Task Si_pisa_uno_se_bloquea_y_se_rutea_otra_vez()
+    {
+        var desvio = new GeoPoint(-29.0, -58.0);
+        var motor = new MotorConGuion(Pasa(PuenteUno), Pasa(desvio));
+
+        var ruta = await Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno))).CalculateAsync(Bitren(), Salida, Llegada, Noon);
+
+        Assert.Equal(2, motor.Pedidos.Count);
+        Assert.DoesNotContain("in_p1c0", motor.Pedidos[0]);
+        Assert.Contains("in_p1c0", motor.Pedidos[1]);
+        Assert.Contains(desvio, ruta.Geometry);
+    }
+
+    [Fact]
+    public async Task Cada_calzada_se_bloquea_aparte()
+    {
+        var otraMano = new GeoPoint(-28.5705, -58.7195);
+        var motor = new MotorConGuion(Pasa(PuenteUno), Pasa(new GeoPoint(-29.0, -58.0)));
+
+        await Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno, otraMano))).CalculateAsync(Bitren(), Salida, Llegada, Noon);
+
+        Assert.Contains("in_p1c0", motor.Pedidos[1]);
+        Assert.Contains("in_p1c1", motor.Pedidos[1]);
+    }
+
+    [Fact]
+    public async Task Un_bloqueo_que_no_cambia_la_ruta_termina()
+    {
+        var motor = new MotorConGuion(Pasa(PuenteUno));
+
+        var ruta = await Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno))).CalculateAsync(Bitren(), Salida, Llegada, Noon);
+
+        Assert.Equal(2, motor.Pedidos.Count);
+        Assert.Contains(PuenteUno, ruta.Geometry);
+    }
+
+    [Fact]
+    public async Task A_las_tres_vueltas_el_error_nombra_el_puente()
+    {
+        var motor = new MotorConGuion(Pasa(PuenteUno), Pasa(PuenteDos), Pasa(PuenteTres));
+        var puentes = new PuentesDePrueba(Puente("p1", 45, PuenteUno), Puente("p2", 45, PuenteDos), Puente("p3", 60, PuenteTres));
+
+        var error = await Assert.ThrowsAsync<RoutingException>(
+            () => Calculador(motor, puentes).CalculateAsync(Bitren(), Salida, Llegada, Noon));
+
+        Assert.Equal(3, motor.Pedidos.Count);
+        Assert.Equal("El único camino que encontramos cruza el puente RN 12 km p3, con límite de 60 t.", error.Message);
+    }
+
+    [Fact]
+    public async Task Sin_camino_el_error_nombra_el_puente_bloqueado()
+    {
+        var motor = new MotorConGuion(Pasa(PuenteUno), SinCamino);
+
+        var error = await Assert.ThrowsAsync<RoutingException>(
+            () => Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno))).CalculateAsync(Bitren(), Salida, Llegada, Noon));
+
+        Assert.Equal("El único camino que encontramos cruza el puente RN 12 km p1, con límite de 45 t.", error.Message);
+    }
+
+    [Fact]
+    public async Task Sin_camino_desde_el_primer_pedido_no_le_echa_la_culpa_a_un_puente()
+    {
+        var motor = new MotorConGuion(SinCamino);
+
+        var error = await Assert.ThrowsAsync<RoutingException>(
+            () => Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno))).CalculateAsync(Bitren(), Salida, Llegada, Noon));
+
+        Assert.Equal("Connection between locations not found", error.Message);
+    }
+
+    [Fact]
+    public async Task Un_motor_que_falla_en_la_segunda_vuelta_no_le_echa_la_culpa_a_un_puente()
+    {
+        var motor = new MotorConGuion(Pasa(PuenteUno), (HttpStatusCode.InternalServerError, """{"message":"se rompio"}"""));
+
+        var error = await Assert.ThrowsAsync<RoutingException>(
+            () => Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno))).CalculateAsync(Bitren(), Salida, Llegada, Noon));
+
+        Assert.Equal("se rompio", error.Message);
+    }
+
+    [Fact]
+    public async Task Los_bloqueos_de_la_comunidad_siguen_entrando()
+    {
+        var motor = new MotorConGuion(Pasa(PuenteUno), Pasa(new GeoPoint(-29.0, -58.0)));
+        var bloqueos = new BloqueosDePrueba(new RouteBlockade("r7", -29.3, -58.3, null));
+
+        await Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno)), bloqueos).CalculateAsync(Bitren(), Salida, Llegada, Noon);
+
+        Assert.Contains("in_r7", motor.Pedidos[0]);
+        Assert.Contains("in_r7", motor.Pedidos[1]);
+        Assert.Contains("in_p1c0", motor.Pedidos[1]);
+    }
+
+    private static string DosRutas(GeoPoint[] una, GeoPoint[] otra) => JsonSerializer.Serialize(new
+    {
+        paths = new[] { una, otra }.Select(geometria => new
+        {
+            distance = 1000.0,
+            time = 60_000.0,
+            points = new { coordinates = geometria.Select(p => new[] { p.Longitude, p.Latitude }).ToArray() },
+            details = new Dictionary<string, object[][]>
+            {
+                ["street_name"] = [[0, geometria.Length - 1, "Una calle"]],
+                ["road_class"] = [[0, geometria.Length - 1, "trunk"]],
+                ["hgv"] = [[0, geometria.Length - 1, "missing"]]
+            }
+        })
+    });
+
+    [Fact]
+    public async Task Mira_todas_las_rutas_devueltas()
+    {
+        var limpia = new GeoPoint(-29.0, -58.0);
+        var motor = new MotorConGuion(
+            (HttpStatusCode.OK, DosRutas([Salida, limpia, Llegada], [Salida, PuenteUno, Llegada])),
+            Pasa(limpia));
+
+        var rutas = await Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno))).CalculateAlternativesAsync(Bitren(), Salida, Llegada, Noon);
+
+        Assert.Equal(2, motor.Pedidos.Count);
+        Assert.Contains("in_p1c0", motor.Pedidos[1]);
+        Assert.Single(rutas);
+    }
+
+    [Fact]
+    public async Task En_la_ultima_vuelta_una_alternativa_que_pisa_se_descarta_si_hay_otra_limpia()
+    {
+        // La recomendada ya esquiva todo: decir "el unico camino" seria mentira.
+        var limpia = new GeoPoint(-29.0, -58.0);
+        var motor = new MotorConGuion(
+            Pasa(PuenteUno),
+            Pasa(PuenteDos),
+            (HttpStatusCode.OK, DosRutas([Salida, limpia, Llegada], [Salida, PuenteTres, Llegada])));
+        var puentes = new PuentesDePrueba(Puente("p1", 45, PuenteUno), Puente("p2", 45, PuenteDos), Puente("p3", 45, PuenteTres));
+
+        var rutas = await Calculador(motor, puentes).CalculateAlternativesAsync(Bitren(), Salida, Llegada, Noon);
+
+        Assert.Equal(3, motor.Pedidos.Count);
+        Assert.Contains(limpia, Assert.Single(rutas).Geometry);
+    }
+
+    [Fact]
+    public async Task La_matriz_del_reparto_no_lleva_puentes_y_la_ruta_final_si()
+    {
+        var parada = new GeoPoint(-29.0, -58.0);
+        var motor = new MotorConGuion(Pasa(PuenteUno), Pasa(parada));
+
+        await Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno)))
+            .CalculateDeliveryAsync(Bitren(), Salida, [parada, Llegada], Noon);
+
+        var matriz = motor.Pedidos.Where(p => p.Contains("\"calc_points\":false")).ToList();
+        var finales = motor.Pedidos.Where(p => !p.Contains("\"calc_points\":false")).ToList();
+
+        Assert.Equal(6, matriz.Count);
+        Assert.All(matriz, p => Assert.DoesNotContain("in_p1", p));
+        Assert.Equal(2, finales.Count);
+        Assert.Contains("in_p1c0", finales[1]);
+    }
+
+    [Fact]
+    public void El_archivo_de_los_puentes_se_lee()
+    {
+        var puentes = new PuentesDeArchivo().Todos();
+
+        Assert.NotEmpty(puentes);
+        Assert.All(puentes, p =>
+        {
+            Assert.Matches("^p[0-9]+$", p.Id);
+            Assert.False(string.IsNullOrWhiteSpace(p.Nombre));
+            Assert.InRange(p.Toneladas, 20, 74.99);
+            Assert.NotEmpty(p.Puntos);
+        });
+    }
 }

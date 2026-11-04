@@ -10,6 +10,7 @@
     <EmbeddedResource Include="Data\pois-*.json" />
     <EmbeddedResource Include="Data\trivia-*.json" />
     <EmbeddedResource Include="Data\donde-fotos.json" />
+    <EmbeddedResource Include="Routing\puentes-limitados.json" LogicalName="TruckNavigator.Infrastructure.Routing.puentes-limitados.json" />
   </ItemGroup>
 
   <ItemGroup>

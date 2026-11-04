@@ -59,6 +59,8 @@ public static class DependencyInjection
         services.AddAvisos(configuration);
         services.AddScoped<ChatService>();
 
+        services.AddSingleton<IPuentesLimitados, PuentesDeArchivo>();
+
         services.AddHttpClient<ITruckRouteCalculator, GraphHopperRouteCalculator>(
             (provider, client) =>
             {

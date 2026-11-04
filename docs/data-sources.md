@@ -801,6 +801,53 @@ nacional**. El motor esquiva lo declarado, y la app lo dice en Detalles de toda 
 sólo conocemos los puentes bajos que alguien declaró: mirá la señalización.* El reporte de *gálibo bajo* de la comunidad
 entra al cálculo cuando se valida, y es la única forma en que este hueco se achica solo.
 
+### Los puentes por peso
+
+**Fuente:** el listado de puentes de Vialidad Nacional, octubre de 2026, ubicado con los postes kilométricos
+(`data/puentes-ubicados-2026-10.json`, 121 puentes; error de ubicación: mediana 84 m, p90 508 m, máximo 3,2 km sobre la
+RN 14). **Script:** `node --max-old-space-size=4096 data/puentes.mjs`. **Archivo:**
+`Infrastructure/Routing/puentes-limitados.json`, embebido en el servidor: el teléfono no lo necesita.
+
+**Criterio, sin revisión a mano (decisión del usuario del 04/11/2026):** un puente del rectángulo con límite de 20 a menos
+de 75 t entra sólo si tiene una coincidencia clara con una vía `bridge` de OSM **de la misma ruta nacional**: la más cercana
+a 2 km o menos y la segunda al doble o más lejos. Si duda con un puente que ya es de otra entrada con el mismo límite, se
+aclara (dos puentes vecinos del listado, cada uno con el suyo); con otro límite no, porque bloquear el equivocado le cierra
+una ruta a quien sí pasa. Lleva un punto por calzada: los pedazos que se tocan son una sola.
+
+**Resultado del 04/11/2026: 12 de 13.**
+
+| Puente | Límite | A cuánto de OSM | Puntos |
+|---|---|---|---|
+| RN 11 km 343,44 (Río Carcarañá) | 60 t | 2 m | 1 |
+| RN 11 km 1006,72 | 45 t | 68 m | 3 |
+| RN 11 km 1136,83 (Arroyo Saladillo) | 45 t | 1 m | 1 |
+| RN 12 km 713,41 (Zanjón Nº 1) | 45 t | 468 m | 1 |
+| RN 12 km 714,6 (Río Corriente) | 45 t | 74 m | 1 |
+| RN 12 km 903,3 (Río Santa Lucía) | 45 t | 7 m | 1 |
+| RN 18 km 45,83 (Arroyo Quebracho) | 45 t | 17 m | 3 |
+| RN 123 km 5,32 (Río Santa Lucía) | 45 t | 1 m | 1 |
+| RN 123 km 52,98 (Río Corriente) | 45 t | 8 m | 1 |
+| RN 123 km 184,18 | 45 t | 70 m | 1 |
+| RN 123 km 184,35 | 45 t | 164 m | 1 |
+| RN 131 km 19,14 (Arroyo La Ensenada) | 45 t | 4 m | 1 |
+
+### L-15 · Los puentes: lo que no entró
+
+**Detectado el 04/11/2026, sin resolver.**
+
+- **RN 5 km 65,41 (45 t) queda afuera**: el puente de esa ruta más cercano en OSM está a 2.391 m, y con ese error un punto
+  mal puesto corta la calle equivocada. Un bitrén puede cruzarlo sin que la app lo sepa.
+- **Sin ubicar:** 34 de los 121 no tienen posición por un hueco en los postes, 24 de ellos con límite de 20 a menos de 75 t
+  en todo el país. No sé cuántos caen en el rectángulo: seguro RN 3 km 28,86 y RN 12 km 515,25.
+- **Los límites de menos de 20 t no se aplican** (7 en el rectángulo: RN 11 km 462,57 y 839,45, RN 12 km 85, RN 14 km 252,07,
+  343,12 y 550,63, RN 193 km 23,95). Se toman como por eje, y el camión no guarda carga por eje (AD-47). **Cuatro lo
+  dicen o lo dan a entender** (*ton./eje*, o dos cifras como *60 | 10,5*); **RN 11 km 462,57 (16,5 t) y RN 193 km 23,95 (12 t)
+  no**: 16,5 t de total en la RN 11 sobre el Salado dejaría afuera a cualquier camión pesado, así que lo leo como por
+  eje, pero no está confirmado.
+- **No hay dato de los provinciales**: el desvío de un bitrén puede pasar por uno.
+- **Una fila del listado se leyó mal** (RN 9 km 253,64: el kilómetro quedó como límite). No afecta: queda por encima de 75 t
+  y no entra.
+
 ### L-16 · Restricciones temporarias sin fuente permanente
 
 **Detectado el 04/11/2026, sin resolver.** Feriados, operativos y cortes con fecha, como la Disp. ANSV 370/2026 sobre la

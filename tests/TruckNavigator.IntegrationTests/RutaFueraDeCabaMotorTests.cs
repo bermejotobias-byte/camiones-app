@@ -262,4 +262,51 @@ public class RutaFueraDeCabaMotorTests
             return null;
         }
     }
+
+    /* ------------------------------------------------------------ los puentes por peso */
+
+    private static readonly GeoPoint CorrientesCapital = new(-27.4806, -58.8341);
+
+    private static GraphHopperRouteCalculator CalculadorConPuentes() => new(
+        Http(),
+        new CabaTruckRoutingPolicy(),
+        new CabaRestrictionEvaluator(),
+        Options.Create(new GraphHopperOptions { BaseUrl = "http://localhost:8989" }),
+        NullLogger<GraphHopperRouteCalculator>.Instance,
+        null,
+        new PuentesDeArchivo());
+
+    private static TruckProfile BitrenDe75() => new()
+    {
+        Name = "Bitren",
+        GrossWeightKg = 75_000,
+        HeightMeters = 4.20,
+        WidthMeters = 2.60,
+        LengthMeters = 25.00,
+        NumberOfAxles = 9,
+        VehicleType = VehicleType.SemiTrailer
+    };
+
+    [GraphHopperFact]
+    public async Task Un_bitren_de_75_toneladas_esquiva_los_puentes_que_no_cruza()
+    {
+        var puentes = new PuentesDeArchivo().Todos();
+
+        var sinPuentes = await Calculador().CalculateAsync(BitrenDe75(), CorrientesCapital, GeneralPaz, Noon);
+        var conPuentes = await CalculadorConPuentes().CalculateAsync(BitrenDe75(), CorrientesCapital, GeneralPaz, Noon);
+
+        // La prueba: el mismo camion sin el dato cruza alguno. Si no, el test no dice nada.
+        Assert.NotEmpty(PuentesEnRuta.Pisados(puentes, sinPuentes.Geometry));
+        Assert.Empty(PuentesEnRuta.Pisados(puentes, conPuentes.Geometry));
+        Assert.True(conPuentes.DistanceMeters > sinPuentes.DistanceMeters);
+    }
+
+    [GraphHopperFact]
+    public async Task Un_semirremolque_de_40_toneladas_no_pierde_nada()
+    {
+        var sinPuentes = await Calculador().CalculateAsync(Semirremolque(), CorrientesCapital, GeneralPaz, Noon);
+        var conPuentes = await CalculadorConPuentes().CalculateAsync(Semirremolque(), CorrientesCapital, GeneralPaz, Noon);
+
+        Assert.Equal(sinPuentes.DistanceMeters, conPuentes.DistanceMeters);
+    }
 }

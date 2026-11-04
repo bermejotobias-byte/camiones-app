@@ -106,6 +106,22 @@ byte el de siempre. Medido contra GraphHopper 11: un cuadrado de once metros
 sobre la ruta alcanza para que el motor cambie de cuadra, sin tocar el grafo
 ni reiniciar nada.
 
+### Los puentes por peso (desde el 04/11/2026)
+
+Un puente con límite menor al peso del camión se bloquea igual que un cierre, pero **sólo cuando la ruta lo pisa y sólo
+ese**: mandar todos cuesta caro (58 puentes llevaron Corrientes de 607 ms a 5,7 s). `RequestAsync` rutea, mira si alguna
+de las rutas devueltas pasa a 30 m o menos de un punto de `PuentesEnRuta.DeMenosDe`, los bloquea como `RouteBlockade` y rutea
+otra vez, hasta **3 pedidos**. El límite compara con mayor: un bitrén de 75 t cruza uno de 75 t. Un puente ya bloqueado no
+cuenta como nuevo, así que un bloqueo que no cambia la ruta termina ahí.
+
+Si no queda camino, el 422 lo nombra: *El único camino que encontramos cruza el puente X, con límite de 45 t.* Si en la
+última vuelta alguna ruta está limpia, se devuelve ésa y se descartan las que pisan. **La matriz del reparto no lleva
+puentes**: se bloquean en la ruta final.
+
+Medido el 04/11/2026 por la API, de Corrientes a General Paz, en una máquina de desarrollo: semirremolque de 40 t, 906 km, un
+pedido y 5,2 s (con sus tres alternativas, igual que sin este código); bitrén de 75 t, 920 km sin pisar ninguno y 10,8 s,
+porque las alternativas pisan otros y hacen falta las tres vueltas. Sólo le cuesta al que pasa de 45 t. El dato: `data-sources.md`, §12.
+
 ## Contrato de la API
 
 ### `POST /api/routes`

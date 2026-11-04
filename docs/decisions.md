@@ -4714,6 +4714,13 @@ fuentes `red` y `alturas` de siempre y sobrevive a un cambio de estilo. Tres cos
 - **Acá toda falla frena, no sólo la de red**, y una vuelta con tres provincias caídas cuenta como una: un 404 o un 502
   repetido en cada `moveend` del viaje gasta lo mismo. Lo que falló queda pendiente para el próximo movimiento.
 
+### Los puentes por peso
+
+Un puente que tu camión no cruza sale del cálculo como un gálibo, sin capa nueva y sin mandar todos: se rutea, se bloquea lo
+que la ruta pisa y se rutea otra vez (`docs/routing.md`). El dato no lo revisa nadie a mano: entra lo que tiene una
+coincidencia clara con OSM y lo demás se anota (L-15). Un semirremolque de 40 t no pierde nada; un bitrén de 75 t pasa de 906
+a 920 km de Corrientes a General Paz.
+
 ### Lo que no hay
 
 Normas de tránsito pesado de cada municipio o provincia, restricciones por eje y el nombre de cada ruta en la
