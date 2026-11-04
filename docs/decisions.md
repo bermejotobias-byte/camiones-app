@@ -4700,6 +4700,20 @@ nombre a menos de 5 km y sin lo que Photon marca de otro país. El sesgo sale de
 Si falla un pedido se muestra el otro. Medido el 04/11/2026 contra Photon real, con el camión en CABA y en Curuzú
 Cuatiá: 12 ciudades de 12 en el primer puesto, y *Av Corrientes 1500* sigue saliendo primero la calle.
 
+### Las capas por zona
+
+La Red y los gálibos de afuera son archivos por provincia (`data-sources.md`, §12), fuera del APK. `mapa/provincias.js`
+los pide al terminar de mover, a zoom 7 o más, y con cualquier zoom los que toca la ruta; lo que llega se suma a las
+fuentes `red` y `alturas` de siempre y sobrevive a un cambio de estilo. Tres cosas salieron de mirarlo:
+
+- **El filtro de los nombres sigue con la Red de CABA sola.** Va por nombre y vale para todo el mapa: sumar las arterias
+  agregaba 541 nombres, y una *Avenida Rivadavia* de un pueblo le sacaba el rótulo a la de CABA, que no es de la Red, y a
+  la de cada ciudad. Afuera, a zoom 14 o más, el nombre de una arteria puede salir dos veces; es mejor que no salir.
+- **La Red tiene ancho propio de lejos** (`anchoDeLaRed`, paradas en zoom 7 y 10): con la curva de la ciudad, a zoom 7
+  las rutas eran caños de 9 px que tapaban la provincia. De zoom 13 para arriba es la de siempre.
+- **Acá toda falla frena, no sólo la de red**, y una vuelta con tres provincias caídas cuenta como una: un 404 o un 502
+  repetido en cada `moveend` del viaje gasta lo mismo. Lo que falló queda pendiente para el próximo movimiento.
+
 ### Lo que no hay
 
 Normas de tránsito pesado de cada municipio o provincia, restricciones por eje y el nombre de cada ruta en la

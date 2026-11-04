@@ -2078,6 +2078,8 @@ button { font-family: inherit; font-size: inherit; }
 
 .gps-capas-seccion { font-size: 18px; color: #d7dee5; margin: 10px 0 0; }
 
+.gps-capas-nota { font-size: 13px; color: #9aa7b2; margin: 8px 0 0; }
+
 .gps-cuadros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
 
 .gps-cuadro {

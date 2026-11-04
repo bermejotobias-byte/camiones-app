@@ -1,0 +1,7 @@
+{"type":"FeatureCollection","name":"alturas-AR-W","description":"Galibos declarados en OpenStreetMap, de 1,5 a 8 m. Sin dato no es que pase.","attribution":"© colaboradores de OpenStreetMap, ODbL","generatedOn":"2026-11-04","features":[
+{"type":"Feature","properties":{"metres":5,"name":null,"osm":"node/7538895236"},"geometry":{"type":"Point","coordinates":[-58.80188,-27.93091]}},
+{"type":"Feature","properties":{"metres":3.6,"name":null,"osm":"way/601792323"},"geometry":{"type":"Point","coordinates":[-57.43083,-28.10021]}},
+{"type":"Feature","properties":{"metres":3.6,"name":null,"osm":"way/759901577"},"geometry":{"type":"Point","coordinates":[-57.44522,-28.17543]}},
+{"type":"Feature","properties":{"metres":3.6,"name":"Sendero Corral Cué","osm":"way/759901581"},"geometry":{"type":"Point","coordinates":[-57.43382,-28.13108]}},
+{"type":"Feature","properties":{"metres":3.6,"name":null,"osm":"way/762025062"},"geometry":{"type":"Point","coordinates":[-57.44212,-28.15824]}}
+]}

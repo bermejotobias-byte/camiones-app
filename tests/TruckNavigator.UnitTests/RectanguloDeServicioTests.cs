@@ -47,6 +47,16 @@ public class RectanguloDeServicioTests
     }
 
     [Fact]
+    public void La_Red_de_las_provincias_se_recorta_con_el_rectangulo()
+    {
+        var texto = Leer("data", "fetch-red-provincias.mjs");
+        var numeros = Regex.Match(texto, @"RECTANGULO = \[(-?[\d.]+), (-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\]");
+
+        Assert.True(numeros.Success);
+        Assert.Equal(Rectangulo, numeros.Groups.Values.Skip(1).Select(g => double.Parse(g.Value, CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
     public void El_recorte_del_grafo_usa_el_rectangulo()
     {
         var texto = Leer("routing", "crop-servicio.ps1");

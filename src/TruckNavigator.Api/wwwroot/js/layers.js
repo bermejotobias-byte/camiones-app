@@ -11,6 +11,7 @@
 
 import { lineasDeLaRed, nombreDeLaRed, anclaDeLaRed, nombresDeLaRed, colorDelBrillo, destello } from './mapa/red.js';
 import { filtroCallesNombre } from './mapa/estilo-mapa.js';
+import { unirCapas } from './mapa/provincias.js';
 
 const SOURCES = {
   red: 'data/red-transito-pesado.geojson',
@@ -74,6 +75,43 @@ const descargados = {};
 export const truckDataset = (key) => descargados[key] ?? null;
 
 /**
+ * La Red y los galibos de fuera de CABA. Se guardan aparte de lo que vino de los archivos de siempre porque un
+ * cambio de estilo vuelve a bajar esos archivos: lo sumado se vuelve a unir encima y no se pierde.
+ */
+const sumadas = { red: [], alturas: [] };
+const propias = {};
+
+const conLoSumado = (key) => unirCapas(propias[key] ?? null, sumadas[key]);
+
+/**
+ * Una calle de la Red de CABA lleva un solo nombre: el de la Red. Sólo la de CABA: el filtro va por nombre y vale
+ * para todo el mapa, asi que una arteria llamada Avenida Rivadavia en un pueblo le sacaba el rotulo a la de CABA,
+ * que no es de la Red, y a la de cada ciudad. Afuera el nombre puede salir dos veces; es mejor que no salir.
+ */
+function filtrarNombresDeLaRed(map) {
+  if (!propias.red || !map?.getLayer('calles-nombre')) return;
+
+  try {
+    map.setFilter('calles-nombre', filtroCallesNombre(nombresDeLaRed(propias.red)));
+  } catch (error) {
+    console.error(`No se pudo filtrar los nombres de la Red: ${error.message}`);
+  }
+}
+
+/**
+ * Suma una provincia a las fuentes de siempre, asi el cromo, los nombres, los colores del galibo y la hoja de capas
+ * salen solos. Puede llegar con el mapa desmontado o a medio cambiar de estilo: queda guardada y la toma la proxima
+ * instalacion. Los avisos de galibo no se enteran: salen de la ruta (`hazards`), nunca de esta capa (AD-47).
+ */
+export function sumarProvincia(map, { red, alturas }) {
+  for (const [key, capa] of [['red', red], ['alturas', alturas]]) {
+    sumadas[key].push(capa);
+    descargados[key] = conLoSumado(key);
+    map?.getSource(key)?.setData(descargados[key]);
+  }
+}
+
+/**
  * Altura del camion elegido, en metros.
  *
  * Se guarda para poder pintar cada galibo segun el riesgo que representa PARA
@@ -123,13 +161,19 @@ export async function installTruckLayers(map) {
 
   for (const dataset of datasets) {
     if (!dataset) continue;
-    map.addSource(dataset.key, { type: 'geojson', data: dataset.data });
+    let data = dataset.data;
+    if (sumadas[dataset.key]) {
+      propias[dataset.key] = data;
+      data = conLoSumado(dataset.key);
+    }
+
+    map.addSource(dataset.key, { type: 'geojson', data });
 
     // Se guarda ademas del alta en el mapa: el motor de avisos necesita cruzar
     // la ruta contra estos puntos, y `querySourceFeatures` solo devuelve lo que
     // hay dibujado en pantalla — serviria para lo que se ve, no para lo que
     // viene mas adelante en el camino, que es justo lo que hay que avisar.
-    descargados[dataset.key] = dataset.data;
+    descargados[dataset.key] = data;
   }
 
   // Cada capa se instala por separado y con su propia red. Antes iban sueltas y
@@ -155,15 +199,8 @@ export async function installTruckLayers(map) {
     }
   }
 
-  // Una calle de la Red lleva un solo nombre: el de la Red. Se aplica en cada
-  // instalacion porque un estilo nuevo trae calles-nombre sin filtrar.
-  if (descargados.red && map.getLayer('calles-nombre')) {
-    try {
-      map.setFilter('calles-nombre', filtroCallesNombre(nombresDeLaRed(descargados.red)));
-    } catch (error) {
-      console.error(`No se pudo filtrar los nombres de la Red: ${error.message}`);
-    }
-  }
+  // Se aplica en cada instalacion porque un estilo nuevo trae calles-nombre sin filtrar.
+  filtrarNombresDeLaRed(map);
 
   // Lo que el usuario dejo prendido o apagado sobrevive a reinstalar (cambio
   // de estilo): las capas nacen visibles y aca se les aplica lo elegido.

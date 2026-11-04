@@ -568,7 +568,13 @@ necesariamente quiere la otra, y el sombreado cubre área.
 
 ### L-11 · Fuera de CABA el mapa calla, y ese silencio se lee como seguridad
 
-**Detectado el 01/09/2026, sin resolver.** Ninguna de las capas propias —zonas de
+**Achicada el 04/11/2026 (AD-64): dentro del rectángulo del servicio (`-61, -35.2,
+-53.5, -25.4`) ya hay Red y gálibos afuera de CABA** (§12). **Radares, pasos a nivel
+y zonas siguen sin existir fuera de la Ciudad**, y la hoja de capas ahora lo dice:
+*Radares, pasos a nivel y zonas: sólo en CABA.* El aviso de "saliste del área
+cubierta" sigue sin estar. Lo que sigue es la historia hasta esa fecha.
+
+**Detectado el 01/09/2026.** Ninguna de las capas propias —zonas de
 riesgo, Red de Tránsito Pesado, gálibos, pasos a nivel, radares— existe fuera del
 límite de la Ciudad, y **la app no lo dice**. En pantalla, Dock Sud e Isla Maciel
 se ven idénticos a un barrio sin registros: limpios.
@@ -743,6 +749,75 @@ llega uno. La única forma de leerlos es consultar la tabla.
   leer quien administre la base. Las condiciones de la entrada lo dicen desde el 26/10/2026.
 - **Los reportes recibidos sobreviven a que la cuenta se borre** (la referencia queda en `NULL`), para
   que borrarse no sirva para limpiar un historial. Los que la cuenta hizo se borran con ella.
+
+## 12. La Red y los gálibos fuera de CABA
+
+**Script:** `data/fetch-red-provincias.mjs`, sin npm ni Overpass, con un lector de PBF propio sobre
+`routing/argentina-latest.osm.pbf`. Se corre con `node --max-old-space-size=4096 data/fetch-red-provincias.mjs`
+(18 s, 04/11/2026). **Archivos:** `wwwroot/data/provincias/`, versionados y **fuera del APK**: el teléfono los pide
+al backend, por zona y una vez por sesión. **Licencia:** ODbL, como todo lo que sale de OpenStreetMap.
+
+**Qué entra a la Red:** las arterias, sin superficie de tierra declarada ni `hgv=no`. Un tramo con `ref` de ruta
+nacional y clase `motorway`, `trunk`, `primary` o `secondary`, o con `ref` de ruta provincial y clase `motorway`,
+`trunk` o `primary`, con sus `_link`. **Qué entra a los gálibos:** altura numérica de 1,5 a 8 m, sin
+`maxheight=default` (las reglas de L-7). Cada tramo va a una sola provincia por su punto medio, con los límites de
+`data/donde/AR-*.geojson`; lo que no cae en ninguna (CABA, Paraguay, Salto Grande) no se escribe.
+
+| Provincia | Archivo | Tramos | Gálibos | Peso de los dos |
+|---|---|---|---|---|
+| Misiones | AR-N | 2.141 | 84 | 0,49 MB |
+| Corrientes | AR-W | 826 | 5 | 0,19 MB |
+| Entre Ríos | AR-E | 2.395 | 19 | 0,51 MB |
+| Santa Fe (hasta el borde) | AR-S | 2.883 | 239 | 0,60 MB |
+| Buenos Aires (hasta el borde) | AR-B | 8.484 | 953 | 1,73 MB |
+| Chaco (el este) | AR-H | 733 | 5 | 0,16 MB |
+| Formosa (el este) | AR-P | 322 | 1 | 0,07 MB |
+
+**Una ruta puede verse cortada, y es lo que hay.** Una provincial cambia de clase en el camino y la regla deja el
+pedazo `secondary` sin pintar. Medido el 04/11/2026, los huecos de 1 a 40 km entre pedazos de una misma ruta: Misiones 3
+(48 km en total, 38 de la RN 101, que ahí es de tierra), Corrientes 4 (31 km, 24 de la RN 120), Entre Ríos 12 (31 km),
+Santa Fe 8 (22 km), Buenos Aires 22 (160 km, los mayores en la RP 205 y la RP 65, contra el borde del rectángulo), Chaco 0
+y Formosa 3 (22 km). No se inventó una regla de continuidad: mirado en el navegador, de lejos las rutas se leen enteras.
+
+### L-13 · La Red fuera de CABA no es una norma
+
+**Detectado el 04/11/2026, sin resolver.** Es una regla sobre OpenStreetMap, y *arteria* es una clase de OSM, no un
+conteo de tránsito. En la Red Vial Nacional los vehículos legales circulan libres salvo tramos restringidos (Decreto
+689/2026, Res. 1196/2025). **En las provinciales no encontré prohibición, pero tampoco autorización expresa**: se usan
+por decisión de producto, sin citar ninguna norma. No hay dato oficial de cuáles son las principales: en
+`ign:vial_provincial` del IGN todas las provinciales de las cinco provincias medidas tienen `hct=2`, y no tengo un
+conteo por ruta provincial. Si aparece uno, reemplaza a esta regla. Las ordenanzas de las ciudades no están
+digitalizadas o no las encontré, y no se cargan: por eso la app dice *respetá la señalización de cada ciudad*.
+
+El mapa y el motor no usan la misma regla, a propósito: el motor acepta sin penalizar toda la clase alta, y una
+provincial `secondary` pavimentada es camino válido aunque debajo no haya arteria pintada (la RP 24 de Corrientes, 75 km
+entre Mercedes y Goya).
+
+### L-14 · Los gálibos fuera de CABA son sólo los declarados
+
+**Detectado el 04/11/2026, sin resolver.** Sin dato no es "pasa". No hay lista oficial: el listado de eventos de
+Vialidad no tiene ni un `GALIBO`, y no encontré otra fuente. Corrientes tiene **5** declarados y **ninguno sobre una ruta
+nacional**. El motor esquiva lo declarado, y la app lo dice en Detalles de toda ruta que sale de CABA: *Fuera de CABA
+sólo conocemos los puentes bajos que alguien declaró: mirá la señalización.* El reporte de *gálibo bajo* de la comunidad
+entra al cálculo cuando se valida, y es la única forma en que este hueco se achica solo.
+
+### L-16 · Restricciones temporarias sin fuente permanente
+
+**Detectado el 04/11/2026, sin resolver.** Feriados, operativos y cortes con fecha, como la Disp. ANSV 370/2026 sobre la
+RN 9, no tienen una fuente que se pueda leer de forma permanente. La app no los conoce.
+
+### L-17 · La cobertura es el rectángulo
+
+**Detectado el 04/11/2026, sin resolver.** `-61, -35.2, -53.5, -25.4`: Misiones, Corrientes, Entre Ríos, el AMBA, Rosario,
+Santa Fe y el este de Chaco y Formosa. Quedan afuera Córdoba, Mar del Plata, Bahía Blanca y todo lo que está al sur de
+la latitud −35,2, incluida Chascomús. **Brasil tampoco está**: las rutas arrancan en la frontera, y un punto afuera
+del rectángulo no se calcula (la app lo dice y pide elegir el paso de frontera como origen).
+
+### L-18 · La superficie no entra al motor
+
+**Detectado el 04/11/2026, sin resolver.** El motor no tiene la superficie, así que la clase hace de sustituto. Se midió
+bien en 10 pares elegidos para tentarlo con tierra (como máximo 5,1 km de `tertiary`), pero mide la clase y no la tierra:
+un destino al que sólo se llega por tierra se ofrece igual, con ese tramo en amarillo.
 - **No hay umbral ni acción automática.** La app no esconde ni suspende a nadie por tener reportes, a
   diferencia de los reportes de la calle (AD-49, `docs/reportes.md`), que se validan con confirmaciones
   de otros.

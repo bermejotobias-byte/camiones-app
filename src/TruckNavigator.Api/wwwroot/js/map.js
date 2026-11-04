@@ -6,7 +6,7 @@
  * manana se cambia de biblioteca de mapas, se reescribe este archivo y nada mas.
  */
 
-import { installTruckLayers, setLayerGroupVisible, applyLayerGroups, setCrossingsVisible, setTruckHeight, refreshLayerColors, truckDataset } from './layers.js';
+import { installTruckLayers, sumarProvincia as sumarALasCapas, setLayerGroupVisible, applyLayerGroups, setCrossingsVisible, setTruckHeight, refreshLayerColors, truckDataset } from './layers.js';
 import { registerPmtilesProtocol, buildBasemapStyle, ANCHO_DE_RUTA, TAMANO_DE_PUNTA } from './mapa/estilo-mapa.js';
 import { calcomania } from './mapa/piezas.js';
 import { instalarLugares, mostrarLugares, CAPA_LUGARES } from './mapa/lugares.js';
@@ -29,6 +29,7 @@ const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 let map = null;
 let markers = { origin: null, destination: null, gps: null, flag: null };
 let onLongPress = null;
+let onRouteDrawn = null;
 
 /** Ya se cayo al raster de respaldo una vez; no hace falta repetirlo. */
 let fellBack = false;
@@ -78,6 +79,7 @@ const rasterFallbackStyle = () => ({
  */
 export function createMap(container, handlers = {}) {
   onLongPress = handlers.onLongPress ?? null;
+  onRouteDrawn = handlers.onRouteDrawn ?? null;
 
   // El protocolo pmtiles:// tiene que estar registrado ANTES de crear el mapa:
   // si no, MapLibre no sabe leer la URL y el estilo entero falla.
@@ -548,6 +550,8 @@ export function drawRoute(route, accessLegs = [], encuadre = undefined) {
   clearRoute();
 
   const coordinates = route.geometry.coordinates;
+
+  onRouteDrawn?.(coordinates);
 
   map.addSource('route', {
     type: 'geojson',
@@ -1198,6 +1202,26 @@ export function showReports(reportes) {
 export function viewportBounds() {
   return map?.getBounds() ?? null;
 }
+
+/** El zoom de lo que se ve. Null sin mapa. */
+export function viewportZoom() {
+  return map?.getZoom() ?? null;
+}
+
+/**
+ * Un oyente de 'moveend'. Para pedir algo por lo que se mira, este y no `onIdle`: con los tiles fallando, `idle`
+ * se dispara solo para siempre (CLAUDE.md). Devuelve como sacarlo.
+ */
+export function alTerminarDeMover(fn) {
+  if (!map) return () => {};
+
+  const propio = map;
+  propio.on('moveend', fn);
+  return () => propio.off('moveend', fn);
+}
+
+/** Suma la Red y los galibos de una provincia al mapa de ahora, si hay. */
+export const sumarProvincia = (datos) => sumarALasCapas(map, datos);
 
 /** Un oyente de 'idle' del mapa (el mapa quedo quieto). Devuelve como sacarlo. */
 export function onIdle(fn) {

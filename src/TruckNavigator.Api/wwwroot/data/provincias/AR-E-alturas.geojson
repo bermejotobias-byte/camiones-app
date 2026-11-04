@@ -1,0 +1,21 @@
+{"type":"FeatureCollection","name":"alturas-AR-E","description":"Galibos declarados en OpenStreetMap, de 1,5 a 8 m. Sin dato no es que pase.","attribution":"© colaboradores de OpenStreetMap, ODbL","generatedOn":"2026-11-04","features":[
+{"type":"Feature","properties":{"metres":2,"name":null,"osm":"node/4939116030"},"geometry":{"type":"Point","coordinates":[-57.97734,-30.75823]}},
+{"type":"Feature","properties":{"metres":2.4,"name":null,"osm":"node/9533263578"},"geometry":{"type":"Point","coordinates":[-57.99272,-30.75614]}},
+{"type":"Feature","properties":{"metres":2.4,"name":null,"osm":"node/9533263579"},"geometry":{"type":"Point","coordinates":[-57.99187,-30.758]}},
+{"type":"Feature","properties":{"metres":2.4,"name":null,"osm":"node/9533263580"},"geometry":{"type":"Point","coordinates":[-57.99263,-30.75858]}},
+{"type":"Feature","properties":{"metres":2.4,"name":null,"osm":"node/9533263581"},"geometry":{"type":"Point","coordinates":[-57.99403,-30.75844]}},
+{"type":"Feature","properties":{"metres":2.4,"name":null,"osm":"node/9533263582"},"geometry":{"type":"Point","coordinates":[-57.992,-30.75675]}},
+{"type":"Feature","properties":{"metres":2,"name":null,"osm":"node/9804390190"},"geometry":{"type":"Point","coordinates":[-57.97709,-30.75866]}},
+{"type":"Feature","properties":{"metres":1.5,"name":null,"osm":"node/10544118215"},"geometry":{"type":"Point","coordinates":[-58.01289,-30.74443]}},
+{"type":"Feature","properties":{"metres":2,"name":null,"osm":"node/10865887068"},"geometry":{"type":"Point","coordinates":[-57.98045,-30.76039]}},
+{"type":"Feature","properties":{"metres":2,"name":null,"osm":"node/10865887069"},"geometry":{"type":"Point","coordinates":[-57.98048,-30.76041]}},
+{"type":"Feature","properties":{"metres":5,"name":"Ruta Nacional 14 José Gervasio Artigas","osm":"way/23773360"},"geometry":{"type":"Point","coordinates":[-58.80085,-33.49953]}},
+{"type":"Feature","properties":{"metres":5,"name":"Ruta Nacional 14 José Gervasio Artigas","osm":"way/89714959"},"geometry":{"type":"Point","coordinates":[-58.80014,-33.50092]}},
+{"type":"Feature","properties":{"metres":2.8,"name":null,"osm":"way/210448410"},"geometry":{"type":"Point","coordinates":[-57.9786,-31.24077]}},
+{"type":"Feature","properties":{"metres":8,"name":"Ermácora","osm":"way/259570096"},"geometry":{"type":"Point","coordinates":[-57.98119,-30.76355]}},
+{"type":"Feature","properties":{"metres":4.4,"name":"Ruta Nacional 14 José Gervasio Artigas","osm":"way/345415232"},"geometry":{"type":"Point","coordinates":[-58.30742,-32.48223]}},
+{"type":"Feature","properties":{"metres":3.4,"name":null,"osm":"way/382145058"},"geometry":{"type":"Point","coordinates":[-58.78489,-30.95102]}},
+{"type":"Feature","properties":{"metres":4,"name":"Ermácora","osm":"way/1125106184"},"geometry":{"type":"Point","coordinates":[-57.98055,-30.76174]}},
+{"type":"Feature","properties":{"metres":4,"name":"Ermácora","osm":"way/1137397223"},"geometry":{"type":"Point","coordinates":[-57.98073,-30.76232]}},
+{"type":"Feature","properties":{"metres":5,"name":"Ruta Nacional 14 José Gervasio Artigas","osm":"way/1157573009"},"geometry":{"type":"Point","coordinates":[-58.30949,-32.48688]}}
+]}

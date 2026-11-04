@@ -37,9 +37,30 @@ export function fuentesView(host, { alVolver, etiqueta = 'Volver' }) {
           <b>Ley 2148 de la Ciudad</b>, artículos 9.10.1 y 9.10.5. Prohíbe circular
           fuera de la Red de Tránsito Pesado a los vehículos de más de 12 toneladas,
           y permite salir de ella <b>sólo para llegar al destino y volver</b>.
+          Rige sólo dentro de la Ciudad.
         </p>
         <p class="note-source">
           La Red son 205 km sobre 95 calles y avenidas, en 39 de los 48 barrios.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <span class="pill pill-brand">Fuera de CABA</span>
+        </div>
+        <p style="font-size:14.5px">
+          El mapa llega hasta Misiones. Ahí la Red que ves son las <b>arterias</b>: rutas
+          nacionales y las provinciales principales, sacadas de OpenStreetMap. <b>Es una
+          orientación, no es una norma</b>: no hay Red oficial, y las ordenanzas de cada
+          ciudad no están cargadas.
+        </p>
+        <p style="font-size:14.5px">
+          Los gálibos son sólo los declarados en OpenStreetMap, y en Corrientes hay muy
+          pocos. <b>Sin dato no es que pases.</b> Radares, pasos a nivel y zonas sólo
+          están en CABA.
+        </p>
+        <p class="note-source">
+          Las rutas no salen de la frontera: sin mapa del otro lado, se arma desde el paso.
         </p>
       </div>
 

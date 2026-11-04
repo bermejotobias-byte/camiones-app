@@ -92,9 +92,10 @@
 
 		     El mapa de las provincias de ¿DONDE ESTOY? (data\donde, unos 16 MB)
 		     queda afuera: la app lo baja del backend cuando se abre el mapa, como
-		     las fotos. -->
+		     las fotos. Lo mismo la Red y los galibos de fuera de CABA
+		     (data\provincias, unos 4 MB): se piden por lo que se mira. -->
 		<MauiAsset Include="..\TruckNavigator.Api\wwwroot\**\*"
-		           Exclude="..\TruckNavigator.Api\wwwroot\data\donde\**"
+		           Exclude="..\TruckNavigator.Api\wwwroot\data\donde\**;..\TruckNavigator.Api\wwwroot\data\provincias\**"
 		           LogicalName="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 

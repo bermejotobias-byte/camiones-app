@@ -123,6 +123,18 @@ const linea = (id, color, width, extra = {}) => ({
 });
 
 /**
+ * El ancho de la Red, con dos paradas de lejos. El cromo se diseno para la ciudad: por debajo del zoom 13 la curva
+ * se quedaba en 9 px, y a zoom 7, mirando una provincia, las rutas eran caños que tapaban el mapa. El canto tambien
+ * se achica, porque 3 px de filete sobre una linea de 2 son mas filete que linea.
+ */
+const anchoDeLaRed = ({ por = 1, mas = 0 } = {}) => {
+  const [metodo, curva, zoom, ...paradas] = ancho(PARADAS.red, { por, mas });
+  const filete = mas > 0 ? 1.2 : 0;
+
+  return [metodo, curva, zoom, 7, 2 * por + filete, 10, 3.5 * por + filete * 1.25, ...paradas];
+};
+
+/**
  * Las cuatro capas del cromo, en el orden en que se apilan.
  *
  * El brillo va CENTRADO, sin line-offset: los tramos de OSM y las dos manos de
@@ -133,10 +145,10 @@ const linea = (id, color, width, extra = {}) => ({
  */
 export function lineasDeLaRed(c) {
   return [
-    linea('red-canto', c.canto, ancho(PARADAS.red, { mas: 3 })),
-    linea('red-linea', c.cuerpo, ancho(PARADAS.red)),
-    linea('red-reflejo', mezclar(c.cuerpo, c.reflejo, REFLEJO), ancho(PARADAS.red, { por: 0.55 })),
-    linea('red-brillo', colorDelBrillo(c, BRILLO_REPOSO), ancho(PARADAS.red, { por: 0.18 }))
+    linea('red-canto', c.canto, anchoDeLaRed({ mas: 3 })),
+    linea('red-linea', c.cuerpo, anchoDeLaRed()),
+    linea('red-reflejo', mezclar(c.cuerpo, c.reflejo, REFLEJO), anchoDeLaRed({ por: 0.55 })),
+    linea('red-brillo', colorDelBrillo(c, BRILLO_REPOSO), anchoDeLaRed({ por: 0.18 }))
   ];
 }
 

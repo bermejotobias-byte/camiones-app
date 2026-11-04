@@ -11,7 +11,7 @@
  *   viaje    →  viaje en curso
  */
 
-import { api } from '../api.js';
+import { api, currentApiBase } from '../api.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { CLAVE_DEL_SALTO, CLAVE_DE_POSICION, CLAVE_DE_RECUADRO } from './reportes.js';
 import {
@@ -34,6 +34,7 @@ import {
 import { hojaReposo } from '../mapa/reposo.js';
 import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS, cercaDeLaBusqueda } from '../mapa/buscar.js';
 import { hojaCapas, capasActivas } from '../mapa/capas.js';
+import { crearCargador } from '../mapa/provincias.js';
 import { hojaAportar, hojaMarcar, nombreValido } from '../mapa/aportar.js';
 import { categoriasParaPedir, metrosEntre } from '../mapa/lugares.js';
 import { crearFicha } from '../mapa/ficha.js';
@@ -55,6 +56,20 @@ import {
  * sesion que en el servidor NO existe, asi que preguntar por isSignedIn() no
  * alcanza: hay que preguntar por la capacidad concreta.
  */
+/**
+ * La Red y los galibos de fuera de CABA. Una vez por sesion, como lo descargado: volver a esta pantalla no pide de
+ * nuevo. Al backend y no con un fetch relativo, porque no estan adentro del APK.
+ */
+const cargadorDeProvincias = crearCargador({
+  pedir: async (archivo) => {
+    const respuesta = await fetch(`${currentApiBase()}/data/provincias/${archivo}`);
+    if (!respuesta.ok) throw new Error(`${archivo}: ${respuesta.status}`);
+    return respuesta.json();
+  },
+  alLlegar: (datos) => gl.sumarProvincia(datos),
+  freno: frenoDeRed()
+});
+
 export function navigateView(host, { openDrawer, go, puede }) {
   // ARMAR RUTA en una ubicacion del chat: se toma UNA vez al montar, y cuando el mapa esta listo y
   // el GPS dio el origen, se calcula como cualquier destino (como elegirLugar).
@@ -154,6 +169,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
       escucharElMapaParaReportes();
       cargarReportes();
 
+      const mirarProvincias = () => cargadorDeProvincias.mirar(gl.viewportBounds(), gl.viewportZoom());
+      gl.alTerminarDeMover(mirarProvincias);
+      mirarProvincias();
+
       // Si se llego tocando una fila de "Reportes", la camara va ahi de una.
       volarAlDelSalto();
     },
@@ -163,6 +182,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       explicarSimbolo(feature);
     },
     onLongPress: (point) => setPointFromMap(point),
+    onRouteDrawn: (coords) => cargadorDeProvincias.ruta(coords),
     // El usuario movio el mapa durante el viaje: la camara deja de seguir al
     // camion y aparece "Volver a centrar" (waze-08).
     onPan: () => viaje?.movido(true)

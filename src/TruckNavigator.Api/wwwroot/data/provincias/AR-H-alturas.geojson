@@ -1,0 +1,7 @@
+{"type":"FeatureCollection","name":"alturas-AR-H","description":"Galibos declarados en OpenStreetMap, de 1,5 a 8 m. Sin dato no es que pase.","attribution":"© colaboradores de OpenStreetMap, ODbL","generatedOn":"2026-11-04","features":[
+{"type":"Feature","properties":{"metres":2.5,"name":null,"osm":"node/4577787137"},"geometry":{"type":"Point","coordinates":[-59.04514,-27.46489]}},
+{"type":"Feature","properties":{"metres":2.3,"name":null,"osm":"node/5207371730"},"geometry":{"type":"Point","coordinates":[-58.99837,-27.4376]}},
+{"type":"Feature","properties":{"metres":2.3,"name":null,"osm":"node/5207372093"},"geometry":{"type":"Point","coordinates":[-58.99948,-27.43725]}},
+{"type":"Feature","properties":{"metres":2.3,"name":"Pasaje Santa Fe","osm":"way/222972742"},"geometry":{"type":"Point","coordinates":[-58.99868,-27.4375]}},
+{"type":"Feature","properties":{"metres":3,"name":"Defensas Norte del Gran Resistencia","osm":"way/379677072"},"geometry":{"type":"Point","coordinates":[-58.90445,-27.43466]}}
+]}
