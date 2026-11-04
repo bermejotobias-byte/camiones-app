@@ -4690,6 +4690,16 @@ a Rosario, de 579 a 655 km); y sin regla la ruta usa la RP 20 entre Federal y Vi
   tiempo, y de Posadas a Rosario recomendaba 15,8 h en vez de 14,4 por tener menos tramos locales. Afuera no hay
   excepción que justificar, así que esos tramos ya no cuentan en ese escalón.
 
+### El buscador
+
+Con el sesgo de siempre, Concordia, Posadas, Goya, Gualeguaychú, Rosario y Paraná salían como calles de CABA y la
+ciudad ni aparecía entre los primeros 15. `PhotonPlaceSearch` hace dos pedidos a la vez, el de siempre y uno sólo de
+ciudades (`osm_tag=place:city&osm_tag=place:town`): hasta 3 ciudades primero, después las direcciones, sin repetir un
+nombre a menos de 5 km y sin lo que Photon marca de otro país. El sesgo sale del GPS o del centro del mapa
+(`lat` y `lng` opcionales en `/api/places`; a medias o fuera de rango se ignoran), y si no, de `appsettings.json`.
+Si falla un pedido se muestra el otro. Medido el 04/11/2026 contra Photon real, con el camión en CABA y en Curuzú
+Cuatiá: 12 ciudades de 12 en el primer puesto, y *Av Corrientes 1500* sigue saliendo primero la calle.
+
 ### Lo que no hay
 
 Normas de tránsito pesado de cada municipio o provincia, restricciones por eje y el nombre de cada ruta en la

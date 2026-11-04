@@ -32,7 +32,7 @@ import {
   cabeceraSimple, hojaDetalles, loQueImporta, filasDelCamino, fuentesDeLaRuta, medidasDelCamion, porLaRed, avisoFueraDeCaba
 } from '../mapa/rutas.js';
 import { hojaReposo } from '../mapa/reposo.js';
-import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS } from '../mapa/buscar.js';
+import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS, cercaDeLaBusqueda } from '../mapa/buscar.js';
 import { hojaCapas, capasActivas } from '../mapa/capas.js';
 import { hojaAportar, hojaMarcar, nombreValido } from '../mapa/aportar.js';
 import { categoriasParaPedir, metrosEntre } from '../mapa/lugares.js';
@@ -1053,6 +1053,11 @@ export function navigateView(host, { openDrawer, go, puede }) {
   let ficha = null;   // el lugar abierto, mientras la hoja esta (para saber que pin destacar)
   let ultimaPosicion = null;
 
+  /** Lo que ordena las búsquedas: el GPS si hay, si no lo que se está mirando. */
+  function cercaDeLaPantalla() {
+    return cercaDeLaBusqueda({ fix: ultimoFix ?? ultimaPosicion, bounds: gl.viewportBounds() });
+  }
+
   /** Los pines, con el de la ficha abierta destacado. */
   function mostrarLugaresEnMapa() {
     gl.showPlaces(lugaresEnMapa, ficha?.id ?? null);
@@ -1333,7 +1338,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     busqueda.sugerencias = null;
 
     try {
-      const lugares = await api.searchPlaces(consulta);
+      const lugares = await api.searchPlaces(consulta, cercaDeLaPantalla());
       if (busqueda?.texto.trim() !== consulta) return;
       busqueda.sugerencias = lugares.map((p) => ({ label: p.label, secondary: p.secondary, latitude: p.latitude, longitude: p.longitude }));
     } catch {
@@ -2015,7 +2020,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       if (text.length < 3) return hideSuggestions();
 
       try {
-        const places = await api.searchPlaces(text);
+        const places = await api.searchPlaces(text, cercaDeLaPantalla());
         showSuggestions(places);
       } catch {
         hideSuggestions();

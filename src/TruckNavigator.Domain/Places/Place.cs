@@ -16,9 +16,14 @@ public sealed record Place(string Label, string? Secondary, GeoPoint Location);
 /// </summary>
 public interface IPlaceSearch
 {
+    /// <param name="cerca">
+    /// La posicion del camion o el centro del mapa, para priorizar lo cercano. Sin ella, el sesgo es el de la
+    /// configuracion.
+    /// </param>
     Task<IReadOnlyList<Place>> SearchAsync(
         string query,
         int limit,
+        GeoPoint? cerca = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Que hay en estas coordenadas. Se usa al marcar un punto en el mapa.</summary>

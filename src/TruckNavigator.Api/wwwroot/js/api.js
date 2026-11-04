@@ -256,7 +256,7 @@ export const api = {
   deleteTruck: (id) => del(`/api/trucks/${id}`),
 
   // lugares
-  searchPlaces: (text) => request('GET', `/api/places${query({ q: text, limit: 6 })}`, { auth: false }),
+  searchPlaces: (text, cerca) => request('GET', `/api/places${query({ q: text, limit: 6, lat: cerca?.lat, lng: cerca?.lng })}`, { auth: false }),
   reverseGeocode: (lat, lng) =>
     request('GET', `/api/places/reverse${query({ lat, lng })}`, { auth: false }),
 

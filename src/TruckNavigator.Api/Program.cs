@@ -14,6 +14,7 @@ using TruckNavigator.Api.Contracts;
 using TruckNavigator.Api.Identity;
 using TruckNavigator.Api.Juegos;
 using TruckNavigator.Api.Perfil;
+using TruckNavigator.Api.Places;
 using TruckNavigator.Api.Pois;
 using TruckNavigator.Api.RateLimiting;
 using TruckNavigator.Api.Routing;
@@ -897,36 +898,7 @@ trucks.MapDelete("/{id:guid}", async (
 
 // ------------------------------------------------------------------ lugares
 
-var places = app.MapGroup("/api/places").WithTags("Places");
-
-places.MapGet("/", async (
-    string? q,
-    int? limit,
-    IPlaceSearch search,
-    CancellationToken ct) =>
-{
-    if (string.IsNullOrWhiteSpace(q))
-    {
-        return Results.Ok(Array.Empty<PlaceDto>());
-    }
-
-    var results = await search.SearchAsync(q, limit ?? 8, ct);
-
-    return Results.Ok(results.Select(PlaceDto.From));
-})
-.WithSummary("Autocompletado de direcciones para elegir origen y destino.");
-
-places.MapGet("/reverse", async (
-    double lat,
-    double lng,
-    IPlaceSearch search,
-    CancellationToken ct) =>
-{
-    var place = await search.ReverseAsync(new GeoPoint(lat, lng), ct);
-
-    return place is null ? Results.NoContent() : Results.Ok(PlaceDto.From(place));
-})
-.WithSummary("Qué hay en unas coordenadas. Se usa al marcar un punto en el mapa.");
+app.MapPlaces();
 
 // ------------------------------------------------- puntos de interes (POIs)
 //

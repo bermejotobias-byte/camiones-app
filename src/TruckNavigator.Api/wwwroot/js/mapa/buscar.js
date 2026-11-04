@@ -175,3 +175,20 @@ export function hojaBuscar(estado) {
     ${desde}
     <div class="gps-buscar-cuerpo">${cuerpoDeBusqueda(estado)}</div>`;
 }
+
+/**
+ * Cerca de qué buscar: el camión puede estar en Curuzú Cuatiá y la dirección tiene que salir de ahí. El GPS, si
+ * no el centro del mapa (`map.getBounds()`), y si no hay ninguno el servidor usa el sesgo de su configuración.
+ */
+export function cercaDeLaBusqueda({ fix = null, bounds = null } = {}) {
+  if (Number.isFinite(fix?.lat) && Number.isFinite(fix?.lng)) {
+    return { lat: fix.lat, lng: fix.lng };
+  }
+
+  if (!bounds) return null;
+
+  return {
+    lat: (bounds.getSouth() + bounds.getNorth()) / 2,
+    lng: (bounds.getWest() + bounds.getEast()) / 2,
+  };
+}

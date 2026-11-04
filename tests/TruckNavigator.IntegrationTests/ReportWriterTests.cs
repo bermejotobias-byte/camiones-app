@@ -170,7 +170,7 @@ public sealed class ReportWriterTests : IAsyncLifetime
 
         public int Calls { get; private set; }
 
-        public Task<IReadOnlyList<Place>> SearchAsync(string query, int limit, CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<Place>> SearchAsync(string query, int limit, GeoPoint? cerca = null, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<Place>>([]);
 
         public async Task<Place?> ReverseAsync(GeoPoint point, CancellationToken cancellationToken = default)
