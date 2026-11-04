@@ -36,6 +36,20 @@ mostrar los 386 archivos— y **no se borra**: es el único lugar con los 181
 commits uno por uno, cuyos mensajes cargan buena parte del porqué
 (`git log cuentas-de-usuario`).
 
+**Punta al 04/11/2026: el mapa fuera de CABA, construido en la rama `mapa-fuera-de-caba`** (AD-64), **apilada
+sobre `valorar-lugares`**, sin push ni PR. Levanta el freno del alcance: el corredor que baja de Brasil por
+Misiones, Corrientes y Entre Ríos hasta el AMBA. Dos modelos según dónde es el viaje (todo adentro de CABA es byte
+a byte el de siempre, con la Ley 2148; un punto afuera ya es el otro, sin citar ninguna norma), las arterias y
+los gálibos por provincia que se piden al terminar de mover el mapa, el buscador con ciudades, y **12 puentes por
+peso** (de 13 del listado de Vialidad, ubicados contra OSM con un criterio sin revisión a mano; lo demás, en L-15).
+El mapa base pasó a `routing/servicio.pmtiles` (601 MB, release `mapa-base-servicio`) y el grafo a
+`servicio-latest.osm.pbf`. El plan en `docs/superpowers/plans/2026-11-04-mapa-fuera-de-caba.md` se ejecutó en esta
+sesión, sin subagentes, con una revisión final de toda la rama: encontró que **en un viaje largo no llegaba ningún
+reporte** (`bboxDelViaje`), arreglado. Tests: **792 unitarios, 1032 de integración (23 contra GraphHopper) y 3489
+web**, 1824 en .NET. **Falta el teléfono**: de Irigoyen a General Paz (tiempo y lectura), arrancar, cerrar y volver a
+la misma ruta, arrastrar Misiones y Corrientes, y un viaje con GPS real. **Manejar 1.200 km no lo cubre nadie.** Lo
+que no se puede prometer: `data-sources.md`, L-13 a L-18.
+
 **Punta al 29/10/2026: Valorar un lugar, construido en la rama `valorar-lugares`** (AD-63), **apilada
 sobre `lo-social-3`**, sin push ni PR. La ficha del lugar sube y se arrastra como en Google Maps (a medias,
 entera, cerrada, con el pin elegido celeste); la mano arriba / abajo **es el apto de siempre** (mismo sello,
@@ -182,9 +196,9 @@ lo pida.
 | Documento | Qué tiene |
 |---|---|
 | `CLAUDE.md` | Convenciones, comandos, **trampas que ya costaron tiempo** |
-| `docs/decisions.md` | **49 decisiones arquitectónicas (AD-01…AD-49)** con su porqué |
+| `docs/decisions.md` | **64 decisiones arquitectónicas (AD-01…AD-64)** con su porqué |
 | `docs/reportes.md` | **Los reportes de la comunidad** (19/09/2026): catálogo, confiabilidad, lo fijo, ruteo, EXP y reputación, abuso, API, y **dónde vive cada número** |
-| `docs/data-sources.md` | Fuentes, licencias y limitaciones **L-1…L-11** (L-4 ya resuelta) |
+| `docs/data-sources.md` | Fuentes, licencias y limitaciones **L-1…L-18** (L-4 ya resuelta) |
 | `docs/architecture.md` | Estructura y proyectos |
 | `docs/routing.md`, `docs/restrictions.md`, `docs/pois.md`, `docs/deploy.md` | Por tema |
 | `PLAN.md` | Especificación original del MVP |
@@ -876,7 +890,7 @@ discador y cómo cae el layout en *esa* pantalla. Ver la lección de más abajo.
 
   **Sin probar todavía**: la importación del grafo adentro del `docker build` y el
   push a GHCR. Las dos están detrás del mismo bloqueo: **falta publicar
-  `amba.pmtiles` como release con el tag `mapa-base-amba`**. Es un paso manual de
+  `servicio.pmtiles` como release con el tag `mapa-base-servicio`**. Es un paso manual de
   dos minutos y desbloquea el resto del workflow.
 
   Y `deploy/` **nunca se levantó**: esta máquina no tiene Docker.
@@ -1755,9 +1769,8 @@ faltaba, se hizo ese día (AD-50, ver §4).
 1. ~~**Pushear.**~~ **Hecho el 01/10/2026**: el PR #1 metió todo en `main` y el
    workflow corrió. **Cortó en el paso 2**, como se esperaba —*"release not
    found"*—, igual que las corridas del 18/09 y la de la rama ese mismo día.
-2. **El release `mapa-base-amba` no existe todavía** (`gh release list` no
-   devuelve nada) y el workflow **corta** si no encuentra `amba.pmtiles` como
-   asset de ese tag. El archivo está en disco: `routing/amba.pmtiles`, 55,8 MB.
+2. **El release `mapa-base-servicio` no existe todavía** y el workflow **corta** si no encuentra
+   `servicio.pmtiles` como asset de ese tag. El archivo está en disco: `routing/servicio.pmtiles`, 601 MB.
 3. **SMTP**: en `Production` el backend no arranca sin la sección `Email`, y
    `DevUserSeed` no corre fuera de Development, así que **`demo@camiones.test`
    no va a existir** — la cuenta del usuario hay que registrarla de verdad. El
@@ -1870,8 +1883,8 @@ Y el log, que es lo que va a decir dónde atacar sin tener que reproducir:
 1. **Conseguir la instancia A1 en Oracle.** Respondió *out of capacity*. El stack
    está guardado, así que reintentar son dos clicks. Si no aparece, el plan B son
    los dos micros x86, que ya está pensado.
-2. **Publicar `routing/amba.pmtiles` como release con el tag exacto
-   `mapa-base-amba`.** El workflow lo busca por ese nombre y corta si no está.
+2. **Publicar `routing/servicio.pmtiles` como release con el tag exacto
+   `mapa-base-servicio`.** El workflow lo busca por ese nombre y corta si no está.
 3. **SMTP y DuckDNS.**
 
 **De la gamificación** — el motor está, y de las pantallas:
@@ -1975,7 +1988,7 @@ Si hace falta un dato que no existe: **decirlo, no rellenarlo.**
 ## 10. Comandos de datos y mapa
 
 ```powershell
-.\data\build-basemap.ps1             # mapa base del AMBA (53 MB) -> routing/amba.pmtiles
+.\data\build-basemap.ps1             # mapa base del rectángulo del servicio (601 MB) -> routing/servicio.pmtiles
 .\data\fetch-caba-map-layers.ps1     # Red, gálibos y sapitos -> wwwroot/data/*.geojson
 .\data\fetch-radares-velocidad.ps1   # 129 cinemómetros, dato oficial del GCBA
 .\data\fetch-zonas-riesgo.ps1        # zonas peligrosas, del mapa comunitario del AMBA
