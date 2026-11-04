@@ -313,7 +313,9 @@ public sealed class GraphHopperRouteCalculator(
             {
                 rutas = await PedirRutasAsync(truck, waypoints, departure, alternativas, bloqueados, cancellationToken);
             }
-            catch (RoutingException ex) when (bloqueados.Count > 0 && ex.Message == SinConexion)
+            // El primer pedido ya encontro los puntos, asi que un "fuera del mapa" ahora es el area: dejo en cero la
+            // arista en la que el punto estaba pegado. Decirle que elija la frontera seria mandarlo a cualquier lado.
+            catch (RoutingException ex) when (bloqueados.Count > 0 && ex.Message is SinConexion or RoutingMessages.PuntoFueraDelMapa)
             {
                 throw new RoutingException(RoutingMessages.PuenteSinDesvio(bloqueados[^1]));
             }

@@ -243,7 +243,10 @@ forYourTruck ("compatible" | "incompatible" | null)`.
 - **Cuándo se piden**: en reposo, al quedar quieto el mapa (`idle`, un segundo
   de espera) para el recuadro visible; en viaje, el recuadro de la ruta más
   500 m al preparar la ruta y **cada 60 s**, y cada refresco rehace los avisos
-  sin perder los ya dados.
+  sin perder los ya dados. **En un viaje largo va un cuadrado de 0,24° alrededor del
+  camión** (`bboxDelViaje`): el servidor recorta lo que pasa de 0,25° a un cuadrado en
+  su centro, y el centro de Irigoyen a General Paz cae lejos de la RN 14, así que con
+  la ruta entera no llegaba un solo reporte.
 - **Cuando no hay red**: tras un pedido que no llegó al servidor se espera cada
   vez más antes de volver a intentar —2 s, 5 s, 15 s, 60 s, y ahí se queda—, y
   la escalera se borra en cuanto uno vuelve bien. Sólo frena eso: un 4xx no

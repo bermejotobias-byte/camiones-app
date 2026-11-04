@@ -66,7 +66,7 @@ Se puede entregar sola: no necesita ampliar el mapa, y arregla el conurbano de h
 ### El límite de CABA
 
 Un polígono en el dominio, sin dependencias, generado una vez por un script y versionado. Fuente: `ign:provincia`
-del WFS del IGN, `in1='02'`: 1.024 vértices, **153 con tolerancia de 30 m** (4,2 KB). Con una función pura
+del WFS del IGN, `in1='02'`: 1.024 vértices, simplificado a 30 m y con la costa cerrada por el río: **quedan 40** (1,7 KB; se había medido 153 antes de cerrar la costa). Con una función pura
 *¿este punto está en CABA?*. No hace falta ensancharlo para la General Paz: sus dos manos pasan como tramo
 válido de cualquier lado, porque adentro es Red y afuera es clase alta. Un test lo fija.
 
@@ -247,7 +247,7 @@ CABA siguen como están, adentro del APK.
   destello, los nombres, los dos colores del gálibo según tu camión y la hoja de capas salen solos. El dibujo es
   el mismo que en CABA, y la diferencia se explica en Fuentes.
 - **Hay que revisar a quien lee esos datos:** `truckDataset('red')` y `truckDataset('alturas')` pasan a cambiar
-  durante la sesión. Los nombres de la Red (`nombresDeLaRed`) se recalculan al sumar una provincia, lo descargado
+  durante la sesión. Los nombres de la Red (`nombresDeLaRed`) **no** se recalculan al sumar una provincia (al construirlo: el filtro va por nombre y vale para todo el mapa, así que una Avenida Rivadavia de un pueblo le sacaba el rótulo a la de CABA), lo descargado
   sobrevive a un cambio de estilo, y los avisos de gálibo siguen saliendo de la ruta (`hazards`), nunca de la
   capa (AD-47).
 - **Mirarlo de lejos:** el cromo se diseñó para la ciudad. El constructor mira la Red a zoom 7–10 en el navegador

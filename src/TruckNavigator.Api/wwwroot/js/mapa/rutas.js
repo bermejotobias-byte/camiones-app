@@ -445,6 +445,15 @@ export function loQueImporta(route, alerts, camion) {
     };
   }
 
+  // Afuera no hay dato de radares ni de pasos a nivel, y casi ninguno de galibos: que no haya aviso no es que no haya nada.
+  if (fueraDeCaba(route)) {
+    return {
+      momento: 'ruta',
+      titulo: 'Sin avisos cargados',
+      texto: `Va toda ${porLaRed(route)}. Fuera de CABA no tenemos todos los avisos: mirá la señalización.`
+    };
+  }
+
   return {
     momento: 'ruta',
     titulo: 'Todo en orden',
@@ -571,7 +580,9 @@ const filaDeDetalle = ({ icono = '', titulo, sub }) => `
  * @param {{camion?, nota?, aviso?, tiempo, hora, km, red, mono: {momento, titulo, texto}, camino: Array, fuentes: Array}} d
  */
 export function hojaDetalles({ camion = '', nota = '', aviso = '', tiempo, hora, km, red, mono, camino = [], fuentes = [] }) {
-  const nada = { titulo: 'Nada que avisar', sub: 'Ni radares, ni gálibos, ni pasos a nivel en el camino' };
+  const nada = aviso
+    ? { titulo: 'Sin avisos cargados', sub: 'Radares y pasos a nivel sólo los tenemos en CABA' }
+    : { titulo: 'Nada que avisar', sub: 'Ni radares, ni gálibos, ni pasos a nivel en el camino' };
 
   return `
   <div class="gps-detalles">

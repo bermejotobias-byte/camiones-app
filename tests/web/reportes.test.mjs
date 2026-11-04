@@ -7,11 +7,12 @@
  */
 
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 import {
   TIPOS, tipoDeReporte, etiquetaEdad, mismoSentido, estadoDelPin, featuresDeReportes, featuresParaAvisos,
-  textoDelToast, deberiaPreguntar, bboxDeRuta, bboxVisible, esperaTrasFallas, esFalloDeRed, frenoDeRed,
+  textoDelToast, deberiaPreguntar, bboxDeRuta, bboxDelViaje, bboxVisible, esperaTrasFallas, esFalloDeRed, frenoDeRed,
   MINIMO_MISMO_RECUADRO_MS,
   seccionReportar, hojaGalibo, fichaReporte, promptSigueAhi,
   pinReporteSvg, nombresDePinesDeReporte, instalarReportes, mostrarReportes, CAPA_REPORTES
@@ -390,4 +391,41 @@ test('el "¿sigue ahí?" son dos botones grandes con el id del reporte', () => {
   assert.ok(html.includes('data-accion="sigue" data-veredicto="StillThere"'));
   assert.ok(html.includes('data-accion="sigue" data-veredicto="Gone"'));
   assert.ok(html.includes('Accidente'));
+});
+
+/*
+ * El servidor recorta todo recuadro de más de MaxBoxDegrees a un cuadrado en su centro. Con la ruta entera de Irigoyen a
+ * General Paz ese centro cae cerca de la frontera con Uruguay, lejos de la RN 14: no llegaba un solo reporte en 1.263 km.
+ */
+const MAX_DEL_SERVIDOR = Number(fs.readFileSync(
+  new URL('../../src/TruckNavigator.Infrastructure/Reports/ReportReader.cs', import.meta.url), 'utf8'
+).match(/MaxBoxDegrees = ([0-9.]+);/)[1]);
+
+const LARGA = [[-53.64, -26.25], [-55.9, -27.4], [-57.08, -29.7], [-58.49, -34.53]];
+
+test('en un viaje corto, el recuadro del viaje es el de la ruta, como siempre', () => {
+  const corta = [[-58.44, -34.60], [-58.42, -34.59]];
+
+  assert.equal(bboxDelViaje(corta, { lat: -34.6, lng: -58.44 }, 500), bboxDeRuta(corta, 500));
+});
+
+test('en un viaje largo, el recuadro va alrededor del camión y el servidor no lo recorta', () => {
+  const [o, s, e, n] = bboxDelViaje(LARGA, { lat: -29.7, lng: -57.08 }, 500).split(',').map(Number);
+
+  assert.ok(e - o <= MAX_DEL_SERVIDOR && n - s <= MAX_DEL_SERVIDOR, `${e - o} x ${n - s}`);
+  assert.ok(o < -57.08 && e > -57.08 && s < -29.7 && n > -29.7);
+  // Alcanza unos 10 km adelante: el refresco es cada 60 s y a 100 km/h se andan menos de 2.
+  assert.ok((n + 29.7) * 111_320 > 10_000);
+});
+
+test('sin posición todavía, el recuadro va en el arranque de la ruta', () => {
+  const [o, s, e, n] = bboxDelViaje(LARGA, null, 500).split(',').map(Number);
+
+  assert.ok(o < -53.64 && e > -53.64 && s < -26.25 && n > -26.25);
+});
+
+test('el viaje pide los reportes con la posición del camión, no con la ruta entera', () => {
+  const navigate = fs.readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/views/navigate.js', import.meta.url), 'utf8');
+
+  assert.match(navigate, /cargarReportes\(\{ bbox: bboxDelViaje\(coords, ultimoFix \?\? ultimaPosicion, 500\) \}\)/);
 });

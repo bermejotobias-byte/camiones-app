@@ -41,7 +41,7 @@ import { crearFicha } from '../mapa/ficha.js';
 import { crearLlegada } from '../mapa/llegada.js';
 import { crearContador, registrar as registrarPosicion, guardarSiCambio, leer as leerParadas } from '../mapa/paradas.js';
 import {
-  featuresParaAvisos, bboxVisible, bboxDeRuta, tipoDeReporte, textoDelToast,
+  featuresParaAvisos, bboxVisible, bboxDelViaje, tipoDeReporte, textoDelToast,
   hojaGalibo, fichaReporte, promptSigueAhi, deberiaPreguntar, frenoDeRed
 } from '../mapa/reportes.js';
 import { state, setState, prefs, savePrefs, selectedTruck, tomarDestinoPendiente } from '../store.js';
@@ -806,12 +806,12 @@ export function navigateView(host, { openDrawer, go, puede }) {
     }, 1000));
   }
 
-  /** En viaje: el recuadro de la ruta mas 500 m, ahora y cada 60 s. */
+  /** En viaje: el recuadro de la ruta mas 500 m, o alrededor del camion si es largo; ahora y cada 60 s. */
   function empezarRefrescoDeReportes() {
     pararRefrescoDeReportes();
     const pedir = () => {
       const coords = route?.geometry?.coordinates;
-      if (coords?.length) cargarReportes({ bbox: bboxDeRuta(coords, 500) });
+      if (coords?.length) cargarReportes({ bbox: bboxDelViaje(coords, ultimoFix ?? ultimaPosicion, 500) });
     };
     pedir();
     refrescoDeReportes = setInterval(pedir, REFRESCO_EN_VIAJE_MS);

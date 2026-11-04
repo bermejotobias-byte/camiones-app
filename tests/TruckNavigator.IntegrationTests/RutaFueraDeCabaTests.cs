@@ -359,6 +359,20 @@ public class RutaFueraDeCabaTests
     }
 
     [Fact]
+    public async Task Si_el_bloqueo_deja_un_punto_sin_via_el_error_nombra_el_puente_y_no_la_frontera()
+    {
+        // Medido con RN 11 km 1136,83: el area deja en cero la arista larga y el punto ya no tiene donde pegarse.
+        var motor = new MotorConGuion(
+            Pasa(PuenteUno),
+            (HttpStatusCode.BadRequest, """{"message":"Cannot find point 1: -29.5,-58.2","hints":[]}"""));
+
+        var error = await Assert.ThrowsAsync<RoutingException>(
+            () => Calculador(motor, new PuentesDePrueba(Puente("p1", 45, PuenteUno))).CalculateAsync(Bitren(), Salida, Llegada, Noon));
+
+        Assert.Equal("El único camino que encontramos cruza el puente RN 12 km p1, con límite de 45 t.", error.Message);
+    }
+
+    [Fact]
     public async Task Sin_camino_desde_el_primer_pedido_no_le_echa_la_culpa_a_un_puente()
     {
         var motor = new MotorConGuion(SinCamino);

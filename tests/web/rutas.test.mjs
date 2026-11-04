@@ -458,8 +458,8 @@ test('Detalles explica los tramos locales sin citar ninguna norma', () => {
 
 test('sin nada que avisar, dice por dónde va', () => {
   assert.equal(loQueImporta(rutaEn('toda', 100), [], {}).texto, 'Va toda por la Red y no hay nada que avisar en el camino.');
-  assert.equal(loQueImporta(rutaEn('nada', 100), [], {}).texto, 'Va toda por rutas y no hay nada que avisar en el camino.');
-  assert.equal(loQueImporta(rutaEn('parte', 100), [], {}).texto, 'Va toda por la Red y rutas y no hay nada que avisar en el camino.');
+  assert.equal(loQueImporta(rutaEn('nada', 100), [], {}).texto, 'Va toda por rutas. Fuera de CABA no tenemos todos los avisos: mirá la señalización.');
+  assert.equal(loQueImporta(rutaEn('parte', 100), [], {}).texto, 'Va toda por la Red y rutas. Fuera de CABA no tenemos todos los avisos: mirá la señalización.');
 });
 
 test('las fuentes: la ley sólo si toca CABA, y la de las rutas sólo si sale', () => {
@@ -503,4 +503,27 @@ test('la línea fija de Detalles sale cuando la ruta deja CABA', () => {
   const base = { tiempo: '1 h', hora: 'llegás 10:00', km: '10 km', red: 'r', mono: { momento: 'ruta', titulo: 't', texto: 'x' } };
   assert.ok(hojaDetalles({ ...base, aviso: linea }).includes('puentes bajos'));
   assert.ok(!hojaDetalles(base).includes('puentes bajos'));
+});
+
+test('fuera de CABA, sin avisos no es "todo en orden": ahí no tenemos radares ni pasos a nivel', () => {
+  for (const enCaba of ['nada', 'parte']) {
+    const m = loQueImporta({ ...todaPorLaRed, enCaba }, [], camion);
+
+    assert.notEqual(m.titulo, 'Todo en orden');
+    assert.doesNotMatch(m.texto, /no hay nada que avisar/);
+    assert.match(m.texto, /señalización/);
+  }
+});
+
+test('adentro de CABA sigue diciendo todo en orden', () => {
+  assert.equal(loQueImporta({ ...todaPorLaRed, enCaba: 'toda' }, [], camion).titulo, 'Todo en orden');
+});
+
+test('fuera de CABA, la sección vacía no dice que no hay radares ni pasos a nivel', () => {
+  const base = { tiempo: '1 min', hora: '', km: '1 km', red: '', mono: { momento: 'ruta', titulo: 't', texto: '' }, camino: [], fuentes: [] };
+  const afuera = hojaDetalles({ ...base, aviso: 'Fuera de CABA sólo conocemos los puentes bajos que alguien declaró: mirá la señalización.' });
+
+  assert.ok(!afuera.includes('Nada que avisar'));
+  assert.ok(afuera.includes('Sin avisos cargados'));
+  assert.ok(hojaDetalles(base).includes('Nada que avisar'));
 });
