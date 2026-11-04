@@ -832,7 +832,7 @@ test('el mapa de las provincias (16 MB) no entra al APK: lo baja la vista desde 
   const csproj = leer('TruckNavigator.Mobile/TruckNavigator.Mobile.csproj');
   const asset = csproj.match(/<MauiAsset Include="\.\.\\TruckNavigator\.Api\\wwwroot\\\*\*\\\*"[^>]*>/);
   assert.ok(asset, 'el MauiAsset que enlaza la web');
-  assert.match(asset[0], /Exclude="\.\.\\TruckNavigator\.Api\\wwwroot\\data\\donde\\\*\*"/);
+  assert.match(asset[0], /Exclude="[^"]*\.\.\\TruckNavigator\.Api\\wwwroot\\data\\donde\\\*\*[;"]/);
 });
 
 const css = leer('TruckNavigator.Api/wwwroot/app.css');
