@@ -66,7 +66,7 @@ export function bienvenidaView(host, { onEmpezar, onYaTengoCuenta }) {
       <div class="entrada-acciones">
         <button class="btn btn-primary btn-duo btn-block brillo" id="empezar">Empezar</button>
         <button class="btn btn-outline-brand btn-duo btn-block" id="ya-tengo">Ya tengo una cuenta</button>
-        <p class="hint entrada-legal">Ley 2148 de la Ciudad · Mapa de OpenStreetMap</p>
+        <p class="hint entrada-legal">Ley 2148 en la Ciudad · Mapa de OpenStreetMap</p>
       </div>
     </div>
   `);

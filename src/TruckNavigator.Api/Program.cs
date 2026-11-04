@@ -330,7 +330,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 const string Attribution = "Datos de mapa © colaboradores de OpenStreetMap (ODbL). " +
-                           "Restricciones regulatorias: Ley 2148 CABA.";
+                           "Restricciones regulatorias en CABA: Ley 2148.";
 
 app.MapGet("/api/health", () => Results.Ok(new
 {

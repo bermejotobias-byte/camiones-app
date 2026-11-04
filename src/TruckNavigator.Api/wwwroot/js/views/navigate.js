@@ -29,7 +29,7 @@ import { dibujo, calcomania, pildora } from '../mapa/piezas.js';
 import {
   porDonde, lineaDeTiempo, opcionesDeRuta, elegirAlternativa, mismaRuta,
   textoDeEstado, chipsDeRuta, cabeceraDeRutas, pildoraDelCamion, hojaRutas,
-  cabeceraSimple, hojaDetalles, loQueImporta, filasDelCamino, fuentesDeLaRuta, medidasDelCamion
+  cabeceraSimple, hojaDetalles, loQueImporta, filasDelCamino, fuentesDeLaRuta, medidasDelCamion, porLaRed, avisoFueraDeCaba
 } from '../mapa/rutas.js';
 import { hojaReposo } from '../mapa/reposo.js';
 import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS } from '../mapa/buscar.js';
@@ -1461,7 +1461,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
           <p class="hint">
             <b class="num">${formatDistance(route.distanceMeters)}</b> ·
             <b class="num">${formatDuration(route.durationSeconds)}</b> ·
-            <b style="color:var(--brand-ink)">${Math.round(route.heavyNetworkSharePercent)}%</b> por la Red
+            <b style="color:var(--brand-ink)">${Math.round(route.heavyNetworkSharePercent)}%</b> ${porLaRed(route)}
           </p>
         </div>`) : ''}
 
@@ -1703,6 +1703,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
         mono: loQueImporta(route, avisos, camion),
         camino: filasDelCamino(route, avisos, camion),
         fuentes: fuentesDeLaRuta(route, avisos),
+        aviso: avisoFueraDeCaba(route) ?? '',
         nota: puede().guardarViaje ? '' : 'Como invitado, este viaje no se guarda.'
       })}`;
 

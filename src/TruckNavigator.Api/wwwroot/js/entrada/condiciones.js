@@ -22,7 +22,7 @@ import { html, raw, render, wire, icon } from '../ui.js';
 import { icono } from '../iconos.js';
 
 export const TERMINOS = [
-  'Esta aplicación calcula rutas para camiones en la Ciudad de Buenos Aires con datos abiertos de OpenStreetMap y con la Ley 2148, que define la Red de Tránsito Pesado. Esos datos pueden estar incompletos o desactualizados.',
+  'Esta aplicación calcula rutas para camiones con datos abiertos de OpenStreetMap y, dentro de la Ciudad de Buenos Aires, con la Ley 2148, que define la Red de Tránsito Pesado. Esos datos pueden estar incompletos o desactualizados.',
   'La responsabilidad de circular es siempre del conductor: la ruta es una sugerencia. La señalización de la calle y las indicaciones de la autoridad valen más que lo que muestre la pantalla.',
   'Los reportes, los votos y los lugares nuevos los escribe la comunidad de camioneros. No están verificados por nosotros, y la aplicación los muestra siempre marcados como lo que son.',
   'De vos guardamos tu correo, tu alias, y la fecha de nacimiento y la nacionalidad si las cargás; también los camiones que declarás y los viajes que hacés con la app. No los vendemos ni los usamos para publicidad.',

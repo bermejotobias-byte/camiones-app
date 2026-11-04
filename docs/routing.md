@@ -69,6 +69,11 @@ Notas de lectura:
   `max_height < 4.2` significa "el gálibo del tramo es menor que la altura del
   camión, por lo tanto no pasa".
 - La última regla sólo se agrega si el vehículo supera las 12 t (ver AD-03).
+- Es el modelo de un viaje con **todos sus puntos en CABA**. Con alguno afuera, esa
+  regla se parte en dos (AD-64): `in_caba && hgv != DESIGNATED` a 0,03 y, afuera,
+  `!in_caba && road_class` que no sea `MOTORWAY`, `TRUNK`, `PRIMARY` ni `SECONDARY`
+  a 0,3, con el límite de la Ciudad como área `caba` del pedido. El límite vive en
+  `LimiteDeCaba` y lo genera `data/generar-limite-caba.mjs`.
 - Los números se formatean con `CultureInfo.InvariantCulture`. En una máquina con
   locale es-AR una coma decimal partiría la expresión y GraphHopper la
   rechazaría.

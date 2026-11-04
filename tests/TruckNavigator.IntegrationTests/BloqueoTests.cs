@@ -22,7 +22,9 @@ namespace TruckNavigator.IntegrationTests;
 /// </summary>
 public sealed class BloqueoTests : IAsyncLifetime
 {
-    private static readonly DateTimeOffset Ahora = new(2026, 10, 26, 15, 0, 0, TimeSpan.Zero);
+    // Va con el reloj de verdad: el perfil lee la charla con la hora real, y con una fecha
+    // fija este archivo dejaba de andar a los 7 dias, cuando vence la invitacion.
+    private static readonly DateTimeOffset Ahora = DateTimeOffset.UtcNow;
 
     private SqliteConnection _connection = null!;
     private AppDbContext _db = null!;

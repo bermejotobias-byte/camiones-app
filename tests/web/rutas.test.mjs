@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import {
   porDonde, lineaDeTiempo, opcionesDeRuta, elegirAlternativa, mismaRuta, textoDeEstado, chipsDeRuta,
   nombreCorto, textoDelCamion, medidasDelCamion, cabeceraDeRutas, hojaRutas,
-  loQueImporta, filasDelCamino, fuentesDeLaRuta, hojaDetalles, cabeceraSimple
+  loQueImporta, filasDelCamino, fuentesDeLaRuta, hojaDetalles, cabeceraSimple, fueraDeCaba, avisoFueraDeCaba
 } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/rutas.js';
 
 /* ---------------------------------------------------------------------------
@@ -409,4 +409,98 @@ test('la cabecera simple lleva la flecha de volver y el título', () => {
 
   assert.ok(html.includes('data-accion="volver"'));
   assert.ok(html.includes('Detalles de la ruta'));
+});
+
+/* ---------------------------------------------------------------------------
+   Fuera de CABA: la Ley 2148 no rige, y la ruta no se nombra con ella
+--------------------------------------------------------------------------- */
+
+const rutaEn = (enCaba, share = 90, accessLegs = []) => ({ heavyNetworkSharePercent: share, accessLegs, enCaba });
+const local = { distanceMeters: 3_200, streetName: 'Calle', findings: [{
+  kind: 'LocalStretch',
+  ruleReference: 'Rutas nacionales y provinciales según OpenStreetMap. No es una norma.',
+  dataReference: 'OpenStreetMap, etiqueta highway'
+}] };
+const conLey = { distanceMeters: 500, streetName: 'Otra', findings: [{ ruleReference: 'Ley 2148 (Codigo de Transito)', dataReference: 'OSM' }] };
+
+test('sin enCaba, una ruta se lee como toda en CABA', () => {
+  assert.equal(fueraDeCaba(ruta(100)), false);
+  assert.equal(textoDeEstado(ruta(100), true), 'Toda por la Red');
+  assert.equal(avisoFueraDeCaba(ruta(100)), null);
+});
+
+test('la línea de estado con toda, nada y parte', () => {
+  assert.equal(textoDeEstado(rutaEn('toda', 100), true), 'Toda por la Red');
+  assert.equal(textoDeEstado(rutaEn('nada', 100), true), 'Toda por rutas');
+  assert.equal(textoDeEstado(rutaEn('parte', 100), true), 'Toda por la Red y rutas');
+  assert.equal(textoDeEstado(rutaEn('toda', 85), true), 'Mejor ruta, 85% por la Red');
+  assert.equal(textoDeEstado(rutaEn('nada', 99), true), 'Mejor ruta, 99% por rutas');
+  assert.equal(textoDeEstado(rutaEn('parte', 99), true), 'Mejor ruta, 99% por la Red y rutas');
+  assert.equal(textoDeEstado(rutaEn('toda', 70, [{ distanceMeters: 9_300 }]), false), 'Sale de la Red 9,3 km');
+  assert.equal(textoDeEstado(rutaEn('nada', 70, [local]), false), 'Deja las rutas 3,2 km');
+  assert.equal(textoDeEstado(rutaEn('parte', 70, [local]), false), 'Deja las rutas 3,2 km');
+});
+
+test('el chip dice tramo local fuera de CABA', () => {
+  assert.equal(chipsDeRuta([], rutaEn('toda', 70, [local]))[0].texto, 'Fuera de la Red');
+  assert.equal(chipsDeRuta([], rutaEn('nada', 70, [local]))[0].texto, 'Tramo local');
+  assert.equal(chipsDeRuta([], rutaEn('parte', 70, [local]))[0].texto, 'Tramo local');
+});
+
+test('Detalles explica los tramos locales sin citar ninguna norma', () => {
+  const uno = loQueImporta(rutaEn('nada', 70, [local]), [], {});
+  assert.equal(uno.titulo, '1 tramo local');
+  assert.equal(uno.texto, 'Son 3,2 km de calles para llegar. Fuera de CABA no tenemos cargadas normas de tránsito pesado: respetá la señalización de cada ciudad.');
+  assert.equal(loQueImporta(rutaEn('parte', 70, [local, local]), [], {}).titulo, '2 tramos locales');
+  assert.match(loQueImporta(rutaEn('toda', 70, [local]), [], {}).titulo, /fuera de la Red/);
+  assert.equal(filasDelCamino(rutaEn('nada', 70, [local]), [], {})[0].titulo, 'Tramos locales · 3,2 km');
+});
+
+test('sin nada que avisar, dice por dónde va', () => {
+  assert.equal(loQueImporta(rutaEn('toda', 100), [], {}).texto, 'Va toda por la Red y no hay nada que avisar en el camino.');
+  assert.equal(loQueImporta(rutaEn('nada', 100), [], {}).texto, 'Va toda por rutas y no hay nada que avisar en el camino.');
+  assert.equal(loQueImporta(rutaEn('parte', 100), [], {}).texto, 'Va toda por la Red y rutas y no hay nada que avisar en el camino.');
+});
+
+test('las fuentes: la ley sólo si toca CABA, y la de las rutas sólo si sale', () => {
+  const titulos = (route) => fuentesDeLaRuta(route, []).map((f) => f.titulo);
+
+  assert.match(titulos(rutaEn('toda', 100))[0], /Ley 2148/);
+  assert.deepEqual(titulos(rutaEn('nada', 100)), ['Rutas nacionales y provinciales según OpenStreetMap. No es una norma.']);
+  assert.deepEqual(titulos(rutaEn('nada', 70, [local])), ['Rutas nacionales y provinciales según OpenStreetMap. No es una norma.']);
+
+  const parte = titulos(rutaEn('parte', 100));
+  assert.equal(parte.length, 2);
+  assert.ok(parte.some((t) => t.includes('Ley 2148')));
+  assert.ok(parte.some((t) => t.includes('No es una norma')));
+
+  // La ley que ya trajo el servidor no se repite con la fija.
+  assert.equal(titulos(rutaEn('parte', 70, [local, conLey])).length, 2);
+});
+
+test('con la ruta toda afuera, ningún texto cita la ley', () => {
+  for (const route of [rutaEn('nada', 100), rutaEn('nada', 70, [local])]) {
+    const textos = [
+      textoDeEstado(route, true), textoDeEstado(route, false),
+      ...chipsDeRuta([], route).map((c) => c.texto),
+      JSON.stringify(loQueImporta(route, [], {})),
+      JSON.stringify(filasDelCamino(route, [], {})),
+      JSON.stringify(fuentesDeLaRuta(route, [])),
+      avisoFueraDeCaba(route)
+    ].join(' ');
+
+    assert.doesNotMatch(textos, /2148|La norma/);
+  }
+});
+
+test('la línea fija de Detalles sale cuando la ruta deja CABA', () => {
+  const linea = 'Fuera de CABA sólo conocemos los puentes bajos que alguien declaró: mirá la señalización.';
+
+  assert.equal(avisoFueraDeCaba(rutaEn('nada')), linea);
+  assert.equal(avisoFueraDeCaba(rutaEn('parte')), linea);
+  assert.equal(avisoFueraDeCaba(rutaEn('toda')), null);
+
+  const base = { tiempo: '1 h', hora: 'llegás 10:00', km: '10 km', red: 'r', mono: { momento: 'ruta', titulo: 't', texto: 'x' } };
+  assert.ok(hojaDetalles({ ...base, aviso: linea }).includes('puentes bajos'));
+  assert.ok(!hojaDetalles(base).includes('puentes bajos'));
 });

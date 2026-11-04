@@ -26,11 +26,15 @@ public sealed class GraphHopperRouteCalculator(
     // que arman el calculador a mano— no hay bloqueos, y el modelo es el de siempre.
     private readonly IRouteBlockadeSource _blockades = blockades ?? NoRouteBlockades.Instance;
 
-    private async Task<CustomModel> CustomModelForAsync(TruckProfile truck, DateTimeOffset departure, CancellationToken ct)
+    private async Task<CustomModel> CustomModelForAsync(
+        TruckProfile truck,
+        DateTimeOffset departure,
+        IReadOnlyList<GeoPoint> puntos,
+        CancellationToken ct)
     {
         var activos = await _blockades.ActiveAsync(truck, departure, ct);
 
-        return routingPolicy.BuildCustomModel(truck, departure, activos);
+        return routingPolicy.BuildCustomModel(truck, departure, activos, puntos);
     }
 
     // max_weight_except va junto con max_weight: sin el, el evaluador no sabe que
@@ -171,7 +175,7 @@ public sealed class GraphHopperRouteCalculator(
         CancellationToken cancellationToken)
     {
         var n = puntos.Count;
-        var customModel = await CustomModelForAsync(truck, departure, cancellationToken);
+        var customModel = await CustomModelForAsync(truck, departure, puntos, cancellationToken);
         var costos = new double[n][];
 
         for (var i = 0; i < n; i++)
@@ -279,7 +283,7 @@ public sealed class GraphHopperRouteCalculator(
     {
         ArgumentNullException.ThrowIfNull(truck);
 
-        var customModel = await CustomModelForAsync(truck, departure, cancellationToken);
+        var customModel = await CustomModelForAsync(truck, departure, waypoints, cancellationToken);
 
         var request = new
         {
@@ -335,10 +339,11 @@ public sealed class GraphHopperRouteCalculator(
         }
 
         var rutas = new List<TruckRoute>(paths.GetArrayLength());
+        var viajeEnCaba = LimiteDeCaba.TodosAdentro(waypoints);
 
         foreach (var path in paths.EnumerateArray())
         {
-            rutas.Add(BuildRoute(path, truck, departure));
+            rutas.Add(BuildRoute(path, truck, departure, viajeEnCaba));
         }
 
         return rutas;
@@ -355,7 +360,7 @@ public sealed class GraphHopperRouteCalculator(
     /// </remarks>
     private const int MaxAlternatives = 3;
 
-    private TruckRoute BuildRoute(JsonElement path, TruckProfile truck, DateTimeOffset departure)
+    private TruckRoute BuildRoute(JsonElement path, TruckProfile truck, DateTimeOffset departure, bool viajeEnCaba)
     {
         var geometry = ReadGeometry(path);
         var instructions = ReadInstructions(path);
@@ -370,11 +375,13 @@ public sealed class GraphHopperRouteCalculator(
         var notes = new List<RouteRestrictionNote>();
         var accessLegs = new List<RouteRestrictionNote>();
         var heavyNetworkSpan = 0;
-        var segments = details.ToSegments();
+        var segments = details.ToSegments(geometry, viajeEnCaba);
 
         foreach (var (from, to, attributes) in segments)
         {
-            if (attributes.Hgv == HgvAccess.Designated)
+            // Lo que va "por la Red" es la Red en CABA y la clase alta afuera: el campo
+            // conserva el nombre porque lo guarda el historial y lo lee la app instalada.
+            if (attributes.EnCaba ? attributes.Hgv == HgvAccess.Designated : FueraDeCabaRules.EsClaseAlta(attributes.RoadClass))
             {
                 heavyNetworkSpan += to - from;
             }
@@ -427,7 +434,10 @@ public sealed class GraphHopperRouteCalculator(
             Math.Round(100.0 * heavyNetworkSpan / totalPointSpan, 1),
             // Los galibos que se avisan en el viaje salen de aca, del mismo dato
             // con el que el motor calculo, y no de la capa del mapa (AD-47).
-            RouteHazards.From(segments));
+            RouteHazards.From(segments))
+        {
+            EnCaba = viajeEnCaba ? PresenciaEnCaba.Toda : LimiteDeCaba.Presencia(geometry)
+        };
     }
 
     private static List<GeoPoint> ReadGeometry(JsonElement path)

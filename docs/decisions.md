@@ -4639,3 +4639,47 @@ píldora ya tiene su lugar en la ficha.
 - **Lo que sólo se prueba en el teléfono**: el arrastre con el dedo y la sensación de la animación, y un
   viaje de verdad con una parada y una llegada. Desde la máquina se simula con pasos de 25 m o menos (con
   saltos más grandes los avisos de ruta se pierden) y se ve la lógica, no el dedo.
+
+## AD-64 · Fuera de CABA: dos modelos, y la ley sólo donde rige
+
+**Fecha:** 04/11/2026 · **Spec:** `docs/superpowers/specs/2026-11-04-mapa-fuera-de-caba-design.md` ·
+**Plan:** `docs/superpowers/plans/2026-11-04-mapa-fuera-de-caba.md` · **Rama:** `mapa-fuera-de-caba`
+
+### Qué se decidió
+
+Que el camión que baja de Brasil por Misiones, Corrientes y Entre Ríos vaya por las rutas, y que la app no le
+cite afuera una ley que no rige. No hay Red oficial fuera de la Ciudad (L-13): se usa la clase de la vía.
+
+- **El modelo sale de los puntos del viaje.** Con todos en CABA, el de siempre, byte a byte. Con alguno afuera,
+  adentro sigue la Red (`in_caba && hgv != DESIGNATED` a 0,03) y afuera lo que no sea `motorway`, `trunk`,
+  `primary` ni `secondary` va a 0,3.
+- **`enCaba` por ruta**: `toda`, `parte` o `nada`, opcional, y si falta se lee `toda` (la app instalada no lo
+  conoce). De ahí salen los textos: *por la Red*, *por rutas* o *por la Red y rutas*.
+- **Un tramo de afuera nunca cita la Ley 2148.** Un tramo de clase baja es `LocalStretch`: se avisa como *tramo
+  local*, no como infracción, con la norma de cada ciudad a cargo de su señalización.
+
+### Por qué dos modelos
+
+Porque **con la regla nueva aplicada a todo, 35 de 91 rutas entre puntos de CABA cambian**. Una regla sola le movía
+el recorrido al camionero que ya usa la app, a cambio de nada. Hay un test con los 91 pares contra el motor.
+
+### Por qué 0,3
+
+Es el número medido con que el corredor se queda en la RN 14 (1.092 de los 1.262 km de Bernardo de Irigoyen a la
+General Paz, 2,2 s en el motor) sin mandar por caminos chicos: la tabla está en la spec, §11. Con 0,03, el de la
+Red, los viajes de Misiones dejan la RN 14 unos 100 km por la RP 94 y la RP 1; una escala por clase da rodeos (Libres
+a Rosario, de 579 a 655 km); y sin regla la ruta usa la RP 20 entre Federal y Villaguay, 92 km de \`tertiary\`.
+
+### Dos cosas que salieron de medir
+
+1. **El IGN recorta las dársenas, y el puerto caía afuera.** Un viaje al puerto, de lo más común para un camión,
+   tomaba el modelo de afuera y cambiaba de recorrido: 3 de los 91 pares salían de ahí. El generador cierra la
+   costa por el río entre la punta norte y la boca del Riachuelo, porque por el agua no anda ningún camión.
+2. **Un viaje de CABA que roza la General Paz por afuera sigue siendo de CABA.** La mano de afuera queda del lado de
+   la Provincia, y Retiro a Saavedra salía `parte` con la línea *Fuera de CABA sólo conocemos…*, sin moverse un metro.
+   Si el origen, las paradas y el destino están adentro, la ruta no se parte en el límite y es `toda`.
+
+### Lo que no hay
+
+Normas de tránsito pesado de cada municipio o provincia, restricciones por eje y el nombre de cada ruta en la
+decisión: GraphHopper no puede usar `street_ref` en una condición, sólo devolverlo como detalle.

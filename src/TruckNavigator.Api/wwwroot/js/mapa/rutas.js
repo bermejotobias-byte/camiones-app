@@ -107,6 +107,23 @@ const metrosLegibles = (metros) => (metros < 1000
 
 const fueraDeLaRed = (route) => (route.accessLegs ?? []).reduce((suma, leg) => suma + (leg.distanceMeters ?? 0), 0);
 
+/* La Ley 2148 es de la Ciudad: una ruta que sale de CABA no se nombra con ella
+   (AD-64). enCaba falta en un servidor viejo, y ahi se lee como siempre. */
+export const fueraDeCaba = (route) => (route.enCaba ?? 'toda') !== 'toda';
+
+export function porLaRed(route) {
+  const enCaba = route.enCaba ?? 'toda';
+  if (enCaba === 'nada') return 'por rutas';
+  return enCaba === 'parte' ? 'por la Red y rutas' : 'por la Red';
+}
+
+/** La linea fija de Detalles: sin ella, la ruta parece prometer mas de lo que sabe. */
+export function avisoFueraDeCaba(route) {
+  return fueraDeCaba(route)
+    ? 'Fuera de CABA sólo conocemos los puentes bajos que alguien declaró: mirá la señalización.'
+    : null;
+}
+
 /**
  * "Toda por la Red" / "Mejor ruta, 85% por la Red" / "Sale de la Red 9,3 km".
  *
@@ -116,11 +133,15 @@ const fueraDeLaRed = (route) => (route.accessLegs ?? []).reduce((suma, leg) => s
 export function textoDeEstado(route, esRecomendada) {
   const share = route.heavyNetworkSharePercent ?? 0;
 
-  if (share >= 99.5) return 'Toda por la Red';
-  if (esRecomendada) return `Mejor ruta, ${Math.round(share)}% por la Red`;
+  const por = porLaRed(route);
+
+  if (share >= 99.5) return `Toda ${por}`;
+  if (esRecomendada) return `Mejor ruta, ${Math.round(share)}% ${por}`;
 
   const metros = fueraDeLaRed(route);
-  return metros > 0 ? `Sale de la Red ${metrosLegibles(metros)}` : `${Math.round(share)}% por la Red`;
+  if (metros <= 0) return `${Math.round(share)}% ${por}`;
+
+  return `${fueraDeCaba(route) ? 'Deja las rutas' : 'Sale de la Red'} ${metrosLegibles(metros)}`;
 }
 
 /**
@@ -136,7 +157,7 @@ export function chipsDeRuta(alerts, route) {
   const cuantos = (tipo) => alerts.filter((a) => a.tipo === tipo).length;
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
-  if ((route.accessLegs ?? []).length) chips.push({ color: COLOR_CHIP.red, texto: 'Fuera de la Red' });
+  if ((route.accessLegs ?? []).length) chips.push({ color: COLOR_CHIP.red, texto: fueraDeCaba(route) ? 'Tramo local' : 'Fuera de la Red' });
 
   const radares = cuantos('radar');
   if (radares) chips.push({ color: COLOR_CHIP.radar, texto: plural(radares, 'radar', 'radares') });
@@ -380,6 +401,14 @@ const pasaElCamion = (camion, terminal = '.') => (camion?.heightMeters
 export function loQueImporta(route, alerts, camion) {
   const tramos = (route.accessLegs ?? []).length;
 
+  if (tramos && fueraDeCaba(route)) {
+    return {
+      momento: 'alerta',
+      titulo: plural(tramos, 'tramo local', 'tramos locales'),
+      texto: `Son ${metrosLegibles(fueraDeLaRed(route))} de calles para llegar. Fuera de CABA no tenemos cargadas normas de tránsito pesado: respetá la señalización de cada ciudad.`
+    };
+  }
+
   if (tramos) {
     return {
       momento: 'alerta',
@@ -419,7 +448,7 @@ export function loQueImporta(route, alerts, camion) {
   return {
     momento: 'ruta',
     titulo: 'Todo en orden',
-    texto: 'Va toda por la Red y no hay nada que avisar en el camino.'
+    texto: `Va toda ${porLaRed(route)} y no hay nada que avisar en el camino.`
   };
 }
 
@@ -437,7 +466,7 @@ export function filasDelCamino(route, alerts, camion) {
     const calles = callesDeLosTramos(route);
     filas.push({
       icono: 'red',
-      titulo: `Fuera de la Red · ${metrosLegibles(fueraDeLaRed(route))}`,
+      titulo: `${fueraDeCaba(route) ? 'Tramos locales' : 'Fuera de la Red'} · ${metrosLegibles(fueraDeLaRed(route))}`,
       sub: calles.length ? listaCorta(calles) : 'Tramos sin nombre'
     });
   }
@@ -472,6 +501,11 @@ const FUENTE_RED = {
   sub: 'Red de Tránsito Pesado · transcripción comunitaria en OpenStreetMap (hgv=designated)'
 };
 
+const FUENTE_RUTAS = {
+  titulo: 'Rutas nacionales y provinciales según OpenStreetMap. No es una norma.',
+  sub: 'OpenStreetMap, etiqueta highway'
+};
+
 const FUENTES_DE_AVISOS = {
   radar: { titulo: 'Radares: Buenos Aires Data', sub: 'Cámaras fijas de control vehicular, GCBA · CC-BY-2.5-AR' },
   galibo: { titulo: 'Gálibos: OpenStreetMap', sub: 'Alturas máximas declaradas (maxheight) · ODbL' },
@@ -498,7 +532,11 @@ export function fuentesDeLaRuta(route, alerts) {
     }
   }
 
-  if (fuentes.length === 0) fuentes.push(FUENTE_RED);
+  const enCaba = route.enCaba ?? 'toda';
+  const yaEsta = (texto) => fuentes.some((f) => f.titulo.includes(texto));
+
+  if (enCaba !== 'nada' && !yaEsta('2148') && (enCaba === 'parte' || fuentes.length === 0)) fuentes.push(FUENTE_RED);
+  if (enCaba !== 'toda' && !yaEsta('No es una norma')) fuentes.push(FUENTE_RUTAS);
 
   for (const tipo of ['radar', 'galibo', 'paso']) {
     if (alerts.some((a) => a.tipo === tipo)) fuentes.push(FUENTES_DE_AVISOS[tipo]);
@@ -530,9 +568,9 @@ const filaDeDetalle = ({ icono = '', titulo, sub }) => `
  * Es la revision obligatoria antes de salir (AD-52): toda opcion de ruta
  * abre Detalles y solo de aca se entra al viaje.
  *
- * @param {{camion?, nota?, tiempo, hora, km, red, mono: {momento, titulo, texto}, camino: Array, fuentes: Array}} d
+ * @param {{camion?, nota?, aviso?, tiempo, hora, km, red, mono: {momento, titulo, texto}, camino: Array, fuentes: Array}} d
  */
-export function hojaDetalles({ camion = '', nota = '', tiempo, hora, km, red, mono, camino = [], fuentes = [] }) {
+export function hojaDetalles({ camion = '', nota = '', aviso = '', tiempo, hora, km, red, mono, camino = [], fuentes = [] }) {
   const nada = { titulo: 'Nada que avisar', sub: 'Ni radares, ni gálibos, ni pasos a nivel en el camino' };
 
   return `
@@ -548,6 +586,7 @@ export function hojaDetalles({ camion = '', nota = '', tiempo, hora, km, red, mo
     </div>
     <p class="gps-seccion">En el camino</p>
     ${(camino.length ? camino : [nada]).map(filaDeDetalle).join('')}
+    ${aviso ? `<p class="gps-detalles-nota">${escapeHtml(aviso)}</p>` : ''}
     ${fuentes.length ? `<p class="gps-seccion">Fuentes</p>${fuentes.map(filaDeDetalle).join('')}` : ''}
     ${nota ? `<p class="gps-detalles-nota">${escapeHtml(nota)}</p>` : ''}
   </div>

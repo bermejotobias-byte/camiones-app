@@ -5,7 +5,7 @@ using TruckNavigator.Domain.Trucks;
 namespace TruckNavigator.Domain.Routing;
 
 /// <summary>
-/// Construye el custom model de GraphHopper para un camion concreto en CABA.
+/// Construye el custom model de GraphHopper para un camion concreto.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,6 +21,13 @@ namespace TruckNavigator.Domain.Routing;
 /// permite. Bloquear los tramos fuera de la Red haria que la mayoria de los
 /// destinos reales quedaran inalcanzables.
 /// </para>
+/// <para>
+/// La Red es de CABA. Un viaje con algun punto afuera la conserva adentro y, fuera
+/// de la Ciudad, penaliza la clase baja: ahi el motor no sabe que es una ruta si
+/// nadie se lo dice. La regla no se aplica a todos los viajes porque cambiaba 35 de
+/// 91 rutas entre puntos de CABA: salir a Provincia y volver a entrar se volvia
+/// mas barato que una cuadra fuera de la Red (AD-64).
+/// </para>
 /// </remarks>
 public sealed class CabaTruckRoutingPolicy : ITruckRoutingPolicy
 {
@@ -32,13 +39,33 @@ public sealed class CabaTruckRoutingPolicy : ITruckRoutingPolicy
     /// </summary>
     private const string OutsideHeavyNetworkPriority = "0.03";
 
+    /// <summary>
+    /// Factor de la clase baja fuera de CABA. Medido el 04/11/2026: 0,03 saca los
+    /// viajes de Misiones de la RN 14, una escala por clase da rodeos de 76 km, y
+    /// sin regla la ruta pisa 92 km de tertiary entre Federal y Villaguay.
+    /// </summary>
+    private const string OutsideCabaLowClassPriority = "0.3";
+
+    private const string AreaDeCaba = "caba";
+
     public CustomModel BuildCustomModel(TruckProfile truck, DateTimeOffset when) =>
         BuildCustomModel(truck, when, []);
 
-    public CustomModel BuildCustomModel(TruckProfile truck, DateTimeOffset when, IReadOnlyList<RouteBlockade> blockades)
+    public CustomModel BuildCustomModel(TruckProfile truck, DateTimeOffset when, IReadOnlyList<RouteBlockade> blockades) =>
+        BuildCustomModel(truck, when, blockades, []);
+
+    public CustomModel BuildCustomModel(
+        TruckProfile truck,
+        DateTimeOffset when,
+        IReadOnlyList<RouteBlockade> blockades,
+        IReadOnlyList<GeoPoint> puntosDelViaje)
     {
         ArgumentNullException.ThrowIfNull(truck);
         ArgumentNullException.ThrowIfNull(blockades);
+        ArgumentNullException.ThrowIfNull(puntosDelViaje);
+
+        var red = truck.GrossWeightKg > CabaHeavyTrafficRules.HeavyNetworkWeightThresholdKg;
+        var saleDeCaba = red && !LimiteDeCaba.TodosAdentro(puntosDelViaje);
 
         var priority = new List<CustomModelStatement>();
 
@@ -70,7 +97,16 @@ public sealed class CabaTruckRoutingPolicy : ITruckRoutingPolicy
         //
         // La obligacion rige solo por encima del umbral de peso de la norma.
         // Para un camion liviano no se agrega ninguna regla de Red.
-        if (truck.GrossWeightKg > CabaHeavyTrafficRules.HeavyNetworkWeightThresholdKg)
+        if (saleDeCaba)
+        {
+            priority.Add(CustomModelStatement.Penalize(
+                $"in_{AreaDeCaba} && hgv != DESIGNATED", OutsideHeavyNetworkPriority));
+
+            priority.Add(CustomModelStatement.Penalize(
+                $"!in_{AreaDeCaba} && road_class != MOTORWAY && road_class != TRUNK && road_class != PRIMARY && road_class != SECONDARY",
+                OutsideCabaLowClassPriority));
+        }
+        else if (red)
         {
             priority.Add(CustomModelStatement.Penalize(
                 "hgv != DESIGNATED", OutsideHeavyNetworkPriority));
@@ -91,23 +127,37 @@ public sealed class CabaTruckRoutingPolicy : ITruckRoutingPolicy
         {
             Priority = priority,
             Speed = [],
-            Areas = blockades.Count == 0 ? null : AreasOf(blockades)
+            Areas = !saleDeCaba && blockades.Count == 0 ? null : AreasOf(saleDeCaba, blockades)
         };
     }
 
-    private static GeoJsonFeatureCollection AreasOf(IReadOnlyList<RouteBlockade> blockades) => new()
+    private static GeoJsonFeatureCollection AreasOf(bool saleDeCaba, IReadOnlyList<RouteBlockade> blockades)
     {
-        Features = blockades
-            .Select(b => new GeoJsonFeature
+        var areas = blockades.Select(b => new GeoJsonFeature
+        {
+            Id = b.Id,
+            Geometry = new GeoJsonPolygon
             {
-                Id = b.Id,
+                Coordinates = [b.Polygon().Select(p => new[] { p.Lon, p.Lat }).ToList()]
+            }
+        });
+
+        if (saleDeCaba)
+        {
+            var caba = new GeoJsonFeature
+            {
+                Id = AreaDeCaba,
                 Geometry = new GeoJsonPolygon
                 {
-                    Coordinates = [b.Polygon().Select(p => new[] { p.Lon, p.Lat }).ToList()]
+                    Coordinates = [LimiteDeCaba.Anillo.Select(p => new[] { p.Lon, p.Lat }).ToList()]
                 }
-            })
-            .ToList()
-    };
+            };
+
+            areas = areas.Prepend(caba);
+        }
+
+        return new GeoJsonFeatureCollection { Features = areas.ToList() };
+    }
 
     /// <summary>
     /// Formatea con punto decimal. Imprescindible: el servidor corre en una

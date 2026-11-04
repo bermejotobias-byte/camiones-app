@@ -81,6 +81,9 @@ public sealed record TruckRoute(
 {
     /// <summary>Los avisos de la ruta; nunca nulo.</summary>
     public IReadOnlyList<RouteHazard> Hazards { get; init; } = Hazards ?? [];
+
+    /// <summary>Cuanto de la ruta queda en la Ciudad: de eso depende como se la nombra.</summary>
+    public PresenciaEnCaba EnCaba { get; init; } = PresenciaEnCaba.Toda;
 }
 
 /// <summary>

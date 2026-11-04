@@ -383,7 +383,7 @@ function openDrawer() {
     <div class="drawer-foot">
       <p class="note-source">
         Datos © colaboradores de OpenStreetMap (ODbL).<br>
-        Restricciones según Ley 2148 de CABA.
+        Restricciones en CABA según la Ley 2148.
       </p>
     </div>
   `;

@@ -77,6 +77,17 @@ public class RouteOfferTests
         Assert.Null(RouteOffer.WhyNot(Route()));
     }
 
+    [Fact]
+    public void WhyNot_no_explica_con_un_tramo_local()
+    {
+        var local = new RestrictionFinding(
+            RestrictionKind.LocalStretch, "Tramo local.",
+            null, null, RestrictionSourceType.Osm, "OSM", RestrictionSourceType.Osm, "OSM");
+        var note = new RouteRestrictionNote(0, 1, "Calle", 100, false, [local, Blocked]);
+
+        Assert.Equal(Blocked, RouteOffer.WhyNot(Route(note)));
+    }
+
     // El viaje arranca por la ruta que el usuario eligio entre las ofrecidas,
     // que se identifica por su posicion en esa lista. Sin eleccion, la
     // recomendada; con una posicion que ya no existe —la lista cambio entre

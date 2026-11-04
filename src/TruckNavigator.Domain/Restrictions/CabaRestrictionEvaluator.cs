@@ -4,7 +4,7 @@ using TruckNavigator.Domain.Trucks;
 namespace TruckNavigator.Domain.Restrictions;
 
 /// <summary>
-/// Motor de restricciones para CABA.
+/// Motor de restricciones. La Red de Transito Pesado rige solo dentro de CABA.
 /// </summary>
 /// <remarks>
 /// Combina dos familias de reglas de origen distinto:
@@ -98,9 +98,11 @@ public sealed class CabaRestrictionEvaluator : IRestrictionEvaluator
 
         // --- Red de Transito Pesado (fuente de la regla: normativa CABA) ---
         //
-        // Solo aplica por encima del umbral de peso fijado por la norma. Un
+        // Solo aplica por encima del umbral de peso fijado por la norma, y solo
+        // dentro de la Ciudad: es una ley de CABA y afuera no se cita (AD-64). Un
         // camion liviano puede circular fuera de la Red sin condicionamiento.
         if (truck.GrossWeightKg > CabaHeavyTrafficRules.HeavyNetworkWeightThresholdKg
+            && segment.EnCaba
             && segment.Hgv != HgvAccess.Designated
             && segment.Hgv != HgvAccess.No)
         {
@@ -114,6 +116,26 @@ public sealed class CabaRestrictionEvaluator : IRestrictionEvaluator
                 RuleReference: CabaHeavyTrafficRules.HeavyNetworkLegalReference,
                 DataSource: RestrictionSourceType.Osm,
                 DataReference: CabaHeavyTrafficRules.HeavyNetworkDataReference));
+        }
+
+        // --- Fuera de CABA (sin norma: regla de producto sobre datos de OSM) ---
+        //
+        // Avisa, no prohibe, y no cita nada. Mismas clases que el custom model.
+        if (truck.GrossWeightKg > CabaHeavyTrafficRules.HeavyNetworkWeightThresholdKg
+            && !segment.EnCaba
+            && !FueraDeCabaRules.EsClaseAlta(segment.RoadClass)
+            && segment.Hgv != HgvAccess.No)
+        {
+            requiresAccessException = true;
+            findings.Add(new RestrictionFinding(
+                RestrictionKind.LocalStretch,
+                FueraDeCabaRules.LocalStretchExplanation,
+                LimitValue: null,
+                Unit: null,
+                RuleSource: RestrictionSourceType.Osm,
+                RuleReference: FueraDeCabaRules.LocalStretchRuleReference,
+                DataSource: RestrictionSourceType.Osm,
+                DataReference: FueraDeCabaRules.LocalStretchDataReference));
         }
 
         return new RestrictionVerdict(isAllowed, requiresAccessException, findings);

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using TruckNavigator.Domain.Restrictions;
+using TruckNavigator.Domain.Routing;
 
 namespace TruckNavigator.Infrastructure.Routing;
 
@@ -51,9 +52,17 @@ internal sealed class PathDetails
 
     /// <summary>
     /// Devuelve los tramos homogeneos: cada uno es un rango de indices en el que
-    /// ninguna de las claves cambia de valor.
+    /// ninguna de las claves cambia de valor, partidos ademas donde cruzan el
+    /// limite de CABA.
     /// </summary>
-    public IReadOnlyList<(int From, int To, RoadSegmentAttributes Attributes)> ToSegments()
+    /// <param name="geometria">Los puntos de la ruta.</param>
+    /// <param name="viajeEnCaba">
+    /// Si el origen, las paradas y el destino estan en CABA. Ese viaje no se parte:
+    /// la mano de afuera de la General Paz no lo vuelve un viaje a la Provincia.
+    /// </param>
+    public IReadOnlyList<(int From, int To, RoadSegmentAttributes Attributes)> ToSegments(
+        IReadOnlyList<GeoPoint> geometria,
+        bool viajeEnCaba = false)
     {
         var boundaries = new SortedSet<int>();
 
@@ -79,7 +88,18 @@ internal sealed class PathDetails
                 continue;
             }
 
-            segments.Add((from, to, BuildAttributes(from)));
+            var attributes = BuildAttributes(from);
+
+            if (viajeEnCaba)
+            {
+                segments.Add((from, to, attributes));
+                continue;
+            }
+
+            foreach (var tramo in LimiteDeCaba.Partir(from, to, geometria))
+            {
+                segments.Add((tramo.From, tramo.To, attributes with { EnCaba = tramo.EnCaba }));
+            }
         }
 
         return segments;

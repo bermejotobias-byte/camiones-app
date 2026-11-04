@@ -63,6 +63,7 @@ Cada `RestrictionFinding` registra por separado el origen de la **regla** y el d
 | Altura, ancho, largo, peso | `Osm` | `OpenStreetMap, etiqueta maxheight=3.5` | `Osm` |
 | Camiones prohibidos | `Osm` | `OpenStreetMap, etiqueta hgv=no` | `Osm` |
 | Fuera de la Red | `CabaOfficial` | `Ley 2148, arts. 9.10.1 y 9.10.5, mod. Ley 6.401/2020` | `Osm` |
+| Tramo local, fuera de CABA | `Osm` | `Rutas nacionales y provinciales según OpenStreetMap. No es una norma.` | `Osm` |
 
 El motivo de la separación está en AD-05 de [decisions.md](decisions.md) y la
 limitación que la hace necesaria, en L-1 de [data-sources.md](data-sources.md).
@@ -73,8 +74,18 @@ limitación que la hace necesaria, en L-1 de [data-sources.md](data-sources.md).
    tramo queda prohibido. La longitud se compara contra el **conjunto completo**
    (`TotalLengthMeters` = tractor + acoplado), no contra el tractor solo.
 2. **`hgv=no`.** Prohibición explícita, aplica a cualquier camión.
-3. **Red de Tránsito Pesado.** Sólo para vehículos de **más de 12 t**. Si el
-   tramo no es `hgv=designated`, se marca `RequiresAccessException`.
+3. **Red de Tránsito Pesado.** Sólo para vehículos de **más de 12 t** y sólo
+   **dentro de CABA**, porque la Ley 2148 es de la Ciudad. Si el tramo no es
+   `hgv=designated`, se marca `RequiresAccessException`.
+4. **Tramo local, fuera de CABA.** Mismos vehículos: afuera, un tramo que no sea
+   `motorway`, `trunk`, `primary` ni `secondary` se marca `LocalStretch` con
+   `RequiresAccessException`. No es una infracción ni cita ninguna norma: no se
+   ofrece menos por eso y `RouteOffer` no lo cuenta como motivo. Las 12 t de afuera
+   son una regla de producto (AD-64).
+
+Un viaje con el origen, las paradas y el destino en CABA no se parte en el límite:
+se evalúa entero con la regla 3 aunque el motor use la mano de afuera de la General
+Paz. Es el mismo viaje de siempre, y le cambiaría los textos por una calzada.
 
 Una vía sin límite declarado no restringe: GraphHopper devuelve `null` en el
 `path_detail` correspondiente y el evaluador lo interpreta como ausencia de

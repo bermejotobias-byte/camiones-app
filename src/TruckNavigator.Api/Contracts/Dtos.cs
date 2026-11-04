@@ -393,7 +393,13 @@ public sealed record RouteResponse(
     /// bajo que el camion no llega aca porque el motor lo excluye (AD-47).
     /// Campo opcional, para que la app instalada siga leyendo lo de siempre.
     /// </summary>
-    IReadOnlyList<RouteHazardDto>? Hazards = null)
+    IReadOnlyList<RouteHazardDto>? Hazards = null,
+
+    /// <summary>
+    /// Cuanto de la ruta queda en la Ciudad: "toda", "parte" o "nada". Campo
+    /// opcional: si falta se lee "toda", que es lo que la app instalada entiende.
+    /// </summary>
+    string? EnCaba = null)
 {
     /// <summary>
     /// Arma la respuesta a partir de la ruta del dominio. Existe porque la usan
@@ -412,7 +418,13 @@ public sealed record RouteResponse(
         route.HeavyNetworkSharePercent,
         truckName,
         attribution,
-        Hazards: route.Hazards.Select(RouteHazardDto.From).ToList());
+        Hazards: route.Hazards.Select(RouteHazardDto.From).ToList(),
+        EnCaba: route.EnCaba switch
+        {
+            PresenciaEnCaba.Parte => "parte",
+            PresenciaEnCaba.Nada => "nada",
+            _ => "toda"
+        });
 }
 
 public sealed record RouteHazardDto(string Kind, double Metres, string StreetName, int FromPointIndex, int ToPointIndex)

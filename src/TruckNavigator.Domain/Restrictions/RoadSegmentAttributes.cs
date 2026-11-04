@@ -44,6 +44,9 @@ public enum HgvAccess
 /// "missing" cuando no hay excepcion. El motor deja pasar el tramo cuando hay
 /// una, asi que el evaluador tiene que leerla para decir lo mismo.
 /// </param>
+/// <param name="EnCaba">
+/// Si el tramo esta dentro de la Ciudad. Afuera no rige la Ley 2148.
+/// </param>
 public readonly record struct RoadSegmentAttributes(
     string? StreetName = null,
     string? RoadClass = null,
@@ -52,7 +55,8 @@ public readonly record struct RoadSegmentAttributes(
     double? MaxWidthMeters = null,
     double? MaxLengthMeters = null,
     HgvAccess Hgv = HgvAccess.Missing,
-    string? MaxWeightExcept = null)
+    string? MaxWeightExcept = null,
+    bool EnCaba = true)
 {
     /// <summary>Si la via declara una excepcion al limite de peso.</summary>
     public bool HasWeightException =>
