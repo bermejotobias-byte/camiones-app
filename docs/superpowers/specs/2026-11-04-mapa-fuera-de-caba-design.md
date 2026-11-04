@@ -289,10 +289,10 @@ se saca del cálculo, igual que un gálibo. Lo dejé porque hace a *"donde su ca
 - **Quién le afecta:** dentro del rectángulo hay 28 ubicados, y **13 con límite total por debajo de 75 t (12 de 45 t
   y uno de 60 t)**. Un semirremolque de 40 t no pierde nada. Un bitrén sí: de Corrientes a General Paz, 906 km pasan
   a 920, evitando dos de 45 t.
-- **El dataset:** un script propone cada puente **pegado al puente de OSM** (un punto por calzada si son dos) y una
-  página de revisión, como la de las fotos de ¿DÓNDE ESTOY? (`data/donde/fotos.mjs`), muestra cada uno sobre el mapa.
-  **El usuario los aprueba y sólo entra lo aprobado:** con ese error de ubicación, un puente mal puesto corta la
-  calle equivocada. El archivo vive del lado del servidor.
+- **El dataset:** un script pega cada puente **al `bridge=yes` más cercano de OSM sobre la misma ruta nacional**, hasta
+  2 km, con un punto por calzada si son dos. **No lo revisa el usuario** (04/11/2026): *"es una investigación y un dato
+  que me tenés que traer vos"*. Con ese error de ubicación, un puente mal puesto corta la calle equivocada, así que **el
+  que no tiene coincidencia clara no entra**, queda anotado en L-15 y se informa. El archivo vive del lado del servidor.
 - **Sólo cuando hace falta, y sólo el que hace falta.** Mandar todos cuesta caro: 58 puentes llevaron Corrientes de
   607 ms a 5,7 s. En vez de eso: se rutea, se miran los puentes con límite menor al peso que la ruta pisa, se bloquean
   **esos** como `RouteBlockade` (ya existe, sin tipo nuevo) y se rutea otra vez, hasta 3 veces. Medido: Corrientes
@@ -405,7 +405,7 @@ Las tomé yo, no el usuario:
 - La frontera exacta de *arteria*: provinciales `trunk` y `primary`, sin `secondary`.
 - 0,3 fuera de CABA, y el modelo de hoy sin tocar si todo el viaje está en CABA.
 - El rectángulo, zoom 15 (601 MB en el servidor) y el corte en −35,2.
-- Los puentes por peso entran, como última parte y con revisión del usuario.
+- Los puentes por peso entran, como última parte. Los 2 km para pegarlos a OSM y dejar afuera lo dudoso.
 - Sin pintar las avenidas de clase alta sin `ref`.
 - Los textos de §4 y §6, el aviso de *Radares, pasos y zonas: sólo en CABA*, y el umbral de 12 t como regla de producto.
 
