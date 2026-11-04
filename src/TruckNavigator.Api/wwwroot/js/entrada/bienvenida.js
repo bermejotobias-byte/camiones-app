@@ -39,7 +39,7 @@ export function bienvenidaView(host, { onEmpezar, onYaTengoCuenta }) {
       ${raw(siluetaDeRuta())}
 
       <div class="entrada-cuerpo">
-        <span class="section-caps entrada-rotulo">Navegador de tránsito pesado · CABA</span>
+        <span class="section-caps entrada-rotulo">Navegador de tránsito pesado</span>
 
         <div class="entrada-centro">
           <div class="globo globo-abajo">

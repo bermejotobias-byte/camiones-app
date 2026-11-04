@@ -182,3 +182,11 @@ test('el largo de un semi es el del CONJUNTO, no el del tractor solo', () => {
   assert.match(ficha.medidas, /18 m de largo/);
   assert.doesNotMatch(ficha.medidas, /6 m de largo/);
 });
+
+test('la bienvenida no dice que la app es sólo de CABA: desde el 04/11/2026 llega hasta Misiones', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const fuente = await readFile(new URL('../../src/TruckNavigator.Api/wwwroot/js/entrada/bienvenida.js', import.meta.url), 'utf8');
+
+  assert.doesNotMatch(fuente, /tránsito pesado · CABA/);
+  assert.match(fuente, /Ley 2148 en la Ciudad/);
+});
