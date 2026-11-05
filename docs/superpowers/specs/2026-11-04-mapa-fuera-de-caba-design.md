@@ -398,6 +398,21 @@ y 175 KB (6.678 puntos). APK de Release, 37,5 MB (29/10/2026), que no crece. Son
 
 **Fuentes:** [postes kilométricos, Transporte](https://ide.transporte.gob.ar/geoserver/observ/ows) · [IGN, `provincia`, `vial_nacional`, `vial_provincial`](https://wms.ign.gob.ar/geoserver/ows) · [Photon](https://photon.komoot.io) · [Protomaps, builds](https://build.protomaps.com) · listado de puentes de Vialidad Nacional, octubre de 2026 (los PDF y su lectura, en el scratchpad; el constructor los baja de nuevo y deja la dirección en `data-sources.md`).
 
+### En el teléfono, el 04/11/2026
+
+Xiaomi 24117RN76L, HyperOS, WebView Chrome 156, con la API y GraphHopper de verdad y el toque por CDP (sin movimiento). Ruta
+Mi ubicación a Bernardo de Irigoyen, 1261 km.
+
+| | Antes | Después |
+|---|---|---|
+| Peor tarea al armar la ruta | 286 ms | 102 ms |
+| Peor tarea al arrancar el viaje | 1604 ms | 218 ms |
+| Total trabado en los 10 s del arranque | más de 2200 ms | 471 ms |
+| Distancia del guiado contra la del motor | 1233,97 / 1258,76 km | igual al 0,0 % en 10, 50 y 90 % del viaje |
+
+La ruta tarda 6,3 s y *Arrancar* 6,8 s, casi todo en el servidor; el mapa sigue en 51 a 59 cuadros por segundo. Queda sin probar:
+el viaje en movimiento con voz y vibración, y el dedo de verdad.
+
 ## 12. Mis decisiones, para revisar
 
 Las tomé yo, no el usuario:

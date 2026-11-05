@@ -60,6 +60,19 @@ export function mismaRuta(a, b) {
 --------------------------------------------------------------------------- */
 
 /**
+ * La via con su nombre mas corto. OSM le pone a la misma ruta "Ruta Nacional 14" y
+ * "Ruta Nacional 14 José Gervasio Artigas": son una. El espacio es lo que separa
+ * la 14 de la 1.
+ */
+function nombreDeLaVia(nombre, todos) {
+  let corto = nombre;
+  for (const otro of todos) {
+    if (otro.length < corto.length && nombre.startsWith(`${otro} `)) corto = otro;
+  }
+  return corto;
+}
+
+/**
  * "Por A; B": las dos vias por las que mas se anda, en el orden en que se
  * toman. La misma via en varios tramos suma una sola vez.
  *
@@ -71,10 +84,14 @@ export function porDonde(instrucciones, desde = 0) {
 
   const metros = new Map();
   const orden = [];
+  const pasos = instrucciones.slice(desde);
+  const nombres = new Set(pasos.map((paso) => (paso?.streetName ?? '').trim()).filter(Boolean));
 
-  for (const instruccion of instrucciones.slice(desde)) {
-    const nombre = (instruccion?.streetName ?? '').trim();
-    if (!nombre) continue;
+  for (const instruccion of pasos) {
+    const crudo = (instruccion?.streetName ?? '').trim();
+    if (!crudo) continue;
+
+    const nombre = nombreDeLaVia(crudo, nombres);
 
     if (!metros.has(nombre)) orden.push(nombre);
     metros.set(nombre, (metros.get(nombre) ?? 0) + (instruccion.distanceMeters ?? 0));
@@ -135,10 +152,17 @@ export function textoDeEstado(route, esRecomendada) {
 
   const por = porLaRed(route);
 
-  if (share >= 99.5) return `Toda ${por}`;
+  const metros = fueraDeLaRed(route);
+
+  // "Toda" al lado de un chip con siete tramos locales se contradice: el porcentaje se
+  // redondea para arriba y los tramos pueden ser pocos kilometros en mil.
+  if (share >= 99.5) {
+    if (metros <= 0) return `Toda ${por}`;
+    return `Casi toda ${por}, ${metrosLegibles(metros)} ${fueraDeCaba(route) ? 'locales' : 'fuera'}`;
+  }
+
   if (esRecomendada) return `Mejor ruta, ${Math.round(share)}% ${por}`;
 
-  const metros = fueraDeLaRed(route);
   if (metros <= 0) return `${Math.round(share)}% ${por}`;
 
   return `${fueraDeCaba(route) ? 'Deja las rutas' : 'Sale de la Red'} ${metrosLegibles(metros)}`;

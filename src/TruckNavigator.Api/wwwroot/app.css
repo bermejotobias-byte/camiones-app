@@ -230,6 +230,7 @@
 
   --safe-top:    env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --alto-zocalo: calc(64px + var(--safe-bottom));
 }
 
 /* Modo dia. El mapa de camion se usa mayormente de dia, asi que no es un
@@ -663,7 +664,39 @@ button { font-family: inherit; font-size: inherit; }
 /* La pantalla del mapa va en la tipografia del sistema —Roboto en Android—,
    como Waze: es la unica pantalla que no lleva Nunito (AD-48). */
 .map-screen { position: relative; font-family: var(--gps-ui); }
-#map { position: absolute; inset: 0; }
+/* Mide siempre lo mismo, este o no el zocalo: lo que queda debajo de el lo corta
+   .screen. Si el mapa creciera al esconderse el zocalo, MapLibre volveria a crear
+   todo el lienzo WebGL: 1472 ms de pantalla trabada al arrancar el viaje, medido
+   en el telefono el 04/11/2026. */
+#map { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; }
+
+.map-screen .maplibregl-ctrl-bottom-right { bottom: var(--alto-zocalo); }
+.map-screen.is-viaje .maplibregl-ctrl-bottom-right { right: 16px; }
+
+/* Cuando el mapa queda vacio y no es un error: lejos para la Red, o afuera de lo
+   que cubre (L-17). No se toca ni tapa los botones del costado. */
+.gps-aviso-mapa {
+  position: absolute;
+  top: calc(72px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 150px);
+  box-sizing: border-box;
+  padding: 7px 14px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, .78);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+
+.gps-aviso-mapa[hidden] { display: none; }
+
+.map-screen.is-viaje .gps-aviso-mapa,
+.map-screen.is-buscando .gps-aviso-mapa,
+.map-screen.is-eligiendo .gps-aviso-mapa { display: none; }
 
 .maplibregl-ctrl-attrib {
   font-size: 10px;
@@ -998,12 +1031,16 @@ button { font-family: inherit; font-size: inherit; }
   padding: 11px 22px 12px;
   border-radius: 26px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+  z-index: 3;
+}
+
+/* El recorte va en una caja sin relleno: en la misma caja, el renglon de mas se
+   ve cortado por la mitad en el relleno de abajo (visto en el telefono, 04/11/2026). */
+.gps-calle-texto {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  text-wrap: balance;
-  z-index: 3;
 }
 
 .gps-calle[hidden] { display: none; }
@@ -1663,7 +1700,8 @@ button { font-family: inherit; font-size: inherit; }
 
 .gps-hoja-rutas {
   position: absolute;
-  top: 172px; left: 0; right: 0; bottom: 0;
+  left: 0; right: 0; bottom: 0;
+  max-height: calc(100% - 172px);
   background: var(--gps-hoja);
   border-radius: 14px 14px 0 0;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, .45);
@@ -1673,7 +1711,7 @@ button { font-family: inherit; font-size: inherit; }
 
 .gps-manija.angosta { width: 30px; margin: 8px auto 4px; flex: none; }
 
-.gps-rutas { flex: 1; min-height: 0; overflow-y: auto; }
+.gps-rutas { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 
 /* Una fila: 145 dp. Es un boton para que toda la fila responda. */
 .gps-ruta {
@@ -3056,7 +3094,7 @@ button { font-family: inherit; font-size: inherit; }
 /* La barra. Mismo fondo que la pagina y un filo mas claro arriba, como en la
    referencia; el area segura del telefono va abajo, adentro de la barra. */
 .dock-bar {
-  height: calc(64px + var(--safe-bottom));
+  height: var(--alto-zocalo);
   padding: 0 6px var(--safe-bottom);
   background: var(--ground);
   border-top: 1px solid var(--rule);

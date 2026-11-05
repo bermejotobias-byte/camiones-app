@@ -174,11 +174,39 @@ public class PhotonPlaceSearchTests
     }
 
     [Fact]
-    public async Task Sin_red_no_rompe_la_pantalla()
+    public async Task Sin_red_dice_que_no_se_pudo_buscar_y_no_que_no_existe()
     {
         var photon = new PhotonDeMentira(Respuesta(), Respuesta()) { SeCaeLaRed = true };
 
-        Assert.Empty(await Buscador(photon).SearchAsync("Goya", 8));
+        await Assert.ThrowsAsync<PlaceSearchUnavailableException>(() => Buscador(photon).SearchAsync("Goya", 8));
+    }
+
+    [Fact]
+    public async Task Si_fallan_los_dos_pedidos_tampoco_es_una_lista_vacia()
+    {
+        var photon = new PhotonDeMentira(Respuesta(), Respuesta())
+        {
+            FallanLasCiudades = true,
+            FallanLasDirecciones = true
+        };
+
+        await Assert.ThrowsAsync<PlaceSearchUnavailableException>(() => Buscador(photon).SearchAsync("Goya", 8));
+    }
+
+    [Fact]
+    public async Task Una_respuesta_que_no_es_JSON_cuenta_como_una_falla()
+    {
+        var photon = new PhotonDeMentira("<html>502</html>", "<html>502</html>");
+
+        await Assert.ThrowsAsync<PlaceSearchUnavailableException>(() => Buscador(photon).SearchAsync("Goya", 8));
+    }
+
+    [Fact]
+    public async Task Marcar_un_punto_sin_geocoder_sigue_sin_nombre_y_sin_error()
+    {
+        var photon = new PhotonDeMentira(Respuesta(), Respuesta()) { SeCaeLaRed = true };
+
+        Assert.Null(await Buscador(photon).ReverseAsync(new GeoPoint(-29.75, -57.08)));
     }
 
     [Fact]
@@ -283,6 +311,16 @@ public sealed class PlaceEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Si_el_geocoder_esta_caido_es_un_503()
+    {
+        _buscador.Caido = true;
+
+        using var respuesta = await _http.GetAsync("/api/places?q=Goya");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, respuesta.StatusCode);
+    }
+
+    [Fact]
     public async Task Sin_consulta_no_se_le_pregunta_al_buscador()
     {
         using var respuesta = await _http.GetAsync("/api/places?lat=-27.3&lng=-55.9");
@@ -297,9 +335,13 @@ public sealed class PlaceEndpointsTests : IAsyncLifetime
 
         public GeoPoint? Cerca { get; private set; }
 
+        public bool Caido { get; set; }
+
         public Task<IReadOnlyList<Place>> SearchAsync(
             string query, int limit, GeoPoint? cerca = null, CancellationToken cancellationToken = default)
         {
+            if (Caido) throw new PlaceSearchUnavailableException();
+
             Consulta = query;
             Cerca = cerca;
 

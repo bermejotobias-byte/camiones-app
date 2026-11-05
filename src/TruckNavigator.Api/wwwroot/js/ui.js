@@ -311,7 +311,21 @@ export const cardinalName = (degrees) =>
  */
 export function arrivalTime(seconds, now = Date.now()) {
   const at = new Date(now + seconds * 1000);
-  return at.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const hora = at.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+  // Se cuentan dias de calendario: 23:50 + 40 minutos ya es mañana. Un viaje de
+  // Misiones tarda 19 horas, y "llegás 16:02" a las 21 se lee como que ya paso.
+  const hoy = new Date(now);
+  const dias = Math.round(
+    (new Date(at.getFullYear(), at.getMonth(), at.getDate()) - new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 86_400_000
+  );
+
+  if (dias <= 0) return hora;
+  if (dias === 1) return `mañana ${hora}`;
+
+  const dia = String(at.getDate()).padStart(2, '0');
+  const mes = String(at.getMonth() + 1).padStart(2, '0');
+  return `${dia}/${mes} ${hora}`;
 }
 
 // --- utilidades -------------------------------------------------------------

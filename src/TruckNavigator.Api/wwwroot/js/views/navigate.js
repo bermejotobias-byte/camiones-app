@@ -32,11 +32,11 @@ import {
   cabeceraSimple, hojaDetalles, loQueImporta, filasDelCamino, fuentesDeLaRuta, medidasDelCamion, porLaRed, avisoFueraDeCaba
 } from '../mapa/rutas.js';
 import { hojaReposo } from '../mapa/reposo.js';
-import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS, cercaDeLaBusqueda } from '../mapa/buscar.js';
+import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS, cercaDeLaBusqueda, SIN_BUSQUEDA } from '../mapa/buscar.js';
 import { hojaCapas, capasActivas } from '../mapa/capas.js';
-import { crearCargador } from '../mapa/provincias.js';
+import { crearCargador, avisoDelMapa } from '../mapa/provincias.js';
 import { hojaAportar, hojaMarcar, nombreValido } from '../mapa/aportar.js';
-import { categoriasParaPedir, metrosEntre } from '../mapa/lugares.js';
+import { categoriasParaPedir, metrosEntre, mismoLugar } from '../mapa/lugares.js';
 import { crearFicha } from '../mapa/ficha.js';
 import { crearLlegada } from '../mapa/llegada.js';
 import { crearContador, registrar as registrarPosicion, guardarSiCambio, leer as leerParadas } from '../mapa/paradas.js';
@@ -112,6 +112,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
   host.className = 'screen map-screen';
   host.innerHTML = html`
     <div id="map"></div>
+    <div class="gps-aviso-mapa" id="aviso-mapa" hidden></div>
     <div class="map-overlay">
       <div class="map-top">
         <div class="grow"></div>
@@ -169,7 +170,17 @@ export function navigateView(host, { openDrawer, go, puede }) {
       escucharElMapaParaReportes();
       cargarReportes();
 
-      const mirarProvincias = () => cargadorDeProvincias.mirar(gl.viewportBounds(), gl.viewportZoom());
+      const mirarProvincias = () => {
+        const bounds = gl.viewportBounds();
+        cargadorDeProvincias.mirar(bounds, gl.viewportZoom());
+
+        const aviso = q(host0, '#aviso-mapa');
+        if (!aviso || !bounds) return;
+
+        const texto = avisoDelMapa({ zoom: gl.viewportZoom(), bounds, faltaRed: cargadorDeProvincias.faltaEnVista(bounds) });
+        aviso.textContent = texto ?? '';
+        aviso.hidden = !texto;
+      };
       gl.alTerminarDeMover(mirarProvincias);
       mirarProvincias();
 
@@ -1302,8 +1313,17 @@ export function navigateView(host, { openDrawer, go, puede }) {
     deposito: lugares.Depot,
     recientes,
     origen: origin?.label ?? null,
+    hayGps: Boolean(ultimoFix),
+    origenActual: Boolean(origin?.actual),
     categorias: prefs.lugares?.categorias ?? []
   });
+
+  /** Vuelve al GPS como origen despues de haber elegido otro, y sigue con el destino. */
+  function usarUbicacionComoOrigen() {
+    origin = { lat: ultimoFix.lat, lng: ultimoFix.lng, label: 'Tu ubicación actual', actual: true };
+    gl.setOrigin(origin);
+    abrirBusqueda('destination');
+  }
 
   function drawBuscar() {
     const hoja = sheetAs('gps-hoja-buscar');
@@ -1333,6 +1353,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       if (accion === 'ir-a-guardado') elegirLugar(lugares[kind]);
       if (accion === 'fijar-guardado') abrirBusqueda(kind);
       if (accion === 'origen') abrirBusqueda('origin');
+      if (accion === 'origen-actual') usarUbicacionComoOrigen();
       if (accion === 'reparto') { cerrarBusqueda(); entrarEnReparto(); }
       if (accion === 'fijar-en-mapa') { cerrarBusqueda(); toast('Mantené apretado el mapa donde querés ir.'); }
 
@@ -1362,7 +1383,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       if (busqueda?.texto.trim() !== consulta) return;
       busqueda.sugerencias = lugares.map((p) => ({ label: p.label, secondary: p.secondary, latitude: p.latitude, longitude: p.longitude }));
     } catch {
-      if (busqueda) busqueda.sugerencias = [];
+      if (busqueda) busqueda.sugerencias = SIN_BUSQUEDA;
     }
 
     pintarCuerpoDeBusqueda();
@@ -1649,13 +1670,15 @@ export function navigateView(host, { openDrawer, go, puede }) {
    * medido en el DOM, mas un margen.
    */
   function encuadreEntre(abajo) {
-    const pantalla = host0.getBoundingClientRect();
+    // Contra el mapa y no contra la pantalla: el mapa sigue por debajo del zocalo.
+    const pantalla = q(host0, '#map').getBoundingClientRect();
     const cabecera = q(host0, '.gps-cabecera')?.getBoundingClientRect();
+    const pildora = q(host0, '.gps-pildora-camion')?.getBoundingClientRect();
     const hoja = q(host0, abajo)?.getBoundingClientRect();
     if (!cabecera || !hoja) return undefined;
 
     return {
-      top: cabecera.bottom - pantalla.top + 12,
+      top: Math.max(cabecera.bottom, pildora?.bottom ?? 0) - pantalla.top + 12,
       bottom: pantalla.bottom - hoja.top + 12,
       left: 30,
       right: 30
@@ -2043,7 +2066,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
         const places = await api.searchPlaces(text, cercaDeLaPantalla());
         showSuggestions(places);
       } catch {
-        hideSuggestions();
+        render(q(host, '#suggestions'), html`<p class="hint" style="padding:8px 2px">No pudimos buscar ahora. Probá de nuevo o marcá el punto en el mapa.</p>`);
       }
     }, 350);
 
@@ -2185,6 +2208,15 @@ export function navigateView(host, { openDrawer, go, puede }) {
   async function calculate(button) {
     const truck = selectedTruck();
     if (!truck || !origin || !destination) return;
+
+    // Una ruta de 0 m salia como "Mejor ruta, 0% por rutas" y el guiado daba por
+    // llegado al arrancar.
+    if (mismoLugar(origin, destination)) {
+      toastError('El origen y el destino son el mismo lugar.');
+      destination = null;
+      gl.setDestination(null);
+      return;
+    }
 
     await withBusy(button, 'Calculando', async () => {
       try {
@@ -2488,7 +2520,6 @@ export function navigateView(host, { openDrawer, go, puede }) {
     // un aviso) no la saca: ante la duda, callar.
     if (marca) marcarViaje(enCurso);
     document.dispatchEvent(new CustomEvent('viaje', { detail: { enCurso } }));
-    requestAnimationFrame(() => gl.resize());
   }
 
   function stopNavigating({ marca = true } = {}) {

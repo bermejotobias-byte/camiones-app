@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import {
   prepareRoute,
   advance,
+  alertsAlongRoute,
   angleDifference,
   shouldReroute,
   pendingAnnouncement,
@@ -283,4 +284,134 @@ test('estar sobre la ruta no acumula strikes', () => {
   }
 
   assert.equal(estado.strikes, 0);
+});
+
+/* ---------------------------------------------------------------------------
+   Viajes largos: la distancia no puede salir del plano local
+
+   El plano local toma la escala este-oeste del primer punto de la ruta, y entre
+   Irigoyen y Buenos Aires esa escala cambia casi un 8 %. Medido en el telefono
+   el 04/11/2026: 1233,97 km contra los 1258,76 del motor, 25 km de menos.
+--------------------------------------------------------------------------- */
+
+const RADIO_DE_LA_TIERRA = 6_371_008.8;
+
+function metrosEntre([lngA, latA], [lngB, latB]) {
+  const rad = Math.PI / 180;
+  const dLat = (latB - latA) * rad;
+  const dLng = (lngB - lngA) * rad;
+  const h = Math.sin(dLat / 2) ** 2 +
+    Math.cos(latA * rad) * Math.cos(latB * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * RADIO_DE_LA_TIERRA * Math.asin(Math.sqrt(h));
+}
+
+/** Baja de Irigoyen por un meridiano y dobla al oeste por el paralelo de Buenos Aires. */
+function rutaLarga() {
+  const coordenadas = [];
+  for (let lat = -26.25; lat > -34.6; lat -= 0.05) coordenadas.push([-53.65, lat]);
+  for (let lng = -53.65; lng > -58.4; lng -= 0.05) coordenadas.push([lng, -34.6]);
+  return coordenadas;
+}
+
+function metrosDeLaRuta(coordenadas) {
+  let total = 0;
+  for (let i = 1; i < coordenadas.length; i++) total += metrosEntre(coordenadas[i - 1], coordenadas[i]);
+  return total;
+}
+
+test('en un viaje largo el total es la suma real de los tramos, no la del plano local', () => {
+  const coordenadas = rutaLarga();
+  const preparada = prepareRoute({ geometry: { coordinates: coordenadas } });
+
+  assert.ok(Math.abs(preparada.totalMeters - metrosDeLaRuta(coordenadas)) < 1);
+});
+
+test('en un viaje largo lo que falta se mide bien lejos del arranque', () => {
+  const coordenadas = rutaLarga();
+  const ultimo = coordenadas.length - 1;
+  const instructions = [
+    { fromPointIndex: 0, kind: 'Depart' },
+    { fromPointIndex: ultimo, kind: 'Arrive' }
+  ];
+  const preparada = prepareRoute({ geometry: { coordinates: coordenadas }, instructions });
+
+  // A 20 vertices del final, con el camion a mitad de camino entre dos de ellos.
+  const [lngA, latA] = coordenadas[ultimo - 20];
+  const [lngB, latB] = coordenadas[ultimo - 19];
+  const estado = advance(preparada, { lat: (latA + latB) / 2, lng: (lngA + lngB) / 2, at: 1000 });
+
+  const hastaElFinal = metrosDeLaRuta(coordenadas.slice(ultimo - 19)) +
+    metrosEntre([(lngA + lngB) / 2, (latA + latB) / 2], coordenadas[ultimo - 19]);
+
+  assert.ok(Math.abs(estado.remainingMeters - hastaElFinal) < 5);
+  assert.ok(Math.abs(estado.distanceToManeuver - hastaElFinal) < 5);
+});
+
+test('en un viaje largo un aviso cae a la distancia real del arranque', () => {
+  const coordenadas = rutaLarga();
+  const preparada = prepareRoute({ geometry: { coordinates: coordenadas } });
+  const posicion = coordenadas.length - 10;
+
+  const [aviso] = alertsAlongRoute(preparada, {
+    pasos: { features: [{ properties: {}, geometry: { coordinates: coordenadas[posicion] } }] }
+  });
+
+  assert.ok(Math.abs(aviso.at - metrosDeLaRuta(coordenadas.slice(0, posicion + 1))) < 5);
+});
+
+/**
+ * El descarte rapido de locateOnRoute no puede cambiar lo que encuentra: se
+ * compara contra recorrer todos los tramos, con puntos adentro, afuera y justo en
+ * el borde del corredor, sobre una ruta con diagonales y sin ellas.
+ */
+test('saltear tramos lejanos da lo mismo que proyectar sobre todos', () => {
+  const coordenadas = [];
+  let semilla = 7;
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+
+  let lat = -34.6;
+  let lng = -58.4;
+  for (let i = 0; i < 400; i++) {
+    coordenadas.push([lng, lat]);
+    lat += (azar() - 0.5) * 0.004;
+    lng += azar() < 0.2 ? 0 : azar() * 0.003;
+  }
+
+  const preparada = prepareRoute({ geometry: { coordinates: coordenadas } });
+  const { points, projector } = preparada;
+
+  const fuerzaBruta = (target, corredor) => {
+    let mejor = null;
+    for (let i = 1; i < points.length; i++) {
+      const dx = points[i].x - points[i - 1].x;
+      const dy = points[i].y - points[i - 1].y;
+      const largo = dx * dx + dy * dy;
+      const t = largo === 0 ? 0 : Math.max(0, Math.min(1,
+        ((target.x - points[i - 1].x) * dx + (target.y - points[i - 1].y) * dy) / largo));
+      const distancia = Math.hypot(target.x - (points[i - 1].x + t * dx), target.y - (points[i - 1].y + t * dy));
+      if (distancia <= corredor && (!mejor || distancia < mejor)) mejor = distancia;
+    }
+    return mejor;
+  };
+
+  let encontrados = 0;
+  let afuera = 0;
+
+  for (let n = 0; n < 1500; n++) {
+    const base = points[Math.floor(azar() * points.length)];
+    const metros = azar() * 45;
+    const angulo = azar() * 2 * Math.PI;
+    const { lat: pLat, lng: pLng } = projector.toGeo(base.x + Math.cos(angulo) * metros, base.y + Math.sin(angulo) * metros);
+
+    const [aviso] = alertsAlongRoute(preparada, {
+      pasos: { features: [{ properties: {}, geometry: { coordinates: [pLng, pLat] } }] }
+    });
+    const esperado = fuerzaBruta(projector.toLocal(pLat, pLng), 12);
+
+    assert.equal(aviso !== undefined, esperado !== null);
+    if (esperado === null) afuera++; else encontrados++;
+  }
+
+  // Si no hubiera de los dos casos, el test no estaria probando nada.
+  assert.ok(encontrados > 100 && afuera > 100);
 });

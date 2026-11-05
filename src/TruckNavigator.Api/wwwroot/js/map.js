@@ -891,7 +891,16 @@ function ensureBalloonImage() {
   });
 }
 
-function fitTo(coordinates, padding = { top: 90, bottom: 320, left: 40, right: 40 }, camara = {}) {
+/**
+ * El aire de siempre: la barra arriba y la hoja abajo. El mapa sigue por debajo
+ * del zocalo, asi que a lo de abajo se le suma lo que este tapa si esta a la vista.
+ */
+function encuadreDeSiempre() {
+  const zocalo = document.getElementById('dock')?.offsetHeight ?? 0;
+  return { top: 90, bottom: 320 + zocalo, left: 40, right: 40 };
+}
+
+function fitTo(coordinates, padding = encuadreDeSiempre(), camara = {}) {
   if (!map || !coordinates?.length) return;
 
   const bounds = coordinates.reduce(
@@ -972,13 +981,14 @@ const NAVIGATION_ZOOM = 16.5;
 const NAVIGATION_PITCH = 60;
 
 /**
- * El vehiculo se dibuja al 72% del alto en lugar del centro.
+ * El vehiculo se dibuja al 66% del alto en lugar del centro. Mas abajo lo tapa la
+ * pildora de la calle cuando tiene dos renglones (visto en el telefono, 04/11/2026).
  *
  * Con la camara inclinada, centrarlo desperdicia la mitad de la pantalla
  * mostrando lo que ya se recorrio. Corrido hacia abajo, ese espacio muestra las
  * proximas cuadras, que es lo unico que el conductor necesita ver.
  */
-const VEHICLE_SCREEN_OFFSET = 0.22;
+const VEHICLE_SCREEN_OFFSET = 0.16;
 
 let vehicleMarker = null;
 let navigating = false;
@@ -1135,10 +1145,6 @@ export function trimRoute(coordinates, fromIndex, snappedPoint) {
     type: 'Feature',
     geometry: { type: 'LineString', coordinates: rest }
   });
-}
-
-export function resize() {
-  map?.resize();
 }
 
 /* ---------------------------------------------------------------------------

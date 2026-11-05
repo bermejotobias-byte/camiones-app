@@ -8,6 +8,29 @@
 
 export const ZOOM_MINIMO = 7;
 
+/** Lo que cubre el mapa base (oeste, sur, este, norte): el `Bounds` de data/build-basemap.ps1 y L-17. */
+export const RECTANGULO = [-61, -35.2, -53.5, -25.4];
+
+/**
+ * Qué decir cuando el mapa está vacío y no es un error. Afuera del rectángulo no hay mapa base ni Red; lejos, la Red
+ * de las provincias todavía no se pidió. Se mira el centro de la vista: a zoom bajo el rectángulo entra entero y su
+ * centro adentro es lo que se está mirando.
+ *
+ * @returns {string|null}
+ */
+export function avisoDelMapa({ zoom, bounds, faltaRed }) {
+  if (!bounds) return null;
+
+  const lng = (bounds.getWest() + bounds.getEast()) / 2;
+  const lat = (bounds.getSouth() + bounds.getNorth()) / 2;
+  const [oeste, sur, este, norte] = RECTANGULO;
+
+  if (lng < oeste || lng > este || lat < sur || lat > norte) return 'Esta zona todavía no está en el mapa';
+  if (zoom < ZOOM_MINIMO && faltaRed) return 'Acercá el mapa para ver la Red';
+
+  return null;
+}
+
 const seTocan = ([oeste, sur, este, norte], o, s, e, n) => oeste <= e && este >= o && sur <= n && norte >= s;
 
 /** Los códigos de las provincias cuyo recuadro toca lo que se ve. Más lejos que zoom 7, ninguna. */
@@ -123,6 +146,14 @@ export function crearCargador({ pedir, alLlegar, freno, ahora = Date.now }) {
   return {
     /** Terminó de moverse el mapa. */
     mirar: (bounds, zoom) => pedirLoQueFalta(bounds, zoom),
+
+    /** Si a lo que se ve le falta alguna provincia. Sin índice todavía no se bajó ninguna. */
+    faltaEnVista(bounds) {
+      if (!indice) return true;
+
+      const o = bounds.getWest(), s = bounds.getSouth(), e = bounds.getEast(), n = bounds.getNorth();
+      return indice.some((p) => seTocan(p.bbox, o, s, e, n) && !listas.has(p.codigo));
+    },
 
     /** Se dibujó una ruta. Si ahora no se puede pedir, queda para el próximo movimiento. */
     ruta(coords) {

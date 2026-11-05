@@ -4697,7 +4697,7 @@ ciudad ni aparecía entre los primeros 15. `PhotonPlaceSearch` hace dos pedidos 
 ciudades (`osm_tag=place:city&osm_tag=place:town`): hasta 3 ciudades primero, después las direcciones, sin repetir un
 nombre a menos de 5 km y sin lo que Photon marca de otro país. El sesgo sale del GPS o del centro del mapa
 (`lat` y `lng` opcionales en `/api/places`; a medias o fuera de rango se ignoran), y si no, de `appsettings.json`.
-Si falla un pedido se muestra el otro. Medido el 04/11/2026 contra Photon real, con el camión en CABA y en Curuzú
+Si falla un pedido se muestra el otro; si fallan los dos es un 503, no una lista vacía, porque decir *No encontramos esa dirección* sin haberla buscado le hace creer al camionero que el lugar no existe. Medido el 04/11/2026 contra Photon real, con el camión en CABA y en Curuzú
 Cuatiá: 12 ciudades de 12 en el primer puesto, y *Av Corrientes 1500* sigue saliendo primero la calle.
 
 ### Las capas por zona

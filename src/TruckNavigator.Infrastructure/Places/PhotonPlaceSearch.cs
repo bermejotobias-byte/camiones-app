@@ -67,6 +67,13 @@ public sealed class PhotonPlaceSearch(
 
         await Task.WhenAll(direcciones, ciudades);
 
+        // Con uno solo caido alcanza con lo que trajo el otro. Con los dos, una lista vacia diria
+        // "no encontramos esa direccion" sin que nadie la haya buscado.
+        if (direcciones.Result is null && ciudades.Result is null)
+        {
+            throw new PlaceSearchUnavailableException();
+        }
+
         var elegidos = new List<Place>(effectiveLimit);
 
         Sumar(elegidos, ciudades.Result, Math.Min(MaxCiudades, effectiveLimit));
@@ -130,7 +137,7 @@ public sealed class PhotonPlaceSearch(
 
             return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             // Un geocoder caido no debe romper la pantalla: el usuario todavia
             // puede fijar origen y destino marcandolos sobre el mapa.

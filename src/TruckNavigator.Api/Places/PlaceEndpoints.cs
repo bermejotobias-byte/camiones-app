@@ -27,9 +27,18 @@ public static class PlaceEndpoints
                 return Results.Ok(Array.Empty<PlaceDto>());
             }
 
-            var results = await search.SearchAsync(q, limit ?? 8, PosicionValida(lat, lng), ct);
+            try
+            {
+                var results = await search.SearchAsync(q, limit ?? 8, PosicionValida(lat, lng), ct);
 
-            return Results.Ok(results.Select(PlaceDto.From));
+                return Results.Ok(results.Select(PlaceDto.From));
+            }
+            catch (PlaceSearchUnavailableException)
+            {
+                return Results.Problem(
+                    "No pudimos buscar ahora.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
         })
         .WithSummary("Autocompletado de ciudades y direcciones para elegir origen y destino.");
 

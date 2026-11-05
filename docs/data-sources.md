@@ -128,7 +128,10 @@ El método completo, con los candidatos versionados, está en `data/relevamiento
 
 Geocoder construido sobre datos de OpenStreetMap, pensado para autocompletado.
 Se usa a través de la instancia pública `photon.komoot.io`, expuesta detrás de
-nuestros endpoints `GET /api/places` y `GET /api/places/reverse`.
+nuestros endpoints `GET /api/places` y `GET /api/places/reverse`. **La instancia pública no garantiza nada**: el 04/11/2026
+estuvo sin contestar desde esta conexión durante horas (curl directo, 20 s sin respuesta) mientras el resto de internet andaba.
+Sin ella `/api/places` da 503 y la hoja dice que no pudo buscar; marcar un punto en el mapa sigue funcionando. Antes de hostear
+hay que decidir si alcanza con esa instancia.
 
 **Licencia:** los datos son ODbL, igual que el resto. La atribución ya cubierta
 por el mapa aplica también acá.
@@ -858,7 +861,8 @@ RN 9, no tienen una fuente que se pueda leer de forma permanente. La app no los 
 **Detectado el 04/11/2026, sin resolver.** `-61, -35.2, -53.5, -25.4`: Misiones, Corrientes, Entre Ríos, el AMBA, Rosario,
 Santa Fe y el este de Chaco y Formosa. Quedan afuera Córdoba, Mar del Plata, Bahía Blanca y todo lo que está al sur de
 la latitud −35,2, incluida Chascomús. **Brasil tampoco está**: las rutas arrancan en la frontera, y un punto afuera
-del rectángulo no se calcula (la app lo dice y pide elegir el paso de frontera como origen).
+del rectángulo no se calcula (la app lo dice y pide elegir el paso de frontera como origen). Desde el 04/11/2026, mirando
+afuera del rectángulo el mapa también lo dice: *Esta zona todavía no está en el mapa*.
 
 ### L-18 · La superficie no entra al motor
 

@@ -286,6 +286,14 @@ export function metrosEntre(a, b) {
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
 }
 
+/**
+ * Si dos puntos son el mismo lugar para un viaje. El numero es el de navigation.js
+ * (ARRIVAL_METERS): a menos de eso el guiado daria por llegado al arrancar.
+ */
+export function mismoLugar(a, b) {
+  return Boolean(a && b) && metrosEntre(a, b) <= 35;
+}
+
 const distanciaLegible = (metros) => (metros < 1000
   ? `a ${Math.round(metros)} m`
   : `a ${(metros / 1000).toFixed(1).replace('.', ',')} km`);
