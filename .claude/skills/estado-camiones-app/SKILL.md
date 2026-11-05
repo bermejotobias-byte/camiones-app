@@ -45,10 +45,14 @@ peso** (de 13 del listado de Vialidad, ubicados contra OSM con un criterio sin r
 El mapa base pasó a `routing/servicio.pmtiles` (601 MB, release `mapa-base-servicio`) y el grafo a
 `servicio-latest.osm.pbf`. El plan en `docs/superpowers/plans/2026-11-04-mapa-fuera-de-caba.md` se ejecutó en esta
 sesión, sin subagentes, con una revisión final de toda la rama: encontró que **en un viaje largo no llegaba ningún
-reporte** (`bboxDelViaje`), arreglado. Tests: **792 unitarios, 1032 de integración (23 contra GraphHopper) y 3489
-web**, 1824 en .NET. **Falta el teléfono**: de Irigoyen a General Paz (tiempo y lectura), arrancar, cerrar y volver a
-la misma ruta, arrastrar Misiones y Corrientes, y un viaje con GPS real. **Manejar 1.200 km no lo cubre nadie.** Lo
-que no se puede prometer: `data-sources.md`, L-13 a L-18.
+reporte** (`bboxDelViaje`), arreglado. Tests: **792 unitarios, 1042 de integración (23 contra GraphHopper) y 3527
+web**, 1834 en .NET. **Probado en el teléfono el 04/11/2026, sin moverse**, manejado por CDP con un APK temporal (`adb input`
+está bloqueado por HyperOS, y no se le pide al usuario cambiarlo): ruta de 1261 km en 6,3 s, arrancar, cerrar y volver a la
+misma ruta, y arrastrar las provincias. Eso encontró 25 km de menos en el guiado, la traba de 1,6 s al arrancar (el lienzo de
+MapLibre), el token vencido que hacía desaparecer el camión propio, la flecha debajo de la píldora y los mensajes falsos con el
+geocoder caído, todo arreglado. **Falta un viaje con GPS real, con voz y vibración en movimiento.** **Manejar 1.200 km no lo
+cubre nadie.** **`photon.komoot.io` estuvo horas sin contestar desde esta PC ese día**: para probar buscar sin él hay que
+inyectar los lugares en memoria por CDP. Lo que no se puede prometer: `data-sources.md`, L-13 a L-18.
 
 **Punta al 29/10/2026: Valorar un lugar, construido en la rama `valorar-lugares`** (AD-63), **apilada
 sobre `lo-social-3`**, sin push ni PR. La ficha del lugar sube y se arrastra como en Google Maps (a medias,

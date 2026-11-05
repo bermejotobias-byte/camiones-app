@@ -407,10 +407,10 @@ Mi ubicación a Bernardo de Irigoyen, 1261 km.
 |---|---|---|
 | Peor tarea al armar la ruta | 286 ms | 102 ms |
 | Peor tarea al arrancar el viaje | 1604 ms | 218 ms |
-| Total trabado en los 10 s del arranque | más de 2200 ms | 471 ms |
+| Total trabado en el arranque | unos 2000 ms | 471 ms |
 | Distancia del guiado contra la del motor | 1233,97 / 1258,76 km | igual al 0,0 % en 10, 50 y 90 % del viaje |
 
-La ruta tarda 6,3 s y *Arrancar* 6,8 s, casi todo en el servidor; el mapa sigue en 51 a 59 cuadros por segundo. Queda sin probar:
+La ruta tarda 6,3 s y *Arrancar* 6,8 s, casi todo en el servidor. Queda sin probar:
 el viaje en movimiento con voz y vibración, y el dedo de verdad.
 
 ## 12. Mis decisiones, para revisar

@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using TruckNavigator.Api.Auth;
 using TruckNavigator.Api.Chat;
 using TruckNavigator.Api.Competir;
 using TruckNavigator.Api.Contracts;
@@ -321,6 +322,9 @@ else
 }
 
 app.UseAuthentication();
+
+// Un token vencido es un 401 tambien en las rutas abiertas: si no, la app nunca renueva.
+app.UseSesionVencida();
 app.UseAuthorization();
 
 // Despues de la autenticacion a proposito: asi los pedidos con sesion se
