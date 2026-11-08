@@ -181,6 +181,22 @@
   --gps-luz:           #8fdcf7;                  /* el centro del halo: solo lo marcado */
   --gps-sep:           rgba(255, 255, 255, .16); /* la linea fina entre bloques */
   --gps-tenue:         rgba(255, 255, 255, .065);/* lo tocable de la hoja: plano, con borde */
+  /* Las tarjetas de la ficha de un lugar: confirmado, no apto y la comunidad. */
+  --gps-bloque-tx:     #ffffff;
+  --gps-ok-fondo:      #0f2a1f;
+  --gps-ok-filo:       #1c7d51;
+  --gps-ok-sub:        #9fd8b8;
+  --gps-no-fondo:      #2e1416;
+  --gps-no-filo:       #8a2f2a;
+  --gps-no-sub:        #f0a09a;
+  --gps-com-fondo:     #0f2f3f;
+  --gps-com-filo:      #1a6f9a;
+  --gps-com-sub:       #8fdcf7;
+  --gps-halo:          rgba(50, 200, 251, .16);  /* el disco debajo del camion, como el lienzo */
+  /* El velo de la lista de rutas del viaje: el mapa se aparta, mas abajo que arriba. */
+  --gps-velo-arriba:   rgba(9, 15, 20, .18);
+  --gps-velo-medio:    rgba(9, 15, 20, .34);
+  --gps-velo-abajo:    rgba(9, 15, 20, .8);
   --gps-vol-fondo:     rgba(255, 255, 255, .14); /* el volante vacio de la nota */
   --gps-vol-lleno:     #3ddc97;                  /* el volante lleno: verde, es lo bueno */
   --gps-premio-tx:     #e6d9fd;                  /* "+2 EXP": el violeta de la EXP */
@@ -343,6 +359,20 @@
   --gps-luz:           #1fa8e0;
   --gps-sep:           rgba(16, 32, 42, .14);
   --gps-tenue:         rgba(16, 50, 75, .05);
+  --gps-bloque-tx:     #111418;
+  --gps-ok-fondo:      #e5f4ec;
+  --gps-ok-filo:       #8fcfae;
+  --gps-ok-sub:        #1c7d51;
+  --gps-no-fondo:      #fbeae8;
+  --gps-no-filo:       #e7a59f;
+  --gps-no-sub:        #b0302a;
+  --gps-com-fondo:     #e2f2fa;
+  --gps-com-filo:      #8bcbe7;
+  --gps-com-sub:       #0e6f96;
+  --gps-halo:          rgba(31, 168, 224, .2);
+  --gps-velo-arriba:   rgba(236, 241, 245, .2);
+  --gps-velo-medio:    rgba(236, 241, 245, .42);
+  --gps-velo-abajo:    rgba(236, 241, 245, .88);
   --gps-vol-fondo:     rgba(16, 32, 42, .13);
   --gps-vol-lleno:     #1c9e63;
   --gps-premio-tx:     #5b2bb0;
@@ -1456,7 +1486,7 @@ button { font-family: inherit; font-size: inherit; }
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(9, 15, 20, .18) 0%, rgba(9, 15, 20, .34) 58%, rgba(9, 15, 20, .8) 100%);
+  background: linear-gradient(180deg, var(--gps-velo-arriba) 0%, var(--gps-velo-medio) 58%, var(--gps-velo-abajo) 100%);
 }
 
 /* El segmentado de iOS, de vidrio. */
@@ -1571,7 +1601,7 @@ button { font-family: inherit; font-size: inherit; }
   width: 82px;
   height: 82px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .06);
+  background: var(--gps-halo);
 }
 
 .gps-chevron svg { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
@@ -1863,7 +1893,7 @@ button { font-family: inherit; font-size: inherit; }
 }
 
 .gps-fila:last-child { border-bottom: 0; }
-.gps-fila:active { background: rgba(255, 255, 255, .04); }
+.gps-fila:active { background: var(--gps-tenue); }
 .gps-fila-ico { flex: none; width: 40px; display: grid; place-items: center; color: var(--gps-ink-2); line-height: 0; }
 .gps-fila-texto { flex: 1; min-width: 0; }
 .gps-fila-texto b { display: block; font-size: 16.5px; font-weight: 600; letter-spacing: -.016em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2318,26 +2348,27 @@ button { font-family: inherit; font-size: inherit; }
 .gps-bloque-titulo svg { flex: none; }
 .gps-bloque > span { display: block; font-size: 14px; margin-top: 5px; line-height: 1.3; }
 
-/* Los bloques de color fijo llevan la tinta fija: de dia la tinta del tema es
-   oscura y desaparecia sobre el verde, el rojo y el celeste. */
+/* Las tarjetas de color tienen su par de dia: de noche un fondo hondo con tinta
+   blanca, de dia un fondo palido con tinta oscura. Con el fondo fijo eran una
+   caja negra sobre el vidrio claro (recorrido de dia, 08/11/2026). */
 .gps-bloque-confirmado,
 .gps-bloque-no-apto,
-.gps-bloque-comunidad { color: #ffffff; }
+.gps-bloque-comunidad { color: var(--gps-bloque-tx); }
 
-.gps-bloque-confirmado { background: #0f2a1f; border: 1px solid #1c7d51; }
+.gps-bloque-confirmado { background: var(--gps-ok-fondo); border: 1px solid var(--gps-ok-filo); }
 .gps-bloque-confirmado i { background: #43c98b; }
-.gps-bloque-confirmado > span { color: #9fd8b8; }
+.gps-bloque-confirmado > span { color: var(--gps-ok-sub); }
 
-.gps-bloque-no-apto { background: #2e1416; border: 1px solid #8a2f2a; }
+.gps-bloque-no-apto { background: var(--gps-no-fondo); border: 1px solid var(--gps-no-filo); }
 .gps-bloque-no-apto i { background: var(--gps-rojo); color: #fff; }
-.gps-bloque-no-apto > span { color: #f0a09a; }
+.gps-bloque-no-apto > span { color: var(--gps-no-sub); }
 
 .gps-bloque-probable { background: var(--gps-pildora); border: 1px solid var(--gps-filete); }
 .gps-bloque-probable i { background: #8e959c; }
 .gps-bloque-probable > span { color: var(--gps-ink-2); }
 
-.gps-bloque-comunidad { background: #0f2f3f; border: 1px solid #1a6f9a; }
-.gps-bloque-comunidad > span { color: #8fdcf7; }
+.gps-bloque-comunidad { background: var(--gps-com-fondo); border: 1px solid var(--gps-com-filo); }
+.gps-bloque-comunidad > span { color: var(--gps-com-sub); }
 
 .gps-voto { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 4px; }
 .gps-voto > span { font-size: 16px; color: var(--gps-ink-2); }

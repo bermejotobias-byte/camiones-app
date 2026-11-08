@@ -54,7 +54,7 @@ test('sin próxima maniobra se sigue derecho por la ruta', () => {
   assert.equal(estado.tipo, 'maniobra');
   assert.equal(estado.kind, 'Continue');
   assert.equal(estado.calle, 'Seguí la ruta');
-  assert.equal(estado.distancia, '1.2 km');
+  assert.equal(estado.distancia, '1,2 km', 'la coma decimal, como el lienzo');
 });
 
 test('si la calle no tiene nombre, la banda usa el texto de la instrucción', () => {

@@ -36,6 +36,17 @@ mostrar los 386 archivos— y **no se borra**: es el único lugar con los 181
 commits uno por uno, cuyos mensajes cargan buena parte del porqué
 (`git log cuentas-de-usuario`).
 
+**Punta al 08/11/2026: el GPS sobrio, construido en la rama `gps-sobrio`** (AD-65, skill de diseño §17), sin push
+ni PR. Las 18 pantallas del GPS dejan la piel de Waze por la del lienzo aprobado ese día
+(`docs/diseno/prototipo-gps-sobrio/vistas/`): vidrio a 12 px de los bordes, Inter vendorizada (352 KB, OFL), un solo
+`.gps-btn-uno`, la barra de la Red en vez de la línea de tiempo y la nota de la comunidad en volantes (`aptos / votos ×
+5`). Cinco tareas del plan `docs/superpowers/plans/2026-11-08-gps-sobrio.md`, ejecutadas sin subagentes y verificadas
+en el Chrome sin pantalla de :9333, de noche y de día; el recorrido de día encontró las tarjetas de la ficha, el velo
+de la lista y el halo del camión oscuros fijos, y la distancia con punto. Tests web: **3571**. **Falta el teléfono**:
+el percentil 90 de cuadros con el vidrio sobre el mapa (`dumpsys gfxinfo`) y que el usuario lo toque; el 08/11 no
+había teléfono conectado. **Pendiente del usuario**: el color de «fuera de la Red» sobre la ruta (la barra es magenta,
+la ruta sigue amarilla).
+
 **Punta al 04/11/2026: el mapa fuera de CABA, construido en la rama `mapa-fuera-de-caba`** (AD-64), **apilada
 sobre `valorar-lugares`**, sin push ni PR. Levanta el freno del alcance: el corredor que baja de Brasil por
 Misiones, Corrientes y Entre Ríos hasta el AMBA. Dos modelos según dónde es el viaje (todo adentro de CABA es byte

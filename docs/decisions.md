@@ -4725,3 +4725,67 @@ a 920 km de Corrientes a General Paz.
 
 Normas de tránsito pesado de cada municipio o provincia, restricciones por eje y el nombre de cada ruta en la
 decisión: GraphHopper no puede usar `street_ref` en una condición, sólo devolverlo como detalle.
+
+## AD-65 · El GPS sobrio: vidrio sobre el mapa, un botón que manda y la nota en volantes
+
+**Fecha:** 08/11/2026 · **Spec:** `docs/superpowers/specs/2026-11-08-gps-sobrio-design.md` ·
+**Plan:** `docs/superpowers/plans/2026-11-08-gps-sobrio.md` · **Rama:** `gps-sobrio` ·
+**Lienzo:** `docs/diseno/prototipo-gps-sobrio/vistas/`
+
+### Qué se decidió
+
+Que las 18 pantallas del GPS dejen la piel de Waze (negros planos, píldoras grises, Roboto) por la del lienzo
+aprobado, sin tocar cómo se calcula, se rutea ni se avisa nada. Es piel y orden, no motor. Las medidas del viaje
+que Waze enseñó (la banda, la hora, la calle de reojo) se conservan; los siete criterios están en la skill de
+diseño, §17.
+
+### Por qué vidrio
+
+Porque el mapa es lo que se mira y una hoja opaca de borde a borde le tapaba un tercio. El vidrio (`blur(16px)`,
+radio 26, a 12 px de los bordes) deja ver la calle debajo y separa la hoja con un borde nítido, no con una sombra.
+**El riesgo es el costo**: `backdrop-filter` sobre el lienzo WebGL de MapLibre puede bajar cuadros en un teléfono
+de gama baja, que sería el fracaso de la spec. Sin `backdrop-filter` la hoja tiene un fondo sólido legible, y un
+test lo exige; si la medición en el teléfono pasa de 16 ms por cuadro, el blur baja a 8 px y, si sigue, Android
+usa el respaldo.
+
+### Por qué Inter, y vendorizada
+
+Una letra recta y liviana para la pantalla que se lee de reojo: el dato en negrita, el detalle fino. Va en
+`wwwroot/fonts/inter/` (**licencia SIL OFL 1.1**, `OFL.txt` al lado) por lo mismo que Nunito: adentro de un camión
+puede no haber señal y la interfaz viaja en el APK. Es la variable completa, **352 KB** en woff2; sólo la usa
+`--gps-ui`, el resto de la app sigue en Nunito. El apretón de manos de *Atención* es el ícono `handshake` de
+**Lucide (licencia ISC)**, en `piezas.js`; los demás dibujos son propios.
+
+### Por qué volantes, y de dónde salen
+
+La nota de la comunidad se lee como estrellas pero con el objeto del oficio: cinco volantes verdes de 0 a 5. **No
+hay dato nuevo**: es `aptos / votos × 5` redondeado a un decimal, sobre los mismos votos de la mano (AD-46, AD-63).
+Sin votos no se inventa una nota: dice *Nadie la valoró todavía*. Los íconos de la experiencia siguen sin entrar
+en ningún sello (AD-63); su conteo va dentro de cada ícono.
+
+### Lo que se reemplazó
+
+- **La línea de tiempo de las tarjetas de ruta** (el triángulo de *vos*, los tramos amarillos): la reemplaza la
+  **barra de la Red**, un degradado sin cortes —azul adentro, violeta y magenta afuera— con el porcentaje que ya
+  daba el servidor (`heavyNetworkSharePercent`).
+- **El mono con el mapa** sale de Reposo, Reanudar y Detalles; el mono festejando de *Llegaste a…* se queda.
+- **El botón principal es una sola regla** (`.gps-btn-uno`: 58, 18/600, radio 14, degradado celeste) y un test la
+  cuenta: dos definiciones serían dos botones que dicen lo mismo con otra voz.
+
+### El día
+
+Cada token `--gps-*` tiene su par en `:root[data-theme="light"]`, y `gps-sobrio-css.test.mjs` prohíbe en las
+secciones del GPS un blanco literal sin par ni fondo propio. Recorrer las pantallas de día encontró lo que esa
+regla no ve: las tarjetas de la ficha y el velo de la lista eran oscuros fijos (cajas negras sobre el vidrio
+claro), el halo del camión no se veía y la distancia salía con punto (*1.3 km*). Los cuatro quedaron con test.
+
+### Medido en el teléfono
+
+Pendiente: el percentil 90 de cuadros con `adb shell dumpsys gfxinfo` arrastrando el mapa con la hoja de reposo
+abierta, y el peso de Inter dentro del APK. El 08/11/2026 no había teléfono conectado.
+
+### Lo que no se decidió
+
+- **El color de «fuera de la Red» sobre la ruta del mapa.** La barra es magenta y la ruta sigue amarilla (AD-38:
+  un color, una dimensión). Hasta que el usuario decida, el mapa queda amarillo.
+- **El orden fino de la ficha entera** (spec, «Pendiente» 2): quedó preguntado en el hilo del lienzo.

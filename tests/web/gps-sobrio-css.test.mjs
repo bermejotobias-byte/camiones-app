@@ -23,8 +23,18 @@ function bloque(selector, texto = css) {
 const TOKENS = [
   '--gps-vidrio', '--gps-vidrio-filo', '--gps-luz', '--gps-sep', '--gps-tenue',
   // Tarea 4: los volantes y lo que paga una accion.
-  '--gps-vol-fondo', '--gps-vol-lleno', '--gps-premio-tx', '--gps-premio-fondo', '--gps-premio-filo'
+  '--gps-vol-fondo', '--gps-vol-lleno', '--gps-premio-tx', '--gps-premio-fondo', '--gps-premio-filo',
+  // Tarea 5: las tarjetas de la ficha, con su par de día.
+  '--gps-bloque-tx', '--gps-ok-fondo', '--gps-ok-filo', '--gps-ok-sub', '--gps-no-fondo', '--gps-no-filo',
+  '--gps-no-sub', '--gps-com-fondo', '--gps-com-filo', '--gps-com-sub', '--gps-halo',
+  '--gps-velo-arriba', '--gps-velo-medio', '--gps-velo-abajo'
 ];
+
+/* El lienzo (Main y DiaViaje) pinta el halo del camion celeste translucido: de dia el blanco
+   al 6 % no se veia y el tenue del tema apenas. */
+test('el halo del camión es celeste en los dos temas', () => {
+  assert.match(bloque('.gps-chevron-disco'), /background:\s*var\(--gps-halo\)/);
+});
 
 test('Inter va vendorizada y primera en --gps-ui', () => {
   assert.match(css, /@font-face\s*\{[^}]*font-family:\s*['"]Inter['"][^}]*url\(['"]\/fonts\/inter\/InterVariable\.woff2['"]\)/);
@@ -98,4 +108,64 @@ test('en la ficha de un lugar el nombre entra en dos renglones', () => {
   assert.match(t, /font-size:\s*24px/);
   assert.match(t, /-webkit-line-clamp:\s*2/);
   assert.match(t, /overflow:\s*hidden/);
+});
+
+/* RF 2: de día el vidrio es claro, y un blanco al 6 % o una tinta blanca sin fondo propio
+   desaparecen. Entre "Mapa" y "Menu lateral" cada blanco literal va por un token, tiene su par
+   en :root[data-theme="light"], o es texto sobre un relleno que pone la misma regla. */
+const BLANCO = /rgba\(\s*255\s*,\s*255\s*,\s*255\s*,|#fff\b|#ffffff\b|\bwhite\b/i;
+/* Blancos que sirven en los dos temas, con su motivo. */
+const BLANCO_EN_LOS_DOS = new Map([
+  ['.pin', 'la cifra va sobre el relleno de color que pone cada modificador (.pin-origin, .pin-stop…)'],
+  ['.gps-interruptor-perilla::after', 'la perilla es blanca sobre su riel, de noche y de día']
+]);
+
+function reglasDelGps() {
+  const ini = css.indexOf('   Mapa\n');
+  const fin = css.indexOf('   Menu lateral\n');
+  assert.ok(ini > 0 && fin > ini, 'no se encuentran las secciones del GPS');
+  const gps = css.slice(ini, fin).replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...gps.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selectores: m[1].trim().split(/\s*,\s*/),
+    decl: m[2].split(';').map((d) => d.trim()).filter(Boolean)
+  }));
+}
+
+test('ninguna regla del GPS usa un color literal que sólo sirve de noche', () => {
+  const malas = [];
+  for (const { selectores, decl } of reglasDelGps()) {
+    const tieneFondo = decl.some((d) => /^background(-color)?\s*:/.test(d));
+    for (const d of decl) {
+      const [prop, ...resto] = d.split(':');
+      const valor = resto.join(':');
+      if (!/^(background(-color)?|color)$/.test(prop.trim()) || !BLANCO.test(valor) || /var\(/.test(valor)) continue;
+      if (prop.trim() === 'color' && tieneFondo) continue;
+      for (const s of selectores) {
+        if (BLANCO_EN_LOS_DOS.has(s)) continue;
+        const par = [' {', ',', '{'].some((fin) => css.includes(`:root[data-theme="light"] ${s}${fin}`));
+        if (!par) malas.push(`${s} → ${d}`);
+      }
+    }
+  }
+  assert.deepEqual(malas, []);
+});
+
+/* Lo que el recorrido de día encontró y la regla del blanco no ve: las tarjetas de la ficha
+   tenían el fondo oscuro fijo y de día eran una caja negra sobre el vidrio claro. */
+test('las tarjetas de la ficha toman el fondo del tema', () => {
+  for (const s of ['.gps-bloque-confirmado', '.gps-bloque-no-apto', '.gps-bloque-comunidad']) {
+    const fondos = reglasDelGps()
+      .filter((r) => r.selectores.length === 1 && r.selectores[0] === s)
+      .flatMap((r) => r.decl.filter((d) => /^background\s*:/.test(d)));
+    assert.ok(fondos.length > 0, `${s} sin fondo`);
+    for (const f of fondos) assert.match(f, /var\(--gps-/, `${s} con fondo fijo: ${f}`);
+  }
+});
+
+/* El velo de la lista de rutas del viaje era casi negro abajo: de día oscurecía el mapa y el
+   vidrio blanco del pie se veía gris encima. */
+test('el velo de la lista del viaje toma el tema', () => {
+  const v = bloque('.gps-viaje.lista::before');
+  assert.match(v, /var\(--gps-velo-abajo\)/);
+  assert.doesNotMatch(v, /rgba\(\s*9\s*,\s*15\s*,\s*20/);
 });
