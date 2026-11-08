@@ -51,12 +51,17 @@ test('el botón principal se define una sola vez', () => {
   assert.match(b, /#24a8e2/i);
 });
 
+/* El aspecto y la posición van separados: la hoja de reposo flota DENTRO del flujo de la capa de
+   controles (los botones del costado se apilan encima de ella), y las demás, clavadas abajo. */
 test('la hoja de vidrio flota a 12 px', () => {
   const v = bloque('.gps-vidrio');
-  assert.match(v, /left:\s*12px/);
-  assert.match(v, /right:\s*12px/);
   assert.match(v, /border-radius:\s*26px/);
   assert.match(v, /backdrop-filter:\s*blur\(16px\)/);
+  const f = bloque('.gps-flota');
+  assert.match(f, /position:\s*absolute/);
+  assert.match(f, /left:\s*12px/);
+  assert.match(f, /right:\s*12px/);
+  assert.match(f, /bottom:\s*calc\(12px \+ var\(--safe-bottom\)\)/);
 });
 
 test('el vidrio tiene respaldo sin backdrop-filter (RF 5)', () => {
@@ -71,4 +76,13 @@ test('el vidrio tiene respaldo sin backdrop-filter (RF 5)', () => {
   for (const [, alfa] of fondo[1].matchAll(/rgba\([^)]*,\s*([\d.]+)\)/g)) {
     assert.ok(Number(alfa) >= 0.9, `el respaldo deja ver el mapa (alfa ${alfa})`);
   }
+});
+
+test('con la pregunta de reanudar arriba, la hoja de reposo se va: dos vidrios apilados no se leen', () => {
+  const navigate = readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/views/navigate.js', import.meta.url), 'utf8');
+  assert.match(bloque('.map-screen.is-preguntando #sheet.gps-hoja-reposo'), /visibility:\s*hidden/);
+  assert.match(navigate, /pregunta\.className = 'gps-pregunta gps-vidrio gps-flota'/);
+  // Se pone al crear la pregunta, sigue al estado y se saca al quitarla.
+  assert.equal(navigate.match(/classList\.toggle\('is-preguntando'/g)?.length, 2);
+  assert.match(navigate, /classList\.remove\('is-preguntando'\)/);
 });

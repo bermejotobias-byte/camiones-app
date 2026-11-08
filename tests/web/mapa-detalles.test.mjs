@@ -81,16 +81,24 @@ test('sin tramos afuera sigue siendo "Toda"', () => {
 });
 
 test('con una sola opción la hoja mide lo suyo, no deja un hueco abajo de la fila', () => {
+  // GPS sobrio: la hoja flota a 12 px del borde y deja lugar a la cabecera
+  // de 50 con su aire (12 + 50 + 24 = 86).
   const hoja = regla('.gps-hoja-rutas');
   assert.doesNotMatch(hoja, /\btop:/);
-  assert.match(hoja, /bottom:\s*0/);
-  assert.match(hoja, /max-height:\s*calc\(100% - 172px\)/);
+  assert.match(hoja, /bottom:\s*calc\(12px \+ var\(--safe-bottom\)\)/);
+  assert.match(hoja, /max-height:\s*calc\(100% - 86px - var\(--safe-bottom\)\)/);
   assert.match(regla('.gps-rutas'), /flex:\s*0 1 auto/);
 });
 
-test('la ruta se encuadra debajo de la píldora del camión, que también tapa el mapa', () => {
+test('la ruta se encuadra entre la cabecera y la hoja que flota, sin la píldora suelta', () => {
+  // GPS sobrio: la píldora del camión vive adentro de la hoja de rutas, y
+  // Detalles no tiene cabecera; lo que tapa el mapa es la hoja medida.
   const encuadre = navigate.slice(navigate.indexOf('function encuadreEntre'));
-  assert.match(encuadre.slice(0, 700), /\.gps-pildora-camion/);
+  const cuerpo = encuadre.slice(0, encuadre.indexOf('\n  }\n'));
+  assert.doesNotMatch(cuerpo, /\.gps-pildora-camion/);
+  assert.match(cuerpo, /\.gps-cabecera/);
+  assert.match(navigate, /encuadreEntre\('\.gps-hoja-rutas'\)/);
+  assert.match(navigate, /encuadreEntre\('\.gps-hoja-detalles'\)/);
 });
 
 /* ---------------------------------------------------------------------------

@@ -268,16 +268,26 @@ export function preguntaDeReanudar(trip) {
   return destino ? `¿Seguís yendo a ${destino}?` : '¿Seguís con el viaje que quedó abierto?';
 }
 
+/**
+ * La tarjeta de reanudar, con una sola jerarquia (el GPS sobrio, 08/11/2026):
+ * la pregunta chica arriba, el destino como titulo, y No y Continuar viaje.
+ * No dice cuanto queda: al retomar, el servidor recalcula desde el origen
+ * guardado, no desde donde esta el camion, y el numero seria mentira.
+ */
 export function tarjetaReanudar(trip) {
+  const destino = nombreCorto(trip?.destinationLabel);
+
   return `
-  <div class="gps-pregunta-cabeza">
-    ${calcomania('lugar', 30)}
-    <b>${escapeHtml(preguntaDeReanudar(trip))}</b>
-    <button type="button" class="gps-pregunta-info" data-accion="info" aria-label="Qué es esto">${dibujo('info', 22, 2)}</button>
+  <div class="gps-manija ancha"></div>
+  <button type="button" class="gps-cerrar gps-pregunta-info" data-accion="info" aria-label="Qué es esto">${dibujo('info', 18, 2.2)}</button>
+  <div class="gps-reanudar" aria-label="${escapeHtml(preguntaDeReanudar(trip))}">
+    ${destino
+      ? `<p class="gps-eyebrow centro">¿Seguís yendo a…</p><b class="gps-titulo">${escapeHtml(destino)}</b>`
+      : `<b class="gps-titulo">${escapeHtml(preguntaDeReanudar(trip))}</b>`}
   </div>
   <div class="gps-acciones">
-    ${pildora('No', { datos: 'data-accion="no"' })}
-    ${pildora('Continuar viaje', { clase: 'celeste', datos: 'data-accion="continuar"' })}
+    <button type="button" class="gps-btn-dos celeste" data-accion="no">No</button>
+    <button type="button" class="gps-btn-uno" data-accion="continuar">${dibujo('flecha', 21, 2.4)}Continuar viaje</button>
   </div>`;
 }
 
@@ -488,7 +498,7 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
      * La vista general del viaje, o nada para volver al viaje.
      *
      * @param {{modo: 'mapa'|'lista', tarjetas: object[]}|null} estado
-     *   cada tarjeta: { tiempo, hora, km, por, linea, accion: 'reanudar'|'ir', indice }
+     *   cada tarjeta: { tiempo, hora, km, por, red, accion: 'reanudar'|'ir', indice }
      */
     general(estado) {
       const activa = Boolean(estado);

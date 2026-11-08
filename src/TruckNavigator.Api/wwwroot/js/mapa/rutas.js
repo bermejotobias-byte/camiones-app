@@ -4,8 +4,7 @@
  *
  *   · `porDonde`: "Por Av. Gral. Paz; Av. Lugones", las dos vias mas largas;
  *   · `textoDeEstado` y `chipsDeRuta`: la linea de estado y los chips;
- *   · `lineaDeTiempo`: donde caen los avisos y los tramos fuera de la Red
- *     sobre una linea que representa lo que falta del recorrido;
+ *   · `porcentajeEnRed` y `barraDeLaRedMarkup`: la barra de la Red;
  *   · `hojaRutas`, `cabeceraDeRutas`, `pildoraDelCamion`: la hoja de elegir.
  *
  * Todo puro y probado en tests/web/rutas.test.mjs. El marcado vive aca
@@ -16,7 +15,6 @@
 import { abreviarCalle } from './viaje.js';
 import { calcomania, chip, dibujo, pildora, flechaIr } from './piezas.js';
 import { escapeHtml } from '../ui.js';
-import { mascota } from '../mascota.js';
 
 /* ---------------------------------------------------------------------------
    Las opciones que devuelve el servidor
@@ -199,41 +197,25 @@ export function chipsDeRuta(alerts, route) {
 }
 
 /* ---------------------------------------------------------------------------
-   La linea de tiempo
+   La barra de la Red (el GPS sobrio, 08/11/2026)
+
+   Reemplaza la linea de tiempo de Waze: un solo degradado, sin cortes, azul
+   adentro de la Red y magenta afuera, con el violeta de la app en el punto
+   que dice el porcentaje (`--p`). Los avisos no van sobre la barra: salen de
+   la ruta (AD-47) y se dicen en la leyenda y en Detalles.
 --------------------------------------------------------------------------- */
 
-const ICONO_DE_AVISO = { radar: 'radar', galibo: 'galiboOk', paso: 'paso' };
+/** Cuanto de la ruta va por la Red, entero de 0 a 100: el dato de "85% por la Red". */
+export function porcentajeEnRed(route) {
+  const share = Number(route?.heavyNetworkSharePercent);
+  if (!Number.isFinite(share)) return 0;
+  return Math.min(100, Math.max(0, Math.round(share)));
+}
 
-const porcentaje = (valor) => Math.round(valor * 1000) / 10;
-
-/**
- * Donde caen, sobre lo que falta del recorrido, los avisos y los tramos fuera
- * de la Red. Las posiciones van en porcentaje de lo que falta.
- *
- * @param {{cumulative: number[], totalMeters: number}|null} preparada la ruta de prepareRoute
- * @param {{travelled?: number, alerts?: Array, accessLegs?: Array}} datos
- */
-export function lineaDeTiempo(preparada, { travelled = 0, alerts = [], accessLegs = [] } = {}) {
-  const total = preparada?.totalMeters ?? 0;
-  const falta = total - travelled;
-
-  if (!preparada?.cumulative || !(falta > 0)) return { marcas: [], tramos: [] };
-
-  const posicion = (metros) => porcentaje((metros - travelled) / falta);
-
-  const marcas = alerts
-    .filter((a) => ICONO_DE_AVISO[a.tipo] && a.at >= travelled)
-    .map((a) => ({ pos: posicion(a.at), icono: ICONO_DE_AVISO[a.tipo] }));
-
-  const tramos = accessLegs
-    .map((leg) => [
-      Math.max(travelled, preparada.cumulative[leg.fromPointIndex] ?? travelled),
-      Math.min(total, preparada.cumulative[leg.toPointIndex] ?? total)
-    ])
-    .filter(([a, b]) => b > a)
-    .map(([a, b]) => [posicion(a), posicion(b)]);
-
-  return { marcas, tramos };
+/** La barra dibujada; el porcentaje se recorta a 0–100 y lo que no es numero vale 0. */
+export function barraDeLaRedMarkup(porcentaje) {
+  const p = Number.isFinite(porcentaje) ? Math.min(100, Math.max(0, Math.round(porcentaje))) : 0;
+  return `<div class="gps-barra-red" style="--p: ${p}%" role="img" aria-label="${p} % por la Red"></div>`;
 }
 
 /* ---------------------------------------------------------------------------
@@ -241,29 +223,14 @@ export function lineaDeTiempo(preparada, { travelled = 0, alerts = [], accessLeg
 --------------------------------------------------------------------------- */
 
 /**
- * La linea de tiempo dibujada: el triangulo de "vos", la linea celeste con
- * los tramos amarillos encima y las calcomanias de los avisos donde caen.
- */
-export function lineaDeTiempoMarkup({ marcas = [], tramos = [] } = {}) {
-  return `
-  <div class="gps-lt">
-    <span class="gps-lt-vos"></span>
-    <div class="gps-lt-barra">
-      ${tramos.map(([a, b]) => `<i style="left:${a}%;width:${b - a}%"></i>`).join('')}
-      ${marcas.map(({ pos, icono }) => `<em style="left:${pos}%">${calcomania(icono, 16)}</em>`).join('')}
-    </div>
-  </div>`;
-}
-
-/**
- * Una tarjeta de ruta (waze-01, medida): radio 16, el tiempo en 27 negrita,
- * la pildora de accion a la derecha, "20:06 • 32 km" en 19, "Por…" en 18 y
- * la linea de tiempo.
+ * Una tarjeta de ruta de la vista general del viaje: el tiempo, la pildora de
+ * accion a la derecha, "20:06 • 32 km", "Por…" y la barra de la Red.
  *
- * @param {object} r  { tiempo, hora, km, por, accion, datos, linea, elegida }
- *   `datos` son atributos para el boton de accion (data-*), ya escapados.
+ * @param {object} r  { tiempo, hora, km, por, accion, datos, red, elegida }
+ *   `datos` son atributos para el boton de accion (data-*), ya escapados;
+ *   `red` es el porcentaje por la Red (porcentajeEnRed).
  */
-export function tarjetaDeRutaMarkup({ tiempo, hora, km, por, accion, datos = '', linea, elegida = false }) {
+export function tarjetaDeRutaMarkup({ tiempo, hora, km, por, accion, datos = '', red = 0, elegida = false }) {
   return `
   <div class="gps-tarjeta-ruta${elegida ? ' elegida' : ''}">
     <div class="gps-tarjeta-ruta-cabeza">
@@ -272,7 +239,7 @@ export function tarjetaDeRutaMarkup({ tiempo, hora, km, por, accion, datos = '',
     </div>
     <div class="gps-tarjeta-ruta-sub">${escapeHtml(hora)} <i>•</i> ${escapeHtml(km)}</div>
     ${por ? `<div class="gps-tarjeta-ruta-por">${escapeHtml(por)}</div>` : ''}
-    ${lineaDeTiempoMarkup(linea)}
+    ${barraDeLaRedMarkup(red)}
   </div>`;
 }
 
@@ -341,28 +308,42 @@ export function pildoraDelCamion(camion) {
   return `<button type="button" class="gps-pildora-camion" data-accion="camion">${dibujo('camion', 20, 2.4)}<span>${escapeHtml(textoDelCamion(camion))}</span>${dibujo('abajo', 18, 2.6)}</button>`;
 }
 
-/** Una fila de 145: el tiempo manda; los km, por donde, el estado y los chips lo acompañan. */
-function filaDeRuta({ tiempo, km, por = '', estado = '', chips = [] }, indice, elegida) {
+/**
+ * Una tarjeta de la lista: el tiempo manda, con los km y "Mejor ruta" en la
+ * primera; por donde va; la barra de la Red; y la leyenda —el estado y los
+ * chips—. La recomendada ya dice "Mejor ruta" en la etiqueta: el estado no lo
+ * repite.
+ */
+function filaDeRuta({ tiempo, km, por = '', estado = '', chips = [], red = 0 }, indice, elegida) {
+  const mejor = indice === 0;
+  const leyenda = mejor ? estado.replace(/^Mejor ruta, /, '') : estado;
+
   return `
   <button type="button" class="gps-ruta${elegida ? ' elegida' : ''}" data-accion="elegir" data-indice="${indice}">
-    <span class="gps-ruta-cabeza"><b>${escapeHtml(tiempo)}</b><span>${escapeHtml(km)}</span></span>
+    <span class="gps-ruta-cabeza"><b>${escapeHtml(tiempo)}</b><span>${escapeHtml(km)}</span>${mejor ? '<em class="gps-tag">Mejor ruta</em>' : ''}</span>
     ${por ? `<span class="gps-ruta-por">${escapeHtml(por)}</span>` : ''}
-    ${estado ? `<span class="gps-ruta-estado">${escapeHtml(estado)}</span>` : ''}
-    ${chips.length ? `<span class="gps-ruta-chips">${chips.map((c) => chip(c.color, c.texto)).join('')}</span>` : ''}
+    ${barraDeLaRedMarkup(red)}
+    <span class="gps-barra-tx">
+      ${leyenda ? `<span class="gps-ruta-estado">${escapeHtml(leyenda)}</span>` : ''}
+      ${chips.length ? `<span class="gps-ruta-chips">${chips.map((c) => chip(c.color, c.texto)).join('')}</span>` : ''}
+    </span>
   </button>`;
 }
 
 /**
- * La hoja: la manija, una fila por ruta y las dos pildoras.
+ * La hoja: la manija, "Elegí la ruta" con el camion al lado, una tarjeta por
+ * ruta y el boton que manda.
  *
- * @param {{rutas: Array<{tiempo, km, por, estado, chips}>, elegida: number}} estado
+ * @param {{rutas: Array<{tiempo, km, por, estado, chips, red}>, elegida: number, camion?: string}} estado
+ *   `camion` es el marcado de pildoraDelCamion, ya armado.
  */
-export function hojaRutas({ rutas = [], elegida = 0 } = {}) {
+export function hojaRutas({ rutas = [], elegida = 0, camion = '' } = {}) {
   return `
   <div class="gps-manija angosta"></div>
+  <div class="gps-rutas-titulo"><b>Elegí la ruta</b>${camion}</div>
   <div class="gps-rutas">${rutas.map((r, i) => filaDeRuta(r, i, i === elegida)).join('')}</div>
   <div class="gps-acciones">
-    ${pildora('Continuar', { clase: 'celeste', id: 'gps-continuar', datos: 'data-accion="detalles"' })}
+    <button type="button" class="gps-btn-uno" id="gps-continuar" data-accion="detalles">Continuar</button>
   </div>`;
 }
 
@@ -594,39 +575,51 @@ const filaDeDetalle = ({ icono = '', titulo, sub }) => `
   </div>`;
 
 /**
- * La hoja de detalles: lo que se lee —el camion, las cifras, el mono con lo
- * que importa, "En el camino" y "Fuentes"— en un cuerpo que scrollea, y
- * "Volver" y "Comenzar viaje" pegados abajo.
+ * La hoja de detalles, flotando sobre el mapa con la ruta a la vista: el
+ * camion, el destino como titulo y por donde, el tiempo grande con la hora de
+ * llegada, la barra de la Red, lo unico que importa de esta ruta, "En el
+ * camino", las fuentes en letra chica, y "Volver" y "Comenzar viaje" pegados
+ * abajo. Sin el mono desde el GPS sobrio (08/11/2026): lo que decia queda
+ * como una linea.
  *
  * Es la revision obligatoria antes de salir (AD-52): toda opcion de ruta
  * abre Detalles y solo de aca se entra al viaje.
  *
- * @param {{camion?, nota?, aviso?, tiempo, hora, km, red, mono: {momento, titulo, texto}, camino: Array, fuentes: Array}} d
+ * @param {{camion?, destino?, por?, nota?, aviso?, tiempo, hora, km, red, redPct?,
+ *          importa?: {titulo, texto}, camino: Array, fuentes: Array}} d
  */
-export function hojaDetalles({ camion = '', nota = '', aviso = '', tiempo, hora, km, red, mono, camino = [], fuentes = [] }) {
+export function hojaDetalles({
+  camion = '', destino = '', por = '', nota = '', aviso = '', tiempo, hora, km, red, redPct = null,
+  importa = null, camino = [], fuentes = []
+}) {
   const nada = aviso
     ? { titulo: 'Sin avisos cargados', sub: 'Radares y pasos a nivel sólo los tenemos en CABA' }
     : { titulo: 'Nada que avisar', sub: 'Ni radares, ni gálibos, ni pasos a nivel en el camino' };
 
+  const fuente = (f) => escapeHtml(f.sub ? `${f.titulo} (${f.sub})` : f.titulo);
+
   return `
+  <div class="gps-manija ancha"></div>
   <div class="gps-detalles">
-    ${camion ? `<div class="gps-detalles-camion">${dibujo('camion', 20, 2.4)}<span>${escapeHtml(camion)}</span></div>` : ''}
-    <div class="gps-cifras">
-      <div><b>${escapeHtml(tiempo)}</b><span>${escapeHtml(hora)}</span></div>
-      <div><b>${escapeHtml(km)}</b><span>${escapeHtml(red)}</span></div>
+    ${camion ? `<p class="gps-eyebrow">${dibujo('camion', 18, 2.2)}<span>${escapeHtml(camion)}</span></p>` : ''}
+    ${destino ? `<b class="gps-titulo">${escapeHtml(destino)}</b>` : ''}
+    ${por ? `<p class="gps-bajada">${escapeHtml(por)}</p>` : ''}
+    <div class="gps-det-cifras">
+      <b>${escapeHtml(tiempo)}</b><span>${escapeHtml(km)}</span>
+      ${hora ? `<em class="gps-tag">${escapeHtml(hora)}</em>` : ''}
     </div>
-    <div class="gps-mono">
-      ${mascota(mono.momento, { escala: 1 })}
-      <div><b>${escapeHtml(mono.titulo)}</b><span>${escapeHtml(mono.texto)}</span></div>
-    </div>
+    ${Number.isFinite(redPct) ? barraDeLaRedMarkup(redPct) : ''}
+    <p class="gps-barra-tx"><span class="gps-ruta-estado">${escapeHtml(red)}</span></p>
+    ${importa ? `<p class="gps-det-importa"><b>${escapeHtml(importa.titulo)}</b>${importa.texto ? ` ${escapeHtml(importa.texto)}` : ''}</p>` : ''}
+    <div class="gps-sep"></div>
     <p class="gps-seccion">En el camino</p>
     ${(camino.length ? camino : [nada]).map(filaDeDetalle).join('')}
     ${aviso ? `<p class="gps-detalles-nota">${escapeHtml(aviso)}</p>` : ''}
-    ${fuentes.length ? `<p class="gps-seccion">Fuentes</p>${fuentes.map(filaDeDetalle).join('')}` : ''}
     ${nota ? `<p class="gps-detalles-nota">${escapeHtml(nota)}</p>` : ''}
+    ${fuentes.length ? `<p class="gps-fuentes">Fuentes · ${fuentes.map(fuente).join(' · ')}</p>` : ''}
   </div>
   <div class="gps-acciones">
-    ${pildora('Volver', { datos: 'data-accion="volver"' })}
-    ${pildora('Comenzar viaje', { clase: 'celeste', id: 'gps-arrancar', datos: 'data-accion="arrancar"' })}
+    <button type="button" class="gps-btn-dos" data-accion="volver">Volver</button>
+    <button type="button" class="gps-btn-uno" id="gps-arrancar" data-accion="arrancar">${dibujo('flecha', 21, 2.4)}Comenzar viaje</button>
   </div>`;
 }

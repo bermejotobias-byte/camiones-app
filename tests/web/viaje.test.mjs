@@ -175,13 +175,25 @@ test('la pregunta nombra el destino en corto; sin nombre, pregunta igual', () =>
   assert.equal(preguntaDeReanudar({ destinationLabel: null }), '¿Seguís con el viaje que quedó abierto?');
 });
 
-test('la tarjeta: la pregunta, la "i", y las píldoras No y Continuar viaje', () => {
+test('la tarjeta: la pregunta, la "i", y los botones No y Continuar viaje', () => {
   const html = tarjetaReanudar({ destinationLabel: 'Puerto <b>x</b>' });
 
-  assert.ok(html.includes('¿Seguís yendo a Puerto &lt;b&gt;x&lt;/b&gt;?'));
+  // El GPS sobrio: una sola jerarquía, la pregunta arriba y el destino como título.
+  assert.match(html, /class="gps-eyebrow[^"]*"[^>]*>¿Seguís yendo a…</);
+  assert.match(html, /class="gps-titulo"[^>]*>Puerto &lt;b&gt;x&lt;\/b&gt;</);
+  assert.ok(html.includes('aria-label="¿Seguís yendo a Puerto &lt;b&gt;x&lt;/b&gt;?"'));
   assert.ok(html.includes('data-accion="info"'));
-  assert.ok(html.includes('data-accion="no"'));
-  assert.ok(html.includes('data-accion="continuar"'));
+  assert.match(html, /class="gps-btn-dos[^"]*"[^>]*data-accion="no"/);
+  assert.match(html, /class="gps-btn-uno"[^>]*data-accion="continuar"/);
+  assert.ok(!html.includes('mascota'));
+});
+
+test('reanudar sin destino pregunta igual, y un destino largo va entero en el título (RF 1)', () => {
+  assert.match(tarjetaReanudar({ destinationLabel: null }), /class="gps-titulo"[^>]*>¿Seguís con el viaje que quedó abierto\?</);
+
+  const largo = 'Centro de Transferencia de Cargas del Mercado Central Tapial';
+  assert.equal(largo.length, 60);
+  assert.ok(tarjetaReanudar({ destinationLabel: `${largo}, La Matanza` }).includes(`>${largo}<`));
 });
 
 /* ---------------------------------------------------------------------------

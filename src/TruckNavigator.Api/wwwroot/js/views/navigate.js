@@ -27,11 +27,12 @@ import * as gl from '../map.js';
 import { montarViaje, estadoDeBanda, globosDeRuta, textoDeAviso, tarjetaReanudar, preguntaDeSalida } from '../mapa/viaje.js';
 import { dibujo, calcomania, pildora } from '../mapa/piezas.js';
 import {
-  porDonde, lineaDeTiempo, opcionesDeRuta, elegirAlternativa, mismaRuta,
+  porDonde, opcionesDeRuta, elegirAlternativa, mismaRuta, porcentajeEnRed, nombreCorto,
   textoDeEstado, chipsDeRuta, cabeceraDeRutas, pildoraDelCamion, hojaRutas,
   cabeceraSimple, hojaDetalles, loQueImporta, filasDelCamino, fuentesDeLaRuta, medidasDelCamion, porLaRed, avisoFueraDeCaba
 } from '../mapa/rutas.js';
 import { hojaReposo } from '../mapa/reposo.js';
+import { hojaReparto } from '../mapa/reparto.js';
 import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS, cercaDeLaBusqueda, SIN_BUSQUEDA } from '../mapa/buscar.js';
 import { hojaCapas, capasActivas } from '../mapa/capas.js';
 import { crearCargador, avisoDelMapa } from '../mapa/provincias.js';
@@ -380,6 +381,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
     // la cabecera, la tira de mapa y la lista.
     host0.classList.toggle('is-eligiendo', stage === 'route' || stage === 'detalles');
     if (pregunta) pregunta.hidden = stage !== 'search';
+    // Dos vidrios apilados no se leen: con la pregunta arriba, la de reposo se va.
+    host0.classList.toggle('is-preguntando', Boolean(pregunta) && stage === 'search');
 
     // Mientras sube la hoja de valorar el lugar de la llegada es de ella: nadie la dibuja encima (llegada.js).
     if (stage === 'llegada') return;
@@ -1278,8 +1281,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
     // vuelve a esta pantalla, que es por donde se pasa despues de elegir camion.
     gl.useTruckHeight(truck?.heightMeters);
 
-    const hoja = sheetAs('gps-hoja-reposo');
-    hoja.innerHTML = hojaReposo({ casa: lugares.Home, deposito: lugares.Depot });
+    const hoja = sheetAs('gps-hoja-reposo gps-vidrio');
+    hoja.innerHTML = hojaReposo({ casa: lugares.Home, deposito: lugares.Depot, camion: truck, reciente: recientes[0] ?? null });
 
     hoja.onclick = (event) => {
       const boton = event.target.closest('[data-accion]');
@@ -1289,6 +1292,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
       if (accion === 'buscar') abrirBusqueda('destination');
       if (accion === 'fijar-guardado') abrirBusqueda(kind);
       if (accion === 'ir-a-guardado') elegirLugar(lugares[kind]);
+      if (accion === 'reciente') elegirLugar(recientes[0]);
+      if (accion === 'camion') go('camiones');
     };
   }
 
@@ -1326,7 +1331,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
   }
 
   function drawBuscar() {
-    const hoja = sheetAs('gps-hoja-buscar');
+    const hoja = sheetAs('gps-hoja-buscar gps-vidrio');
     hoja.innerHTML = hojaBuscar(estadoDeBusqueda());
 
     const input = q(hoja, '#gps-buscar-texto');
@@ -1468,66 +1473,20 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const orden = paradasEnOrden();
     const lleno = stops.length >= 10;
 
-    render(sheetAs('sheet'), html`
-      <div class="sheet-grab"></div>
-
-      <div class="row-between">
-        <b style="font-size:15px">Reparto</b>
-        <button class="fab" id="close-delivery" aria-label="Salir del reparto">${raw(icon('close', 20))}</button>
-      </div>
-
-      <div class="waypoint">
-        <span class="dot dot-a"></span>
-        <input id="origin" placeholder="Origen" autocomplete="off"
-               value="${origin?.label ?? ''}">
-      </div>
-
-      ${orden.length ? raw(`<ol class="stop-list">${orden.map((parada, i) => `
-        <li>
-          <span class="stop-number">${i + 1}</span>
-          <span class="stop-label truncate">${escapeText(parada.label ?? 'Parada')}</span>
-          <button class="waypoint-clear" data-quitar="${stops.indexOf(parada)}"
-                  type="button" aria-label="Quitar esta parada">${icon('close', 16)}</button>
-        </li>`).join('')}</ol>`) : raw(`
-        <p class="hint">Agregá las paradas del día. El orden lo resolvemos nosotros.</p>
-      `)}
-
-      ${raw(lleno
-        ? '<p class="hint">Llegaste a las 10 paradas.</p>'
-        : `<div class="waypoint">
-             <span class="dot dot-b"></span>
-             <input id="new-stop" placeholder="Agregar parada" autocomplete="off" value="">
-           </div>`)}
-
-      <div id="suggestions"></div>
-
-      ${deliveryOrder ? raw(`
-        <div class="stack-sm">
-          <div class="network-bar"><i style="width:${Math.round(route.heavyNetworkSharePercent)}%"></i></div>
-          <p class="hint">
-            <b class="num">${formatDistance(route.distanceMeters)}</b> ·
-            <b class="num">${formatDuration(route.durationSeconds)}</b> ·
-            <b style="color:var(--brand-ink)">${Math.round(route.heavyNetworkSharePercent)}%</b> ${porLaRed(route)}
-          </p>
-        </div>`) : ''}
-
-      <div class="sheet-action">
-        ${deliveryOrder ? raw(`
-          <button class="btn btn-primary btn-block" id="start-delivery">
-            Continuar
-          </button>
-          <button class="btn btn-ghost btn-block" id="calc-delivery"
-                  style="margin-top:8px">
-            Recalcular
-          </button>
-        `) : raw(`
-          <button class="btn btn-primary btn-block" id="calc-delivery"
-                  ${stops.length && origin && truck ? '' : 'disabled'}>
-            Calcular reparto
-          </button>
-        `)}
-      </div>
-    `);
+    const hoja = sheetAs('gps-hoja-reparto gps-vidrio');
+    hoja.innerHTML = hojaReparto({
+      origen: origin?.label ?? '',
+      paradas: orden.map((parada) => ({ label: parada.label, indice: stops.indexOf(parada) })),
+      lleno,
+      ordenado: Boolean(deliveryOrder),
+      puedeCalcular: Boolean(stops.length && origin && truck),
+      resumen: deliveryOrder ? {
+        km: formatDistance(route.distanceMeters),
+        tiempo: formatDuration(route.durationSeconds),
+        red: porcentajeEnRed(route),
+        por: porLaRed(route)
+      } : null
+    });
 
     wire(sheet(), {
       '#close-delivery': () => salirDelReparto(),
@@ -1638,7 +1597,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
       km: formatDistance(ruta.distanceMeters),
       por: porDonde(ruta.instructions),
       estado: textoDeEstado(ruta, indice === 0),
-      chips: chipsDeRuta(avisosPorOpcion[indice] ?? [], ruta)
+      chips: chipsDeRuta(avisosPorOpcion[indice] ?? [], ruta),
+      red: porcentajeEnRed(ruta)
     };
   }
 
@@ -1646,8 +1606,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const hoja = sheetAs('gps-eligiendo');
     hoja.innerHTML = `
       ${cabeceraDeRutas({ origen: origin, destino: destination })}
-      ${pildoraDelCamion(selectedTruck())}
-      <div class="gps-hoja-rutas">${hojaRutas({ rutas: routeOptions.map(filaDeOpcion), elegida: chosenRoute })}</div>`;
+      <div class="gps-hoja-rutas gps-vidrio">${hojaRutas({ rutas: routeOptions.map(filaDeOpcion), elegida: chosenRoute, camion: pildoraDelCamion(selectedTruck()) })}</div>`;
 
     hoja.onclick = (event) => {
       const boton = event.target.closest('[data-accion]');
@@ -1672,13 +1631,13 @@ export function navigateView(host, { openDrawer, go, puede }) {
   function encuadreEntre(abajo) {
     // Contra el mapa y no contra la pantalla: el mapa sigue por debajo del zocalo.
     const pantalla = q(host0, '#map').getBoundingClientRect();
+    // Detalles no lleva cabecera desde el GPS sobrio: arriba queda el borde, con aire.
     const cabecera = q(host0, '.gps-cabecera')?.getBoundingClientRect();
-    const pildora = q(host0, '.gps-pildora-camion')?.getBoundingClientRect();
     const hoja = q(host0, abajo)?.getBoundingClientRect();
-    if (!cabecera || !hoja) return undefined;
+    if (!hoja) return undefined;
 
     return {
-      top: Math.max(cabecera.bottom, pildora?.bottom ?? 0) - pantalla.top + 12,
+      top: (cabecera ? cabecera.bottom - pantalla.top : 0) + 24,
       bottom: pantalla.bottom - hoja.top + 12,
       left: 30,
       right: 30
@@ -1739,21 +1698,25 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
     const red = textoDeEstado(route, esReparto || chosenRoute === 0).replace(/^Mejor ruta, /, '');
 
+    const destinoFinal = esReparto ? paradasEnOrden().at(-1) : destination;
+
     const hoja = sheetAs('gps-detallando');
     hoja.innerHTML = `
-      ${cabeceraDeRutas({ origen: origin, destino: esReparto ? paradasEnOrden().at(-1) : destination })}
-      ${hojaDetalles({
+      <div class="gps-hoja-detalles gps-vidrio">${hojaDetalles({
         camion: medidasDelCamion(camion),
+        destino: nombreCorto(destinoFinal?.label) || 'Tu destino',
+        por: porDonde(route.instructions),
         tiempo: formatDuration(route.durationSeconds),
-        hora: `llegás ${arrivalTime(route.durationSeconds)}`,
+        hora: `Llegás ${arrivalTime(route.durationSeconds)}`,
         km: formatDistance(route.distanceMeters),
         red: esReparto ? `Reparto · ${stops.length} paradas · ${red}` : red,
-        mono: loQueImporta(route, avisos, camion),
+        redPct: porcentajeEnRed(route),
+        importa: loQueImporta(route, avisos, camion),
         camino: filasDelCamino(route, avisos, camion),
         fuentes: fuentesDeLaRuta(route, avisos),
         aviso: avisoFueraDeCaba(route) ?? '',
         nota: puede().guardarViaje ? '' : 'Como invitado, este viaje no se guarda.'
-      })}`;
+      })}</div>`;
 
     hoja.onclick = (event) => {
       const boton = event.target.closest('[data-accion]');
@@ -1764,10 +1727,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
       if (accion === 'arrancar') startTrip(boton);
     };
 
-    // El mapa de atras muestra la ruta que se esta revisando: Detalles lo tapa
-    // entero, pero al volver o al arrancar el mapa no puede quedar mostrando otra
+    // El mapa de atras muestra la ruta que se esta revisando, encuadrada sobre la
+    // hoja que flota: al volver o al arrancar no puede quedar mostrando otra
     // opcion que la de estos datos.
-    gl.drawRoute(route, route.accessLegs ?? []);
+    gl.drawRoute(route, route.accessLegs ?? [], encuadreEntre('.gps-hoja-detalles'));
   }
 
   // --- viaje en curso: navegacion -------------------------------------------
@@ -1914,18 +1877,12 @@ export function navigateView(host, { openDrawer, go, puede }) {
       hora: segundos === null ? '—' : arrivalTime(segundos),
       km: formatDistance(metros),
       por: porDonde(route.instructions, navState?.stepIndex ?? 0),
-      linea: lineaDeTiempo(prepared, {
-        travelled: navState?.travelledMeters ?? 0,
-        alerts: routeAlerts,
-        accessLegs: route.accessLegs ?? []
-      })
+      red: porcentajeEnRed(route)
     };
   }
 
   /** La tarjeta de una ruta alternativa calculada desde donde esta el camion. */
   function tarjetaDeOpcion(opcion, indice) {
-    const preparada = prepareRoute(opcion);
-
     return {
       accion: 'ir',
       indice,
@@ -1933,10 +1890,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       hora: arrivalTime(opcion.durationSeconds),
       km: formatDistance(opcion.distanceMeters),
       por: porDonde(opcion.instructions),
-      linea: lineaDeTiempo(preparada, {
-        alerts: alertsAlongRoute(preparada, datasetsConReportes()),
-        accessLegs: opcion.accessLegs ?? []
-      })
+      red: porcentajeEnRed(opcion)
     };
   }
 
@@ -2745,9 +2699,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
     if (pregunta) return;
 
     pregunta = document.createElement('div');
-    pregunta.className = 'gps-pregunta';
+    pregunta.className = 'gps-pregunta gps-vidrio gps-flota';
     pregunta.innerHTML = tarjetaReanudar(state.activeTrip);
     host0.appendChild(pregunta);
+    host0.classList.toggle('is-preguntando', stage === 'search');
 
     pregunta.onclick = async (event) => {
       const boton = event.target.closest('[data-accion]');
@@ -2775,6 +2730,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
   function quitarPregunta() {
     pregunta?.remove();
     pregunta = null;
+    host0.classList.remove('is-preguntando');
   }
 
   function resumeTrip() {

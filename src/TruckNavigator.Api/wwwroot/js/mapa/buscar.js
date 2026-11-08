@@ -54,7 +54,8 @@ export function seccionesDeBusqueda({ texto = '', objetivo = 'destination', reci
 
   // Elegido otro origen, sin esta fila no habia forma de volver al GPS.
   if (objetivo === 'origin' && hayGps && !origenActual) secciones.push('ubicacion');
-  if (buscaDestino) secciones.push('categorias', 'lugares');
+  // Casa y Deposito primero, pegados al campo, como en el GPS sobrio (08/11/2026).
+  if (buscaDestino) secciones.push('lugares', 'categorias');
   if (recientes.length) secciones.push('recientes');
   secciones.push('mas');
 
@@ -65,25 +66,39 @@ export function seccionesDeBusqueda({ texto = '', objetivo = 'destination', reci
    El marcado
 --------------------------------------------------------------------------- */
 
-const fila = ({ icono, titulo, sub, subClase = 'gris', datos }) => `
+/** "Rodolfo Walsh, Puerto Madero, CABA" → el nombre y el resto, para una fila de dos renglones. */
+export function partesDelLugar(label) {
+  const texto = String(label ?? '').trim();
+  const coma = texto.indexOf(',');
+  return coma < 0
+    ? { nombre: texto, resto: '' }
+    : { nombre: texto.slice(0, coma).trim(), resto: texto.slice(coma + 1).trim() };
+}
+
+/** Una fila: el icono en su mosaico, el titulo, el renglon gris y, si lleva, la flecha. */
+export const fila = ({ icono, titulo, sub, subClase = 'gris', datos, flecha = false }) => `
   <button type="button" class="gps-fila" ${datos}>
     <span class="gps-fila-ico">${icono}</span>
     <span class="gps-fila-texto"><b>${escapeHtml(titulo)}</b>${sub ? `<span class="${subClase}">${escapeHtml(sub)}</span>` : ''}</span>
+    ${flecha ? `<span class="gps-fila-der">${dibujo('atras', 18, 2.2)}</span>` : ''}
   </button>`;
 
-const filaLugar = (kind, nombre, lugar) => fila({
-  icono: calcomania(kind === 'Home' ? 'casa' : 'deposito', 30),
-  titulo: nombre,
-  sub: lugar ? lugar.label : 'Establecer una vez e ir',
-  subClase: lugar ? 'gris' : 'celeste',
-  datos: `data-accion="${lugar ? 'ir-a-guardado' : 'fijar-guardado'}" data-kind="${kind}"`
-});
+/** Casa y Deposito como atajos: el mismo par que en el reposo. */
+const atajosDeLugares = (casa, deposito) => {
+  const atajo = (kind, nombre, lugar) => `
+    <button type="button" class="gps-atajo" data-accion="${lugar ? 'ir-a-guardado' : 'fijar-guardado'}" data-kind="${kind}"
+            title="${escapeHtml(lugar ? lugar.label : `Establecer ${nombre}`)}">
+      ${calcomania(kind === 'Home' ? 'casa' : 'deposito', 22)}<span>${nombre}</span>
+    </button>`;
+  return `<div class="gps-atajos dos">${atajo('Home', 'Casa', casa)}${atajo('Depot', 'Depósito', deposito)}</div>`;
+};
 
 const chipsMarkup = (activas) => `
-  <div class="gps-chips">
+  <p class="gps-seccion">Lugares para tu camión</p>
+  <div class="gps-cats">
     ${CATEGORIAS.map((c) => `
       <button type="button" class="gps-chip-cat${activas.includes(c.id) ? ' is-on' : ''}" data-accion="categoria" data-id="${c.id}">
-        ${calcomania(c.calcomania, 20)}<span>${c.nombre}</span>
+        ${calcomania(c.calcomania, 30)}<span>${c.nombre}</span>
       </button>`).join('')}
   </div>`;
 
@@ -117,7 +132,10 @@ export function cuerpoDeBusqueda(estado) {
   const secciones = seccionesDeBusqueda(estado);
   const partes = [];
 
-  for (const seccion of secciones) {
+  for (const [i, seccion] of secciones.entries()) {
+    // Las secciones se separan con la linea fina; la primera (Casa y Deposito) va pegada al campo.
+    if (i > 0) partes.push('<div class="gps-sep"></div>');
+
     if (seccion === 'sugerencias') partes.push(sugerenciasMarkup(sugerencias));
 
     if (seccion === 'ubicacion') {
@@ -131,18 +149,14 @@ export function cuerpoDeBusqueda(estado) {
 
     if (seccion === 'categorias') partes.push(chipsMarkup(categorias));
 
-    if (seccion === 'lugares') {
-      partes.push(filaLugar('Home', 'Casa', casa), filaLugar('Depot', 'Depósito', deposito));
-    }
+    if (seccion === 'lugares') partes.push(atajosDeLugares(casa, deposito));
 
     if (seccion === 'recientes') {
       partes.push('<p class="gps-seccion">Recientes</p>');
-      partes.push(...recientes.map((lugar, i) => fila({
-        icono: dibujo('reloj', 24),
-        titulo: lugar.label,
-        sub: '',
-        datos: `data-accion="reciente" data-indice="${i}"`
-      })));
+      partes.push(...recientes.map((lugar, i) => {
+        const { nombre, resto } = partesDelLugar(lugar.label);
+        return fila({ icono: dibujo('reloj', 22), titulo: nombre, sub: resto, datos: `data-accion="reciente" data-indice="${i}"` });
+      }));
     }
 
     if (seccion === 'mas') {
@@ -180,11 +194,17 @@ export function hojaBuscar(estado) {
     ? `<button type="button" class="gps-desde" data-accion="origen">${dibujo('ubicacion', 18)}<span>Desde</span><b>${escapeHtml(origen ?? 'Tu ubicación')}</b>${dibujo('abajo', 16)}</button>`
     : '';
 
+  // El GPS sobrio (08/11/2026): la identidad de Reparto —manija, cruz, titulo
+  // centrado con su bajada— y el campo debajo. La cruz es el "volver" de antes.
   return `
+    <div class="gps-manija ancha"></div>
+    <button type="button" class="gps-cerrar" data-accion="volver" aria-label="Cerrar">${dibujo('cerrar', 16, 2.4)}</button>
+    <b class="gps-titulo">${tituloDeBusqueda(objetivo)}</b>
+    <p class="gps-bajada">Buscá una dirección o un lugar</p>
     <div class="gps-buscar-pildora">
-      <button type="button" class="gps-buscar-volver" data-accion="volver" aria-label="Volver">${dibujo('atras', 22)}</button>
+      <span class="gps-buscar-lupa">${dibujo('lupa', 22, 2.2)}</span>
       <input id="gps-buscar-texto" type="search" autocomplete="off" enterkeyhint="search"
-             placeholder="${tituloDeBusqueda(objetivo)}" value="${escapeHtml(texto)}">
+             placeholder="Dirección o lugar" aria-label="${tituloDeBusqueda(objetivo)}" value="${escapeHtml(texto)}">
       <button type="button" class="gps-buscar-borrar" data-accion="borrar" aria-label="Borrar" ${texto ? '' : 'hidden'}>${dibujo('cerrar', 18)}</button>
     </div>
     ${desde}
