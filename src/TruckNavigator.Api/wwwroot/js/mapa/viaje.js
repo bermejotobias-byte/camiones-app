@@ -379,16 +379,30 @@ const generalMarkup = () => `
   <div class="gps-general gps-vidrio gps-flota" id="gps-general-hoja" hidden></div>
   <div class="gps-lista-pie gps-vidrio gps-flota" id="gps-lista-pie" hidden>
     <button type="button" class="gps-tecla" data-accion="salir" aria-label="Salir del viaje">${dibujo('cerrar', 20, 2.4)}</button>
-    <div class="gps-eta"><small>Llegás a las</small><b id="gps-lista-pie-hora"></b><span id="gps-lista-pie-resto"></span></div>
+    <div class="gps-eta"><small id="gps-lista-pie-llegas">Llegás a las</small><b id="gps-lista-pie-hora"></b><span id="gps-lista-pie-resto"></span></div>
     <button type="button" class="gps-tecla sos" data-accion="sos" aria-label="Emergencia">S.O.S.</button>
   </div>`;
 
+/**
+ * Parte la hora de llegada (`arrivalTime`: "14:30", "mañana 06:40", "09/11 14:30") en la etiqueta
+ * y la cifra. La cifra grande es sólo la hora: con el día adentro decía "Llegás a las mañana 06:40".
+ */
+export function partirLlegada(hora) {
+  const texto = String(hora ?? '').trim();
+  const m = /^(?:(mañana|\d{2}\/\d{2})\s+)?(\d{1,2}:\d{2})$/.exec(texto);
+  if (!m) return { etiqueta: 'Llegás', hora: texto || '—', dia: '' };
+  const dia = !m[1] ? '' : m[1] === 'mañana' ? 'mañana' : `el ${m[1]}`;
+  return { etiqueta: `Llegás ${dia ? `${dia} ` : ''}a las`, hora: m[2], dia };
+}
+
 /** La hoja de la vista general en modo Mapa. Sin la barra: aca importa adonde y cuando. */
 function generalHojaMarkup({ destino = '', hora = '—', resto = '', proximo = null }) {
+  const llegada = partirLlegada(hora);
+  const cuando = llegada.dia ? ` ${llegada.dia}` : '';
   return `
     <div class="gps-manija ancha"></div>
-    <p class="gps-general-a">${destino ? `Llegás a ${escapeHtml(destino)}` : 'Llegás'}</p>
-    <div class="gps-general-cifras"><b>${escapeHtml(hora)}</b>${resto ? `<em class="gps-tag">${escapeHtml(resto)}</em>` : ''}</div>
+    <p class="gps-general-a">${destino ? `Llegás a ${escapeHtml(destino)}${cuando}` : `Llegás${cuando}`}</p>
+    <div class="gps-general-cifras"><b>${escapeHtml(llegada.hora)}</b>${resto ? `<em class="gps-tag">${escapeHtml(resto)}</em>` : ''}</div>
     ${proximo ? `
       <div class="gps-sep"></div>
       <div class="gps-fila gps-general-proximo">
@@ -547,9 +561,9 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
      * cifras, guiones.
      */
     hoja({ segundos = null, metros = null, progreso = null } = {}) {
-      const hora = segundos === null ? '—' : arrivalTime(segundos);
-      poner('#gps-hora', hora);
-      poner('#gps-llegas', /^\d/.test(hora) ? 'Llegás a las' : 'Llegás');
+      const llegada = partirLlegada(segundos === null ? '—' : arrivalTime(segundos));
+      poner('#gps-hora', llegada.hora);
+      poner('#gps-llegas', llegada.etiqueta);
       poner('#gps-restante', resumenRestante(segundos, metros));
       const riel = q('#gps-riel');
       if (riel && Number.isFinite(progreso)) {
@@ -594,7 +608,9 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
 
       poner('#gps-lista-destino', estado.destino ?? '');
       poner('#gps-lista-hora', estado.hora ? `llegás ${estado.hora}` : '');
-      poner('#gps-lista-pie-hora', estado.hora ?? '—');
+      const llegada = partirLlegada(estado.hora);
+      poner('#gps-lista-pie-llegas', llegada.etiqueta);
+      poner('#gps-lista-pie-hora', llegada.hora);
       poner('#gps-lista-pie-resto', estado.resto ?? '');
       q('#gps-tarjetas').innerHTML = (estado.tarjetas ?? []).map((t) => tarjetaDeRutaMarkup({
         ...t,

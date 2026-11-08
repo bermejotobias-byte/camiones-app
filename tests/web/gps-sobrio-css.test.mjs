@@ -92,6 +92,36 @@ test('el vidrio tiene respaldo sin backdrop-filter (RF 5)', () => {
   }
 });
 
+/* Revision final: reposo, buscar, la calle, el aviso, el conmutador y las tarjetas ponen su
+   fondo con var(--gps-vidrio) en su propia regla, y el respaldo por clase no les llegaba. El
+   respaldo va en el token, de noche y de dia, y alcanza a todo lo que lo usa. */
+test('sin backdrop-filter el token del vidrio se vuelve sólido, de noche y de día (RF 5)', () => {
+  const i = css.indexOf('@supports not (backdrop-filter: blur(1px))');
+  const bloqueSupports = css.slice(i, css.indexOf('\n}\n', i));
+  assert.match(bloqueSupports, /:root\s*,\s*:root\[data-theme="light"\]\s*\{\s*--gps-vidrio:\s*var\(--gps-hoja\);?\s*\}/);
+});
+
+test('el S.O.S. del viaje es opaco: no paga el desenfoque', () => {
+  assert.match(bloque('.gps-viaje .gps-tecla.sos'), /backdrop-filter:\s*none/);
+});
+
+/* Revision final: un viaje del corredor dice "19 h 05 · 1259 km · Llegás mañana 06:40"; en
+   una fila sin wrap eso medía ~400 px contra ~300. */
+test('las cifras grandes de detalles y de la vista general bajan de renglón antes de salirse', () => {
+  assert.match(bloque('.gps-det-cifras'), /flex-wrap:\s*wrap/);
+  assert.match(bloque('.gps-general-cifras'), /flex-wrap:\s*wrap/);
+});
+
+/* Revision final: con un nombre de 60 caracteres la llegada hacía cinco renglones y LISTO quedaba
+   bajo el pliegue. Y con un recorte de renglones no va `balance` (CLAUDE.md, la píldora). */
+test('el nombre de la llegada y de la ficha: dos renglones como tope, sin balance', () => {
+  for (const s of ['.gps-llegada-cabeza .gps-titulo', '.gps-ficha-medio > .gps-ficha-cabeza .gps-titulo']) {
+    const t = bloque(s);
+    assert.match(t, /-webkit-line-clamp:\s*2/, `${s} sin recorte`);
+    assert.match(t, /text-wrap:\s*wrap/, `${s} hereda el balance de .gps-titulo`);
+  }
+});
+
 test('con la pregunta de reanudar arriba, la hoja de reposo se va: dos vidrios apilados no se leen', () => {
   const navigate = readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/views/navigate.js', import.meta.url), 'utf8');
   assert.match(bloque('.map-screen.is-preguntando #sheet.gps-hoja-reposo'), /visibility:\s*hidden/);

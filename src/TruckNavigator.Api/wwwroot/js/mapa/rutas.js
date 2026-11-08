@@ -227,11 +227,12 @@ export function barraDeLaRedMarkup(porcentaje) {
  * entera es el boton. El tiempo y los km, "Tu ruta" en la que se sigue,
  * "Por…" y la barra de la Red con cuanto va por ella.
  *
- * @param {object} r  { tiempo, km, por, datos, red, elegida }
+ * @param {object} r  { tiempo, km, por, datos, red, elegida, chips }
  *   `datos` son atributos para el boton (data-*), ya escapados;
- *   `red` es el porcentaje por la Red (porcentajeEnRed).
+ *   `red` es el porcentaje por la Red (porcentajeEnRed);
+ *   `chips` lo que hay en ese camino (chipsDeRuta): sin eso se elige a ciegas.
  */
-export function tarjetaDeRutaMarkup({ tiempo, km, por, datos = '', red = 0, elegida = false }) {
+export function tarjetaDeRutaMarkup({ tiempo, km, por, datos = '', red = 0, elegida = false, chips = [] }) {
   const p = Number.isFinite(red) ? Math.round(Math.min(100, Math.max(0, red))) : 0;
   return `
   <button type="button" class="gps-tarjeta-ruta${elegida ? ' elegida' : ''}" ${datos}>
@@ -239,6 +240,7 @@ export function tarjetaDeRutaMarkup({ tiempo, km, por, datos = '', red = 0, eleg
     ${por ? `<span class="gps-ruta-por">${escapeHtml(por)}</span>` : ''}
     ${barraDeLaRedMarkup(p)}
     <span class="gps-barra-tx"><span class="gps-ruta-estado"><b>${p} %</b> por la Red</span></span>
+    ${chips.length ? `<span class="gps-ruta-chips">${chips.map((c) => chip(c.color, c.texto)).join('')}</span>` : ''}
   </button>`;
 }
 

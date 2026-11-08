@@ -4745,7 +4745,9 @@ Porque el mapa es lo que se mira y una hoja opaca de borde a borde le tapaba un 
 radio 26, a 12 px de los bordes) deja ver la calle debajo y separa la hoja con un borde nítido, no con una sombra.
 **El riesgo es el costo**: `backdrop-filter` sobre el lienzo WebGL de MapLibre puede bajar cuadros en un teléfono
 de gama baja, que sería el fracaso de la spec. Sin `backdrop-filter` la hoja tiene un fondo sólido legible, y un
-test lo exige; si la medición en el teléfono pasa de 16 ms por cuadro, el blur baja a 8 px y, si sigue, Android
+test lo exige **sobre el token** (`--gps-vidrio` pasa a `--gps-hoja` de noche y de día): reposo, buscar, la
+píldora, el aviso y las tarjetas ponen su fondo con el token en su propia regla, y un respaldo sólo por clase no
+les llegaba. El S.O.S. del viaje es opaco y no paga el desenfoque. Si la medición en el teléfono pasa de 16 ms por cuadro, el blur baja a 8 px y, si sigue, Android
 usa el respaldo.
 
 ### Por qué Inter, y vendorizada
@@ -4781,8 +4783,20 @@ claro), el halo del camión no se veía y la distancia salía con punto (*1.3 km
 
 ### Medido en el teléfono
 
-Pendiente: el percentil 90 de cuadros con `adb shell dumpsys gfxinfo` arrastrando el mapa con la hoja de reposo
-abierta, y el peso de Inter dentro del APK. El 08/11/2026 no había teléfono conectado.
+**Inter pesa 352 KB dentro del APK** (va guardada tal cual: el woff2 ya viene comprimido), de 36,3 MB en total,
+medido sobre el APK de Release del 08/11/2026. **Pendiente**: el percentil 90 de cuadros con `adb shell dumpsys
+gfxinfo` arrastrando el mapa con la hoja de reposo abierta **y durante un viaje** (banda, píldora, hoja y S.O.S.
+de vidrio a la vez sobre un mapa que se mueve solo). El 08/11/2026 no había teléfono conectado: es la condición
+para fusionar.
+
+### Lo que encontró la revisión final
+
+- **La hora de un viaje largo**: decía *Llegás a las mañana 06:40*. `partirLlegada` (`mapa/viaje.js`) deja la cifra
+  grande en la hora y el día pasa a la etiqueta (*Llegás mañana a las* / *Llegás el 09/11 a las*).
+- **Las cifras de detalles y de la vista general** bajan de renglón (`flex-wrap`): *19 h 05 · 1259 km* no entraba.
+- **El nombre de la llegada y de la ficha** van a dos renglones como tope, sin `balance` (la trampa de la píldora).
+- **Las tarjetas de cambiar de ruta** muestran sus chapas de avisos; los de cada alternativa se cruzan una vez, al
+  llegar las opciones, no en cada latido del GPS.
 
 ### Lo que no se decidió
 

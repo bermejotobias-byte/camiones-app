@@ -1881,12 +1881,14 @@ export function navigateView(host, { openDrawer, go, puede }) {
       hora: segundos === null ? '—' : arrivalTime(segundos),
       km: formatDistance(metros),
       por: porDonde(route.instructions, navState?.stepIndex ?? 0),
-      red: porcentajeEnRed(route)
+      red: porcentajeEnRed(route),
+      // Lo que queda por delante, no lo ya pasado.
+      chips: chipsDeRuta((routeAlerts ?? []).filter((a) => a.at > (navState?.travelledMeters ?? 0)), route)
     };
   }
 
   /** La tarjeta de una ruta alternativa calculada desde donde esta el camion. */
-  function tarjetaDeOpcion(opcion, indice) {
+  function tarjetaDeOpcion(opcion, indice, avisos = []) {
     return {
       accion: 'ir',
       indice,
@@ -1894,7 +1896,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
       hora: arrivalTime(opcion.durationSeconds),
       km: formatDistance(opcion.distanceMeters),
       por: porDonde(opcion.instructions),
-      red: porcentajeEnRed(opcion)
+      red: porcentajeEnRed(opcion),
+      chips: chipsDeRuta(avisos, opcion)
     };
   }
 
@@ -1904,7 +1907,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const tarjetas = [tarjetaDeLaRutaActual()];
 
     if (vistaGeneral.modo === 'lista') {
-      tarjetas.push(...vistaGeneral.opciones.map(({ ruta, indice }) => tarjetaDeOpcion(ruta, indice)));
+      tarjetas.push(...vistaGeneral.opciones.map(({ ruta, indice, avisos }) => tarjetaDeOpcion(ruta, indice, avisos)));
     }
 
     const segundos = navState?.remainingSeconds ?? route?.durationSeconds ?? state.activeTrip?.plannedDurationSeconds ?? null;
@@ -1950,9 +1953,11 @@ export function navigateView(host, { openDrawer, go, puede }) {
         metros: navState?.remainingMeters ?? route.distanceMeters
       };
 
+      // Los avisos de cada una se cruzan UNA vez, aca: la vista general se repinta en cada latido.
       vistaGeneral.opciones = opcionesDeRuta(respuesta)
         .map((ruta, indice) => ({ ruta, indice }))
-        .filter(({ ruta }) => !mismaRuta(actual, { por: porDonde(ruta.instructions), metros: ruta.distanceMeters }));
+        .filter(({ ruta }) => !mismaRuta(actual, { por: porDonde(ruta.instructions), metros: ruta.distanceMeters }))
+        .map((o) => ({ ...o, avisos: alertsAlongRoute(prepareRoute(o.ruta), datasetsConReportes()) }));
       vistaGeneral.respuesta = respuesta;
       pintarVistaGeneral();
     } catch (error) {

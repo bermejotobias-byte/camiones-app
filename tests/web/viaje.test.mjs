@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { estadoDeBanda, resumenRestante, textoDeAviso, preguntaDeReanudar, tarjetaReanudar, preguntaDeSalida, montarViaje, proximoAviso } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/viaje.js';
+import { estadoDeBanda, resumenRestante, textoDeAviso, preguntaDeReanudar, tarjetaReanudar, preguntaDeSalida, montarViaje, proximoAviso, partirLlegada } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/viaje.js';
 import { Nodo } from './dom-falso.mjs';
 import { ICONOS, dibujo } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/piezas.js';
 import { arrivalTime } from '../../src/TruckNavigator.Api/wwwroot/js/ui.js';
@@ -308,6 +308,38 @@ test('la vista general muestra lo próximo del camino, si hay', () => {
   const { host, viaje } = montar();
   viaje.general({ ...GENERAL, proximo: { calcomania: 'galiboOk', titulo: 'Gálibo de 4,50 m en 9,1 km', sub: 'Pasás' } });
   assert.match(host.querySelector('#gps-general-hoja').innerHTML, /Gálibo de 4,50 m en 9,1 km/);
+});
+
+/* Revision final: en los viajes del corredor (AD-64) la hora trae el dia, y el pie decia
+   "Llegás a las mañana 14:30"; la cifra grande de la vista general se salia de la hoja. */
+test('la llegada se parte en etiqueta y hora: la cifra grande es siempre HH:MM', () => {
+  assert.deepEqual(partirLlegada('14:30'), { etiqueta: 'Llegás a las', hora: '14:30', dia: '' });
+  assert.deepEqual(partirLlegada('mañana 06:40'), { etiqueta: 'Llegás mañana a las', hora: '06:40', dia: 'mañana' });
+  assert.deepEqual(partirLlegada('09/11 14:30'), { etiqueta: 'Llegás el 09/11 a las', hora: '14:30', dia: 'el 09/11' });
+  assert.deepEqual(partirLlegada('—'), { etiqueta: 'Llegás', hora: '—', dia: '' });
+  assert.deepEqual(partirLlegada(null), { etiqueta: 'Llegás', hora: '—', dia: '' });
+});
+
+test('con la llegada mañana, la general y el pie de la lista no dicen "a las mañana"', () => {
+  const general = montar();
+  general.viaje.general({ ...GENERAL, hora: 'mañana 06:40' });
+  const hoja = general.host.querySelector('#gps-general-hoja').innerHTML;
+  assert.match(hoja, /Llegás a Rodolfo Walsh mañana/);
+  assert.match(hoja, /<b>06:40<\/b>/);
+
+  const lista = montar();
+  lista.viaje.general({ ...GENERAL, modo: 'lista', hora: 'mañana 06:40' });
+  assert.equal(lista.host.querySelector('#gps-lista-pie-llegas').textContent, 'Llegás mañana a las');
+  assert.equal(lista.host.querySelector('#gps-lista-pie-hora').textContent, '06:40');
+});
+
+test('la hoja del viaje: con la llegada mañana dice "Llegás mañana a las" y la hora sola', () => {
+  const { host, viaje } = montar();
+  viaje.hoja({ segundos: 20 * 3600, metros: 1_200_000, progreso: 0 });
+  const hora = host.querySelector('#gps-hora').textContent;
+  const llegas = host.querySelector('#gps-llegas').textContent;
+  assert.match(hora, /^\d{2}:\d{2}$/);
+  assert.match(llegas, /^Llegás (mañana |el \d{2}\/\d{2} )?a las$/);
 });
 
 test('la cruz y el S.O.S. siguen en los tres estados (y en la lista)', () => {

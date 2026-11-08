@@ -7,6 +7,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import {
   porDonde, opcionesDeRuta, elegirAlternativa, mismaRuta, textoDeEstado, chipsDeRuta,
@@ -163,6 +164,30 @@ test('cambiar de ruta: la tarjeta entera se toca, dice cuánto va por la Red y l
   const otra = tarjetaDeRutaMarkup({ tiempo: '24 min', km: '19 km', red: 43, datos: 'data-accion="ir" data-indice="1"' });
   assert.doesNotMatch(otra, /Tu ruta/);
   assert.match(otra, /data-indice="1"/);
+});
+
+/* Revision final: cambiar de ruta en el viaje habia perdido lo que hay en cada camino; sin eso
+   el camionero elige a ciegas entre una que pasa un galibo y otra que sale de la Red. */
+test('cambiar de ruta: cada tarjeta dice sus avisos con los chips de siempre', () => {
+  const chips = [{ color: '#f9c531', texto: 'Fuera de la Red' }, { color: '#888', texto: 'Gálibo 4,50 · pasás' }];
+  const html = tarjetaDeRutaMarkup({ tiempo: '24 min', km: '19 km', red: 0, chips, datos: 'data-accion="ir" data-indice="1"' });
+  assert.match(html, /class="gps-ruta-chips"/);
+  assert.match(html, /Fuera de la Red/);
+  assert.match(html, /Gálibo 4,50 · pasás/);
+
+  const sinAvisos = tarjetaDeRutaMarkup({ tiempo: '24 min', km: '19 km', red: 100 });
+  assert.doesNotMatch(sinAvisos, /gps-ruta-chips/);
+});
+
+test('cambiar de ruta: navigate le calcula los avisos a cada alternativa y a la que se sigue', () => {
+  const nav = fs.readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/views/navigate.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const cuerpo = (cabecera) => { const d = nav.indexOf(cabecera); assert.ok(d >= 0, cabecera); return nav.slice(d, nav.indexOf('\n  }\n', d)); };
+  assert.match(cuerpo('function tarjetaDeOpcion('), /chips:\s*chipsDeRuta\(avisos, opcion\)/);
+  assert.match(cuerpo('function tarjetaDeLaRutaActual('), /chips:\s*chipsDeRuta\(/);
+  // Los avisos de cada alternativa se cruzan una vez, al llegar las opciones; no en cada latido.
+  assert.match(nav, /vistaGeneral\.opciones = opcionesDeRuta\(respuesta\)[\s\S]{0,400}avisos: alertsAlongRoute\(prepareRoute\(o\.ruta\), datasetsConReportes\(\)\)/);
+  assert.match(nav, /tarjetaDeOpcion\(ruta, indice, avisos\)/);
+  assert.doesNotMatch(cuerpo('function tarjetaDeOpcion('), /alertsAlongRoute/);
 });
 
 /* ---------------------------------------------------------------------------

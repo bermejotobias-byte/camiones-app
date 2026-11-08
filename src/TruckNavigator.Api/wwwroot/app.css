@@ -774,8 +774,12 @@ button { font-family: inherit; font-size: inherit; }
   z-index: 6;
 }
 :root[data-theme="light"] .gps-vidrio { box-shadow: 0 20px 40px -22px rgba(16, 40, 60, .5), inset 0 1px 0 rgba(255, 255, 255, .8); }
-/* Un WebView sin backdrop-filter dejaria ver el mapa a traves de la hoja. */
+/* Un WebView sin backdrop-filter dejaria ver el mapa a traves de la hoja. El
+   respaldo va en el token: reposo, buscar, la calle, el aviso y las tarjetas
+   ponen su fondo con var(--gps-vidrio) en su propia regla, y uno por clase no
+   les llegaba. */
 @supports not (backdrop-filter: blur(1px)) {
+  :root, :root[data-theme="light"] { --gps-vidrio: var(--gps-hoja); }
   .gps-vidrio { background: var(--gps-hoja); }
 }
 
@@ -1140,6 +1144,8 @@ button { font-family: inherit; font-size: inherit; }
   background: #e2453b;
   color: #fff;
   border: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0;
@@ -1528,7 +1534,7 @@ button { font-family: inherit; font-size: inherit; }
 .gps-general[hidden] { display: none; }
 .gps-general { pointer-events: auto; }
 .gps-general-a { margin: 12px 2px 0; font-size: 15px; font-weight: 500; letter-spacing: -.008em; color: var(--gps-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gps-general-cifras { display: flex; align-items: center; gap: 10px; margin: 2px 2px 0; }
+.gps-general-cifras { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 2px 0; }
 .gps-general-cifras b { font-size: 50px; font-weight: 700; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
 .gps-general .gps-general-proximo { border-bottom: 0; padding-inline: 0; }
 .gps-general .gps-sep { margin-top: 16px; }
@@ -2159,7 +2165,7 @@ button { font-family: inherit; font-size: inherit; }
 .gps-detalles .gps-sep { margin-top: 18px; }
 
 /* Lo que manda: el tiempo grande, los km y la hora de llegada a la derecha. */
-.gps-det-cifras { display: flex; align-items: baseline; gap: 10px; margin-top: 18px; }
+.gps-det-cifras { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-top: 18px; }
 .gps-det-cifras b {
   font-size: 42px;
   font-weight: 700;
@@ -2416,7 +2422,7 @@ button { font-family: inherit; font-size: inherit; }
 .gps-ficha-medio > .gps-ficha-cabeza { display: block; padding: 0 40px; text-align: center; }
 .gps-ficha-medio > .gps-ficha-cabeza .gps-eyebrow { color: var(--gps-luz); }
 /* La hoja a medias se corta al 62 %: a 28 px un nombre largo hacia tres renglones y el corte se llevaba las manos. */
-.gps-ficha-medio > .gps-ficha-cabeza .gps-titulo { margin-top: 4px; font-size: 24px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.gps-ficha-medio > .gps-ficha-cabeza .gps-titulo { margin-top: 4px; font-size: 24px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: wrap; }
 .gps-ficha-medio > .gps-ficha-cerrar { position: absolute; top: 14px; right: 0; }
 
 .gps-valo-vacio { margin: 14px 0 0; text-align: center; font-size: 14px; color: var(--gps-ink-3); }
@@ -2552,7 +2558,9 @@ button { font-family: inherit; font-size: inherit; }
 .gps-hoja-llegada .gps-llegada-mono { position: absolute; top: 8px; left: 10px; margin: 0; }
 .gps-llegada-cabeza { padding: 0 56px; text-align: center; }
 .gps-llegada-cabeza .gps-eyebrow { color: var(--gps-luz); }
-.gps-llegada-cabeza .gps-titulo { margin-top: 4px; font-size: 28px; }
+/* Dos renglones como tope: con un nombre largo LISTO quedaba bajo el pliegue. Sin balance, que
+   reparte tambien el renglon que el recorte esconde. */
+.gps-llegada-cabeza .gps-titulo { margin-top: 4px; font-size: 26px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: wrap; }
 .gps-llegada-acciones { display: flex; gap: 10px; margin-top: 20px; }
 .gps-llegada-acciones .gps-btn-dos { flex: 0 0 116px; }
 
