@@ -10,7 +10,7 @@
  * la hoja por data-accion y prende las capas en el mapa.
  */
 
-import { calcomania, dibujo, pildora } from './piezas.js';
+import { calcomania, dibujo } from './piezas.js';
 import { CATEGORIAS } from './buscar.js';
 import { escapeHtml } from '../ui.js';
 
@@ -71,27 +71,31 @@ const cuadro = (accion, id, calco, nombre, activo, nota = '') => `
 export function hojaCapas({ capas, categorias = [], soloAptos = false, camion = null, ocultos = null }) {
   const activas = new Set(categorias);
   const interruptor = textoDeSoloAptos({ camion, ocultos });
+  const prendidas = CAPAS_DEL_CAMION.filter((c) => !!capas[c.id]).length;
+  const lugares = CATEGORIAS.filter((c) => activas.has(c.id)).length;
 
   return `
   <div class="gps-manija"></div>
   <div class="gps-capas-titulo">
-    <b>Capas</b>
-    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 24, 2.4)}</button>
+    <b>¿En qué te ayudo?</b>
+    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 16, 2.4)}</button>
   </div>
-  <p class="gps-capas-seccion">Para tu camión</p>
+  <p class="gps-capas-seccion">Para tu camión<small>${prendidas} de ${CAPAS_DEL_CAMION.length}</small></p>
   <div class="gps-cuadros">
     ${CAPAS_DEL_CAMION.map((c) => cuadro('capa', c.id, c.calcomania, c.nombre, !!capas[c.id], c.nota)).join('')}
   </div>
   <p class="gps-capas-nota">Radares, pasos a nivel y zonas: sólo en CABA.</p>
-  <p class="gps-capas-seccion">Lugares</p>
+  <div class="gps-sep"></div>
+  <p class="gps-capas-seccion">Lugares<small>${lugares} de ${CATEGORIAS.length}</small></p>
   <div class="gps-cuadros">
     ${CATEGORIAS.map((c) => cuadro('categoria', c.id, c.calcomania, c.nombre, activas.has(c.id))).join('')}
   </div>
+  <div class="gps-sep"></div>
   <button type="button" class="gps-interruptor" role="switch" data-accion="solo-aptos" aria-checked="${soloAptos}"${camion ? '' : ' disabled'}>
     <span class="gps-interruptor-texto"><b>${escapeHtml(interruptor.titulo)}</b><span>${escapeHtml(interruptor.sub)}</span></span>
     <i class="gps-interruptor-perilla${soloAptos ? ' is-on' : ''}"></i>
   </button>
   <div class="gps-acciones">
-    ${pildora('Aportar un lugar', { icono: calcomania('lugarMas', 20), datos: 'data-accion="aportar"' })}
+    <button type="button" class="gps-btn-dos celeste" data-accion="aportar">${dibujo('pinMas', 22, 2.2)}<span>Aportar un lugar</span></button>
   </div>`;
 }

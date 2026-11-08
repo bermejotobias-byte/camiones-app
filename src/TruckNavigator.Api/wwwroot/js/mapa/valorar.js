@@ -15,8 +15,10 @@
 
 import { icono } from '../iconos.js';
 import { escapeHtml } from '../ui.js';
-import { calcomania } from './piezas.js';
+import { calcomania, dibujo } from './piezas.js';
 import { CATEGORIAS } from './buscar.js';
+import { volantesMarkup } from './volantes.js';
+import { mascota } from '../mascota.js';
 
 /* ---------------------------------------------------------------------------
    El catalogo de la experiencia
@@ -112,84 +114,98 @@ export function duracionLegible(minutos) {
    Las piezas
 --------------------------------------------------------------------------- */
 
-/** La linea del resumen de la ficha: "87 % apto · 38 camioneros", o que nadie la valoro. */
-export function resumenMarkup(resumen) {
-  if (!resumen) return '<div class="gps-resumen gps-resumen-vacio">Nadie la valoró todavía</div>';
-
-  const camioneros = `${resumen.total} ${resumen.total === 1 ? 'camionero' : 'camioneros'}`;
-  return `<div class="gps-resumen"><span class="gps-resumen-mano">${icono('mano-arriba', 18)}<b>${resumen.porcentaje} %</b></span><span>apto · ${camioneros}</span></div>`;
+/**
+ * Las dos manos, con la tuya marcada. Desde el GPS sobrio (08/11/2026) se leen por el dibujo, sin
+ * texto a la vista: el nombre ("Apto", "No apto") va para el lector de pantalla.
+ */
+export function manosMarkup(voto = null) {
+  const mano = (veredicto, texto, dibujo) => {
+    const puesta = voto === veredicto;
+    return `<button type="button" class="gps-mano ${veredicto === 'Suitable' ? 'si' : 'no'}${puesta ? ' on' : ''}" data-accion="mano" data-veredicto="${veredicto}" aria-pressed="${puesta}" aria-label="${texto}">${icono(dibujo, 26)}</button>`;
+  };
+  return `<div class="gps-manos">${mano('Suitable', 'Apto', 'mano-arriba')}${mano('NotSuitable', 'No apto', 'mano-abajo')}</div>`;
 }
 
-/** Los iconos mas marcados con cuantas veces, como chips; nada si nadie marco ninguno. */
-export function chipsDeExperiencia(destacados) {
-  if (!destacados?.length) return '';
+/** El dibujo de un icono de la experiencia. Atencion es el apreton de manos (Lucide, ISC). */
+const dibujoDeExperiencia = (e, t) => (e.codigo === 'atencion' ? dibujo('apreton', t, 2) : icono(e.icono, t));
 
-  return `<div class="gps-exp-chips">${destacados.map((d) =>
-    `<span class="gps-exp-chip" data-chip="${escapeHtml(d.codigo)}">${icono(d.icono, 16)}<span>${escapeHtml(d.texto)}</span><small>${d.veces}</small></span>`
-  ).join('')}</div>`;
+/**
+ * Los iconos de la experiencia de ese tipo de lugar, con lo marcado en su estado y, si se los da,
+ * cuantos camioneros marcaron cada uno (`conteos`, por codigo).
+ *
+ * Son opcionales y SOLO existen con la mano puesta —el servidor tampoco los acepta sin voto—: sin
+ * mano se ven apagados (`sin-mano`, `aria-disabled`).
+ */
+export function experienciaMarkup({ categoria, voto = null, destacados = [], conteos = null } = {}) {
+  const marcados = new Set(destacados ?? []);
+
+  return (EXPERIENCIA[categoria] ?? []).map((e) => {
+    const puesto = marcados.has(e.codigo);
+    const veces = conteos?.[e.codigo] ?? 0;
+    return `<button type="button" class="gps-exp-op${puesto ? ' on' : ''}${voto ? '' : ' sin-mano'}" data-accion="destacado" data-codigo="${escapeHtml(e.codigo)}" aria-pressed="${puesto}" aria-disabled="${!voto}"><span class="gps-exp-gr">${dibujoDeExperiencia(e, 24)}${veces > 0 ? `<b>${veces}</b>` : ''}</span><span>${escapeHtml(e.texto)}</span></button>`;
+  }).join('');
 }
 
 /**
  * Las dos manos y los tres iconos de ese tipo de lugar, con lo marcado en su estado.
  *
- * Los iconos son opcionales y SOLO existen con la mano puesta —el servidor tampoco los acepta sin
- * voto—: sin mano se ven apagados (`sin-mano`, `aria-disabled`). La mano marcada se toca otra vez
- * para retirarla; eso lo decide quien engancha el boton.
+ * La mano marcada se toca otra vez para retirarla; eso lo decide quien engancha el boton.
  *
  * @param {object}   p
  * @param {string}   p.categoria    PoiCategory del lugar
  * @param {string|null} p.voto      'Suitable' | 'NotSuitable' | null
  * @param {string[]} p.destacados   los codigos marcados
  * @param {string}   [p.pregunta]   el titulo sobre las manos ("¿Es apto para tu camión?")
+ * @param {string}   [p.premio]     lo que paga votar, al lado de la pregunta ("+2 EXP")
  * @param {string}   [p.ayuda]      la letra chica debajo de las manos
+ * @param {string}   [p.titulo]     el titulo de los iconos ("Valorá tu experiencia")
+ * @param {object}   [p.conteos]    cuantos marcaron cada icono, por codigo
  * @param {boolean}  [p.compacto]   la tarjeta del final: manos mas bajas y sin titulos
  */
-export function bloqueDeValorar({ categoria, voto = null, destacados = [], pregunta = null, ayuda = null, compacto = false } = {}) {
-  const marcados = new Set(destacados ?? []);
-
-  const mano = (veredicto, texto, dibujo) => {
-    const puesta = voto === veredicto;
-    return `<button type="button" class="gps-mano ${veredicto === 'Suitable' ? 'si' : 'no'}${puesta ? ' on' : ''}" data-accion="mano" data-veredicto="${veredicto}" aria-pressed="${puesta}">${icono(dibujo, 26)}<span>${texto}</span></button>`;
-  };
-
-  const catalogo = EXPERIENCIA[categoria] ?? [];
-
-  const experiencia = catalogo.map((e) => {
-    const puesto = marcados.has(e.codigo);
-    return `<button type="button" class="gps-exp-op${puesto ? ' on' : ''}${voto ? '' : ' sin-mano'}" data-accion="destacado" data-codigo="${escapeHtml(e.codigo)}" aria-pressed="${puesto}" aria-disabled="${!voto}"><span class="gps-exp-gr">${icono(e.icono, 24)}</span><span>${escapeHtml(e.texto)}</span></button>`;
-  }).join('');
+export function bloqueDeValorar({
+  categoria, voto = null, destacados = [], pregunta = null, premio = null, ayuda = null,
+  titulo = 'Valorá tu experiencia', conteos = null, compacto = false
+} = {}) {
+  const hayIconos = (EXPERIENCIA[categoria] ?? []).length > 0;
 
   return `
   <div class="gps-valorar${compacto ? ' compacto' : ''}">
-    ${pregunta && !compacto ? `<div class="gps-valorar-titulo">${escapeHtml(pregunta)}</div>` : ''}
-    <div class="gps-manos">${mano('Suitable', 'Apto', 'mano-arriba')}${mano('NotSuitable', 'No apto', 'mano-abajo')}</div>
+    ${pregunta && !compacto ? `<div class="gps-valorar-titulo">${escapeHtml(pregunta)}${premio ? ` <em class="gps-premio">${escapeHtml(premio)}</em>` : ''}</div>` : ''}
+    ${manosMarkup(voto)}
     ${ayuda ? `<p class="gps-valorar-ayuda">${escapeHtml(ayuda)}</p>` : ''}
-    ${catalogo.length ? `
-    ${compacto ? '' : '<div class="gps-valorar-titulo">¿Qué estuvo bien? <small>opcional</small></div>'}
-    <div class="gps-exp">${experiencia}</div>` : ''}
+    ${hayIconos ? `
+    ${compacto ? '' : `<div class="gps-valorar-titulo">${escapeHtml(titulo)} <small>opcional</small></div>`}
+    <div class="gps-exp">${experienciaMarkup({ categoria, voto, destacados, conteos })}</div>` : ''}
   </div>`;
 }
 
 /**
- * La hoja que sube al llegar a destino (boceto 2). LISTO guarda y cierra y esta apagado hasta que
- * hay una mano; "Ahora no" cierra sin guardar. Lo elegido lo lleva quien la dibuja: esta funcion
- * solo lo pinta.
+ * La hoja que sube al llegar a destino (boceto 2, GPS sobrio): "Llegaste a" y el lugar, sus
+ * volantes, ¿Es apto? con lo que paga, ¿Cómo te fue? y abajo Ahora no y LISTO. LISTO guarda y
+ * cierra y esta apagado hasta que hay una mano; "Ahora no" cierra sin guardar. Lo elegido lo lleva
+ * quien la dibuja: esta funcion solo lo pinta.
  */
 export function hojaDeLlegada(poi, { voto = null, destacados = [] } = {}) {
-  const sub = [CATEGORIA_EN_SINGULAR[poi.category] ?? 'Lugar', poi.address].filter(Boolean).join(' · ');
+  const nota = volantesMarkup(poi.community);
 
   return `
   <div class="gps-manija"></div>
-  <div class="gps-ficha-cabeza" data-lugar="${escapeHtml(poi.id)}">
-    <div class="gps-ficha-ico">${calcomania(calcomaniaDeCategoria(poi.category), 32)}</div>
-    <div class="gps-ficha-titulo"><b>Llegaste a ${escapeHtml(poi.name)}</b><span>${escapeHtml(sub)}</span></div>
+  ${mascota('festejo', { escala: 1, clase: 'gps-llegada-mono' })}
+  <div class="gps-llegada-cabeza" data-lugar="${escapeHtml(poi.id)}">
+    <p class="gps-eyebrow centro">Llegaste a</p>
+    <b class="gps-titulo">${escapeHtml(poi.name)}</b>
+    ${poi.address ? `<p class="gps-bajada">${escapeHtml(poi.address)}</p>` : ''}
   </div>
+  ${nota}
+  <div class="gps-sep"></div>
   ${bloqueDeValorar({
     categoria: poi.category, voto, destacados,
-    pregunta: 'Valorá tu experiencia', ayuda: '¿Tu camión entró y pudo maniobrar?'
+    pregunta: '¿Es apto para tu camión?', premio: '+2 EXP', titulo: '¿Cómo te fue?'
   })}
-  <button type="button" class="gps-boton-listo" data-accion="listo"${voto ? '' : ' disabled'}><span>Listo</span></button>
-  <button type="button" class="gps-boton-ahora-no" data-accion="ahora-no"><span>Ahora no</span></button>`;
+  <div class="gps-llegada-acciones">
+    <button type="button" class="gps-btn-dos" data-accion="ahora-no"><span>Ahora no</span></button>
+    <button type="button" class="gps-btn-uno" data-accion="listo"${voto ? '' : ' disabled'}><span>Listo</span></button>
+  </div>`;
 }
 
 /**
@@ -221,5 +237,7 @@ export function hojaDeParadas() {
   <div class="gps-manija"></div>
   <div class="gps-paradas-titulo">Paraste en el camino</div>
   <div class="gps-paradas-lista"></div>
-  <button type="button" class="gps-boton-listo" data-accion="listo"><span>Listo</span></button>`;
+  <div class="gps-llegada-acciones">
+    <button type="button" class="gps-btn-uno" data-accion="listo"><span>Listo</span></button>
+  </div>`;
 }

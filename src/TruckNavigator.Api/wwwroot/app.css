@@ -181,6 +181,13 @@
   --gps-luz:           #8fdcf7;                  /* el centro del halo: solo lo marcado */
   --gps-sep:           rgba(255, 255, 255, .16); /* la linea fina entre bloques */
   --gps-tenue:         rgba(255, 255, 255, .065);/* lo tocable de la hoja: plano, con borde */
+  --gps-vol-fondo:     rgba(255, 255, 255, .14); /* el volante vacio de la nota */
+  --gps-vol-lleno:     #3ddc97;                  /* el volante lleno: verde, es lo bueno */
+  --gps-premio-tx:     #e6d9fd;                  /* "+2 EXP": el violeta de la EXP */
+  --gps-premio-fondo:  rgba(169, 123, 240, .28);
+  --gps-premio-filo:   rgba(190, 155, 247, .85);
+  /* El volante del lienzo (gps.css, .t-volante), como mascara: no es un color. */
+  --gps-volante: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2.700a7.300 7.300 0 1 1 0 14.600 7.300 7.300 0 0 1 0-14.600z'/%3E%3Cpath d='M4.500 10.600h5.800v2.800H4.500zM13.700 10.600h5.800v2.800h-5.800zM10.600 13.700h2.800v5.800h-2.800z'/%3E%3Ccircle cx='12' cy='12' r='3.300'/%3E%3C/svg%3E");
   --gps-banda:         #000000;   /* la banda de instruccion */
   --gps-hoja:          #202125;   /* hojas y tarjetas */
   --gps-elegida:       #000000;   /* la fila elegida en la lista de rutas */
@@ -336,6 +343,11 @@
   --gps-luz:           #1fa8e0;
   --gps-sep:           rgba(16, 32, 42, .14);
   --gps-tenue:         rgba(16, 50, 75, .05);
+  --gps-vol-fondo:     rgba(16, 32, 42, .13);
+  --gps-vol-lleno:     #1c9e63;
+  --gps-premio-tx:     #5b2bb0;
+  --gps-premio-fondo:  rgba(169, 123, 240, .14);
+  --gps-premio-filo:   rgba(130, 80, 220, .5);
 
   --map-tierra:        #eef1f4;
   --map-manzana:       #e9edf1;
@@ -2242,17 +2254,22 @@ button { font-family: inherit; font-size: inherit; }
    scrollea. El prototipo, tableros "Lugar verificado" y "Lugar de la comunidad". */
 .gps-hoja-ficha {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
-  max-height: calc(100% - 70px);
+  left: 12px; right: 12px;
+  bottom: calc(12px + var(--safe-bottom));
+  max-height: calc(100% - 82px - var(--safe-bottom));
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 0 15px calc(15px + var(--safe-bottom));
-  background: var(--gps-hoja);
-  color: var(--gps-ink);
-  border-radius: 14px 14px 0 0;
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, .45);
+  padding: 0 16px 16px;
   font-family: var(--gps-ui);
 }
+
+/* GPS sobrio: las hojas de vidrio que scrollean cortan lo que pasa del relleno, y la
+   linea de luz va sobre el borde: adentro, para que se vea entera. */
+.gps-hoja-ficha.gps-vidrio::before,
+.gps-hoja-llegada.gps-vidrio::before,
+.gps-hoja-capas.gps-vidrio::before,
+.gps-hoja-aportar.gps-vidrio::before,
+.gps-hoja-marcar.gps-vidrio::before { top: 0; }
 
 .gps-hoja-ficha .gps-manija { margin: 10px auto 12px; }
 
@@ -2262,13 +2279,16 @@ button { font-family: inherit; font-size: inherit; }
 .gps-ficha-titulo b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 22px; font-weight: 700; line-height: 1.15; }
 .gps-ficha-titulo span { display: block; font-size: 14px; color: var(--gps-ink-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* GPS sobrio: la cruz de las hojas es una tecla chica, plana y con borde. */
 .gps-ficha-cerrar {
   flex: none;
-  width: 36px; height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--gps-ink-3);
+  box-sizing: border-box;
+  width: 34px; height: 34px;
+  padding: 0;
+  border: 1px solid var(--gps-vidrio-filo);
+  border-radius: 11px;
+  background: var(--gps-tenue);
+  color: var(--gps-ink);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -2339,7 +2359,7 @@ button { font-family: inherit; font-size: inherit; }
 /* El aire de abajo va DENTRO de cada parte, no en la hoja: a medias la hoja se corta justo al final de la
    primera parte, y con el relleno afuera se veria asomar el principio de la segunda. */
 .gps-hoja-ficha.arrastrable .gps-ficha-medio,
-.gps-hoja-ficha.arrastrable .gps-ficha-resto { padding-bottom: calc(15px + var(--safe-bottom)); }
+.gps-hoja-ficha.arrastrable .gps-ficha-resto { padding-bottom: 16px; }
 .gps-hoja-ficha.arrastrable.es-entera { overflow-y: auto; }
 .gps-hoja-ficha.arrastrable.arrastrando { user-select: none; -webkit-user-select: none; }
 
@@ -2356,38 +2376,86 @@ button { font-family: inherit; font-size: inherit; }
   .gps-hoja-ficha, .gps-hoja-ficha.arrastrable { transition: none !important; }
 }
 
-.gps-resumen { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--gps-ink-2); }
-.gps-resumen-mano { display: inline-flex; align-items: center; gap: 5px; color: var(--gps-ink); font-weight: 700; }
-.gps-resumen-mano svg { color: var(--gps-ok); }
-.gps-resumen-vacio { color: var(--gps-ink-3); }
+/* --- la ficha de un lugar, GPS sobrio (vistas/Ficha.jpg y FichaEntera.jpg) ---
+   Centrada: la categoria en celeste arriba, el nombre grande, los volantes y la
+   fila Ir · Llamar · Compartir; abajo, ¿Es apto? con las dos manos chicas. La
+   cabeza es la misma clase que la del reporte (se arrastra desde ella), pero en
+   la ficha del lugar va en columna. */
+.gps-ficha-medio { position: relative; }
+.gps-ficha-medio > .gps-ficha-cabeza { display: block; padding: 0 40px; text-align: center; }
+.gps-ficha-medio > .gps-ficha-cabeza .gps-eyebrow { color: var(--gps-luz); }
+/* La hoja a medias se corta al 62 %: a 28 px un nombre largo hacia tres renglones y el corte se llevaba las manos. */
+.gps-ficha-medio > .gps-ficha-cabeza .gps-titulo { margin-top: 4px; font-size: 24px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.gps-ficha-medio > .gps-ficha-cerrar { position: absolute; top: 14px; right: 0; }
 
-.gps-exp-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.gps-exp-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--gps-pildora); font-size: 13px; font-weight: 500; white-space: nowrap; }
-.gps-exp-chip svg { flex: none; }
-.gps-exp-chip small { color: var(--gps-ink-2); font-size: 13px; font-weight: 400; }
+.gps-valo-vacio { margin: 14px 0 0; text-align: center; font-size: 14px; color: var(--gps-ink-3); }
 
-.gps-ficha-resto { padding-top: 4px; }
+.gps-ficha-acciones { display: flex; gap: 10px; margin-top: 20px; }
+.gps-btn-dos.gps-btn-ico { flex: 0 0 60px; padding: 0; color: var(--gps-celeste); }
 
-.gps-valorar-titulo { margin: 18px 0 8px; font-size: 15px; font-weight: 500; }
-.gps-valorar-titulo small { color: var(--gps-ink-3); font-size: 13px; font-weight: 400; }
+.gps-ficha-apto { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.gps-ficha-apto > span { min-width: 0; font-size: 14px; font-weight: 500; line-height: 1.25; letter-spacing: -.008em; color: var(--gps-ink-2); }
+.gps-ficha-apto .gps-manos { flex: none; gap: 10px; }
+.gps-ficha-apto .gps-mano { flex: none; width: 50px; height: 50px; border-radius: 15px; }
+.gps-ficha-apto .gps-mano svg { width: 25px; height: 25px; }
+
+.gps-ficha-resto .gps-bloque { margin: 14px 0 0; }
+.gps-ficha-resto .gps-etiqueta-comunidad { margin: 16px 0 0; }
+
+/* --- los volantes: la nota de un lugar (js/mapa/volantes.js) ----------------
+   El volante del lienzo como mascara: el fondo tenue y, encima, el lleno en
+   verde recortado por --r, lo que le falta. El verde es de lo bueno. */
+.gps-valo { display: flex; flex-direction: column; align-items: center; gap: 9px; margin-top: 18px; }
+.gps-vols { display: flex; justify-content: center; gap: 9px; }
+.gps-vol { position: relative; flex: none; width: 38px; height: 38px; }
+.gps-vol i {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  -webkit-mask: var(--gps-volante) center / contain no-repeat;
+  mask: var(--gps-volante) center / contain no-repeat;
+}
+.gps-vol .fondo { color: var(--gps-vol-fondo); }
+.gps-vol .lleno { color: var(--gps-vol-lleno); clip-path: inset(0 var(--r, 0%) 0 0); }
+.gps-valo-tx { margin: 0; text-align: center; font-size: 14px; letter-spacing: -.006em; color: var(--gps-ink-2); }
+.gps-valo-tx b { font-size: 17px; font-weight: 700; letter-spacing: -.014em; color: var(--gps-ink); }
+.gps-valo-tx i { font-style: normal; margin: 0 7px; color: var(--gps-ink-3); }
+.gps-valo-sub { margin-top: -3px; font-size: 12.5px; color: var(--gps-ink-3); }
+
+/* Lo que paga una accion, en violeta: el color de la EXP. */
+.gps-premio {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-style: normal;
+  vertical-align: 1px;
+  color: var(--gps-premio-tx);
+  background: var(--gps-premio-fondo);
+  border: 1px solid var(--gps-premio-filo);
+}
+
+.gps-valorar-titulo { margin: 20px 0 10px; text-align: center; font-size: 15.5px; font-weight: 600; letter-spacing: -.016em; }
+.gps-valorar-titulo small { margin-left: 4px; color: var(--gps-ink-3); font-size: 12.5px; font-weight: 400; }
+.gps-valorar-titulo .gps-premio { margin-left: 6px; }
 .gps-valorar-ayuda { margin: 8px 0 0; font-size: 12.5px; color: var(--gps-ink-3); }
 
-.gps-manos { display: flex; gap: 12px; }
+.gps-manos { display: flex; gap: 10px; }
 
 .gps-mano {
   flex: 1;
   height: 56px;
   border-radius: 16px;
-  background: var(--gps-tarjeta);
-  border: 2px solid var(--gps-filete);
-  color: var(--gps-ink);
+  background: var(--gps-tenue);
+  border: 1px solid var(--gps-vidrio-filo);
+  color: var(--gps-ink-2);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
   font: inherit;
-  font-size: 15px;
-  font-weight: 500;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform .12s, background .15s, border-color .15s;
@@ -2395,25 +2463,27 @@ button { font-family: inherit; font-size: inherit; }
 
 .gps-mano svg { width: 26px; height: 26px; flex: none; }
 .gps-mano:active { transform: scale(.96); }
-.gps-mano.si.on { background: color-mix(in srgb, var(--gps-ok) 16%, transparent); border-color: var(--gps-ok); color: var(--gps-ok-texto); }
-.gps-mano.no.on { background: color-mix(in srgb, var(--gps-peligro) 14%, transparent); border-color: var(--gps-peligro); color: var(--gps-peligro-texto); }
+.gps-mano.si.on { background: color-mix(in srgb, var(--gps-ok) 16%, transparent); border-color: var(--gps-ok); color: var(--gps-ok-texto); box-shadow: 0 0 14px -6px var(--gps-ok); }
+.gps-mano.no.on { background: color-mix(in srgb, var(--gps-peligro) 14%, transparent); border-color: var(--gps-peligro); color: var(--gps-peligro-texto); box-shadow: 0 0 14px -6px var(--gps-peligro); }
 .gps-valorar.compacto .gps-mano { height: 46px; }
 
-.gps-exp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.gps-exp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .gps-valorar.compacto .gps-exp { margin-top: 10px; }
 
 .gps-exp-op {
+  min-height: 70px;
   border-radius: 16px;
-  background: var(--gps-tarjeta);
-  border: 2px solid var(--gps-filete);
-  color: var(--gps-ink);
-  padding: 12px 6px 10px;
+  background: var(--gps-tenue);
+  border: 1px solid var(--gps-vidrio-filo);
+  color: var(--gps-ink-2);
+  padding: 10px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   text-align: center;
   cursor: pointer;
@@ -2421,30 +2491,39 @@ button { font-family: inherit; font-size: inherit; }
   transition: transform .12s, background .15s, border-color .15s, opacity .15s;
 }
 
-.gps-exp-gr { width: 44px; height: 44px; border-radius: 50%; background: var(--gps-pildora); display: grid; place-items: center; transition: background .15s, color .15s; line-height: 0; }
+/* El dibujo y, al lado, cuantos lo marcaron. */
+.gps-exp-gr { display: inline-flex; align-items: center; gap: 6px; line-height: 0; }
+.gps-exp-gr b { font-size: 19px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: var(--gps-ink); }
 .gps-exp-op:active { transform: scale(.95); }
-.gps-exp-op.on { border-color: var(--gps-accion); background: color-mix(in srgb, var(--gps-accion) 10%, transparent); }
-.gps-exp-op.on .gps-exp-gr { background: var(--gps-accion); color: var(--gps-sobre-accion); }
+.gps-exp-op.on { color: var(--gps-ink); border-color: var(--gps-ok); background: color-mix(in srgb, var(--gps-ok) 13%, transparent); box-shadow: 0 0 15px -6px var(--gps-ok); }
+.gps-exp-op.on .gps-exp-gr svg { color: var(--gps-ok-texto); }
 .gps-exp-op.sin-mano { opacity: .5; }
 
-/* La hoja de llegada ("Llegaste a…") y la de paradas al abandonar: clavadas abajo, como las otras hojas
-   altas. Suben DESPUES de apagar la navegacion; nunca hay una sobre el mapa mientras se guia. */
+/* La hoja de llegada ("Llegaste a…") y la de paradas al abandonar: de vidrio, flotando abajo como las
+   otras hojas altas (GPS sobrio, vistas/Llegada.jpg). Suben DESPUES de apagar la navegacion; nunca hay
+   una sobre el mapa mientras se guia. */
 .gps-hoja-llegada {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
-  max-height: calc(100% - 70px);
+  left: 12px; right: 12px;
+  bottom: calc(12px + var(--safe-bottom));
+  max-height: calc(100% - 82px - var(--safe-bottom));
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 0 15px calc(15px + var(--safe-bottom));
-  background: var(--gps-hoja);
-  color: var(--gps-ink);
-  border-radius: 14px 14px 0 0;
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, .45);
+  padding: 0 16px 16px;
   font-family: var(--gps-ui);
   animation: gps-llegada-sube .32s cubic-bezier(.2, 0, 0, 1);
 }
 
-.gps-hoja-llegada .gps-manija { margin: 10px auto 14px; }
+.gps-hoja-llegada .gps-manija { margin: 10px auto 12px; }
+
+/* El mono festejando, en la esquina de arriba. En el lienzo asoma por encima de la hoja; aca va
+   adentro, porque la hoja scrollea y lo cortaria. */
+.gps-hoja-llegada .gps-llegada-mono { position: absolute; top: 8px; left: 10px; margin: 0; }
+.gps-llegada-cabeza { padding: 0 56px; text-align: center; }
+.gps-llegada-cabeza .gps-eyebrow { color: var(--gps-luz); }
+.gps-llegada-cabeza .gps-titulo { margin-top: 4px; font-size: 28px; }
+.gps-llegada-acciones { display: flex; gap: 10px; margin-top: 20px; }
+.gps-llegada-acciones .gps-btn-dos { flex: 0 0 116px; }
 
 @keyframes gps-llegada-sube { from { transform: translateY(100%); } to { transform: none; } }
 
@@ -2455,44 +2534,10 @@ button { font-family: inherit; font-size: inherit; }
 /* La hoja de paradas: titulo, las tarjetas una bajo otra y LISTO. */
 .gps-paradas-titulo { font-size: 22px; font-weight: 700; line-height: 1.15; padding-bottom: 12px; }
 .gps-paradas-lista { display: flex; flex-direction: column; gap: 12px; }
-.gps-hoja-llegada .gps-tarjeta-parada { background: var(--gps-pildora); }
+.gps-hoja-llegada .gps-tarjeta-parada { background: var(--gps-tenue); border-color: var(--gps-vidrio-filo); }
 
 /* En la pantalla del final las tarjetas van bajo las fichas, alineadas a la izquierda. */
 .fin-paradas { display: flex; flex-direction: column; gap: 12px; text-align: left; margin-top: 6px; }
-
-/* La hoja de llegada y la tarjeta del final reusan la cabecera de la ficha. */
-.gps-hoja-llegada .gps-ficha-cabeza { padding-bottom: 0; }
-
-.gps-boton-listo {
-  width: 100%;
-  height: 48px;
-  margin-top: 16px;
-  border: 0;
-  border-radius: 24px;
-  background: var(--gps-accion);
-  color: var(--gps-sobre-accion);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.gps-boton-listo:disabled { opacity: .4; cursor: default; }
-
-.gps-boton-ahora-no {
-  width: 100%;
-  height: 36px;
-  margin-top: 6px;
-  border: 0;
-  background: transparent;
-  color: var(--gps-celeste);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
 
 .gps-tarjeta-parada { border-radius: 18px; background: var(--gps-hoja); border: 1px solid var(--gps-filete); padding: 14px; color: var(--gps-ink); font-family: var(--gps-ui); }
 .gps-parada-cabeza { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
@@ -2502,40 +2547,42 @@ button { font-family: inherit; font-size: inherit; }
 
 /* --- la hoja de capas ------------------------------------------------------- */
 
-/* De Maps se toma solo esta hoja: cuadros de 52 con radio 12 y rotulo en
-   12,5, el prendido con borde de 3 y rotulo del color; celestes sobre la hoja
-   de Waze. Misma hoja clavada abajo que la ficha. */
+/* GPS sobrio (vistas/Capas.jpg): "¿En qué te ayudo?", de vidrio, flotando abajo
+   como las otras hojas altas. Cada seccion dice cuantas tiene prendidas; los
+   cuadros son planos y el prendido se marca en verde, como en el lienzo, con el
+   dibujo apagado en gris si no esta. */
 .gps-hoja-capas {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
-  max-height: calc(100% - 40px);
+  left: 12px; right: 12px;
+  bottom: calc(12px + var(--safe-bottom));
+  max-height: calc(100% - 40px - var(--safe-top) - var(--safe-bottom));
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 0 15px calc(14px + var(--safe-bottom));
-  background: var(--gps-hoja);
-  color: var(--gps-ink);
-  border-radius: 14px 14px 0 0;
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, .45);
+  padding: 0 16px 16px;
   font-family: var(--gps-ui);
 }
 
 .gps-hoja-capas .gps-manija { margin: 10px auto 0; }
 
-.gps-capas-titulo { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 0; }
-.gps-capas-titulo b { font-size: 24px; font-weight: 400; }
-.gps-capas-titulo .gps-ficha-cerrar { margin-right: -8px; color: var(--gps-ink); }
+.gps-capas-titulo,
+.gps-aportar-titulo { position: relative; padding: 6px 40px 0; text-align: center; }
+.gps-capas-titulo b,
+.gps-aportar-titulo b { display: block; font-size: 26px; font-weight: 700; line-height: 1.12; letter-spacing: -.026em; text-wrap: balance; }
+.gps-capas-titulo .gps-ficha-cerrar,
+.gps-aportar-titulo .gps-ficha-cerrar { position: absolute; top: 4px; right: 0; }
 
-.gps-capas-seccion { font-size: 18px; color: #d7dee5; margin: 10px 0 0; }
+.gps-capas-seccion { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 0; font-size: 15.5px; font-weight: 600; letter-spacing: -.016em; color: var(--gps-ink); }
+.gps-capas-seccion small { font-size: 12.5px; font-weight: 400; color: var(--gps-ink-3); }
 
-.gps-capas-nota { font-size: 13px; color: #9aa7b2; margin: 8px 0 0; }
+.gps-capas-nota { font-size: 12.5px; color: var(--gps-ink-3); margin: 10px 0 0; }
 
-.gps-cuadros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+.gps-cuadros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 4px; margin-top: 12px; align-items: start; }
 
 .gps-cuadro {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -2546,21 +2593,23 @@ button { font-family: inherit; font-size: inherit; }
 }
 
 .gps-cuadro-ico {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-  background: var(--gps-pildora);
-  border: 3px solid transparent;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--gps-tenue);
+  border: 1px solid var(--gps-vidrio-filo);
   box-sizing: border-box;
   display: grid;
   place-items: center;
   line-height: 0;
 }
+.gps-cuadro-ico svg { width: 30px; height: 30px; }
+.gps-cuadro:not(.is-on) .gps-cuadro-ico svg { filter: grayscale(.85); opacity: .5; }
 
-.gps-cuadro.is-on .gps-cuadro-ico { border-color: var(--gps-accion); }
-.gps-cuadro-nombre { font-size: 12.5px; text-align: center; line-height: 1.2; color: var(--gps-ink-2); }
-.gps-cuadro.is-on .gps-cuadro-nombre { color: var(--gps-celeste); }
-.gps-cuadro small { font-size: 10.5px; color: #6b7480; margin-top: -3px; }
+.gps-cuadro.is-on .gps-cuadro-ico { background: color-mix(in srgb, var(--gps-ok) 13%, transparent); border-color: var(--gps-ok); box-shadow: 0 0 15px -6px var(--gps-ok); }
+.gps-cuadro-nombre { font-size: 11.5px; font-weight: 500; text-align: center; line-height: 1.15; letter-spacing: -.006em; color: var(--gps-ink-2); }
+.gps-cuadro.is-on .gps-cuadro-nombre { color: var(--gps-ink); }
+.gps-cuadro small { font-size: 10.5px; color: var(--gps-ink-3); margin-top: -4px; }
 
 .gps-interruptor {
   width: 100%;
@@ -2568,10 +2617,9 @@ button { font-family: inherit; font-size: inherit; }
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-top: 12px;
-  padding: 10px 0 0;
+  margin-top: 14px;
+  padding: 0;
   border: 0;
-  border-top: 1px solid var(--gps-filete);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -2582,15 +2630,16 @@ button { font-family: inherit; font-size: inherit; }
 
 .gps-interruptor:disabled { opacity: .55; cursor: default; }
 .gps-interruptor-texto { flex: 1; min-width: 0; }
-.gps-interruptor-texto b { display: block; font-size: 18px; font-weight: 500; }
-.gps-interruptor-texto span { display: block; font-size: 15px; color: var(--gps-ink-3); margin-top: 2px; }
+.gps-interruptor-texto b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.014em; }
+.gps-interruptor-texto span { display: block; font-size: 13px; color: var(--gps-ink-3); margin-top: 2px; }
 
 .gps-interruptor-perilla { width: 46px; height: 26px; border-radius: 13px; background: var(--gps-filete); position: relative; flex: none; display: block; transition: background .15s; }
 .gps-interruptor-perilla::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
-.gps-interruptor-perilla.is-on { background: var(--gps-accion); }
+.gps-interruptor-perilla.is-on { background: var(--gps-ok); box-shadow: 0 0 10px -3px var(--gps-ok); }
 .gps-interruptor-perilla.is-on::after { left: 23px; }
 
-.gps-hoja-capas .gps-acciones { padding: 12px 0 0; }
+.gps-hoja-capas .gps-acciones { padding: 0; margin-top: 16px; }
+.gps-hoja-capas .gps-acciones .gps-btn-dos { flex: 1; }
 
 /* --- aportar un lugar ------------------------------------------------------- */
 
@@ -2608,29 +2657,50 @@ button { font-family: inherit; font-size: inherit; }
 .gps-aporte > * { pointer-events: auto; }
 .gps-aporte .gps-cabecera { top: var(--safe-top); }
 
-/* "¿Qué hay acá?" (waze-07, medida): titulo 21 negrita; circulos de 75 con
-   la calcomania de 40 y el rotulo en 14. */
+/* "¿Qué ves?" (GPS sobrio, vistas/Aportar.jpg): de vidrio, flotando abajo.
+   Arriba la tarjeta de agregar un lugar con sus seis categorias; abajo los
+   diez reportes en cinco columnas de cuadros planos. */
 .gps-hoja-aportar,
 .gps-hoja-marcar {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
-  max-height: calc(100% - 40px);
+  left: 12px; right: 12px;
+  bottom: calc(12px + var(--safe-bottom));
+  max-height: calc(100% - 40px - var(--safe-top) - var(--safe-bottom));
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 0 15px calc(14px + var(--safe-bottom));
-  background: var(--gps-hoja);
-  border-radius: 14px 14px 0 0;
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, .45);
+  padding: 0 16px 16px;
 }
 
 .gps-hoja-aportar .gps-manija,
 .gps-hoja-marcar .gps-manija { margin: 10px auto 8px; }
 
-.gps-aportar-titulo { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 2px; }
-.gps-aportar-titulo b { font-size: 21px; font-weight: 700; }
-.gps-aportar-titulo .gps-ficha-cerrar { margin-right: -8px; color: var(--gps-ink); }
+.gps-aportar-sub { margin: 4px 0 0; text-align: center; font-size: 14px; color: var(--gps-ink-2); letter-spacing: -.008em; }
+
+.gps-agrega { margin-top: 16px; padding: 14px; border-radius: 18px; background: var(--gps-tenue); border: 1px solid var(--gps-vidrio-filo); }
+.gps-agrega-cabeza { display: flex; align-items: center; gap: 12px; }
+.gps-agrega-cabeza > span:last-child { min-width: 0; }
+.gps-agrega-cabeza b { display: block; font-size: 16.5px; font-weight: 600; letter-spacing: -.014em; }
+.gps-agrega-cabeza small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--gps-ink-2); }
+.gps-agrega-ico {
+  flex: none;
+  width: 48px; height: 48px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--gps-celeste);
+  background: color-mix(in srgb, var(--gps-accion) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gps-accion) 40%, transparent);
+}
 
 .gps-redondos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 8px; padding: 10px 0 4px; }
+
+/* En la hoja de vidrio los circulos de Waze pasan a cuadros planos, como en capas. */
+.gps-hoja-aportar .gps-redondos { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 5px; padding: 12px 0 0; align-items: start; }
+.gps-hoja-aportar .gps-agrega .gps-redondos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.gps-hoja-aportar .gps-redondo-grande { gap: 6px; font-size: 12px; font-weight: 500; line-height: 1.15; letter-spacing: -.008em; color: var(--gps-ink-2); text-align: center; }
+.gps-hoja-aportar .gps-redondo-ico { width: 58px; height: 58px; box-sizing: border-box; border-radius: 18px; background: var(--gps-tenue); border: 1px solid var(--gps-vidrio-filo); }
+.gps-hoja-aportar .gps-redondo-ico svg { width: 34px; height: 34px; }
 
 .gps-redondo-grande {
   display: flex;

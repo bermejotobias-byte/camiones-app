@@ -15,6 +15,7 @@ import {
 } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/valorar.js';
 import { fichaDeLugar, fichaLugar } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/lugares.js';
 import { icono, ICONOS_ILUSTRADOS } from '../../src/TruckNavigator.Api/wwwroot/js/iconos.js';
+import { ICONOS } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/piezas.js';
 
 const raiz = new URL('../../', import.meta.url);
 const leer = (ruta) => readFileSync(new URL(ruta, raiz), 'utf8');
@@ -131,7 +132,9 @@ test('las dos manos: Apto y No apto, con la tuya marcada', () => {
   assert.ok(apto.includes('aria-pressed="false"') && !/ on[ "]/.test(apto));
   assert.ok(noApto.includes('aria-pressed="true"') && / on[ "]/.test(noApto));
   assert.ok(html.includes('¿Es apto para El Rayo?'));
-  assert.ok(html.includes('>Apto<') && html.includes('>No apto<'));
+  // GPS sobrio: las manos se leen por el dibujo; el nombre va para el lector de pantalla.
+  assert.ok(apto.includes('aria-label="Apto"') && noApto.includes('aria-label="No apto"'));
+  assert.ok(!html.includes('>Apto<') && !html.includes('>No apto<'), 'las manos no llevan texto a la vista');
 });
 
 test('los tres íconos de cada tipo, en su orden, con los marcados en su estado', () => {
@@ -159,19 +162,25 @@ test('sin mano los íconos se ven apagados y lo dicen; con mano no', () => {
 });
 
 test('el título de la experiencia dice que es opcional, y la ayuda va debajo de las manos', () => {
-  const html = bloqueDeValorar({ categoria: 'TyreShop', voto: null, pregunta: 'Valorá tu experiencia', ayuda: '¿Tu camión entró y pudo maniobrar?' });
+  const html = bloqueDeValorar({ categoria: 'TyreShop', voto: null, pregunta: '¿Es apto para tu camión?', ayuda: '¿Tu camión entró y pudo maniobrar?' });
 
-  assert.ok(html.includes('¿Qué estuvo bien?'));
+  assert.ok(html.includes('Valorá tu experiencia'));
   assert.ok(html.includes('opcional'));
-  assert.ok(html.indexOf('Valorá tu experiencia') < html.indexOf('¿Tu camión entró y pudo maniobrar?'));
-  assert.ok(html.indexOf('¿Tu camión entró y pudo maniobrar?') < html.indexOf('¿Qué estuvo bien?'));
+  assert.ok(html.indexOf('¿Es apto para tu camión?') < html.indexOf('¿Tu camión entró y pudo maniobrar?'));
+  assert.ok(html.indexOf('¿Tu camión entró y pudo maniobrar?') < html.indexOf('Valorá tu experiencia'));
+});
+
+test('los íconos de la experiencia llevan cuántos lo marcaron, si se les dice', () => {
+  const html = bloqueDeValorar({ categoria: 'TyreShop', voto: 'Suitable', conteos: { atencion: 21, rapidez: 14 } });
+  assert.match(html.split('data-codigo="atencion"')[1].split('</button>')[0], /<b>21<\/b>/);
+  assert.ok(!html.split('data-codigo="precio"')[1].split('</button>')[0].includes('<b>'), 'sin marcas no hay número');
 });
 
 test('una categoría que no se conoce deja las manos y no inventa íconos', () => {
   const html = bloqueDeValorar({ categoria: 'Inventada', voto: 'Suitable' });
   assert.ok(html.includes('data-accion="mano"'));
   assert.ok(!html.includes('data-accion="destacado"'));
-  assert.ok(!html.includes('¿Qué estuvo bien?'));
+  assert.ok(!html.includes('Valorá tu experiencia'));
 });
 
 /* ---------------------------------------------------------------------------
@@ -180,17 +189,25 @@ test('una categoría que no se conoce deja las manos y no inventa íconos', () =
 
 const gomeria = { id: 'g1', name: 'Gomería El Rulo', category: 'TyreShop', address: 'Av. Gral. Paz 10.400', latitude: -34.6, longitude: -58.4 };
 
-test('la hoja de llegada: Llegaste a…, Valorá tu experiencia, la ayuda, los íconos, LISTO y Ahora no', () => {
+test('la hoja de llegada: Llegaste a…, ¿Es apto? con lo que paga, ¿Cómo te fue?, los íconos, LISTO y Ahora no', () => {
   const html = hojaDeLlegada(gomeria, { voto: null, destacados: [] });
 
-  assert.ok(html.includes('<b>Llegaste a Gomería El Rulo</b>'));
-  assert.ok(html.includes('Gomería · Av. Gral. Paz 10.400'));
-  assert.ok(html.includes('Valorá tu experiencia'));
-  assert.ok(html.includes('¿Tu camión entró y pudo maniobrar?'));
-  assert.ok(html.includes('¿Qué estuvo bien?'));
+  assert.ok(html.includes('Llegaste a'));
+  assert.ok(html.includes('Gomería El Rulo'));
+  assert.ok(html.includes('Av. Gral. Paz 10.400'));
+  assert.match(html, /¿Es apto para tu camión\?[\s\S]*\+2 EXP/);
+  assert.ok(html.includes('¿Cómo te fue?'));
+  assert.ok(html.indexOf('¿Es apto para tu camión?') < html.indexOf('¿Cómo te fue?'));
   assert.deepEqual([...html.matchAll(/data-codigo="(\w+)"/g)].map((m) => m[1]), ['atencion', 'rapidez', 'precio']);
+  assert.ok(html.includes(ICONOS.apreton), 'Atención es el apretón de manos');
   assert.ok(html.includes('data-accion="listo"') && html.includes('>Listo<'));
   assert.ok(html.includes('data-accion="ahora-no"') && html.includes('>Ahora no<'));
+});
+
+test('la hoja de llegada lleva los volantes del lugar, si alguien lo votó', () => {
+  assert.ok(!hojaDeLlegada(gomeria).includes('volantes'));
+  const votada = hojaDeLlegada({ ...gomeria, community: { suitable: 33, notSuitable: 5 } });
+  assert.ok(votada.includes('aria-label="4,3 de 5 volantes"'));
 });
 
 test('LISTO está apagado sin mano elegida y prendido con mano', () => {
@@ -205,7 +222,7 @@ test('LISTO está apagado sin mano elegida y prendido con mano', () => {
 test('la hoja de llegada de un lugar de comida lleva baños, atención y comida', () => {
   const html = hojaDeLlegada({ ...gomeria, name: 'Parador La Ruta', category: 'TruckFriendlyEatery', address: 'Ruta 9 km 52' }, { voto: 'Suitable', destacados: [] });
   assert.deepEqual([...html.matchAll(/data-codigo="(\w+)"/g)].map((m) => m[1]), ['banos', 'atencion', 'comida']);
-  assert.ok(html.includes('Comida · Ruta 9 km 52'));
+  assert.ok(html.includes('Ruta 9 km 52'));
 });
 
 /* ---------------------------------------------------------------------------
@@ -257,31 +274,41 @@ test('fichaDeLugar suma el resumen, los destacados ordenados y la categoría', (
   assert.deepEqual(f.tusDestacados, ['comida']);
 });
 
-test('la ficha a medias: nombre, sub, resumen, íconos con su conteo y las píldoras; sin las manos', () => {
+test('la ficha a medias (GPS sobrio): categoría y dirección, nombre, volantes, las acciones y ¿Es apto? con las manos', () => {
   const html = fichaLugar(fichaDeLugar(parador(), { camion }), { estado: 'medio' });
 
   assert.ok(html.includes('Parador La Ruta'));
   assert.ok(html.includes('Comida · Ruta 9 km 52'));
-  assert.ok(html.includes('87 %') && html.includes('apto') && html.includes('38 camioneros'));
-  assert.deepEqual([...html.matchAll(/data-chip="(\w+)"[^>]*>[\s\S]*?<small>(\d+)<\/small>/g)].map((m) => [m[1], m[2]]),
-    [['comida', '30'], ['banos', '21'], ['atencion', '17']]);
+  assert.ok(html.includes('aria-label="4,3 de 5 volantes"') && html.includes('38 camioneros'));
   assert.ok(html.includes('data-accion="ir"') && html.includes('data-accion="llamar"') && html.includes('data-accion="compartir"'));
   assert.ok(html.includes('data-accion="cerrar"'));
-  assert.ok(!html.includes('data-accion="mano"'), 'las manos son de la ficha entera');
+  assert.ok(html.includes('¿Es apto para tu camión?'));
+  assert.ok(html.indexOf('data-accion="ir"') < html.indexOf('data-accion="mano"'), 'Ir va antes que las manos');
+  assert.ok(!html.includes('data-chip='), 'los conteos van en los íconos de la ficha entera, no en chips');
   assert.ok(!html.includes('data-accion="destacado"'));
   assert.ok(!html.includes('Verificado'));
 });
 
-test('la ficha entera suma lo verificado, la comunidad, las manos y los íconos para marcar', () => {
+test('la ficha entera suma lo verificado, la comunidad y los íconos para marcar con su conteo', () => {
   const html = fichaLugar(fichaDeLugar(parador(), { camion }), { estado: 'entera' });
 
   assert.ok(html.includes('Verificado · recibe semis'));
   assert.ok(/data-accion="mano"[^>]*data-veredicto="Suitable"/.test(html));
-  assert.ok(html.includes('¿Es apto para El Rayo?'));
-  assert.ok(html.includes('¿Qué estuvo bien?'));
+  assert.ok(html.includes('Valorá tu experiencia'));
   assert.deepEqual([...html.matchAll(/data-accion="destacado"[^>]*data-codigo="(\w+)"/g)].map((m) => m[1]), ['banos', 'atencion', 'comida']);
+  assert.match(html.split('data-codigo="comida"')[1].split('</button>')[0], /<b>30<\/b>/);
   assert.ok(/aria-pressed="true"/.test(botonDe(html, 'data-accion="destacado"[^>]*data-codigo="comida"')));
   assert.ok(html.includes('data-accion="cerrar"'));
+  // Una sola vez cada cosa: la entera no repite las acciones ni las manos de la parte de arriba.
+  assert.equal(html.match(/data-accion="ir"/g).length, 1);
+  assert.equal(html.match(/data-accion="mano"/g).length, 2);
+});
+
+test('la ficha dice cuántos con un camión como el tuyo lo recomiendan, si hay', () => {
+  const con = fichaLugar(fichaDeLugar(parador({ community: { ...parador().community, forYourTruck: { suitable: 12, notSuitable: 1 } } }), { camion }));
+  assert.ok(con.includes('12 como el tuyo lo recomiendan'));
+  const sin = fichaLugar(fichaDeLugar(parador({ community: { ...parador().community, forYourTruck: { suitable: 0, notSuitable: 2 } } }), { camion }));
+  assert.ok(!sin.includes('como el tuyo lo recomiendan'));
 });
 
 test('sin decir el estado la ficha se dibuja entera', () => {
@@ -305,8 +332,8 @@ test('sin votos la ficha dice que nadie la valoró y no inventa un porcentaje', 
   assert.equal(f.resumen, null);
   const html = fichaLugar(f, { estado: 'medio' });
   assert.ok(html.includes('Nadie la valoró todavía'));
+  assert.ok(!html.includes('volantes'));
   assert.ok(!html.includes('%'));
-  assert.ok(!html.includes('data-chip='), 'sin íconos marcados no hay chips');
 });
 
 test('un lugar sin teléfono no ofrece Llamar', () => {
@@ -336,7 +363,8 @@ test('ningún texto del lugar se dibuja sin escapar, en ninguna de las cuatro pi
     hojaDeLlegada(feo, { voto: null }),
     tarjetaDeParada({ poi: feo, minutos: 6 })
   ]) {
-    assert.ok(!html.includes('<img') && !html.includes('<script') && !html.includes('<i>raro') && !html.includes('<b>yo'), html.slice(0, 200));
+    // '<img src=x': la llegada lleva su propio <img>, el del mono; lo que no puede estar es el del nombre.
+    assert.ok(!html.includes('<img src=x') && !html.includes('<script') && !html.includes('<i>raro') && !html.includes('<b>yo'), html.slice(0, 200));
   }
 
   assert.ok(!tarjetaDeParada({ poi: feo, minutos: 6 }).includes('data-lugar="q"1"'), 'el id también se escapa en el atributo');

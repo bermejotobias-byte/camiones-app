@@ -470,7 +470,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
   }
 
   function drawCapas() {
-    const hoja = sheetAs('gps-hoja-capas');
+    const hoja = sheetAs('gps-hoja-capas gps-vidrio');
     hoja.innerHTML = hojaCapas({
       capas: capasActivas(prefs),
       categorias: prefs.lugares?.categorias ?? [],
@@ -580,12 +580,12 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const { capa, categoria, nombre } = aporte;
 
     capa.innerHTML = aporte.galibo
-      ? `<div class="gps-hoja-aportar">${hojaGalibo({ valor: aporte.galibo.valor })}${aporte.galibo.otro ? otroGaliboMarkup() : ''}</div>`
+      ? `<div class="gps-hoja-aportar gps-vidrio">${hojaGalibo({ valor: aporte.galibo.valor })}${aporte.galibo.otro ? otroGaliboMarkup() : ''}</div>`
       : categoria
         ? `${cabeceraSimple('Nuevo lugar')}
          <div class="gps-pin-fijo" aria-hidden="true">${calcomania('lugarMas', 44)}</div>
-         <div class="gps-hoja-marcar">${hojaMarcar({ categoria, nombre })}</div>`
-        : `<div class="gps-hoja-aportar">${hojaAportar()}</div>`;
+         <div class="gps-hoja-marcar gps-vidrio">${hojaMarcar({ categoria, nombre })}</div>`
+        : `<div class="gps-hoja-aportar gps-vidrio">${hojaAportar()}</div>`;
 
     capa.onclick = (event) => {
       const boton = event.target.closest('[data-accion]');
@@ -950,7 +950,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
   }
 
   function drawFichaReporte() {
-    const hoja = sheetAs('gps-hoja-ficha');
+    const hoja = sheetAs('gps-hoja-ficha gps-vidrio');
     hoja.innerHTML = fichaReporte(fichaReporteAbierta, { ahora: Date.now() });
 
     hoja.onclick = (event) => {
@@ -1098,7 +1098,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
   }
 
   const fichaCtl = crearFicha({
-    nodo: () => sheetAs('gps-hoja-ficha'),
+    nodo: () => sheetAs('gps-hoja-ficha gps-vidrio'),
     camion: selectedTruck,
     posicion: () => ultimaPosicion,
     api,
@@ -1133,7 +1133,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
   let lugaresDelViaje = [];       // todos los lugares de la app
 
   const llegada = crearLlegada({
-    nodo: () => sheetAs('gps-hoja-llegada'),
+    nodo: () => sheetAs('gps-hoja-llegada gps-vidrio'),
     camion: selectedTruck,
     api,
     toast,

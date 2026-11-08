@@ -20,7 +20,11 @@ function bloque(selector, texto = css) {
   return m[2];
 }
 
-const TOKENS = ['--gps-vidrio', '--gps-vidrio-filo', '--gps-luz', '--gps-sep', '--gps-tenue'];
+const TOKENS = [
+  '--gps-vidrio', '--gps-vidrio-filo', '--gps-luz', '--gps-sep', '--gps-tenue',
+  // Tarea 4: los volantes y lo que paga una accion.
+  '--gps-vol-fondo', '--gps-vol-lleno', '--gps-premio-tx', '--gps-premio-fondo', '--gps-premio-filo'
+];
 
 test('Inter va vendorizada y primera en --gps-ui', () => {
   assert.match(css, /@font-face\s*\{[^}]*font-family:\s*['"]Inter['"][^}]*url\(['"]\/fonts\/inter\/InterVariable\.woff2['"]\)/);
@@ -85,4 +89,13 @@ test('con la pregunta de reanudar arriba, la hoja de reposo se va: dos vidrios a
   // Se pone al crear la pregunta, sigue al estado y se saca al quitarla.
   assert.equal(navigate.match(/classList\.toggle\('is-preguntando'/g)?.length, 2);
   assert.match(navigate, /classList\.remove\('is-preguntando'\)/);
+});
+
+/* La hoja a medias se corta al 62 % de la pantalla. Con 28 px un nombre largo ocupaba tres renglones
+   (94 px, medido el 08/11/2026) y el corte se llevaba las manos de "¿Es apto?". */
+test('en la ficha de un lugar el nombre entra en dos renglones', () => {
+  const t = bloque('.gps-ficha-medio > .gps-ficha-cabeza .gps-titulo');
+  assert.match(t, /font-size:\s*24px/);
+  assert.match(t, /-webkit-line-clamp:\s*2/);
+  assert.match(t, /overflow:\s*hidden/);
 });
