@@ -9,7 +9,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { estadoDeBanda, resumenRestante, textoDeAviso, preguntaDeReanudar, tarjetaReanudar, preguntaDeSalida } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/viaje.js';
+import { estadoDeBanda, resumenRestante, textoDeAviso, preguntaDeReanudar, tarjetaReanudar, preguntaDeSalida, montarViaje, proximoAviso } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/viaje.js';
+import { Nodo } from './dom-falso.mjs';
 import { ICONOS, dibujo } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/piezas.js';
 import { arrivalTime } from '../../src/TruckNavigator.Api/wwwroot/js/ui.js';
 
@@ -265,4 +266,112 @@ test('al invitado no se le prometen kilómetros: su viaje no se guarda', () => {
   assert.deepEqual(p.options.map((o) => o.id), ['arrived', 'abandon', 'stay']);
   assert.doesNotMatch(p.message, /acredit/);
   assert.match(p.message, /no se guarda/);
+});
+
+/* ---------------------------------------------------------------------------
+   Manejando (el GPS sobrio): los cuatro estados de la pantalla del viaje
+--------------------------------------------------------------------------- */
+
+/** Monta la pantalla sobre el DOM de juguete. */
+function montar() {
+  globalThis.document = { createElement: (tag) => new Nodo(tag) };
+  const host = new Nodo('div');
+  return { host, viaje: montarViaje(host, {}) };
+}
+
+/** Oculto por el atributo del marcado o por la propiedad que puso el código. */
+const oculto = (n) => (n.hidden !== undefined ? n.hidden : 'hidden' in n.attrs);
+
+/** Hay al menos uno que se ve: ni él ni nadie arriba suyo está oculto. */
+function seVe(host, selector) {
+  return host.querySelectorAll(selector).some((n) => {
+    for (let x = n; x && x !== host; x = x.padre) if (oculto(x)) return false;
+    return true;
+  });
+}
+
+const GENERAL = { modo: 'mapa', destino: 'Rodolfo Walsh', hora: '16:50', resto: '23 min • 18,1 km', tarjetas: [] };
+
+test('la vista general dice adónde llegás y no lleva la barra', () => {
+  const { host, viaje } = montar();
+  viaje.general(GENERAL);
+
+  const hoja = host.querySelector('#gps-general-hoja');
+  assert.ok(seVe(host, '#gps-general-hoja'));
+  assert.match(hoja.innerHTML, /Llegás a Rodolfo Walsh/);
+  assert.match(hoja.innerHTML, /16:50/);
+  assert.doesNotMatch(hoja.innerHTML, /gps-barra-red/);
+  assert.match(hoja.innerHTML, /data-accion="reanudar"[^>]*>.*Seguir viaje/s);
+});
+
+test('la vista general muestra lo próximo del camino, si hay', () => {
+  const { host, viaje } = montar();
+  viaje.general({ ...GENERAL, proximo: { calcomania: 'galiboOk', titulo: 'Gálibo de 4,50 m en 9,1 km', sub: 'Pasás' } });
+  assert.match(host.querySelector('#gps-general-hoja').innerHTML, /Gálibo de 4,50 m en 9,1 km/);
+});
+
+test('la cruz y el S.O.S. siguen en los tres estados (y en la lista)', () => {
+  const estados = {
+    siguiendo: () => {},
+    movido: (v) => v.movido(true),
+    general: (v) => v.general(GENERAL),
+    lista: (v) => v.general({ ...GENERAL, modo: 'lista' })
+  };
+
+  for (const [nombre, poner] of Object.entries(estados)) {
+    const { host, viaje } = montar();
+    poner(viaje);
+    assert.ok(seVe(host, '[data-accion="salir"]'), `${nombre}: falta la salida`);
+    assert.ok(seVe(host, '[data-accion="sos"]'), `${nombre}: falta el S.O.S.`);
+  }
+});
+
+test('al volver de la vista general la cruz vuelve a su lugar y la hoja de la general se va', () => {
+  const { host, viaje } = montar();
+  viaje.general(GENERAL);
+  viaje.general(null);
+  assert.ok(seVe(host, '#stop-nav'));
+  assert.ok(!seVe(host, '#gps-general-hoja'));
+  assert.ok(seVe(host, '#gps-hoja'));
+});
+
+test('la lista apila las rutas con su barra; la que se sigue dice "Tu ruta"', () => {
+  const { host, viaje } = montar();
+  viaje.general({
+    ...GENERAL,
+    modo: 'lista',
+    tarjetas: [
+      { accion: 'reanudar', tiempo: '23 min', km: '18,1 km', por: 'Av. Dorrego', red: 79 },
+      { accion: 'ir', indice: 1, tiempo: '24 min', km: '19 km', por: 'Av. Rivadavia', red: 43 }
+    ]
+  });
+
+  assert.ok(seVe(host, '#gps-lista'));
+  assert.ok(!seVe(host, '#gps-general-hoja'));
+  const tarjetas = host.querySelectorAll('.gps-tarjeta-ruta');
+  assert.equal(tarjetas.length, 2);
+  assert.equal(host.querySelectorAll('.gps-barra-red').length, 2);
+  assert.match(tarjetas[0].innerHTML, /Tu ruta/);
+  assert.equal(tarjetas[1].attrs['data-indice'], '1');
+});
+
+test('el pie dice cuánto se anduvo con una raya que avanza', () => {
+  const { host, viaje } = montar();
+  viaje.hoja({ segundos: 1380, metros: 18100, progreso: 0.25 });
+  assert.equal(host.querySelector('#gps-riel').style.width, '25%');
+  viaje.hoja({ segundos: 1380, metros: 18100, progreso: 7 });
+  assert.equal(host.querySelector('#gps-riel').style.width, '100%');
+});
+
+test('lo próximo del camino es el primer aviso que todavía no se pasó', () => {
+  const avisos = [{ tipo: 'radar', at: 100 }, { tipo: 'galibo', at: 900, metres: 4.5 }];
+  assert.deepEqual(proximoAviso(avisos, 300), { tipo: 'galibo', at: 900, metres: 4.5, meters: 600 });
+  assert.equal(proximoAviso(avisos, 1000), null);
+  assert.equal(proximoAviso([], 0), null);
+});
+
+test('un aviso lejano se dice en km', () => {
+  const t = textoDeAviso({ tipo: 'galibo', metres: 4.5, meters: 9100 });
+  assert.match(t.titulo, /en 9,1 km$/);
+  assert.match(textoDeAviso({ tipo: 'galibo', metres: 4.5, meters: 190 }).titulo, /en 190 m$/);
 });

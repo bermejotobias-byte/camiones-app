@@ -1,20 +1,20 @@
 /**
  * La pantalla del viaje: lo que se ve mientras el camion anda.
  *
- * Cinco piezas, cada una en su lugar, con las medidas de waze-06 (ver
- * docs/superpowers/specs/2026-09-16-gps-waze-design.md, seccion 2):
+ * El GPS sobrio (08/11/2026, docs/diseno/prototipo-gps-sobrio/): las piezas
+ * de Waze en el mismo lugar, con la piel de vidrio que flota a 12 px:
  *
- *   · la BANDA negra de arriba, con la flecha de la maniobra, la distancia en
- *     27 sp y la calle que viene en 24 sp celeste; compacta, de 57, cuando
- *     hay una hoja abierta encima del mapa;
- *   · el COSTADO derecho: sonido y S.O.S., circulos de 52;
- *   · la pildora negra con la CALLE ACTUAL, 18 sp negrita, a 155 del borde;
- *   · el boton amarillo de APORTAR, de 63, donde Waze pone reportar;
- *   · la HOJA de abajo, de 137: la hora de llegada en 25 sp con el
- *     resto en 20, y la vista general;
+ *   · la BANDA de arriba, con la flecha de la maniobra, la distancia y la
+ *     calle que viene en celeste; se va en la vista general;
+ *   · el COSTADO derecho: sonido y S.O.S., teclas de 52;
+ *   · la pildora con la CALLE ACTUAL, arriba del pie;
+ *   · el boton celeste de APORTAR;
+ *   · el PIE: "Llegás a las", la hora, lo que falta, la raya de lo andado y
+ *     la vista general;
  *   · SALIR, la cruz, en su propia capa (AD-52): estaba adentro de la hoja,
  *     y la hoja se esconde apenas se toca el mapa o se abre la vista
- *     general. Un toque al mapa y no habia como salir del viaje.
+ *     general. Un toque al mapa y no habia como salir del viaje. En la vista
+ *     general la hoja trae su propio "Salir", y en la lista el pie su cruz.
  *
  * Este modulo dibuja y actualiza; no sabe de GPS ni de rutas. Quien lo monta
  * le dice que mostrar y que hacer cuando se toca algo. Las piezas se
@@ -25,7 +25,7 @@
  * y esta probado en tests/web/viaje.test.mjs.
  */
 
-import { iconoDeManiobra, calcomania, circulo, dibujo, pildora } from './piezas.js';
+import { iconoDeManiobra, calcomania, circulo, dibujo } from './piezas.js';
 import { formatDistance, formatDuration, arrivalTime, escapeHtml } from '../ui.js';
 import { tarjetaDeRutaMarkup, nombreCorto } from './rutas.js';
 import { tipoDeReporte } from './reportes.js';
@@ -182,7 +182,11 @@ const metrosConComa = (valor) => Number(valor).toFixed(2).replace('.', ',');
 export function textoDeAviso(alerta, camion = null) {
   if (!alerta) return null;
 
-  const distancia = `en ${Math.round(alerta.meters ?? 0)} m`;
+  // Lo de la vista general puede estar a kilometros: "en 9100 m" no se lee.
+  const metros = Math.round(alerta.meters ?? 0);
+  const distancia = metros >= 1000
+    ? `en ${(metros / 1000).toFixed(1).replace('.', ',')} km`
+    : `en ${metros} m`;
 
   if (alerta.tipo === 'galibo') {
     const pasa = camion?.name
@@ -250,6 +254,16 @@ export function textoDeAviso(alerta, camion = null) {
   }
 
   return null;
+}
+
+/**
+ * Lo proximo del camino para la vista general: el primer aviso de la ruta que
+ * todavia no se paso, con cuanto falta. `alerts` es la lista ordenada de
+ * `alertsAlongRoute`; `travelled`, lo andado sobre la ruta.
+ */
+export function proximoAviso(alerts, travelled) {
+  const alerta = (alerts ?? []).find((a) => a.at > (travelled ?? 0));
+  return alerta ? { ...alerta, meters: Math.round(alerta.at - (travelled ?? 0)) } : null;
 }
 
 /* ---------------------------------------------------------------------------
@@ -329,34 +343,63 @@ const bandaMarkup = () => `
 
 const costadoMarkup = (vozApagada) => `
   <div class="gps-costado">
-    ${circulo(dibujo(vozApagada ? 'sonidoApagado' : 'sonido', 26), { clase: 'negro', id: 'gps-voz', etiqueta: vozApagada ? 'Activar la voz' : 'Silenciar la voz' })}
-    ${circulo('SOS', { clase: 'sos', id: 'gps-sos', etiqueta: 'Emergencia' })}
+    <button type="button" class="gps-tecla${vozApagada ? ' apagado' : ''}" id="gps-voz" aria-label="${vozApagada ? 'Activar la voz' : 'Silenciar la voz'}">${dibujo(vozApagada ? 'sonidoApagado' : 'sonido', 22)}</button>
+    <button type="button" class="gps-tecla sos" id="gps-sos" data-accion="sos" aria-label="Emergencia">S.O.S.</button>
   </div>`;
 
 /**
- * "Volver a centrar", medida en waze-08: 62 dp, radio 20, el circulo claro de
- * 36 con la cruceta, el texto en 20 y el resto en 16 gris, y la pildora de
- * "Vista general" de 132 x 37. Reemplaza a la hoja mientras el mapa esta
- * movido.
+ * "Volver a centrar": mientras el mapa esta movido, el pie deja lugar a esta
+ * hoja con el boton que manda y, debajo, "Vista general". La cruz de salir
+ * queda a la derecha del boton, en su propia capa.
  */
 const recentrarMarkup = () => `
-  <div class="gps-recentrar" id="gps-recentrar" hidden>
-    ${circulo(dibujo('centrar', 22), { clase: 'claro', id: 'gps-recentrar-boton', etiqueta: 'Volver a centrar' })}
-    <div class="gps-recentrar-texto"><b>Volver a centrar</b><span id="gps-recentrar-restante"></span></div>
-    ${pildora('Vista general', { clase: 'chip', id: 'gps-recentrar-general' })}
+  <div class="gps-recentrar gps-vidrio" id="gps-recentrar" hidden>
+    <div class="gps-recentrar-fila">
+      <button type="button" class="gps-btn-uno" id="gps-recentrar-boton">${dibujo('centrar', 21, 2.2)}Volver a centrar</button>
+      <span class="gps-hueco-salir" aria-hidden="true"></span>
+    </div>
+    <button type="button" class="gps-recentrar-general" id="gps-recentrar-general">Vista general</button>
   </div>`;
 
 /**
- * La vista general (waze-02 y waze-01): el conmutador Mapa / Lista de
- * 155 x 40 debajo de la banda compacta, y las tarjetas de ruta abajo — una
- * sola sobre el mapa, o todas apiladas sobre el mapa atenuado.
+ * La vista general: el conmutador Mapa / Lista arriba; en Mapa, la hoja con
+ * adonde y a que hora se llega, lo proximo del camino, Salir y Seguir viaje;
+ * en Lista, las rutas apiladas sobre el mapa velado y un pie chico con volver,
+ * la hora y la cruz.
  */
 const generalMarkup = () => `
   <div class="gps-conmutador" id="gps-conmutador" hidden>
     <button type="button" data-modo="mapa" class="is-on">Mapa</button>
     <button type="button" data-modo="lista">Lista</button>
   </div>
-  <div class="gps-tarjetas" id="gps-tarjetas" hidden></div>`;
+  <div class="gps-lista" id="gps-lista" hidden>
+    <p class="gps-lista-cab"><b id="gps-lista-destino"></b><span id="gps-lista-hora"></span></p>
+    <div class="gps-tarjetas" id="gps-tarjetas"></div>
+  </div>
+  <div class="gps-general gps-vidrio gps-flota" id="gps-general-hoja" hidden></div>
+  <div class="gps-lista-pie gps-vidrio gps-flota" id="gps-lista-pie" hidden>
+    <button type="button" class="gps-tecla" data-accion="salir" aria-label="Salir del viaje">${dibujo('cerrar', 20, 2.4)}</button>
+    <div class="gps-eta"><small>Llegás a las</small><b id="gps-lista-pie-hora"></b><span id="gps-lista-pie-resto"></span></div>
+    <button type="button" class="gps-tecla sos" data-accion="sos" aria-label="Emergencia">S.O.S.</button>
+  </div>`;
+
+/** La hoja de la vista general en modo Mapa. Sin la barra: aca importa adonde y cuando. */
+function generalHojaMarkup({ destino = '', hora = '—', resto = '', proximo = null }) {
+  return `
+    <div class="gps-manija ancha"></div>
+    <p class="gps-general-a">${destino ? `Llegás a ${escapeHtml(destino)}` : 'Llegás'}</p>
+    <div class="gps-general-cifras"><b>${escapeHtml(hora)}</b>${resto ? `<em class="gps-tag">${escapeHtml(resto)}</em>` : ''}</div>
+    ${proximo ? `
+      <div class="gps-sep"></div>
+      <div class="gps-fila gps-general-proximo">
+        <span class="gps-fila-ico">${calcomania(proximo.calcomania, 28)}</span>
+        <span class="gps-fila-texto"><b>${escapeHtml(proximo.titulo)}</b>${proximo.sub ? `<span class="gris">${escapeHtml(proximo.sub)}</span>` : ''}</span>
+      </div>` : ''}
+    <div class="gps-acciones">
+      <button type="button" class="gps-btn-dos" data-accion="salir">Salir</button>
+      <button type="button" class="gps-btn-uno" data-accion="reanudar">${dibujo('flecha', 21, 2.4)}Seguir viaje</button>
+    </div>`;
+}
 
 /**
  * Salir del viaje: la cruz de 45, en su propia capa y siempre a mano.
@@ -370,16 +413,16 @@ const generalMarkup = () => `
  * sube a la fila del conmutador, porque abajo estan las tarjetas.
  */
 const salirMarkup = () => `
-  ${circulo(dibujo('cerrar', 24), { clase: 'chico gps-salir', id: 'stop-nav', etiqueta: 'Salir del viaje' })}`;
+  <button type="button" class="gps-tecla gps-salir" id="stop-nav" data-accion="salir" aria-label="Salir del viaje">${dibujo('cerrar', 20, 2.4)}</button>`;
 
 const hojaMarkup = () => `
-  <div class="gps-hoja-viaje" id="gps-hoja">
-    <div class="gps-manija"></div>
+  <div class="gps-hoja-viaje gps-vidrio" id="gps-hoja">
     <div class="gps-hoja-viaje-fila">
-      <span class="gps-hoja-hueco" aria-hidden="true"></span>
-      <div class="gps-eta"><b id="gps-hora"></b><span id="gps-restante"></span></div>
-      ${circulo(dibujo('rutas', 24), { clase: 'chico', id: 'gps-general', etiqueta: 'Vista general' })}
+      <span class="gps-hueco-salir" aria-hidden="true"></span>
+      <div class="gps-eta"><small id="gps-llegas">Llegás a las</small><b id="gps-hora"></b><span id="gps-restante"></span></div>
+      <button type="button" class="gps-tecla" id="gps-general" aria-label="Vista general">${dibujo('rutas', 22)}</button>
     </div>
+    <div class="gps-riel"><i id="gps-riel"></i></div>
   </div>`;
 
 /**
@@ -401,7 +444,7 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
       <div class="gps-aviso-texto"><b></b><span></span></div>
       ${circulo(dibujo('cerrar', 22), { clase: 'chico plano', id: 'gps-aviso-cerrar', etiqueta: 'Cerrar el aviso' })}
     </div>
-    <button type="button" class="gps-aportar" id="gps-aportar" aria-label="Aportar un lugar">${calcomania('lugarMas', 36)}</button>
+    <button type="button" class="gps-aportar" id="gps-aportar" aria-label="Aportar un lugar">${dibujo('pinMas', 28, 2.2)}</button>
     ${recentrarMarkup()}
     ${generalMarkup()}
     ${hojaMarkup()}
@@ -423,8 +466,20 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
   tocar('#gps-recentrar-boton', alRecentrar);
   tocar('#gps-recentrar-general', alVistaGeneral);
 
-  for (const boton of capa.querySelectorAll('#gps-conmutador button')) {
+  for (const boton of capa.querySelectorAll('[data-modo]')) {
     boton.addEventListener('click', () => alModo?.(boton.dataset.modo));
+  }
+
+  // La hoja de la general y el pie de la lista traen su Salir, su S.O.S. y su
+  // Seguir viaje; se atienden por delegacion porque la hoja se rehace.
+  for (const panel of ['#gps-general-hoja', '#gps-lista-pie']) {
+    q(panel).addEventListener('click', (event) => {
+      const boton = event.target.closest('[data-accion]');
+      const accion = boton?.dataset.accion;
+      if (accion === 'salir') alSalir?.();
+      if (accion === 'sos') alSos?.();
+      if (accion === 'reanudar') alReanudar?.();
+    });
   }
 
   // Las tarjetas se rehacen en cada estado; sus botones se atienden por
@@ -487,26 +542,44 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
       }
     },
 
-    /** La hora de llegada y lo que falta. Sin cifras, guiones. */
-    hoja({ segundos = null, metros = null } = {}) {
-      poner('#gps-hora', segundos === null ? '—' : arrivalTime(segundos));
+    /**
+     * La hora de llegada, lo que falta y el riel de lo andado (0 a 1). Sin
+     * cifras, guiones.
+     */
+    hoja({ segundos = null, metros = null, progreso = null } = {}) {
+      const hora = segundos === null ? '—' : arrivalTime(segundos);
+      poner('#gps-hora', hora);
+      poner('#gps-llegas', /^\d/.test(hora) ? 'Llegás a las' : 'Llegás');
       poner('#gps-restante', resumenRestante(segundos, metros));
-      poner('#gps-recentrar-restante', resumenRestante(segundos, metros));
+      const riel = q('#gps-riel');
+      if (riel && Number.isFinite(progreso)) {
+        const p = Math.round(Math.min(1, Math.max(0, progreso)) * 100);
+        riel.style.width = `${p}%`;
+      }
     },
 
     /**
      * La vista general del viaje, o nada para volver al viaje.
      *
-     * @param {{modo: 'mapa'|'lista', tarjetas: object[]}|null} estado
-     *   cada tarjeta: { tiempo, hora, km, por, red, accion: 'reanudar'|'ir', indice }
+     * @param {{modo: 'mapa'|'lista', destino?: string, hora?: string, resto?: string,
+     *   proximo?: {calcomania: string, titulo: string, sub?: string}|null,
+     *   tarjetas: object[]}|null} estado
+     *   cada tarjeta: { tiempo, km, por, red, accion: 'reanudar'|'ir', indice }
      */
     general(estado) {
       const activa = Boolean(estado);
+      const lista = activa && estado.modo === 'lista';
       capa.classList.toggle('general', activa);
-      capa.classList.toggle('lista', activa && estado.modo === 'lista');
+      capa.classList.toggle('lista', lista);
       q('#gps-conmutador').hidden = !activa;
-      q('#gps-tarjetas').hidden = !activa;
-      q('#gps-banda').classList.toggle('compacta', activa);
+      q('#gps-general-hoja').hidden = !activa || lista;
+      q('#gps-lista').hidden = !lista;
+      q('#gps-lista-pie').hidden = !lista;
+      // En la general la hoja trae su Salir y la lista su cruz: la de siempre
+      // se esconde para no haber dos. La banda tampoco: aca no se maniobra.
+      q('#stop-nav').hidden = activa;
+      q('#gps-banda').hidden = activa;
+      q('#gps-hoja').hidden = activa;
 
       if (!activa) return;
 
@@ -514,9 +587,18 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
         boton.classList.toggle('is-on', boton.dataset.modo === estado.modo);
       }
 
+      if (!lista) {
+        q('#gps-general-hoja').innerHTML = generalHojaMarkup(estado);
+        return;
+      }
+
+      poner('#gps-lista-destino', estado.destino ?? '');
+      poner('#gps-lista-hora', estado.hora ? `llegás ${estado.hora}` : '');
+      poner('#gps-lista-pie-hora', estado.hora ?? '—');
+      poner('#gps-lista-pie-resto', estado.resto ?? '');
       q('#gps-tarjetas').innerHTML = (estado.tarjetas ?? []).map((t) => tarjetaDeRutaMarkup({
         ...t,
-        accion: t.accion === 'reanudar' ? 'Reanudar' : 'Ir',
+        elegida: t.accion === 'reanudar',
         datos: t.accion === 'reanudar' ? 'data-accion="reanudar"' : `data-accion="ir" data-indice="${t.indice}"`
       })).join('');
     },
@@ -547,7 +629,7 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
     voz(apagada) {
       const boton = q('#gps-voz');
       if (!boton) return;
-      boton.innerHTML = dibujo(apagada ? 'sonidoApagado' : 'sonido', 26);
+      boton.innerHTML = dibujo(apagada ? 'sonidoApagado' : 'sonido', 22);
       boton.setAttribute('aria-label', apagada ? 'Activar la voz' : 'Silenciar la voz');
       boton.classList.toggle('apagado', Boolean(apagada));
     },

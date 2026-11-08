@@ -24,7 +24,7 @@ import {
   alertsAlongRoute, pendingRouteAlert, speakableAlert, maneuverArrowPath
 } from '../navigation.js';
 import * as gl from '../map.js';
-import { montarViaje, estadoDeBanda, globosDeRuta, textoDeAviso, tarjetaReanudar, preguntaDeSalida } from '../mapa/viaje.js';
+import { montarViaje, estadoDeBanda, globosDeRuta, textoDeAviso, tarjetaReanudar, preguntaDeSalida, proximoAviso, resumenRestante } from '../mapa/viaje.js';
 import { dibujo, calcomania, pildora } from '../mapa/piezas.js';
 import {
   porDonde, opcionesDeRuta, elegirAlternativa, mismaRuta, porcentajeEnRed, nombreCorto,
@@ -1782,7 +1782,11 @@ export function navigateView(host, { openDrawer, go, puede }) {
     }));
 
     viaje.hoja(navState
-      ? { segundos: navState.remainingSeconds, metros: navState.remainingMeters }
+      ? {
+        segundos: navState.remainingSeconds,
+        metros: navState.remainingMeters,
+        progreso: navState.travelledMeters / Math.max(1, navState.travelledMeters + navState.remainingMeters)
+      }
       // Sin posicion todavia, lo que dice la ruta que se sigue (o el viaje, si
       // tampoco hay ruta): asi cambiar de ruta se refleja antes del primer fix.
       : { segundos: route?.durationSeconds ?? trip?.plannedDurationSeconds ?? null, metros: route?.distanceMeters ?? trip?.plannedDistanceMeters ?? null });
@@ -1845,8 +1849,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
     vistaGeneral = { modo: 'mapa', opciones: [] };
     pintarVistaGeneral();
 
-    // Aire para la banda compacta y el conmutador arriba, y la tarjeta abajo.
-    gl.fitRoute(route.geometry.coordinates, { top: 150, bottom: 260, left: 40, right: 40 });
+    // Aire para el conmutador arriba y la hoja de la general abajo (sin banda).
+    gl.fitRoute(route.geometry.coordinates, { top: 90, bottom: 330, left: 40, right: 70 });
   }
 
   function salirVistaGeneral() {
@@ -1903,7 +1907,18 @@ export function navigateView(host, { openDrawer, go, puede }) {
       tarjetas.push(...vistaGeneral.opciones.map(({ ruta, indice }) => tarjetaDeOpcion(ruta, indice)));
     }
 
-    viaje.general({ modo: vistaGeneral.modo, tarjetas });
+    const segundos = navState?.remainingSeconds ?? route?.durationSeconds ?? state.activeTrip?.plannedDurationSeconds ?? null;
+    const metros = navState?.remainingMeters ?? route?.distanceMeters ?? state.activeTrip?.plannedDistanceMeters ?? null;
+    const aviso = proximoAviso(routeAlerts, navState?.travelledMeters ?? 0);
+
+    viaje.general({
+      modo: vistaGeneral.modo,
+      destino: nombreCorto(state.activeTrip?.destinationLabel ?? destination?.label ?? ''),
+      hora: segundos === null ? '—' : arrivalTime(segundos),
+      resto: resumenRestante(segundos, metros),
+      proximo: aviso ? textoDeAviso(aviso, selectedTruck()) : null,
+      tarjetas
+    });
   }
 
   /**

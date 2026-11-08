@@ -13,7 +13,7 @@
  */
 
 import { abreviarCalle } from './viaje.js';
-import { calcomania, chip, dibujo, pildora, flechaIr } from './piezas.js';
+import { calcomania, chip, dibujo } from './piezas.js';
 import { escapeHtml } from '../ui.js';
 
 /* ---------------------------------------------------------------------------
@@ -223,24 +223,23 @@ export function barraDeLaRedMarkup(porcentaje) {
 --------------------------------------------------------------------------- */
 
 /**
- * Una tarjeta de ruta de la vista general del viaje: el tiempo, la pildora de
- * accion a la derecha, "20:06 • 32 km", "Por…" y la barra de la Red.
+ * Una tarjeta de ruta de "cambiar de ruta" durante el viaje: la tarjeta
+ * entera es el boton. El tiempo y los km, "Tu ruta" en la que se sigue,
+ * "Por…" y la barra de la Red con cuanto va por ella.
  *
- * @param {object} r  { tiempo, hora, km, por, accion, datos, red, elegida }
- *   `datos` son atributos para el boton de accion (data-*), ya escapados;
+ * @param {object} r  { tiempo, km, por, datos, red, elegida }
+ *   `datos` son atributos para el boton (data-*), ya escapados;
  *   `red` es el porcentaje por la Red (porcentajeEnRed).
  */
-export function tarjetaDeRutaMarkup({ tiempo, hora, km, por, accion, datos = '', red = 0, elegida = false }) {
+export function tarjetaDeRutaMarkup({ tiempo, km, por, datos = '', red = 0, elegida = false }) {
+  const p = Number.isFinite(red) ? Math.round(Math.min(100, Math.max(0, red))) : 0;
   return `
-  <div class="gps-tarjeta-ruta${elegida ? ' elegida' : ''}">
-    <div class="gps-tarjeta-ruta-cabeza">
-      <b>${escapeHtml(tiempo)}</b>
-      ${pildora(accion, { clase: 'celeste chica', icono: flechaIr(16), datos })}
-    </div>
-    <div class="gps-tarjeta-ruta-sub">${escapeHtml(hora)} <i>•</i> ${escapeHtml(km)}</div>
-    ${por ? `<div class="gps-tarjeta-ruta-por">${escapeHtml(por)}</div>` : ''}
-    ${barraDeLaRedMarkup(red)}
-  </div>`;
+  <button type="button" class="gps-tarjeta-ruta${elegida ? ' elegida' : ''}" ${datos}>
+    <span class="gps-ruta-cabeza"><b>${escapeHtml(tiempo)}</b><span>${escapeHtml(km ?? '')}</span>${elegida ? '<em class="gps-tag">Tu ruta</em>' : ''}</span>
+    ${por ? `<span class="gps-ruta-por">${escapeHtml(por)}</span>` : ''}
+    ${barraDeLaRedMarkup(p)}
+    <span class="gps-barra-tx"><span class="gps-ruta-estado"><b>${p} %</b> por la Red</span></span>
+  </button>`;
 }
 
 /* ---------------------------------------------------------------------------

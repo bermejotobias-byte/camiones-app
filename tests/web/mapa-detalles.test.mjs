@@ -141,8 +141,10 @@ test('la flecha del camión queda arriba de la píldora de la calle', () => {
   const corrimiento = Number(/VEHICLE_SCREEN_OFFSET = ([\d.]+)/.exec(mapa)[1]);
   const alto = 767;
 
+  // El pie de la píldora sale del CSS: si la píldora sube, el test lo ve.
+  const pie = Number(/bottom:\s*calc\((\d+)px/.exec(regla('.gps-calle'))[1]);
   const abajoDeLaFlecha = alto * (0.5 + corrimiento) + 25;
-  const arribaDeLaPildora = alto - 155 - 63;
+  const arribaDeLaPildora = alto - pie - 63;
 
   assert.ok(abajoDeLaFlecha < arribaDeLaPildora, `${abajoDeLaFlecha} contra ${arribaDeLaPildora}`);
 });

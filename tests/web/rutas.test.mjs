@@ -153,6 +153,18 @@ test('la tarjeta de ruta lleva la barra, no la línea de tiempo', () => {
   assert.ok(!html.includes('gps-lt'));
 });
 
+test('cambiar de ruta: la tarjeta entera se toca, dice cuánto va por la Red y la que se sigue dice "Tu ruta"', () => {
+  const html = tarjetaDeRutaMarkup({ tiempo: '23 min', km: '18,1 km', por: 'Av. Dorrego', red: 79, elegida: true, datos: 'data-accion="reanudar"' });
+  assert.match(html, /^\s*<button type="button" class="gps-tarjeta-ruta elegida" data-accion="reanudar">/);
+  assert.match(html, /<b>79 %<\/b> por la Red/);
+  assert.match(html, /Tu ruta/);
+  assert.doesNotMatch(html, /gps-pildora/);
+
+  const otra = tarjetaDeRutaMarkup({ tiempo: '24 min', km: '19 km', red: 43, datos: 'data-accion="ir" data-indice="1"' });
+  assert.doesNotMatch(otra, /Tu ruta/);
+  assert.match(otra, /data-indice="1"/);
+});
+
 /* ---------------------------------------------------------------------------
    La hoja de elegir ruta (el prototipo, tablero "Rutas")
 --------------------------------------------------------------------------- */

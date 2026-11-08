@@ -94,6 +94,8 @@ export class Nodo {
   addEventListener(tipo, f) { (this.oyentes[tipo] ??= []).push(f); }
   removeEventListener(tipo, f) { this.oyentes[tipo] = (this.oyentes[tipo] ?? []).filter((x) => x !== f); }
   replaceWith() {}
+  appendChild(nodo) { nodo.padre = this; this.hijos.push(nodo); return nodo; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
   /** Agrega marcado al principio o al final, sin tocar los hijos que ya estaban (como el navegador). */
   insertAdjacentHTML(donde, html) {
     const nuevos = partir(String(html), this);
