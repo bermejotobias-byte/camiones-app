@@ -16,7 +16,7 @@ import {
 } from './ui.js';
 
 import { fuentesView } from './views/fuentes.js';
-import { estadoDeSesion, permisos } from './sesion.js';
+import { estadoDeSesion, permisos, salidaDeInvitado } from './sesion.js';
 import { entradaView } from './entrada/entrada.js';
 import { hojaDeCuenta } from './cuenta.js';
 import { icono } from './iconos.js';
@@ -239,6 +239,15 @@ function mount() {
   const { nombre: name, args } = partirHash(location.hash);
 
   estado = estadoDeSesion(prefs, isSignedIn(), new Date());
+
+  // El invitado que pide el login: se le saca el sello para que vuelva a 'nueva' y la puerta
+  // monte el paso 'acceso'. Sin esto 'acceso' no es ruta y caia al mapa (no habia como entrar
+  // con una cuenta existente). La decision es pura y vive en sesion.js.
+  const limpiarInvitado = salidaDeInvitado(estado, name);
+  if (limpiarInvitado) {
+    savePrefs(limpiarInvitado);
+    estado = estadoDeSesion(prefs, isSignedIn(), new Date());
+  }
 
   // UNA sola puerta: si falta un paso de la entrada, se monta ese paso. Las
   // fuentes y el alta son las dos excepciones, porque se llega a ellas DESDE

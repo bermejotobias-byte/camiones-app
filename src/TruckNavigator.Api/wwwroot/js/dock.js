@@ -88,6 +88,11 @@ export const menuParaInvitado = (menu) => [
   menu.find((entrada) => entrada.ruta === 'emergencia'),
   menu.find((entrada) => entrada.ruta === 'configuracion'),
   {
+    ruta: 'acceso',
+    label: 'Iniciar sesión',
+    sub: 'Entrá con tu cuenta y recuperá tus viajes'
+  },
+  {
     ruta: 'cuenta-nueva',
     label: 'Crear mi cuenta',
     sub: 'Para que tus kilómetros sumen y puedas reportar',

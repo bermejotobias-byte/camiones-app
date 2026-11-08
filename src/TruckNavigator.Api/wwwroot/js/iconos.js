@@ -186,6 +186,10 @@ const DIBUJOS = {
   config:    ilu(F.engranaje, '#8aa3b3', '#4a6070', `<circle cx="16" cy="16" r="3.5" fill="#fff"/>`),
   bloqueados: ilu(F.circulo, '#8aa3b3', '#4a6070', `<path d="M9.5 9.5l13 13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
 
+  // Iniciar sesion del invitado: una puerta con la flecha entrando, en el azul de
+  // cuenta (hermano de 'salir', que es la misma puerta con la flecha saliendo).
+  acceso:    ilu('<path fill="currentColor" d="M15 4h13v24H15z"/>', '#5b9cf2', '#2a5fb0', `<path d="M4 16h12M12 12l4 4-4 4" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`),
+
   // Las dos filas del menu MAS que salieron sin dibujo: el progreso en el
   // violeta de nivel y EXP, y el reporte en el ambar de su chapa.
   resumen:   ilu(F.barras, '#a97bf0', '#6d46c4'),

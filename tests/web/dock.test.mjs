@@ -105,8 +105,15 @@ test('cada entrada del menú dice de qué se trata, no sólo su nombre', () => {
   }
 });
 
-test('el invitado ve el S.O.S., Configuración y la invitación, y nada que no pueda abrir', () => {
-  assert.deepEqual(menuParaInvitado(MENU_MAS).map((m) => m.ruta), ['emergencia', 'configuracion', 'cuenta-nueva']);
+test('el invitado ve el S.O.S., Configuración, Iniciar sesión y la invitación, y nada que no pueda abrir', () => {
+  assert.deepEqual(menuParaInvitado(MENU_MAS).map((m) => m.ruta), ['emergencia', 'configuracion', 'acceso', 'cuenta-nueva']);
+});
+
+test('la fila de iniciar sesión del invitado lleva al login, no a crear cuenta', () => {
+  const fila = menuParaInvitado(MENU_MAS).find((m) => m.ruta === 'acceso');
+
+  assert.equal(fila.label, 'Iniciar sesión');
+  assert.match(fila.sub, /cuenta|entrá|entrar/i);
 });
 
 test('la fila de la cuenta del invitado invita, no reta', () => {
