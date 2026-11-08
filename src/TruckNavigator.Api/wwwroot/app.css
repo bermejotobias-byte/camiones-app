@@ -56,6 +56,17 @@
                  U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* Inter, la letra del GPS sobrio (08/11/2026): recta y liviana, el dato fuerte y el
+   detalle fino. Variable de 100 a 900, del repositorio oficial (rsms/inter 4.1), con
+   licencia OFL en fonts/inter/OFL.txt. Vendorizada: la app anda sin red. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter/InterVariable.woff2') format('woff2');
+}
+
 :root {
   /* --- superficies: asfalto con sesgo azulado --------------------------- */
   --ground:      #0d1418;
@@ -162,7 +173,14 @@
 
      Tipografia: la del sistema (Roboto en Android) SOLO dentro del mapa.
      Nunito sigue en todo lo demas, incluido el zocalo. */
-  --gps-ui:            Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gps-ui:            'Inter', Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* El GPS sobrio (08/11/2026, docs/diseno/prototipo-gps-sobrio/): vidrio oscuro
+     sobre el mapa, una sola luz y un solo boton que manda. */
+  --gps-vidrio:        rgba(16, 25, 32, .62);    /* el fondo de la hoja flotante */
+  --gps-vidrio-filo:   rgba(255, 255, 255, .14); /* su borde nitido */
+  --gps-luz:           #8fdcf7;                  /* el centro del halo: solo lo marcado */
+  --gps-sep:           rgba(255, 255, 255, .16); /* la linea fina entre bloques */
+  --gps-tenue:         rgba(255, 255, 255, .065);/* lo tocable de la hoja: plano, con borde */
   --gps-banda:         #000000;   /* la banda de instruccion */
   --gps-hoja:          #202125;   /* hojas y tarjetas */
   --gps-elegida:       #000000;   /* la fila elegida en la lista de rutas */
@@ -313,6 +331,11 @@
   --gps-ink:           #111418;
   --gps-ink-2:         #5b6672;
   --gps-ink-3:         #6f7a86;
+  --gps-vidrio:        rgba(255, 255, 255, .74);
+  --gps-vidrio-filo:   rgba(16, 32, 42, .14);
+  --gps-luz:           #1fa8e0;
+  --gps-sep:           rgba(16, 32, 42, .14);
+  --gps-tenue:         rgba(16, 50, 75, .05);
 
   --map-tierra:        #eef1f4;
   --map-manzana:       #e9edf1;
@@ -669,6 +692,116 @@ button { font-family: inherit; font-size: inherit; }
    todo el lienzo WebGL: 1472 ms de pantalla trabada al arrancar el viaje, medido
    en el telefono el 04/11/2026. */
 #map { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; }
+
+/* --- El GPS sobrio: las piezas comunes (08/11/2026) -------------------------
+   La hoja de vidrio flota a 12 px de los bordes, con una linea de luz arriba que
+   se apaga en las puntas; los bloques se separan con una linea fina; el titulo
+   va centrado y grande con una bajada gris; y un solo boton manda en cada
+   pantalla, con la misma regla en todas. Medidas del lienzo aprobado:
+   docs/diseno/prototipo-gps-sobrio/lienzo/gps.css. */
+.gps-vidrio {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + var(--safe-bottom));
+  padding: 0 14px 14px;
+  border-radius: 26px;
+  color: var(--gps-ink);
+  background: var(--gps-vidrio);
+  border: 1px solid var(--gps-vidrio-filo);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 20px 40px -18px rgba(0, 0, 0, .85), inset 0 1px 0 var(--gps-vidrio-filo);
+}
+.gps-vidrio::before {
+  content: "";
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: -1px;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--gps-accion) 26%, var(--gps-luz) 50%, var(--gps-accion) 74%, transparent);
+  filter: drop-shadow(0 0 4px var(--gps-accion));
+}
+:root[data-theme="light"] .gps-vidrio { box-shadow: 0 20px 40px -22px rgba(16, 40, 60, .5), inset 0 1px 0 rgba(255, 255, 255, .8); }
+/* Un WebView sin backdrop-filter dejaria ver el mapa a traves de la hoja. */
+@supports not (backdrop-filter: blur(1px)) {
+  .gps-vidrio { background: var(--gps-hoja); }
+}
+
+.gps-sep {
+  height: 1px;
+  margin: 18px 4px 0;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--gps-sep) 18%, var(--gps-sep) 82%, transparent);
+}
+
+.gps-titulo {
+  display: block;
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.026em;
+  color: var(--gps-ink);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.gps-bajada {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -.008em;
+  color: var(--gps-ink-2);
+}
+
+/* El boton que manda: Ir, Listo, Comenzar viaje, Seguir viaje, Continuar,
+   Calcular reparto, Volver a centrar. UNA regla; un test cuenta que sea una. */
+.gps-btn-uno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 58px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  font-family: var(--gps-ui);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -.012em;
+  color: #03202c;
+  background: linear-gradient(180deg, #52c8f4, #24a8e2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38);
+  cursor: pointer;
+}
+.gps-btn-uno svg { width: 21px; height: 21px; flex: none; }
+.gps-btn-uno:active { filter: brightness(.94); }
+.gps-btn-uno:disabled { opacity: .5; }
+
+/* El segundo: plano, con borde; no compite con el que manda. */
+.gps-btn-dos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 58px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font-family: var(--gps-ui);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -.012em;
+  color: var(--gps-ink);
+  background: var(--gps-tenue);
+  border: 1px solid var(--gps-vidrio-filo);
+  cursor: pointer;
+}
+.gps-btn-dos.celeste { color: var(--gps-celeste); }
+.gps-btn-dos svg { width: 22px; height: 22px; flex: none; }
 
 .map-screen .maplibregl-ctrl-bottom-right { bottom: var(--alto-zocalo); }
 .map-screen.is-viaje .maplibregl-ctrl-bottom-right { right: 16px; }

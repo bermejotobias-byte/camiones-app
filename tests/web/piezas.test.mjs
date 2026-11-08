@@ -15,7 +15,8 @@ import {
   calcomania,
   pildora,
   circulo,
-  chip
+  chip,
+  dibujo
 } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/piezas.js';
 
 /* ---------------------------------------------------------------------------
@@ -85,4 +86,13 @@ test('el chip lleva un punto del color que se le pide', () => {
 
   assert.match(html, /background:#f9c531/);
   assert.match(html, /2 radares/);
+});
+
+/* El GPS sobrio (2026-11-08): los tres trazos nuevos, de un solo tono. */
+test('los íconos nuevos se dibujan', () => {
+  for (const nombre of ['volante', 'apreton', 'pinMas']) {
+    const svg = dibujo(nombre);
+    assert.match(svg, /^<svg/, `falta el dibujo ${nombre}`);
+    assert.match(svg, /<(path|circle)/, `el dibujo ${nombre} está vacío`);
+  }
 });
