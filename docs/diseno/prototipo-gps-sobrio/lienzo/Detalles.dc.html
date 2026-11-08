@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detalles de la ruta</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tel noche">
+  <img class="mapa fade-b" style="top: -250px" src="./m-rutas.jpg" alt="La ruta elegida sobre el mapa">
+  <span class="destino" style="left: 338px; top: 71px"></span>
+
+  <section class="hoja flota gen det">
+    <i class="manija"></i>
+    <p class="det-eye"><i class="t t-camion"></i>Ruta para tu camión liviano</p>
+    <b class="det-dest">Rodolfo Walsh</b>
+    <p class="det-via">Por Av. General César Díaz · Av. Dorrego</p>
+
+    <div class="ruta-top"><b>25 min</b><span>20,1 km</span><span class="tag">Llegás 16:52</span></div>
+    <div class="barra" style="--p: 79%"><i class="red" style="width: 79%"></i><i class="fuera" style="width: 21%"></i></div>
+    <div class="barra-tx"><span class="l-red"><b>79 %</b> por la Red</span><span class="l-mas">+1,5 km sobre la más corta</span></div>
+
+    <div class="det-sep"></div>
+    <div class="det-nota">
+      <i class="k k-galibo-claro"></i>
+      <div><b>Gálibo de 4,50 m<em>Pasás</em></b><span>Tu camión 3,20 m · sobra 1,30 m · a 11 km</span></div>
+    </div>
+
+
+
+
+    <div class="acciones">
+      <button class="btn dos" style="flex: 0 0 110px">Volver</button>
+      <button class="btn uno"><i class="t t-flecha"></i>Comenzar viaje</button>
+    </div>
+
+    <p class="fuentes">Fuentes · Ley 2148 · OpenStreetMap</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":767}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

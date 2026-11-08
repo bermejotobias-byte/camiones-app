@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Las piezas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.lamina { display: grid; grid-template-columns: 300px 320px 1fr; gap: 28px; padding: 26px 28px; height: 767px; }
+.grupo { margin-bottom: 20px; }
+.grupo .etq { margin-bottom: 10px; }
+.muestras { display: grid; grid-template-columns: repeat(5, 48px); gap: 8px; }
+.muestra { width: 48px; height: 48px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.nota { font-size: 13px; font-weight: 400; color: var(--ink-3); line-height: 1.35; margin: 8px 0 0; }
+.linea-p { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.grilla { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 6px; }
+.it { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); text-align: center; line-height: 1.15; }
+.it .k { width: 32px; height: 32px; }
+.pin-m { position: relative; width: 44px; height: 54px; }
+</style>
+</helmet>
+<div class="tel noche" style="width: 1000px">
+  <div class="lamina">
+    <div>
+      <div class="grupo">
+        <p class="etq">Superficies</p>
+        <div class="muestras">
+          <span class="muestra" style="background: #0d1418"></span>
+          <span class="muestra" style="background: #111a20"></span>
+          <span class="muestra" style="background: #18242c"></span>
+          <span class="muestra" style="background: #24323c"></span>
+          <span class="muestra" style="background: #24333c"></span>
+        </div>
+        <p class="nota">El asfalto azulado de toda la app, del mapa a las hojas.</p>
+      </div>
+      <div class="grupo">
+        <p class="etq">Acción y señal</p>
+        <div class="muestras">
+          <span class="muestra" style="background: linear-gradient(180deg, #62ccf1, #35b8e8 55%, #2ea7d6)"></span>
+          <span class="muestra" style="background: #8fdcf7"></span>
+          <span class="muestra" style="background: #43c98b"></span>
+          <span class="muestra" style="background: #e8b13c"></span>
+          <span class="muestra" style="background: #e5564d"></span>
+        </div>
+        <p class="nota">Celeste para actuar. Verde, ámbar y rojo sólo cuando significan algo.</p>
+      </div>
+      <div class="grupo">
+        <p class="etq">Letra</p>
+        <div style="font-size: 33px; font-weight: 650; line-height: 1.05">150 m</div>
+        <div style="font-size: 20px; font-weight: 650; color: var(--celeste); margin-top: 2px">Araujo</div>
+        <div style="font-size: 16px; font-weight: 650; margin-top: 8px">Gálibo de 4,50 m</div>
+        <div style="font-size: 14px; font-weight: 500; color: var(--ink-3); margin-top: 1px">Inter: recta, como la del iPhone, con números de ancho fijo</div>
+      </div>
+      <div class="grupo" style="margin-bottom: 0">
+        <p class="etq">El camino</p>
+        <svg viewBox="0 0 300 44" width="300" height="44" aria-hidden="true">
+          <path d="M4 22H296" stroke="#26384a" stroke-width="14" stroke-linecap="round"></path>
+          <path d="M4 22H296" stroke="#34495c" stroke-width="9" stroke-linecap="round"></path>
+          <path d="M4 22H296" stroke="#465f75" stroke-width="4" stroke-linecap="round"></path>
+          <path d="M40 22H188" stroke="#ffffff" stroke-opacity=".45" stroke-width="12" stroke-linecap="round"></path>
+          <path d="M40 22H188" stroke="#35d0ff" stroke-width="9" stroke-linecap="round"></path>
+          <path d="M188 22H264" stroke="#ffffff" stroke-opacity=".45" stroke-width="12"></path>
+          <path d="M188 22H264" stroke="#e8b13c" stroke-width="9"></path>
+        </svg>
+        <p class="nota" style="margin-top: 2px">La Red apagada, la ruta celeste, ámbar fuera de la Red.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="grupo">
+        <p class="etq">Teclas sobre el mapa</p>
+        <div class="linea-p">
+          <button class="tecla" aria-label="Voz"><i class="t t-voz"></i></button>
+          <button class="tecla" aria-label="Capas"><i class="t t-capas"></i></button>
+          <button class="tecla" aria-label="Otras rutas"><i class="t t-ramas"></i></button>
+          <button class="tecla" aria-label="Salir"><i class="t t-cerrar"></i></button>
+          <button class="tecla sos" aria-label="Emergencia">S.O.S.</button>
+        </div>
+        <p class="nota">Vidrio neutro que deja ver el fondo, con el borde nítido.</p>
+      </div>
+      
+      <div class="grupo">
+        <p class="etq">Botones</p>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <button class="btn uno" style="flex: none; width: 100%">Comenzar viaje</button>
+          <button class="btn dos ce" style="flex: none; width: 100%">Vista general</button>
+        </div>
+      </div>
+      <div class="grupo">
+        <p class="etq">Las fichas</p>
+        <div class="fichas">
+          <div class="ficha viva" style="--f: #5fd8a0"><span>Apto</span><b style="font-size: 20px">87 %</b></div>
+          <div class="ficha viva" style="--f: #62ccf1"><span>Tiempo</span><b style="font-size: 20px">25 min</b></div>
+          <div class="ficha viva" style="--f: #b5b2fa"><span>Está a</span><b style="font-size: 20px">1,4 km</b></div>
+        </div>
+      </div>
+      <div class="grupo">
+        <p class="etq">Chips</p>
+        <div class="linea-p">
+          <span class="chip red"><i class="pto"></i>79 % por la Red</span>
+          <span class="chip ojo"><i class="pto"></i>Sale de la Red 2 km</span>
+        </div>
+      </div>
+      <div class="grupo" style="margin-bottom: 0">
+        <p class="etq">Progreso en cromo frío</p>
+        <span class="riel" style="margin: 0"><i style="width: 62%"></i></span>
+      </div>
+    </div>
+
+    <div>
+      <div class="grupo">
+        <p class="etq">Lugares</p>
+        <div class="grilla">
+          <span class="it"><i class="k k-gomeria"></i>Gomería</span>
+          <span class="it"><i class="k k-taller"></i>Taller</span>
+          <span class="it"><i class="k k-estacion"></i>Estación</span>
+          <span class="it"><i class="k k-comer"></i>Comer</span>
+          <span class="it"><i class="k k-auxilio"></i>Auxilio</span>
+          <span class="it"><i class="k k-playa"></i>Playa</span>
+          <span class="it"><i class="k k-casa"></i>Casa</span>
+          <span class="it"><i class="k k-deposito"></i>Depósito</span>
+        </div>
+      </div>
+      <div class="grupo">
+        <p class="etq">Señales</p>
+        <div class="grilla">
+          <span class="it"><i class="k k-galibo-claro"></i>Pasás</span>
+          <span class="it"><i class="k k-galibo-no"></i>No pasás</span>
+          <span class="it"><i class="k k-paso"></i>Paso a nivel</span>
+          <span class="it"><i class="k k-radar"></i>Radar</span>
+          <span class="it"><i class="k k-zona"></i>Zona</span>
+        </div>
+      </div>
+      <div class="grupo">
+        <p class="etq">Reportes</p>
+        <div class="grilla">
+          <span class="it"><i class="k k-cerrada"></i>Cerrada</span>
+          <span class="it"><i class="k k-accidente"></i>Accidente</span>
+          <span class="it"><i class="k k-transito"></i>Tránsito</span>
+          <span class="it"><i class="k k-obra"></i>Obra</span>
+          <span class="it"><i class="k k-peligro"></i>Peligro</span>
+          <span class="it"><i class="k k-control"></i>Control</span>
+          <span class="it"><i class="k k-policia"></i>Policía</span>
+          <span class="it"><i class="k k-camara"></i>Cámara</span>
+          <span class="it"><i class="k k-bache"></i>Bache</span>
+        </div>
+      </div>
+      <div class="grupo" style="margin-bottom: 0">
+        <p class="etq">Pines</p>
+        <div class="linea-p" style="gap: 20px">
+          <span class="pin-m"><span class="pin elegido" style="left: 0; top: 0"><i class="k k-taller"></i></span></span>
+          <span class="pin-m"><span class="pin" style="left: 4px; top: 8px"><i class="k k-gomeria"></i></span></span>
+          <span class="pin-m"><span class="pin comunidad" style="left: 4px; top: 8px"><i class="k k-comer"></i></span></span>
+          <span class="pin-m"><span class="pin dudoso" style="left: 4px; top: 8px"><i class="k k-estacion"></i></span></span>
+        </div>
+        <p class="nota">Elegido, confirmado, aportado por la comunidad y sin confirmar.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":767}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
