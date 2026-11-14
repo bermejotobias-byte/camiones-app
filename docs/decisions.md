@@ -4830,3 +4830,36 @@ demás de AD-53 (siempre visible, la más ancha, debajo de la ruta) sigue.
 
 Lo que no se midió todavía: cuántos nombres de la Red entran a zoom 10 y 12 en el teléfono, y el resplandor de día al
 sol.
+
+## AD-67 · El mapa en 3D: los lugares como gotas, los gálibos y radares como globos, y el camión de verdad
+
+**14/11/2026.** Pedido del usuario después de los bocetos de `docs/diseno/prototipo-mapa-3d/`: el camión del viaje
+*"detallado"*, los lugares como un pin *"en forma de gota, no un círculo"*, y los gálibos y radares *"no como pin pero sí
+un globo proyectado de aviso con la señalización dentro"*. Holograma que nace del piso, vidrioso, sin neón proyectado en
+el piso (sólo un halo chico) y que casi no se inclina. Alcance elegido: viaje y reposo.
+
+- **Una capa `custom` de MapLibre con three.js** (`mapa/holograma.js`, id `holograma`, `renderingMode: '3d'`), que
+  comparte el contexto WebGL del mapa: nada de un segundo lienzo. three@0.169.0 vive en `wwwroot/vendor/three/` (MIT, 690
+  KB), como `qrcode-generator`: la app no tiene paso de compilación (AD-21) y el APK no puede depender de un CDN.
+- **Lo que decide es puro y tiene test** (`mapa/holograma-reglas.js`): el color de cada lugar, qué gálibo se proyecta,
+  el tamaño mínimo en pantalla, cuánto se inclina y cuáles se ven sin pisarse.
+- **Los colores**: talleres turquesa `#19d3ff`, gomerías magenta `#ff2bd6`, estaciones naranja `#ff6a2b`, comer aguamarina
+  `#14ffd2`, **auxilio violeta `#b45cff`** (dejó el rojo para que el rojo sea sólo *"tu camión no pasa"*, AD-38) y
+  **playas `#5c7cff`** (salió del lila, que con el auxilio violeta no se distinguía). Ningún lugar es rojo ni verde: lo
+  fija un test. El anillo de la cara conserva el sello de AD-46 (verificado, comunidad, sin valorar).
+- **Sólo se proyecta el gálibo que importa**: rojo si tu camión no pasa, ámbar si pasa con menos de 0,30 m
+  (`MARGEN_JUSTO`, el mismo de la chapa plana); con aire no se proyecta. El Paseo del Bajo era una pared de carteles.
+  Sin camión elegido no se proyecta ninguno. El radar es un globo ámbar.
+- **Lejos no es igual que cerca.** Desde zoom 13; a zoom menor que 16,5 y con ruta, sólo los lugares a 220 m de la ruta y
+  los globos a 60. Nunca más de 12 a la vez, nada encima del camión, el lugar de la ficha abierta siempre, y en el resto
+  gana la prioridad y después la cercanía. Todo mide al menos 72 px en pantalla (el camión) o su tamaño mínimo.
+- **El plano es el respaldo, no un hueco.** Las chapas de gálibo y radar y los pines de lugares se esconden **recién**
+  cuando la capa 3D quedó agregada; si three.js o WebGL fallan, el mapa queda como estaba y el chevron sigue siendo el
+  camión. El cuadro de la hoja de capas manda sobre los globos.
+- **Tocar** pasa por `tocarHolograma`, que proyecta cada holograma con la matriz del último cuadro y devuelve lo mismo
+  que la capa plana (`lugar-pin`, `altura-senal`, `radar-punto`): `navigate.js` no cambió.
+- **25 cuadros por segundo** mientras algo se anima, nada de animación con `prefers-reduced-motion`, y las mallas se
+  arman sólo para lo visible y se liberan al desaparecer.
+
+Lo que no se midió: el teléfono (cuadros por segundo con la Red y el destello, el peso en el APK, la batería en un viaje
+largo) y el día al sol.

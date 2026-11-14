@@ -6,16 +6,39 @@
  * manana se cambia de biblioteca de mapas, se reescribe este archivo y nada mas.
  */
 
-import { installTruckLayers, sumarProvincia as sumarALasCapas, setLayerGroupVisible, applyLayerGroups, setCrossingsVisible, setTruckHeight, refreshLayerColors, truckDataset } from './layers.js';
+import { installTruckLayers, sumarProvincia as sumarALasCapas, setLayerGroupVisible, applyLayerGroups, setCrossingsVisible, setTruckHeight, refreshLayerColors, truckDataset, grupoVisible, ocultarSenalesPlanas } from './layers.js';
 import { registerPmtilesProtocol, buildBasemapStyle, ANCHO_DE_RUTA, TAMANO_DE_PUNTA } from './mapa/estilo-mapa.js';
 import { calcomania } from './mapa/piezas.js';
-import { instalarLugares, mostrarLugares, CAPA_LUGARES } from './mapa/lugares.js';
+import { instalarLugares, mostrarLugares, CAPA_LUGARES, ocultarPinesPlanos } from './mapa/lugares.js';
+import {
+  instalarHolograma, hologramaActivo, hologramaLugares, hologramaCamion, hologramaAltoCamion, hologramaRuta, hologramaTrayecto,
+  tocarHolograma, usarGruposVisibles, usarDatasets
+} from './mapa/holograma.js';
 import { instalarReportes, mostrarReportes, CAPA_REPORTES } from './mapa/reportes.js';
 import { currentApiBase } from './api.js';
 import { GESTOS_QUE_SUELTAN, sueltaLaCamara } from './mapa/camara.js';
 import { debeCaerAlRaster, colaDeReintentos } from './mapa/tiles.js';
 
 const CABA_CENTER = [-58.4370, -34.6083];
+
+// El mapa en 3D (AD-67) lee lo mismo que las capas planas: que grupo prendio la
+// hoja de capas y los galibos y radares descargados.
+usarGruposVisibles(grupoVisible);
+usarDatasets(truckDataset);
+
+/**
+ * Pone el 3D en este mapa. Las señales y los pines planos se esconden recien
+ * cuando la capa quedo andando: si three.js o WebGL fallan, el mapa sigue como
+ * estaba, sin un hueco.
+ */
+function instalar3D(propio) {
+  instalarHolograma(propio, {
+    ocultarPlanos: (si) => {
+      ocultarSenalesPlanas(propio, si);
+      ocultarPinesPlanos(propio, si);
+    }
+  });
+}
 
 /**
  * Tiles raster de OpenStreetMap.
@@ -197,6 +220,7 @@ export function createMap(container, handlers = {}) {
     if (!sigueVivo()) return;
     instalarLugares(map);
     instalarReportes(map);
+    instalar3D(map);
     handlers.onReady?.();
   });
 
@@ -217,6 +241,7 @@ export function createMap(container, handlers = {}) {
     if (!sigueVivo()) return;
     instalarLugares(map);
     instalarReportes(map);
+    instalar3D(map);
   });
 
   installLongPress();
@@ -523,6 +548,7 @@ export function clearRoute() {
 
   ROUTE_LAYERS.forEach((id) => map.getLayer(id) && map.removeLayer(id));
   ROUTE_SOURCES.forEach((id) => map.getSource(id) && map.removeSource(id));
+  hologramaRuta(null);
   maniobraDibujada = null;
   globosDibujados = null;
 }
@@ -551,6 +577,7 @@ export function drawRoute(route, accessLegs = [], encuadre = undefined) {
 
   const coordinates = route.geometry.coordinates;
 
+  hologramaRuta(coordinates);
   onRouteDrawn?.(coordinates);
 
   map.addSource('route', {
@@ -1051,6 +1078,7 @@ export function exitNavigationMode() {
 
   vehicleMarker?.remove();
   vehicleMarker = null;
+  hologramaCamion(null);
 
   // Se vuelve a la vista cenital mirando al norte, y la rotacion que se prendio
   // al entrar se apaga: fuera del viaje el mapa no se inclina ni gira por ningun
@@ -1106,6 +1134,16 @@ export function setFollowing(si) {
 }
 
 function placeVehicle(coords, bearing) {
+  // Con el mapa en 3D el que va es el camion de verdad (AD-67); el chevron queda
+  // de respaldo para cuando el 3D no anda.
+  if (hologramaActivo(map)) {
+    vehicleMarker?.remove();
+    vehicleMarker = null;
+    hologramaCamion(coords, bearing);
+    return;
+  }
+  hologramaCamion(null);
+
   if (!vehicleMarker) {
     // El chevron de Waze (waze-06, medido): 40 x 39, celeste con canto blanco
     // y una base clara que lo hace ver apoyado sobre el mapa, encima de un
@@ -1137,6 +1175,7 @@ function placeVehicle(coords, bearing) {
 export function trimRoute(coordinates, fromIndex, snappedPoint) {
   if (!map || !map.getSource('route')) return;
 
+  hologramaTrayecto(fromIndex);
   const rest = [[snappedPoint.lng, snappedPoint.lat], ...coordinates.slice(fromIndex + 1)];
 
   if (rest.length < 2) return;
@@ -1164,7 +1203,10 @@ export const datasets = () => ({
   pasos: truckDataset('pasos'),
   radares: truckDataset('radares')
 });
-export const useTruckHeight = (metres) => setTruckHeight(map, metres);
+export const useTruckHeight = (metres) => {
+  setTruckHeight(map, metres);
+  hologramaAltoCamion(metres);
+};
 export const refreshColors = () => refreshLayerColors(map);
 
 /** El centro del mapa, donde cae el pin fijo al marcar un lugar. */
@@ -1189,6 +1231,7 @@ export function showPlaces(pois, elegido = null) {
 
   instalarLugares(map);
   mostrarLugares(map, pois, elegido);
+  hologramaLugares(pois, elegido);
 }
 
 /** Los reportes de la comunidad sobre el mapa, como pines. Misma espera que los lugares. */
@@ -1254,6 +1297,12 @@ export function featureAt(point) {
   const orden = [CAPA_REPORTES, CAPA_LUGARES, 'altura-senal', 'paso-senal', 'radar-punto', 'zona-riesgo-senal', 'zona-riesgo'];
 
   for (const id of orden) {
+    // Los lugares, los galibos y los radares en 3D se tocan por su holograma,
+    // que flota arriba del punto: devuelve lo mismo que la capa plana.
+    if (id === CAPA_LUGARES && hologramaActivo(map)) {
+      const tocado = tocarHolograma(map, point);
+      if (tocado) return tocado;
+    }
     if (!map.getLayer(id)) continue;
 
     const found = map.queryRenderedFeatures(point, { layers: [id] });

@@ -13,6 +13,7 @@ import { lineasDeLaRed, nombreDeLaRed, anclaDeLaRed, nombresDeLaRed, colorDelBri
 import { filtroCallesNombre } from './mapa/estilo-mapa.js';
 import { unirCapas } from './mapa/provincias.js';
 import { partesDelTrazo } from './mapa/piezas.js';
+import { MARGEN_JUSTO } from './mapa/holograma-reglas.js';
 
 const SOURCES = {
   red: 'data/red-transito-pesado.geojson',
@@ -48,8 +49,25 @@ const GRUPOS = {
 const visibles = { galibo: true, paso: true, radar: true, zona: false, reporte: true };
 let navigating = false;
 
+/**
+ * Con el mapa en 3D (AD-67) los galibos y los radares son globos holograficos y
+ * las chapas planas se esconden; el cuadro de la hoja de capas sigue mandando,
+ * pero sobre los globos (`grupoVisible`).
+ */
+let senalesEnHolograma = false;
+const EN_HOLOGRAMA = new Set(['galibo', 'radar']);
+
+export const grupoVisible = (grupo) => Boolean(visibles[grupo]);
+
+export function ocultarSenalesPlanas(map, si) {
+  senalesEnHolograma = Boolean(si);
+  for (const grupo of EN_HOLOGRAMA) aplicarGrupo(map, grupo);
+}
+
 function aplicarGrupo(map, grupo) {
-  const visible = grupo === 'paso' ? visibles.paso && navigating : visibles[grupo];
+  const visible = grupo === 'paso'
+    ? visibles.paso && navigating
+    : visibles[grupo] && !(senalesEnHolograma && EN_HOLOGRAMA.has(grupo));
 
   for (const id of GRUPOS[grupo]) {
     if (map?.getLayer(id)) {
@@ -135,7 +153,7 @@ let truckHeight = null;
  * tecnicamente pase: la altura declarada en OSM no siempre contempla el
  * repavimentado, y un camion cargado se asienta distinto que uno vacio.
  */
-const TIGHT_MARGIN = 0.3;
+const TIGHT_MARGIN = MARGEN_JUSTO;
 
 export async function installTruckLayers(map) {
   if (!map) return;
