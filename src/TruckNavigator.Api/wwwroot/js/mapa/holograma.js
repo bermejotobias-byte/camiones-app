@@ -15,7 +15,7 @@
 
 import {
   colorDelLugar, globoDeGalibo, COLOR_DE_AVISO, metrosPorPixel, escalaMinima, inclinacion,
-  ZOOM_LEJOS, ZOOM_MINIMO, elegirVisibles, distanciaALaRuta
+  ZOOM_LEJOS, ZOOM_MINIMO, tamanoDeSena, MAXIMO_SENAS, elegirVisibles, distanciaALaRuta
 } from './holograma-reglas.js';
 import { partesDelTrazo } from './piezas.js';
 import { calcomaniaDeCategoria } from './valorar.js';
@@ -362,25 +362,30 @@ function dibujar(map, renderer, matriz) {
 
   // --- qué hologramas se ven
   const visibles = new Set();
-  if (zoom >= ZOOM_MINIMO) {
+  const candidatos = [];
+  {
     const caja = map.getBounds();
     const margen = 0.002;
-    const candidatos = [];
     for (const item of items.values()) {
       if (!item.encendido()) continue;
       const [lng, lat2] = item.lngLat;
       if (lng < caja.getWest() - margen || lng > caja.getEast() + margen || lat2 < caja.getSouth() - margen || lat2 > caja.getNorth() + margen) continue;
       const s = map.project(item.lngLat);
       if (s.x < -40 || s.x > W + 40 || s.y < -40 || s.y > H + 40) continue;
-      candidatos.push({ id: item.clave, x: s.x, y: s.y, prioridad: item.prioridad, tipo: item.tipo, elegido: item.elegido, aRuta: lejos ? aLaRuta(item) : null });
+      candidatos.push({ id: item.clave, item, x: s.x, y: s.y, prioridad: item.prioridad, tipo: item.tipo, elegido: item.elegido, aRuta: lejos ? aLaRuta(item) : null });
     }
+  }
+  if (zoom >= ZOOM_MINIMO) {
     const tamanoPx = 2.6 * TAMANO * 1.05 / mpp;
     const sep = Math.max(lejos ? 58 : 40, tamanoPx);
     for (const v of elegirVisibles(candidatos, { yo, camion: Boolean(estado.camion), lejos, sep })) visibles.add(v.id);
   }
 
+  // --- lo que no es holograma queda como destello, a cualquier zoom
+  const senasAnimadas = dibujarSenas(candidatos, visibles, zoom, t, sinMovimiento, map.getPixelRatio?.() ?? globalThis.devicePixelRatio ?? 1);
+
   // --- cada holograma
-  let animando = Boolean(estado.camion) && !sinMovimiento;
+  let animando = (Boolean(estado.camion) && !sinMovimiento) || senasAnimadas;
   const radio = lejos ? RADIO_MINIMO_PX.lejos : RADIO_MINIMO_PX.cerca;
   const factorInclinacion = inclinacion(pitch);
   for (const item of items.values()) {
@@ -414,6 +419,31 @@ function dibujar(map, renderer, matriz) {
   renderer.resetState();
   renderer.render(escena, piezas.camara);
   return animando;
+}
+
+/** Llena los destellos con lo que esta a la vista y no es holograma. Devuelve si laten. */
+function dibujarSenas(candidatos, visibles, zoom, t, sinMovimiento, pixeles) {
+  const senas = piezas.senas;
+  const pos = senas.geometry.attributes.position;
+  const col = senas.geometry.attributes.color;
+  const color = piezas.colorDeSena;
+  let n = 0;
+  for (const c of candidatos) {
+    if (n >= MAXIMO_SENAS) break;
+    if (visibles.has(c.id)) continue;
+    const [x, z] = local(c.item.lngLat);
+    pos.setXYZ(n, x, 0.5, z);
+    color.set(c.item.color);
+    col.setXYZ(n, color.r, color.g, color.b);
+    n++;
+  }
+  senas.geometry.setDrawRange(0, n);
+  pos.needsUpdate = true;
+  col.needsUpdate = true;
+  senas.visible = n > 0;
+  const latido = sinMovimiento ? 1 : 0.85 + 0.15 * Math.sin(t * 2.4);
+  senas.material.size = tamanoDeSena(zoom) * latido * pixeles;
+  return n > 0 && !sinMovimiento;
 }
 
 /** Metros a la ruta, de lo que queda por andar; null sin ruta. Se calcula a pedido y se guarda. */
@@ -769,6 +799,22 @@ function armarEscena() {
   piezas.camion = armarCamion();
   piezas.camion.visible = false;
   e.add(piezas.camion);
+
+  // Los destellos: un punto de luz por cada cosa que no llega a holograma, todos
+  // en una sola llamada de dibujo. Encima del mapa (sin depth) y de tamaño fijo
+  // en pantalla.
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXIMO_SENAS * 3), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAXIMO_SENAS * 3), 3));
+  geo.setDrawRange(0, 0);
+  piezas.senas = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 12, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, depthTest: false,
+    map: radial([[0, 'rgba(255,255,255,1)'], [0.2, 'rgba(255,255,255,0.95)'], [0.45, 'rgba(255,255,255,0.35)'], [1, 'rgba(255,255,255,0)']], 64)
+  }));
+  piezas.senas.frustumCulled = false;
+  piezas.senas.renderOrder = 10;
+  piezas.colorDeSena = new THREE.Color();
+  e.add(piezas.senas);
   return e;
 }
 

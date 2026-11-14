@@ -4865,6 +4865,9 @@ el piso (sólo un halo chico) y que casi no se inclina. Alcance elegido: viaje y
   usuario), y de los 12 a la vez **4 quedan para los lugares** cuando hay a la vista: si no, de lejos los gálibos rojos
   se llevaban todo. Y **nada del mapa espera `idle`** (`mapa/estilo-listo.js`): desde el destello de AD-66 ese evento no
   llega, y los lugares prendidos no aparecían al abrir la app hasta tocar una categoría.
+- **Lo que no llega a holograma queda como destello**, a cualquier zoom (pedido del usuario: mirando toda la Ciudad
+  tiene que verse que los lugares prendidos están ahí). Un punto de luz de su color que late, de 10 px de lejos a 18 desde
+  el zoom 15 (`tamanoDeSena`), hasta 600, todos en un solo `THREE.Points`. Respeta la hoja de capas como el holograma.
 
 Lo que no se midió: el teléfono (cuadros por segundo con la Red y el destello, el peso en el APK, la batería en un viaje
 largo) y el día al sol.

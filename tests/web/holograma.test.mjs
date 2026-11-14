@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 
 const {
   COLOR_DE_LUGAR, COLOR_DE_AVISO, colorDelLugar, globoDeGalibo, MARGEN_JUSTO, metrosPorPixel, escalaMinima,
-  inclinacion, ZOOM_LEJOS, ZOOM_MINIMO, elegirVisibles, distanciaALaRuta, MAXIMO_VISIBLES
+  inclinacion, ZOOM_LEJOS, ZOOM_MINIMO, tamanoDeSena, MAXIMO_SENAS, elegirVisibles, distanciaALaRuta, MAXIMO_VISIBLES
 } = await import('../../src/TruckNavigator.Api/wwwroot/js/mapa/holograma-reglas.js');
 const { CATEGORIAS } = await import('../../src/TruckNavigator.Api/wwwroot/js/mapa/buscar.js');
 
@@ -234,4 +234,23 @@ test('los globos no se quedan con todo: los lugares tienen 4 lugares guardados d
 test('sin lugares a la vista, los globos usan los 12', () => {
   const globos = Array.from({ length: 20 }, (_, i) => c(`g${i}`, i * 100, 0, { tipo: 'globo', prioridad: 3 }));
   assert.equal(elegirVisibles(globos, { yo: { x: 0, y: 0 }, lejos: false, sep: 40 }).length, MAXIMO_VISIBLES);
+});
+
+test('el destello de lo que no llega a holograma: chico de lejos, más grande de cerca, siempre visible', () => {
+  assert.equal(tamanoDeSena(9), 10);
+  assert.equal(tamanoDeSena(5), 10, 'de muy lejos no desaparece');
+  assert.equal(tamanoDeSena(15), 18);
+  assert.equal(tamanoDeSena(20), 18);
+  assert.ok(tamanoDeSena(12) > 10 && tamanoDeSena(12) < 18);
+  assert.ok(MAXIMO_SENAS >= 400, 'alcanzan para todos los lugares de CABA y sus avisos');
+});
+
+test('los destellos se dibujan a cualquier zoom, de todo lo prendido que no es holograma, en una sola llamada', () => {
+  const codigo = readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/mapa/holograma.js', import.meta.url), 'utf8');
+  assert.match(codigo, /new THREE\.Points\(/);
+  assert.match(codigo, /dibujarSenas\(/);
+  // La sena no depende del zoom minimo de los hologramas.
+  const bloque = codigo.slice(codigo.indexOf('if (zoom >= ZOOM_MINIMO)'), codigo.indexOf('// --- lo que no es holograma'));
+  assert.ok(bloque.length > 0);
+  assert.doesNotMatch(bloque, /dibujarSenas\(/);
 });

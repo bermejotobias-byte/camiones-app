@@ -75,6 +75,20 @@ export const ZOOM_LEJOS = 16.5;
  */
 export const ZOOM_MINIMO = 11;
 
+/**
+ * Lo que no llega a holograma —lejos, o fuera de los MAXIMO_VISIBLES— queda como un
+ * destello de su color, a cualquier zoom: mirando toda la Ciudad tiene que verse que
+ * los lugares prendidos estan ahi (pedido del usuario, 14/11/2026). En pixeles de
+ * pantalla: 10 de lejos, 18 desde el zoom 15.
+ */
+export function tamanoDeSena(zoom) {
+  const f = Math.min(1, Math.max(0, (zoom - 9) / 6));
+  return 10 + 8 * f;
+}
+
+/** Cuantos destellos entran en la unica llamada que los dibuja. */
+export const MAXIMO_SENAS = 600;
+
 /** Cuántos hologramas puede haber a la vez: el teléfono también tiene que dibujar el mapa. */
 export const MAXIMO_VISIBLES = 12;
 
