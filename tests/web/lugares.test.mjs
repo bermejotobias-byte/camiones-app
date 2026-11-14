@@ -13,6 +13,7 @@ import {
   estadoDelPin, contadorDelPin, featuresDeLugares, pinSvg, categoriasParaPedir, calcomaniaDeCategoria,
   metrosEntre, fichaDeLugar, fichaLugar, nombresDePines, nombresDePinesElegidos, instalarLugares, mostrarLugares
 } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/lugares.js';
+import { TRAZOS } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/piezas.js';
 
 const sinVotos = { suitable: 0, notSuitable: 0, seal: 'NoVotesYet', forYourTruck: null, yourVote: null, contributed: null };
 
@@ -75,15 +76,17 @@ test('sin lugares, una colección vacía', () => {
   assert.deepEqual(featuresDeLugares(null), { type: 'FeatureCollection', features: [] });
 });
 
-test('el pin de 32: el anillo del estado y la calcomanía de la categoría adentro', () => {
+test('el pin de 32: el anillo fino del estado y el ícono de trazo de la categoría adentro (GPS sobrio)', () => {
   const verificado = pinSvg('gomeria', 'verificado');
   assert.ok(verificado.startsWith('<svg'));
-  assert.ok(verificado.includes('stroke="#ffffff"'));
-  assert.ok(verificado.includes('r="11.5"'), 'la calcomanía de la gomería');
+  assert.ok(verificado.includes('stroke="#eaf1f5" stroke-width="2"'), 'el anillo del verificado');
+  assert.ok(verificado.includes('fill="#16212a"'), 'el disco de vidrio oscuro');
+  assert.ok(verificado.includes('viewBox="0 0 24 24"'), 'el ícono de trazo, en su caja de 24');
+  assert.ok(verificado.includes(TRAZOS.gomeria), 'el trazo de la gomería');
 
-  assert.ok(pinSvg('taller', 'comunidad').includes('stroke="#32ccfe"'));
-  assert.ok(pinSvg('taller', 'sin').includes('stroke="#8b949e"'));
-  assert.ok(pinSvg('inexistente', 'sin').includes('stroke="#8b949e"'), 'sin calcomanía sigue habiendo pin');
+  assert.ok(pinSvg('taller', 'comunidad').includes('stroke="#35b8e8"'));
+  assert.ok(pinSvg('taller', 'sin').includes('stroke="#5d6f7c"'));
+  assert.ok(pinSvg('inexistente', 'sin').includes('stroke="#5d6f7c"'), 'sin dibujo sigue habiendo pin');
 });
 
 /* ---------------------------------------------------------------------------
@@ -265,11 +268,11 @@ test('sin elegido, o con uno que no está, nada cambia', () => {
   assert.deepEqual(featuresDeLugares([lugar()], 'otro'), featuresDeLugares([lugar()]));
 });
 
-test('el pin elegido se dibuja con el disco celeste de acción y el anillo blanco', () => {
+test('el pin elegido se dibuja con el disco azul petróleo y el anillo celeste', () => {
   const svg = pinSvg('gomeria', 'elegido');
-  assert.ok(svg.includes('fill="#32ccfe"'), 'el disco');
-  assert.ok(svg.includes('stroke="#ffffff"'), 'el anillo');
-  assert.ok(svg.includes('r="11.5"'), 'la calcomanía de la gomería adentro');
+  assert.ok(svg.includes('fill="#0f2f3f"'), 'el disco');
+  assert.ok(svg.includes('stroke="#35b8e8"'), 'el anillo');
+  assert.ok(svg.includes(TRAZOS.gomeria), 'el trazo de la gomería adentro');
 });
 
 test('las imágenes del elegido se registran de antemano, una por categoría, aparte de las 19 de siempre', () => {

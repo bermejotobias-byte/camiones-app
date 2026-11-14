@@ -234,26 +234,27 @@
   --map-manzana-b:     #233041;
   --map-predio:        #2e3d50;
   --map-agua:          #22467a;
-  --map-parque:        #216a4f;
-  --map-cementerio:    #1f4d3a;
+  --map-parque:        #263d3c;   /* el verde apenas se despega: no le compite a la Red */
+  --map-cementerio:    #25363a;
   --map-calle:         #354558;
   --map-calle-borde:   rgba(0, 0, 0, 0);   /* de noche no hay borde; de dia si */
   --map-avenida:       #3d4d61;
-  --map-red:           #8fb6de;   /* la Red de Transito Pesado: el cuerpo del tubo, la via mas clara y ancha */
-  --map-red-canto:     #3d5f85;   /* el borde de acero del cromo */
-  --map-red-reflejo:   #cfe4f8;   /* la banda clara del cromo */
-  --map-red-brillo:    #ffffff;   /* el especular, que destella */
+  --map-red:           #1aa6f5;   /* la Red de Transito Pesado: la base celeste del neon, la via mas ancha */
+  --map-red-resplandor: #0b8fe6;  /* el halo transparente alrededor del neon */
+  --map-red-medio:     #7fd6ff;   /* el celeste claro entre la base y el centro */
+  --map-red-centro:    #ffffff;   /* el centro blanco, que destella */
   --map-autopista:     #4a5f7a;
   --map-carril:        #4a5c74;
   --map-ferrocarril:   #3a4553;
   --map-ferrocarril-2: #aab4bf;
   --map-edificio:      #2b3543;
   --map-sendero:       #34455a;
-  --map-rotulo:        #d9e5ee;   /* nombres de calle */
-  --map-rotulo-red:    #e6eef5;   /* la Red, en mayusculas */
+  --map-rotulo:        #aab8c6;   /* nombres de calle: siempre menos que los de la Red */
+  --map-rotulo-red:    #ffffff;   /* la Red, en mayusculas */
   --map-halo:          #272d39;
+  --map-halo-red:      #06283d;   /* el halo del nombre de la Red, que corta el tubo */
   --map-barrio:        #8b95a5;
-  --map-parque-rotulo: #6fc48a;
+  --map-parque-rotulo: #86a597;
   --map-lugar:         #8fb8e8;
   --map-flecha:        #8fb3d9;
 
@@ -384,26 +385,27 @@
   --map-manzana-b:     #e4eaf0;
   --map-predio:        #dfe5eb;
   --map-agua:          #a8d2f1;
-  --map-parque:        #c6e5c0;
-  --map-cementerio:    #b8d8b2;
+  --map-parque:        #d3e3d0;
+  --map-cementerio:    #ccdcc8;
   --map-calle:         #ffffff;
   --map-calle-borde:   #d3d9e0;
   --map-avenida:       #ffffff;
-  --map-red:           #5b8cc4;
-  --map-red-canto:     #2f5a88;
-  --map-red-reflejo:   #9fc3e8;
-  --map-red-brillo:    #e8f3ff;
+  --map-red:           #0f6fb5;   /* de dia el neon va mas oscuro: el blanco sobre un mapa claro lo lavaba */
+  --map-red-resplandor: #1683cc;
+  --map-red-medio:     #3aa6ea;
+  --map-red-centro:    #bfe6fb;
   --map-autopista:     #f1ead6;
   --map-carril:        #e8cf85;
   --map-ferrocarril:   #c5ccd4;
   --map-ferrocarril-2: #ffffff;
   --map-edificio:      #e2e6ea;
   --map-sendero:       #d8dee5;
-  --map-rotulo:        #2a323b;
-  --map-rotulo-red:    #1f2a35;
+  --map-rotulo:        #56616c;
+  --map-rotulo-red:    #ffffff;
   --map-halo:          #eef1f4;
+  --map-halo-red:      #0b3a5c;
   --map-barrio:        #6f7a86;
-  --map-parque-rotulo: #3f8f4f;
+  --map-parque-rotulo: #5f8a6c;
   --map-lugar:         #3c74b8;
   --map-flecha:        #7fa4cf;
 
@@ -1624,23 +1626,72 @@ button { font-family: inherit; font-size: inherit; }
    circulos negros de 52.
    ========================================================================== */
 
-/* Los controles del reposo: circulos negros de 52 (S.O.S. rojo), como los de
-   Waze, en lugar de los fab del sistema. */
+/* Los controles del reposo con la piel del GPS sobrio (14/11/2026): las mismas
+   teclas de vidrio del viaje (.gps-tecla), cuadradas de 46 con radio 14, en
+   lugar de los circulos negros de 52 de Waze. Van con .map-screen adelante para
+   no tocar los .fab de las otras pantallas. */
 .map-screen .map-side .fab,
 .map-screen .map-top .fab {
-  width: 52px; height: 52px;
-  border: 0;
-  background: var(--gps-banda);
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  border: 1px solid var(--gps-vidrio-filo);
+  background: var(--gps-vidrio);
   color: var(--gps-ink);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .45);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 8px 18px -13px rgba(0, 0, 0, .75);
 }
+:root[data-theme="light"] .map-screen .fab { box-shadow: 0 8px 18px -14px rgba(16, 40, 60, .5); }
 
-.map-screen .fab svg { width: 24px; height: 24px; }
+.map-screen .fab svg { width: 22px; height: 22px; }
 
-/* El boton de reportar en reposo: amarillo como el del viaje (19/09/2026). */
-.map-screen .map-side .fab-reportar { background: var(--gps-reportar); }
-.map-screen .map-side .fab-reportar svg { width: 30px; height: 30px; }
-.map-screen .map-top .fab-panic { background: var(--gps-rojo); color: #fff; font-size: 13px; letter-spacing: .02em; }
+/* El zoom: un par de teclas de vidrio, 46 x 42 cada una, con una linea en el medio. */
+.map-screen .zoom-pair {
+  width: 46px;
+  border-radius: 14px;
+  border: 1px solid var(--gps-vidrio-filo);
+  background: var(--gps-vidrio);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 8px 18px -13px rgba(0, 0, 0, .75);
+}
+.map-screen .zoom-pair button {
+  width: 46px;
+  height: 42px;
+  color: var(--gps-ink);
+  font: 400 24px/1 var(--gps-ui);
+}
+.map-screen .zoom-pair button:active { background: var(--gps-tenue); }
+.map-screen .zoom-pair button + button { border-top: 1px solid var(--gps-vidrio-filo); }
+
+/* Aportar: la tecla celeste de 56 con el pin y el mas, la mas grande de la columna. */
+.map-screen .map-side .fab-reportar {
+  width: 56px;
+  height: 56px;
+  border-radius: 17px;
+  border: 0;
+  background: #35b8e8;
+  color: #04222f;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.map-screen .map-side .fab-reportar svg { width: 28px; height: 28px; }
+
+/* El S.O.S.: la tecla roja del viaje. Sigue a la vista en reposo: el 911 se
+   alcanza en todos los estados. */
+.map-screen .map-top .fab-panic {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  border: 0;
+  background: #e2453b;
+  color: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font: 700 12.5px/1 var(--gps-ui);
+  letter-spacing: 0;
+}
 
 /* --- la hoja de reposo ----------------------------------------------------- */
 
@@ -1708,7 +1759,7 @@ button { font-family: inherit; font-size: inherit; }
 
 .gps-atajo {
   min-width: 0;
-  height: 44px;
+  height: 50px;
   border: 1px solid var(--gps-vidrio-filo);
   border-radius: 15px;
   background: var(--gps-tenue);

@@ -351,9 +351,11 @@ test('un pin por tipo y estado: el rojo lleva el rojo del GPS, el fijo no lleva 
   const fijo = pinReporteSvg('camaraComunidad', 'fijo');
 
   assert.match(nuevo, /^<svg/);
-  // El anillo del disco (stroke de 3) es lo que cambia; la calcomanía puede ser roja de por sí.
-  assert.ok(rojo.includes('stroke="#e9463f" stroke-width="3"'));
-  assert.ok(!nuevo.includes('stroke="#e9463f" stroke-width="3"'));
+  // El anillo del disco (stroke de 2) es lo que cambia; el ícono puede ser rojo de por sí.
+  assert.ok(rojo.includes('stroke="#ef5a50" stroke-width="2"'));
+  assert.ok(rojo.includes('fill="#3a1416"'), 'el disco del rojo');
+  assert.ok(!nuevo.includes('stroke="#ef5a50" stroke-width="2"'));
+  assert.ok(pinReporteSvg('accidente', 'duda').includes('stroke-dasharray'), 'la duda va punteada');
   assert.notEqual(fijo, pinReporteSvg('camaraComunidad', 'confirmado'));
   assert.equal(pinReporteSvg('inexistente', 'nuevo'), '');
 });

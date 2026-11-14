@@ -59,15 +59,33 @@ test('de día la Red es la única vía que se despega del fondo', () => {
   assert.ok(red >= 3, `la Red de día mide ${red.toFixed(2)}`);
 });
 
-test('el cromo: el canto es más oscuro que el cuerpo, y el reflejo y el brillo más claros', () => {
+test('el neón: del resplandor al centro cada capa es más clara, y el centro se ve sobre la base', () => {
   for (const [tema, t] of [['noche', noche], ['día', dia]]) {
     const l = (n) => luminancia(t[`map-${n}`]);
 
-    assert.ok(t['map-red-canto'] && t['map-red-reflejo'] && t['map-red-brillo'], `faltan los tokens del cromo de ${tema}`);
-    assert.ok(l('red-canto') < l('red'), `${tema}: canto`);
-    assert.ok(l('red-reflejo') > l('red'), `${tema}: reflejo`);
-    assert.ok(l('red-brillo') > l('red-reflejo'), `${tema}: brillo`);
+    for (const n of ['red-resplandor', 'red-medio', 'red-centro', 'halo-red']) assert.ok(t[`map-${n}`], `falta --map-${n} de ${tema}`);
+    assert.ok(l('red-resplandor') < l('red-medio'), `${tema}: resplandor`);
+    assert.ok(l('red') < l('red-medio'), `${tema}: base`);
+    assert.ok(l('red-medio') < l('red-centro'), `${tema}: medio`);
+    assert.ok(contraste(t['map-red-centro'], t['map-red']) >= 2, `${tema}: el centro tiene que verse sobre la base`);
   }
+});
 
-  assert.ok(contraste(noche['map-red-brillo'], noche['map-red']) >= 2, 'de noche el brillo tiene que verse sobre el cuerpo');
+test('el nombre de la Red se lee más que el de cualquier calle', () => {
+  for (const [tema, t] of [['noche', noche], ['día', dia]]) {
+    // Blanco sobre su halo oscuro, que corta el tubo.
+    assert.ok(contraste(t['map-rotulo-red'], t['map-halo-red']) >= 7, `${tema}: nombre de la Red sobre su halo`);
+    assert.ok(contraste(t['map-rotulo-red'], t['map-halo-red']) > contraste(t['map-rotulo'], t['map-tierra']),
+      `${tema}: una calle no puede leerse más que la Red`);
+    // Pero la calle se sigue leyendo.
+    assert.ok(contraste(t['map-rotulo'], t['map-tierra']) >= 4.5, `${tema}: el nombre de una calle mide ${contraste(t['map-rotulo'], t['map-tierra']).toFixed(2)}`);
+  }
+});
+
+test('de noche el verde de los parques casi no se despega del fondo', () => {
+  for (const n of ['parque', 'cementerio']) {
+    const c = contraFondo(noche, n);
+    assert.ok(c < 1.4, `${n}: ${c.toFixed(2)}`);
+    assert.ok(c < contraFondo(noche, 'calle') * 1.2, `${n} no le compite a una calle`);
+  }
 });

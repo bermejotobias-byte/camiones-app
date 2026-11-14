@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa neón: antes y después</title>
+<style>
+  :root { --bg:#161b23; --fg:#e6eef5; --sub:#9fb0bf; --acento:#2ccbff; --linea:#2c3a48; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 Inter, system-ui, sans-serif; padding:24px max(16px, env(safe-area-inset-left)); }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:32px 0 6px; color:var(--acento); letter-spacing:.04em; }
+  p { color:var(--sub); margin:0 0 12px; max-width:70ch; }
+  .par { display:grid; grid-template-columns:1fr 1fr; gap:14px; max-width:760px; }
+  figure { margin:0; }
+  figcaption { font:700 12px Inter, system-ui; letter-spacing:.1em; color:var(--sub); margin-bottom:6px; }
+  img { width:100%; border-radius:12px; border:1px solid var(--linea); display:block; }
+  .uno { max-width:372px; }
+  .iconos { display:grid; grid-template-columns:1fr; gap:14px; max-width:760px; }
+</style>
+</head>
+<body>
+<h1>Mapa del GPS: antes y después</h1>
+<p>La propuesta está aplicada en vivo sobre el mapa real, con los tiles de siempre, y no se tocó el código. Son las mismas vistas, de noche.</p>
+
+<h2>ZOOM 12: LA CIUDAD</h2>
+<p>La Red pasa a celeste neón con un resplandor y se separa del resto. El verde de los parques baja: Chacarita y los parques dejan de competir con la Red.</p>
+<div class="par"><figure><figcaption>HOY</figcaption><img src="hoy-z12.jpg"></figure><figure><figcaption>PROPUESTA</figcaption><img src="prop-z12.jpg"></figure></div>
+
+<h2>ZOOM 14: EL BARRIO</h2>
+<p>Los nombres de la Red aparecen desde el zoom 10,5 (hoy desde el 13), en mayúsculas blancas sobre el tubo. Los lugares (Edenor, Club Atlético Atlanta, Cementerio de la Chacarita) aparecen desde el zoom 14 (hoy desde el 15).</p>
+<div class="par"><figure><figcaption>HOY</figcaption><img src="hoy-z14.jpg"></figure><figure><figcaption>PROPUESTA</figcaption><img src="prop-z14.jpg"></figure></div>
+
+<h2>ZOOM 15,5: LAS CALLES</h2>
+<p>Los nombres de calle aparecen desde el zoom 13 (hoy desde el 14), se repiten más seguido y van encima de la calle: un halo del color del fondo corta la línea donde va el texto.</p>
+<div class="par"><figure><figcaption>HOY</figcaption><img src="hoy-z155.jpg"></figure><figure><figcaption>PROPUESTA</figcaption><img src="prop-z155.jpg"></figure></div>
+
+<h2>ZOOM 16: EL NEÓN DE CERCA</h2>
+<p>Juan B. Justo con el tubo celeste, el resplandor y el nombre en blanco con un halo azul oscuro.</p>
+<div class="uno"><img src="prop-z16-red.jpg"></div>
+
+<h2>LOS ÍCONOS</h2>
+<p>Los pines y las señales con los íconos del GPS sobrio: disco oscuro con borde fino, el ícono del lienzo aprobado, y el gálibo y el radar en una chapa de vidrio en lugar de la calcomanía redonda.</p>
+<div class="iconos"><img src="iconos-a.jpg"><img src="iconos-b.jpg" class="uno"></div>
+</body>
+</html>

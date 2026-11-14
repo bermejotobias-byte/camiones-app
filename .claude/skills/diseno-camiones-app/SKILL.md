@@ -987,14 +987,28 @@ chevrón `#00b5d0`; globo `#1d7699`; aportar `#4e411e` con calcomanía
 `#f9c531` (**el amarillo significa "fuera de la Red"** y es el único color de
 advertencia sobre una ruta; **el rojo nunca va sobre una ruta**, AD-47).
 Mapa: tierra `#272d39`, manzanas `#252e3d`/`#233041`, predios `#2e3d50`, agua
-`#22467a`, parque `#216a4f`, calle `#354558` (10 dp de cerca, 2,5 de lejos),
-avenida `#3d4d61`, **la Red es un tubo de cromo y la vía que manda** (AD-53):
-cuerpo `#8fb6de` de 6 / 10 / 22 / 48 dp, canto `#3d5f85`, reflejo y un brillo
-blanco centrado que destella; el nombre en mayúsculas negrita, siempre un
-escalón arriba de una calle. Autopista `#4a5f7a` con dos carriles y **sin** línea
-punteada; ferrocarril a rayas; rótulos de calle de 10 a 15 sp según el zoom,
-barrios 17 sp gris. De día las calles son blancas y la Red `#5b8cc4` es la única
-vía saturada.
+`#22467a`, parque `#263d3c` (el verde casi no se despega: no le compite a la
+Red), calle `#354558` (10 dp de cerca, 2,5 de lejos), avenida `#3d4d61`. **La Red
+es un neón y la vía que manda** (AD-66, 14/11/2026; antes un tubo de cromo,
+AD-53): cuatro capas difuminadas —resplandor `#0b8fe6` al 42 %, base `#1aa6f5`,
+medio `#7fd6ff` y centro blanco que destella—, un degradé de celeste en los
+bordes a blanco en el medio, sin franjas; la base mide 3,5 / 6 / 10 / 13,5 / 20 /
+40 dp a zoom 7 / 10 / 13 / 15 / 17 / 19 y el resplandor 2,8 veces eso. **Su nombre
+es el rótulo que manda**: blanco, negrita, mayúsculas, desde el zoom 10, con un
+halo `#06283d` de 3 que corta el tubo. **Ninguna calle que no sea Red se lee más
+que una de la Red**: los demás nombres van en gris `#aab8c6`, regular, de 9,5 a
+14 sp y desde el zoom 13; los lugares desde el 14 y los parques desde el 13,5.
+Autopista `#4a5f7a` con dos carriles y **sin** línea punteada; ferrocarril a
+rayas; barrios 17 sp gris. De día las calles son blancas y la Red `#0f6fb5` es la
+única vía saturada, más oscura que de noche (base `#0f6fb5`, centro `#bfe6fb`: el blanco sobre un mapa claro la lavaba), con el nombre blanco sobre un halo `#0b3a5c`. **El rótulo abrevia** Av., Au., Gral., Tte., Pres., Cnel., Int., Dr. e Ing.: a zoom 12 un nombre entero pedía 7 km de línea recta.
+
+**Los íconos del mapa** (AD-66): los lugares, las señales y los reportes usan
+los trazos finos del lienzo del GPS sobrio (`TRAZOS`, `mapa/piezas.js`: caja de
+24, trazo de 1,75 y relleno al 22 %). Los pines son un disco oscuro `#16212a`
+con un anillo de 2 del color del estado; las señales del mapa (gálibo, paso a
+nivel, radar, zona) son una chapa de vidrio oscura con el trazo adentro. Los
+controles del mapa en reposo son las teclas de vidrio del viaje (46, radio 14),
+el S.O.S. una tecla roja `#e2453b` y aportar la tecla celeste `#35b8e8` de 56.
 
 **Las medidas** (spec `docs/superpowers/specs/2026-09-16-gps-waze-design.md`
 §2, y las correcciones medidas al construir): banda 95 + barra de estado
