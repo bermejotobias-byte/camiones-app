@@ -10,6 +10,7 @@ import { installTruckLayers, sumarProvincia as sumarALasCapas, setLayerGroupVisi
 import { registerPmtilesProtocol, buildBasemapStyle, ANCHO_DE_RUTA, TAMANO_DE_PUNTA } from './mapa/estilo-mapa.js';
 import { calcomania } from './mapa/piezas.js';
 import { instalarLugares, mostrarLugares, CAPA_LUGARES, ocultarPinesPlanos } from './mapa/lugares.js';
+import { cuandoCargueElEstilo } from './mapa/estilo-listo.js';
 import {
   instalarHolograma, hologramaActivo, hologramaLugares, hologramaCamion, hologramaAltoCamion, hologramaRuta, hologramaTrayecto,
   tocarHolograma, usarGruposVisibles, usarDatasets
@@ -567,9 +568,10 @@ export function drawRoute(route, accessLegs = [], encuadre = undefined) {
   // la excepcion sube hasta el llamador y la ruta no se dibuja nunca.
   //
   // Es intermitente por naturaleza —depende de si contesto antes el servidor o
-  // los tiles—, asi que se espera a que el mapa quede quieto y se reintenta.
+  // los tiles—, asi que se espera a que cargue el estilo y se reintenta. No con
+  // 'idle': con el destello de la Red el mapa nunca queda quieto (estilo-listo.js).
   if (!map.isStyleLoaded()) {
-    map.once('idle', () => drawRoute(route, accessLegs, encuadre));
+    cuandoCargueElEstilo(map, 'ruta', () => drawRoute(route, accessLegs, encuadre));
     return;
   }
 
@@ -660,7 +662,7 @@ export function showManeuver(flecha, clave = null) {
   if (clave !== null && clave === maniobraDibujada) return;
 
   if (!map.isStyleLoaded() || !map.getLayer('route-line')) {
-    map.once('idle', () => showManeuver(flecha, clave));
+    cuandoCargueElEstilo(map, 'maniobra', () => showManeuver(flecha, clave));
     return;
   }
 
@@ -804,7 +806,7 @@ export function showBalloons(globos, clave = null) {
   if (clave !== null && clave === globosDibujados) return;
 
   if (!map.isStyleLoaded()) {
-    map.once('idle', () => showBalloons(globos, clave));
+    cuandoCargueElEstilo(map, 'globos', () => showBalloons(globos, clave));
     return;
   }
 
@@ -1225,7 +1227,7 @@ export function showPlaces(pois, elegido = null) {
   if (!map) return;
 
   if (!map.isStyleLoaded()) {
-    map.once('idle', () => showPlaces(pois, elegido));
+    cuandoCargueElEstilo(map, 'lugares', () => showPlaces(pois, elegido));
     return;
   }
 
@@ -1239,7 +1241,7 @@ export function showReports(reportes) {
   if (!map) return;
 
   if (!map.isStyleLoaded()) {
-    map.once('idle', () => showReports(reportes));
+    cuandoCargueElEstilo(map, 'reportes', () => showReports(reportes));
     return;
   }
 

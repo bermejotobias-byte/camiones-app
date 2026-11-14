@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 
 const {
   COLOR_DE_LUGAR, COLOR_DE_AVISO, colorDelLugar, globoDeGalibo, MARGEN_JUSTO, metrosPorPixel, escalaMinima,
-  inclinacion, ZOOM_LEJOS, elegirVisibles, distanciaALaRuta, MAXIMO_VISIBLES
+  inclinacion, ZOOM_LEJOS, ZOOM_MINIMO, elegirVisibles, distanciaALaRuta, MAXIMO_VISIBLES
 } = await import('../../src/TruckNavigator.Api/wwwroot/js/mapa/holograma-reglas.js');
 const { CATEGORIAS } = await import('../../src/TruckNavigator.Api/wwwroot/js/mapa/buscar.js');
 
@@ -156,6 +156,12 @@ test('el umbral de "lejos" es el zoom 16,5', () => {
   assert.equal(ZOOM_LEJOS, 16.5);
 });
 
+test('los hologramas se ven desde el zoom 11, de lejos (pedido del usuario el 14/11/2026)', () => {
+  assert.equal(ZOOM_MINIMO, 11);
+  assert.ok(ZOOM_MINIMO < ZOOM_LEJOS);
+  assert.match(readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/mapa/holograma.js', import.meta.url), 'utf8'), /zoom >= ZOOM_MINIMO/);
+});
+
 test('la distancia a la ruta es la del tramo más cercano, no la del vértice', () => {
   const ruta = [[-58.40, -34.60], [-58.38, -34.60]];
   // a mitad del tramo, 111 m al norte: lejos de los dos vértices, cerca del tramo
@@ -214,4 +220,18 @@ test('la instalación no espera el evento idle: con el destello de la Red no lle
   const codigo = leer('js/mapa/holograma.js');
   assert.doesNotMatch(codigo, /once\(['"]idle['"]/);
   assert.match(codigo, /isStyleLoaded\(\)/);
+});
+
+test('los globos no se quedan con todo: los lugares tienen 4 lugares guardados de los 12', () => {
+  const globos = Array.from({ length: 20 }, (_, i) => c(`g${i}`, i * 100, 0, { tipo: 'globo', prioridad: 3 }));
+  const pines = Array.from({ length: 6 }, (_, i) => c(`p${i}`, i * 100, 500));
+  const r = elegirVisibles([...globos, ...pines], { yo: { x: 0, y: 0 }, lejos: false, sep: 40 });
+  assert.equal(r.length, MAXIMO_VISIBLES);
+  assert.equal(r.filter((v) => v.tipo === 'pin').length, 4);
+  assert.equal(r.filter((v) => v.tipo === 'globo').length, 8);
+});
+
+test('sin lugares a la vista, los globos usan los 12', () => {
+  const globos = Array.from({ length: 20 }, (_, i) => c(`g${i}`, i * 100, 0, { tipo: 'globo', prioridad: 3 }));
+  assert.equal(elegirVisibles(globos, { yo: { x: 0, y: 0 }, lejos: false, sep: 40 }).length, MAXIMO_VISIBLES);
 });

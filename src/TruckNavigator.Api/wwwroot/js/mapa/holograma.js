@@ -15,7 +15,7 @@
 
 import {
   colorDelLugar, globoDeGalibo, COLOR_DE_AVISO, metrosPorPixel, escalaMinima, inclinacion,
-  ZOOM_LEJOS, elegirVisibles, distanciaALaRuta
+  ZOOM_LEJOS, ZOOM_MINIMO, elegirVisibles, distanciaALaRuta
 } from './holograma-reglas.js';
 import { partesDelTrazo } from './piezas.js';
 import { calcomaniaDeCategoria } from './valorar.js';
@@ -23,8 +23,6 @@ import { calcomaniaDeCategoria } from './valorar.js';
 const CAPA = 'holograma';
 const RUTA_THREE = new URL('../../vendor/three/three.module.min.js', import.meta.url).href;
 
-/** Por debajo de este zoom no hay hologramas, como no había pines (son confeti). */
-const ZOOM_MINIMO = 13;
 /** El camión nunca mide menos que esto en pantalla, y los hologramas tampoco. */
 const CAMION_MINIMO_PX = 72;
 const RADIO_MINIMO_PX = { cerca: 14, lejos: 16 };

@@ -13,6 +13,7 @@ import { lineasDeLaRed, nombreDeLaRed, anclaDeLaRed, nombresDeLaRed, colorDelBri
 import { filtroCallesNombre } from './mapa/estilo-mapa.js';
 import { unirCapas } from './mapa/provincias.js';
 import { partesDelTrazo } from './mapa/piezas.js';
+import { estiloCargado } from './mapa/estilo-listo.js';
 import { MARGEN_JUSTO } from './mapa/holograma-reglas.js';
 
 const SOURCES = {
@@ -163,7 +164,7 @@ export async function installTruckLayers(map) {
   // de red, es facil taparlo con el mismo catch y quedarse sin capas sin
   // entender por que. Se espera y se reintenta.
   if (!map.isStyleLoaded()) {
-    await new Promise((ready) => map.once('idle', ready));
+    await estiloCargado(map);
   }
 
   // La descarga y el alta en el mapa se separan a proposito: son dos fallas

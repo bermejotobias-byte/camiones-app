@@ -68,6 +68,13 @@ export const inclinacion = (pitch) => 0.4 + 0.45 * Math.max(0, (45 - pitch) / 45
 /** Desde este zoom para afuera, con ruta, sólo se ve lo que está sobre ella. */
 export const ZOOM_LEJOS = 16.5;
 
+/**
+ * Desde que zoom se ven los hologramas. Era 13, como los pines planos, y el usuario
+ * pidio verlos desde mas lejos (14/11/2026): a 11 ya entra media Ciudad, y el tope de
+ * MAXIMO_VISIBLES y la separacion en pantalla siguen evitando el confeti.
+ */
+export const ZOOM_MINIMO = 11;
+
 /** Cuántos hologramas puede haber a la vez: el teléfono también tiene que dibujar el mapa. */
 export const MAXIMO_VISIBLES = 12;
 
@@ -81,6 +88,9 @@ const LIBRE_DEL_CAMION = 40;
  * lugar `elegido`. Gana el más importante y, a igual importancia, el más cercano
  * a vos; nada se pisa a menos de `sep` px, y durante el viaje nada tapa al camión.
  */
+/** Cuantos de los MAXIMO_VISIBLES quedan para los lugares cuando hay a la vista. */
+export const RESERVA_DE_LUGARES = 4;
+
 export function elegirVisibles(candidatos, { yo, camion = false, lejos, sep }) {
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const lista = candidatos
@@ -88,10 +98,20 @@ export function elegirVisibles(candidatos, { yo, camion = false, lejos, sep }) {
     .filter((c) => c.elegido || !camion || dist(c, yo) > LIBRE_DEL_CAMION)
     .sort((a, b) => (Number(Boolean(b.elegido)) - Number(Boolean(a.elegido))) || (b.prioridad - a.prioridad) || (dist(a, yo) - dist(b, yo)));
 
+  // Los globos van primero por prioridad, pero no se quedan con todo: con lugares
+  // a la vista, RESERVA_DE_LUGARES quedan para ellos. Lo que la separacion no deje
+  // usar a los lugares vuelve a los globos en la segunda vuelta.
+  const reserva = Math.min(RESERVA_DE_LUGARES, lista.filter((c) => c.tipo === 'pin').length);
   const elegidos = [];
-  for (const c of lista) {
-    if (elegidos.length >= MAXIMO_VISIBLES) break;
-    if (c.elegido || elegidos.every((e) => dist(e, c) > sep)) elegidos.push(c);
+  const entra = (c) => c.elegido || elegidos.every((e) => dist(e, c) > sep);
+  for (const vuelta of [1, 2]) {
+    for (const c of lista) {
+      if (elegidos.length >= MAXIMO_VISIBLES) break;
+      if (elegidos.includes(c)) continue;
+      const globos = elegidos.filter((e) => e.tipo === 'globo').length;
+      if (vuelta === 1 && c.tipo === 'globo' && !c.elegido && globos >= MAXIMO_VISIBLES - reserva) continue;
+      if (entra(c)) elegidos.push(c);
+    }
   }
   return elegidos;
 }

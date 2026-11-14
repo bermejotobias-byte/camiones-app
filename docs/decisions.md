@@ -4861,5 +4861,10 @@ el piso (sólo un halo chico) y que casi no se inclina. Alcance elegido: viaje y
 - **25 cuadros por segundo** mientras algo se anima, nada de animación con `prefers-reduced-motion`, y las mallas se
   arman sólo para lo visible y se liberan al desaparecer.
 
+- **Enmienda del mismo día, después del teléfono**: los hologramas se ven desde el **zoom 11** (eran 13, pedido del
+  usuario), y de los 12 a la vez **4 quedan para los lugares** cuando hay a la vista: si no, de lejos los gálibos rojos
+  se llevaban todo. Y **nada del mapa espera `idle`** (`mapa/estilo-listo.js`): desde el destello de AD-66 ese evento no
+  llega, y los lugares prendidos no aparecían al abrir la app hasta tocar una categoría.
+
 Lo que no se midió: el teléfono (cuadros por segundo con la Red y el destello, el peso en el APK, la batería en un viaje
 largo) y el día al sol.
