@@ -12,7 +12,10 @@ import {
   MANIOBRAS,
   iconoDeManiobra,
   CALCOMANIAS,
+  TRAZOS,
   calcomania,
+  dibujoDelPin,
+  partesDelTrazo,
   pildora,
   circulo,
   chip,
@@ -59,6 +62,50 @@ test('cada categoría de lugar y cada dato del mapa tiene su calcomanía', () =>
 
 test('una calcomanía que no existe no dibuja nada, sin romper', () => {
   assert.equal(calcomania('inexistente'), '');
+});
+
+/* ---------------------------------------------------------------------------
+   Los íconos de trazo del GPS sobrio (lienzo del 08/11/2026)
+--------------------------------------------------------------------------- */
+
+const SENALES_Y_LUGARES = ['gomeria', 'taller', 'estacion', 'comer', 'auxilio', 'playa', 'galibo', 'galiboOk', 'paso',
+  'radar', 'zona', 'casa', 'deposito', 'comunidad', 'accidente', 'transito', 'control', 'policia', 'camaraComunidad',
+  'obra', 'bache', 'peligro', 'calleCerrada', 'galiboReporte'];
+
+test('los lugares, las señales del mapa y los reportes se dibujan con el trazo fino, en su caja de 24', () => {
+  for (const nombre of SENALES_Y_LUGARES) {
+    assert.ok(TRAZOS[nombre], `falta el trazo ${nombre}`);
+    assert.ok(calcomania(nombre, 20).startsWith('<svg viewBox="0 0 24 24" width="20" height="20"'), nombre);
+    // Trazo de 1,75 y el relleno suave: el ícono del lienzo, no la calcomanía de antes.
+    assert.match(TRAZOS[nombre], /stroke-width="1.75"/, nombre);
+    // Los cubiertos son sólo líneas en el lienzo: no tienen superficie que rellenar.
+    if (nombre !== 'comer') assert.match(TRAZOS[nombre], /fill-opacity=".22"/, nombre);
+  }
+});
+
+test('lo que no tiene trazo sigue con su calcomanía', () => {
+  assert.ok(!TRAZOS.lugarMas && CALCOMANIAS.lugarMas);
+  assert.ok(calcomania('lugarMas').startsWith('<svg viewBox="0 0 32 32"'));
+});
+
+test('el pin pide el trazo en su caja de 24, o la calcomanía en la de 32', () => {
+  assert.deepEqual(dibujoDelPin('gomeria'), { inner: TRAZOS.gomeria, caja: 24 });
+  assert.deepEqual(dibujoDelPin('lugarMas'), { inner: CALCOMANIAS.lugarMas, caja: 32 });
+  assert.deepEqual(dibujoDelPin('inexistente'), { inner: '', caja: 32 });
+});
+
+test('las partes del trazo, para dibujarlo en un lienzo: el color, el relleno y cada línea', () => {
+  const p = partesDelTrazo('gomeria');
+  assert.equal(p.color, '#a79bff');
+  assert.equal(p.relleno, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z');
+  assert.equal(p.lineas.length, 6);
+  assert.equal(p.lineas[0], p.relleno);
+  assert.equal(partesDelTrazo('inexistente'), null);
+  for (const nombre of ['paso', 'radar', 'zona', 'galiboOk']) {
+    const q = partesDelTrazo(nombre);
+    assert.match(q.color, /^#[0-9a-f]{6}$/i, nombre);
+    assert.ok(q.lineas.length > 0, nombre);
+  }
 });
 
 /* ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@
  * que la API ya decidió (`reliability`, `validated`, `forYourTruck`).
  */
 
-import { CALCOMANIAS, calcomania, dibujo, pildora } from './piezas.js';
+import { CALCOMANIAS, TRAZOS, dibujoDelPin, calcomania, dibujo, pildora } from './piezas.js';
 
 /* ---------------------------------------------------------------------------
    El catálogo, como lo ve la app
@@ -416,7 +416,7 @@ export function promptSigueAhi(r) {
    piden por `styleimagemissing` y se precalientan, como los lugares.
 --------------------------------------------------------------------------- */
 
-const ANILLO_REPORTE = { nuevo: '#8b949e', confirmado: '#ffffff', duda: '#8b949e', rojo: '#e9463f', fijo: '#32ccfe' };
+const ANILLO_REPORTE = { nuevo: '#5d6f7c', confirmado: '#eaf1f5', duda: '#5d6f7c', rojo: '#ef5a50', fijo: '#35b8e8' };
 const ESTADOS_REPORTE = ['nuevo', 'confirmado', 'duda', 'rojo', 'fijo'];
 
 const PIN_ANCHO = 32;
@@ -424,18 +424,18 @@ const PIN_ALTO = 38;
 
 /** El pin de un reporte, como SVG al doble para pantallas densas. Sin calcomanía, nada. */
 export function pinReporteSvg(nombreCalcomania, estado) {
-  const inner = CALCOMANIAS[nombreCalcomania];
-  if (!inner) return '';
+  if (!TRAZOS[nombreCalcomania] && !CALCOMANIAS[nombreCalcomania]) return '';
+  const { inner, caja } = dibujoDelPin(nombreCalcomania);
 
   const anillo = ANILLO_REPORTE[estado] ?? ANILLO_REPORTE.nuevo;
   const trazo = estado === 'duda' ? ' stroke-dasharray="4 3"' : '';
-  const disco = estado === 'rojo' ? '#3a1416' : '#2b3035';
+  const disco = estado === 'rojo' ? '#3a1416' : '#16212a';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PIN_ANCHO * 2}" height="${PIN_ALTO * 2}" viewBox="0 0 ${PIN_ANCHO} ${PIN_ALTO}">` +
-    `<path d="M11 28l5 9 5-9z" fill="${anillo}"/>` +
-    `<circle cx="16" cy="16" r="15.6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>` +
-    `<circle cx="16" cy="16" r="14.5" fill="${disco}" stroke="${anillo}" stroke-width="3"${trazo}/>` +
-    `<svg x="7" y="7" width="18" height="18" viewBox="0 0 32 32" overflow="visible">${inner}</svg>` +
+    `<path d="M11.5 28l4.5 8 4.5-8z" fill="${anillo}"/>` +
+    `<circle cx="16" cy="16" r="15.2" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>` +
+    `<circle cx="16" cy="16" r="14.2" fill="${disco}" stroke="${anillo}" stroke-width="2"${trazo}/>` +
+    `<svg x="6" y="6" width="20" height="20" viewBox="0 0 ${caja} ${caja}" overflow="visible">${inner}</svg>` +
     '</svg>';
 }
 

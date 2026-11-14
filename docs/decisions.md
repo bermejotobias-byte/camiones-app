@@ -4803,3 +4803,30 @@ para fusionar.
 - **El color de «fuera de la Red» sobre la ruta del mapa.** La barra es magenta y la ruta sigue amarilla (AD-38:
   un color, una dimensión). Hasta que el usuario decida, el mapa queda amarillo.
 - **El orden fino de la ficha entera** (spec, «Pendiente» 2): quedó preguntado en el hilo del lienzo.
+
+## AD-66 · La Red en neón, y su nombre por encima de cualquier calle
+
+**14/11/2026.** Pedido del usuario: que la Red tenga *"la mayor prioridad"* y se vea *"en todo momento"*, que sea *"un
+celeste más prendido, menos plano"* con *"efecto neón"*, que su nombre se lea *"desde un zoom lejano"* y que *"nunca
+puede tener más prioridad visual las calles que no son red que las que sí son"*. Reemplaza el cromo de AD-53; lo
+demás de AD-53 (siempre visible, la más ancha, debajo de la ruta) sigue.
+
+- **Un neón de cuatro capas con `line-blur`**: resplandor transparente, base celeste, medio y centro blanco. El
+  difuminado funde cada una en la de abajo y el corte es un degradé, no franjas: la primera prueba con diez capas planas
+  se rechazó por eso. El destello pasó del brillo del cromo al centro (`colorDelBrillo` mezcla medio y centro).
+- **Los tramos se unen para el mapa** (`unirTramos`): por nombre y punta compartida. Sin eso el resplandor
+  transparente se sumaba en cada unión y el nombre no entraba en tramos de una cuadra. Los avisos siguen con los tramos
+  de OSM.
+- **El nombre de la Red manda**: desde el zoom 10, negrita blanca con halo oscuro de 3 que corta el tubo, y arriba de
+  todas las capas. Las demás calles bajan: gris, regular, más chicas, desde el 13. Lugares desde el 14, parques desde
+  el 13,5, y el verde de los parques casi del color del fondo. **El rótulo abrevia** (`rotuloDeLaRed`: Av., Au., Gral.,
+  Tte., Pres., Cnel., Int., Dr., Ing.): a zoom 12 un píxel son ~31 m y "AVENIDA JUAN BAUTISTA JUSTO" pedía 7 km de línea
+  recta, así que de lejos sólo entraban las autopistas; con la abreviatura entraron el doble. El nombre entero sigue en
+  `name`. **De día el neón va más oscuro** (base `#0f6fb5`, centro `#bfe6fb`): con el centro blanco sobre el mapa claro
+  la Red se veía lavada.
+- **Los íconos del mapa y sus controles toman la piel del GPS sobrio** (AD-65): los trazos del lienzo en pines y
+  señales, las teclas de vidrio en reposo, el S.O.S. como tecla roja (sigue a la vista: el 911 en todos los estados) y
+  Casa y Depósito con sus trazos.
+
+Lo que no se midió todavía: cuántos nombres de la Red entran a zoom 10 y 12 en el teléfono, y el resplandor de día al
+sol.

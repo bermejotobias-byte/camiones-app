@@ -102,8 +102,75 @@ export const CALCOMANIAS = {
   galiboReporte: `<path d="M3 27V12a13 13 0 0 1 26 0v15h-6V14a7 7 0 0 0-14 0v13z" fill="${ROJO}" ${BORDE}/><path d="M9 22h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M16 27v-9M13 21l3-3 3 3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
 };
 
+/* ---------------------------------------------------------------------------
+   Los trazos (GPS sobrio, lienzo aprobado el 08/11/2026)
+
+   Linea fina de 1,75 en un solo tono, con un relleno suave del mismo color, en
+   una caja de 24. Reemplazan a las calcomanias en todo el GPS: calcomania()
+   devuelve el trazo cuando existe, y la calcomania vieja solo cuando no hay
+   trazo (el pin amarillo de aportar, la bandera). Copiados de
+   docs/diseno/prototipo-gps-sobrio/lienzo/gps.css, bloque @@iconos@@.
+--------------------------------------------------------------------------- */
+
+export const TRAZOS = {
+  gomeria: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" fill="#a79bff" fill-opacity=".22"/><g fill="none" stroke="#a79bff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M12 3.5v2.6"/><path d="M12 17.9v2.6"/><path d="M3.5 12h2.6"/><path d="M17.9 12h2.6"/></g>',
+  taller: '<path d="M15.4 4.2a4.3 4.3 0 0 0-5 5.6L4.2 16a2 2 0 0 0 2.8 2.8l6.2-6.2a4.3 4.3 0 0 0 5.6-5l-2.5 2.5-2.4-.6-.6-2.4z" fill="#5cc8ef" fill-opacity=".22"/><g fill="none" stroke="#5cc8ef" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15.4 4.2a4.3 4.3 0 0 0-5 5.6L4.2 16a2 2 0 0 0 2.8 2.8l6.2-6.2a4.3 4.3 0 0 0 5.6-5l-2.5 2.5-2.4-.6-.6-2.4z"/></g>',
+  estacion: '<path d="M5 20V5.2A1.7 1.7 0 0 1 6.7 3.5h5.6A1.7 1.7 0 0 1 14 5.2V20z" fill="#78b4ff" fill-opacity=".22"/><g fill="none" stroke="#78b4ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V5.2A1.7 1.7 0 0 1 6.7 3.5h5.6A1.7 1.7 0 0 1 14 5.2V20"/><path d="M3.5 20h12"/><path d="M7.6 7h4.8v3.6H7.6z"/><path d="M14 9.5h1.8a1.6 1.6 0 0 1 1.6 1.6v4.8a1.5 1.5 0 0 0 3 0V8.8l-2.3-2.3"/></g>',
+  comer: '<g fill="none" stroke="#a79bff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v5a3 3 0 0 0 6 0V3"/><path d="M9 3v5"/><path d="M9 11v10"/><path d="M17.5 3c-1.9 1.5-3 4-3 7h3"/><path d="M17.5 3v18"/></g>',
+  auxilio: '<path d="M2.5 11h9.5v5.5H2.5z" fill="#5cc8ef" fill-opacity=".22"/><path d="M12 11h4.6l3.4 3.4v2.1H12z" fill="#5cc8ef" fill-opacity=".22"/><g fill="none" stroke="#5cc8ef" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11h9.5v5.5H2.5z"/><path d="M12 11h4.6l3.4 3.4v2.1H12z"/><path d="M4 11l4-5h3.5"/><path d="M11.5 6v3"/><path d="M6.5 19.2a1.8 1.8 0 1 0 .01 0"/><path d="M16.8 19.2a1.8 1.8 0 1 0 .01 0"/></g>',
+  playa: '<path d="M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4z" fill="#78b4ff" fill-opacity=".22"/><g fill="none" stroke="#78b4ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4z"/><path d="M10 17V7.5h3.2a2.7 2.7 0 0 1 0 5.4H10"/></g>',
+  galibo: '<path d="M3 21V11.5a9 9 0 0 1 18 0V21z" fill="#ff7f75" fill-opacity=".22"/><g fill="none" stroke="#ff7f75" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V11.5a9 9 0 0 1 18 0V21"/><path d="M12 6.8v8.4"/><path d="M9 12.3l3 3 3-3"/><path d="M8.5 18.2h7"/></g>',
+  galiboOk: '<path d="M3 21V11.5a9 9 0 0 1 18 0V21z" fill="#5cc8ef" fill-opacity=".22"/><g fill="none" stroke="#5cc8ef" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V11.5a9 9 0 0 1 18 0V21"/><path d="M12 7.2v9.6"/><path d="M9.6 9.6L12 7.2l2.4 2.4"/><path d="M9.6 14.4L12 16.8l2.4-2.4"/></g>',
+  paso: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" fill="#f2c14e" fill-opacity=".22"/><g fill="none" stroke="#f2c14e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M8.6 8.6l6.8 6.8"/><path d="M15.4 8.6l-6.8 6.8"/></g>',
+  radar: '<path d="M4 17a8 8 0 1 1 16 0z" fill="#78b4ff" fill-opacity=".22"/><g fill="none" stroke="#78b4ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l3.6-5.2"/><path d="M4 17h16"/></g>',
+  zona: '<path d="M12 3l7.6 2.9v5.7c0 4.4-3.2 7.8-7.6 9.4-4.4-1.6-7.6-5-7.6-9.4V5.9z" fill="#f2c14e" fill-opacity=".22"/><g fill="none" stroke="#f2c14e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.6 2.9v5.7c0 4.4-3.2 7.8-7.6 9.4-4.4-1.6-7.6-5-7.6-9.4V5.9z"/><path d="M12 8.4v4.4"/><path d="M12 15.8v.01"/></g>',
+  casa: '<path d="M4 11l8-6.5 8 6.5V20H4z" fill="#5cc8ef" fill-opacity=".22"/><g fill="none" stroke="#5cc8ef" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5.5h4V20"/></g>',
+  deposito: '<path d="M3 9.5L12 4l9 5.5V20H3z" fill="#78b4ff" fill-opacity=".22"/><g fill="none" stroke="#78b4ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5V20H3z"/><path d="M8 20v-6h8v6"/><path d="M8 17h8"/></g>',
+  comunidad: '<path d="M4.5 5h15a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H12l-4.5 3.5V16.5h-3A1.5 1.5 0 0 1 3 15V6.5A1.5 1.5 0 0 1 4.5 5z" fill="#5cc8ef" fill-opacity=".22"/><g fill="none" stroke="#5cc8ef" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5h15a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H12l-4.5 3.5V16.5h-3A1.5 1.5 0 0 1 3 15V6.5A1.5 1.5 0 0 1 4.5 5z"/><path d="M12 8.4v3.4"/><path d="M12 14v.01"/></g>',
+  reciente: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" fill="#a9b9d4" fill-opacity=".22"/><g fill="none" stroke="#a9b9d4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 7.5V12l3 2"/></g>',
+  accidente: '<path d="M12 3l1.9 4.3 4.6-1.5-1.5 4.6L21 12l-4.2 1.8 1.5 4.6-4.6-1.5L12 21l-1.9-4.3-4.6 1.5 1.5-4.6L3 12l4.2-1.8-1.5-4.6 4.6 1.5z" fill="#f5a05a" fill-opacity=".22"/><g fill="none" stroke="#f5a05a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.3 4.6-1.5-1.5 4.6L21 12l-4.2 1.8 1.5 4.6-4.6-1.5L12 21l-1.9-4.3-4.6 1.5 1.5-4.6L3 12l4.2-1.8-1.5-4.6 4.6 1.5z"/></g>',
+  transito: '<path d="M4 12h16a1 1 0 0 1 1 1v3.5H3V13a1 1 0 0 1 1-1z" fill="#f2c14e" fill-opacity=".22"/><g fill="none" stroke="#f2c14e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12l1.5-3.7A1.5 1.5 0 0 1 8.9 7.3h6.2a1.5 1.5 0 0 1 1.4 1L18 12"/><path d="M4 12h16a1 1 0 0 1 1 1v3.5H3V13a1 1 0 0 1 1-1z"/><path d="M7.5 18.7a1.5 1.5 0 1 0 0-.01"/><path d="M16.5 18.7a1.5 1.5 0 1 0 0-.01"/></g>',
+  control: '<path d="M12 3l7.6 2.9v5.7c0 4.4-3.2 7.8-7.6 9.4-4.4-1.6-7.6-5-7.6-9.4V5.9z" fill="#78b4ff" fill-opacity=".22"/><g fill="none" stroke="#78b4ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.6 2.9v5.7c0 4.4-3.2 7.8-7.6 9.4-4.4-1.6-7.6-5-7.6-9.4V5.9z"/><path d="M8.6 12.2l2.4 2.4 4.4-5"/></g>',
+  policia: '<path d="M12 3l7.6 2.9v5.7c0 4.4-3.2 7.8-7.6 9.4-4.4-1.6-7.6-5-7.6-9.4V5.9z" fill="#78b4ff" fill-opacity=".22"/><g fill="none" stroke="#78b4ff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.6 2.9v5.7c0 4.4-3.2 7.8-7.6 9.4-4.4-1.6-7.6-5-7.6-9.4V5.9z"/><path d="M12 8.2l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z"/></g>',
+  camaraComunidad: '<path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="#a9b9d4" fill-opacity=".22"/><g fill="none" stroke="#a9b9d4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M12 10.2a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z"/></g>',
+  obra: '<path d="M9.7 4h4.6l3.9 15.5H5.8z" fill="#f5a05a" fill-opacity=".22"/><g fill="none" stroke="#f5a05a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 4h4.6l3.9 15.5H5.8z"/><path d="M8.3 10h7.4"/><path d="M7 15h10"/><path d="M3.5 19.5h17"/></g>',
+  bache: '<path d="M4.5 15l2.3-3.2 3.2 1.2 2.2-2.6 2.8 2.3 3.3-1 1.7 3.3-2.3 3.3H7.5z" fill="#f2c14e" fill-opacity=".22"/><g fill="none" stroke="#f2c14e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15l2.3-3.2 3.2 1.2 2.2-2.6 2.8 2.3 3.3-1 1.7 3.3-2.3 3.3H7.5z"/><path d="M2.5 7.5h4"/><path d="M17.5 7.5h4"/><path d="M10 7.5h4"/></g>',
+  peligro: '<path d="M12 3.5l9.5 16.5h-19z" fill="#f2c14e" fill-opacity=".22"/><g fill="none" stroke="#f2c14e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.01"/></g>',
+  calleCerrada: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" fill="#ff7f75" fill-opacity=".22"/><g fill="none" stroke="#ff7f75" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M7.5 12h9"/></g>',
+  galiboReporte: '<path d="M3 21V11.5a9 9 0 0 1 18 0V21z" fill="#ff7f75" fill-opacity=".22"/><g fill="none" stroke="#ff7f75" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V11.5a9 9 0 0 1 18 0V21"/><path d="M12 6.8v8.4"/><path d="M9 12.3l3 3 3-3"/><path d="M8.5 18.2h7"/></g>'
+};
+
+/**
+ * Lo de adentro de un pin del mapa: el trazo si lo hay (caja de 24), la calcomania si no (caja de 32).
+ * Para dibujar dentro de otro SVG con `<svg x y width height viewBox>`.
+ */
+export function dibujoDelPin(nombre) {
+  if (TRAZOS[nombre]) return { inner: TRAZOS[nombre], caja: 24 };
+  return { inner: CALCOMANIAS[nombre] ?? '', caja: 32 };
+}
+
+/**
+ * Un trazo desarmado para dibujarlo en un lienzo con Path2D: su color, el relleno suave y las lineas.
+ * Las señales del mapa son imagenes de canvas (layers.js) y no pueden cargar un SVG sin esperar.
+ * Solo entiende `<path d>`, que es lo que usan los trazos de las señales.
+ */
+export function partesDelTrazo(nombre) {
+  const markup = TRAZOS[nombre];
+  if (!markup) return null;
+
+  const color = markup.match(/stroke="(#[0-9a-f]{6})"/i)?.[1] ?? null;
+  const relleno = markup.match(/<path d="([^"]+)"[^>]*fill-opacity/)?.[1] ?? null;
+  const grupo = markup.slice(markup.indexOf('<g'));
+  const lineas = [...grupo.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
+
+  return { color, relleno, lineas };
+}
+
 /** Una calcomania de `t` px. Si no existe, nada: mejor un hueco que un dibujo equivocado. */
 export function calcomania(nombre, t = 28) {
+  const trazo = TRAZOS[nombre];
+  if (trazo) return `<svg viewBox="0 0 24 24" width="${t}" height="${t}" aria-hidden="true">${trazo}</svg>`;
+
   const inner = CALCOMANIAS[nombre];
   if (!inner) return '';
   return `<svg viewBox="0 0 32 32" width="${t}" height="${t}" style="overflow:visible" aria-hidden="true">${inner}</svg>`;

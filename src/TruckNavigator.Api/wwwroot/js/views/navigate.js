@@ -47,7 +47,7 @@ import {
 } from '../mapa/reportes.js';
 import { state, setState, prefs, savePrefs, selectedTruck, tomarDestinoPendiente } from '../store.js';
 import {
-  html, raw, icon, wire, q, qa, render, debounce, withBusy,
+  html, raw, wire, q, qa, render, debounce, withBusy,
   formatDistance, formatDuration, arrivalTime, toast, toastOk, toastError,
   cardinal, cardinalName, askChoice, askConfirm, escapeHtml
 } from '../ui.js';
@@ -143,9 +143,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
           <span class="compass-facing" id="compass-facing">—</span>
         </div>
 
-        <button class="fab fab-reportar" id="reportar" aria-label="Reportar">${raw(calcomania('lugarMas', 30))}</button>
+        <button class="fab fab-reportar" id="reportar" aria-label="Reportar">${raw(dibujo('pinMas', 28, 2.2))}</button>
         <button class="fab" id="capas" aria-label="Capas">${raw(dibujo('capas', 24, 2.2))}</button>
-        <button class="fab" id="locate" aria-label="Mi ubicación">${raw(icon('gps'))}</button>
+        <button class="fab" id="locate" aria-label="Mi ubicación">${raw(dibujo('ubicacion', 22, 2))}</button>
       </div>
 
       <div class="sheet" id="sheet"></div>

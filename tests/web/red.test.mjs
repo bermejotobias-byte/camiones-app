@@ -1,13 +1,15 @@
 /**
- * La Red de Tránsito Pesado como dibujo (spec 2026-10-03-la-red-primero):
- * cuatro capas de la misma fuente que se leen como un tubo de cromo, la vía
- * más ancha del mapa, y siempre debajo de la ruta.
+ * La Red de Tránsito Pesado como dibujo: desde el 14/11/2026 un neón, cuatro
+ * capas difuminadas de la misma fuente que dan un degradé de celeste en los
+ * bordes a blanco en el medio, con un resplandor alrededor. La vía más ancha
+ * del mapa, con el nombre más visible, y siempre debajo de la ruta.
  *
  * Correr con:  node --test tests/web/
  */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 // El estilo base lee los colores del tema con getComputedStyle: un documento de mentira.
 globalThis.document = { documentElement: {} };
@@ -15,11 +17,11 @@ globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#123456' });
 
 const { PARADAS, buildBasemapStyle, filtroCallesNombre } = await import('../../src/TruckNavigator.Api/wwwroot/js/mapa/estilo-mapa.js');
 const {
-  lineasDeLaRed, nombreDeLaRed, anclaDeLaRed, nombresDeLaRed, mezclar,
+  lineasDeLaRed, nombreDeLaRed, anclaDeLaRed, nombresDeLaRed, mezclar, colorDelBrillo, unirTramos, rotuloDeLaRed,
   opacidadDelBrillo, destello, CICLO_DESTELLO_MS, LATIDO_DESTELLO_MS, BRILLO_REPOSO
 } = await import('../../src/TruckNavigator.Api/wwwroot/js/mapa/red.js');
 
-const COLORES = { canto: '#111111', cuerpo: '#222222', reflejo: '#333333', brillo: '#444444', rotulo: '#555555', halo: '#666666' };
+const COLORES = { resplandor: '#111111', base: '#222222', medio: '#333333', centro: '#444444', rotulo: '#555555', halo: '#666666' };
 
 /** Las paradas de un `interpolate` sobre el zoom: { 13: 5, 15: 10, … }. */
 const paradas = (expr) => {
@@ -32,7 +34,7 @@ const paradas = (expr) => {
 const capa = (id) => lineasDeLaRed(COLORES).find((c) => c.id === id);
 
 test('la Red es la vía más ancha del mapa en cada zoom', () => {
-  assert.deepEqual(PARADAS.red, [6, 10, 22, 48]);
+  assert.deepEqual(PARADAS.red, [10, 13.5, 20, 40]);
 
   for (const [clase, otra] of Object.entries(PARADAS)) {
     if (clase === 'red') continue;
@@ -40,41 +42,47 @@ test('la Red es la vía más ancha del mapa en cada zoom', () => {
   }
 });
 
-test('el cromo son cuatro capas de la misma fuente, de abajo hacia arriba: canto, cuerpo, reflejo, brillo', () => {
+test('el neón son cuatro capas de la misma fuente, de afuera hacia adentro: resplandor, base, medio, centro', () => {
   const capas = lineasDeLaRed(COLORES);
 
-  assert.deepEqual(capas.map((c) => c.id), ['red-canto', 'red-linea', 'red-reflejo', 'red-brillo']);
+  assert.deepEqual(capas.map((c) => c.id), ['red-resplandor', 'red-linea', 'red-medio', 'red-centro']);
   for (const c of capas) {
     assert.equal(c.type, 'line');
     assert.equal(c.source, 'red');
   }
-  const [canto, cuerpo, reflejo, brillo] = capas.map((c) => c.paint['line-color']);
-  assert.equal(canto, '#111111');
-  assert.equal(cuerpo, '#222222');
-  // El reflejo y el brillo llevan el color ya mezclado sobre lo que tienen abajo.
-  assert.equal(reflejo, mezclar('#222222', '#333333', 0.55));
-  assert.equal(brillo, mezclar(reflejo, '#444444', 0.75));
+  const [resplandor, base, medio, centro] = capas.map((c) => c.paint['line-color']);
+  assert.equal(resplandor, '#111111');
+  assert.equal(base, '#222222');
+  assert.equal(medio, '#333333');
+  // El centro es el que destella: el blanco sobre el celeste del medio.
+  assert.equal(centro, colorDelBrillo(COLORES, BRILLO_REPOSO));
+  assert.equal(colorDelBrillo(COLORES, 1), '#444444');
+  assert.equal(colorDelBrillo(COLORES, 0), '#333333');
 });
 
-test('el canto rodea al cuerpo por 3 px; el reflejo y el brillo son una fracción del cuerpo', () => {
-  const cuerpo = paradas(capa('red-linea').paint['line-width']);
-  const canto = paradas(capa('red-canto').paint['line-width']);
-  const reflejo = paradas(capa('red-reflejo').paint['line-width']);
-  const brillo = paradas(capa('red-brillo').paint['line-width']);
+test('cada capa es más angosta que la de abajo, y todas difuminadas: el degradé no tiene franjas', () => {
+  const [resplandor, base, medio, centro] = ['red-resplandor', 'red-linea', 'red-medio', 'red-centro'].map(capa);
+  const w = (c) => paradas(c.paint['line-width']);
+  const b = (c) => paradas(c.paint['line-blur']);
 
-  // De la ciudad para adentro. De lejos tiene sus paradas propias: ver el test de zoom 7.
-  assert.deepEqual(cuerpo, { 7: 2, 10: 3.5, 13: 6, 15: 10, 17: 22, 19: 48 });
-  for (const z of [13, 15, 17, 19]) {
-    assert.equal(canto[z], cuerpo[z] + 3);
-    assert.ok(Math.abs(reflejo[z] - cuerpo[z] * 0.55) < 1e-9);
-    assert.ok(Math.abs(brillo[z] - cuerpo[z] * 0.18) < 1e-9);
+  assert.deepEqual(w(base), { 7: 3.5, 10: 6, 13: 10, 15: 13.5, 17: 20, 19: 40 });
+  for (const z of [7, 10, 13, 15, 17, 19]) {
+    assert.ok(Math.abs(w(resplandor)[z] - w(base)[z] * 2.8) < 1e-9, `resplandor a ${z}`);
+    assert.ok(Math.abs(w(medio)[z] - w(base)[z] * 0.72) < 1e-9, `medio a ${z}`);
+    assert.ok(Math.abs(w(centro)[z] - w(base)[z] * 0.42) < 1e-9, `centro a ${z}`);
+    // Con un difuminado mayor que el ancho la línea se pierde; sin difuminado vuelven las franjas.
+    for (const c of [resplandor, base, medio, centro]) {
+      assert.ok(b(c)[z] > 0 && b(c)[z] < w(c)[z], `${c.id} a ${z}: blur ${b(c)[z]}, ancho ${w(c)[z]}`);
+    }
   }
 });
 
-test('las capas del cromo son opacas: donde se tocan dos tramos no se suma brillo', () => {
-  // Con opacidad, las puntas redondas de dos tramos vecinos se superponían y
-  // cada unión salía como un punto más claro: un collar de puntos sobre la Red.
-  for (const c of lineasDeLaRed(COLORES)) assert.equal(c.paint['line-opacity'], undefined, c.id);
+test('sólo el resplandor es transparente: el tubo es opaco', () => {
+  // El resplandor es un halo y tiene que dejar ver el mapa; el tubo no, o las
+  // calles de abajo se leerían a través de la Red.
+  const capas = lineasDeLaRed(COLORES);
+  assert.equal(capas[0].paint['line-opacity'], 0.42);
+  for (const c of capas.slice(1)) assert.equal(c.paint['line-opacity'], undefined, c.id);
 });
 
 test('mezclar dos colores', () => {
@@ -113,27 +121,102 @@ function valorEn(expr, z) {
 
 const callesNombre = () => buildBasemapStyle('').layers.find((l) => l.id === 'calles-nombre');
 
-test('los nombres crecen hasta el zoom 19, y los de la Red nunca son más chicos que los de una calle', () => {
-  const calles = callesNombre().layout['text-size'];
-  const red = nombreDeLaRed(COLORES).layout['text-size'];
+test('el nombre de la Red se ve desde el zoom 10, y siempre más grande que el de una calle', () => {
+  const calles = callesNombre();
+  const red = nombreDeLaRed(COLORES);
 
-  assert.equal(valorEn(calles, 14), 10);
-  assert.equal(valorEn(calles, 19), 15);
-  assert.equal(valorEn(red, 13), 10);
-  assert.equal(valorEn(red, 19), 18);
+  assert.equal(red.minzoom, 10);
+  assert.ok(calles.minzoom > red.minzoom, 'las calles que no son Red aparecen después');
+  assert.equal(valorEn(red.layout['text-size'], 10), 10.5);
+  assert.equal(valorEn(red.layout['text-size'], 19), 19);
 
-  for (let z = 14; z <= 19; z += 0.25) {
-    assert.ok(valorEn(red, z) > valorEn(calles, z), `zoom ${z}: Red ${valorEn(red, z)}, calle ${valorEn(calles, z)}`);
+  for (let z = calles.minzoom; z <= 19; z += 0.25) {
+    const r = valorEn(red.layout['text-size'], z);
+    const c = valorEn(calles.layout['text-size'], z);
+    assert.ok(r > c, `zoom ${z}: Red ${r}, calle ${c}`);
   }
 });
 
-test('el nombre de la Red se lee sobre el tubo: negrita, mayúsculas y halo de 2', () => {
+test('el nombre de la Red corta el tubo: negrita, mayúsculas y un halo oscuro de 3 sin difuminar', () => {
   const nombre = nombreDeLaRed(COLORES);
 
-  assert.equal(nombre.paint['text-halo-width'], 2);
+  assert.equal(nombre.source, 'red');
+  assert.equal(nombre.paint['text-halo-width'], 3);
+  assert.equal(nombre.paint['text-halo-blur'], 0);
   assert.equal(nombre.paint['text-halo-color'], COLORES.halo);
+  assert.equal(nombre.paint['text-color'], COLORES.rotulo);
   assert.deepEqual(nombre.layout['text-font'], ['NotoSans-Bold']);
   assert.equal(nombre.layout['text-transform'], 'uppercase');
+});
+
+test('las calles que no son Red se leen menos: regular y desde el zoom 13', () => {
+  const calles = callesNombre();
+  assert.equal(calles.minzoom, 13);
+  assert.deepEqual(calles.layout['text-font'], ['NotoSans-Regular']);
+});
+
+const tramo = (name, ...coords) => ({ type: 'Feature', properties: { name, osm: 'way/1' }, geometry: { type: 'LineString', coordinates: coords } });
+
+test('unir tramos: los de un mismo nombre que se tocan en una punta son una sola línea', () => {
+  const unidas = unirTramos({ type: 'FeatureCollection', features: [
+    tramo('Av. A', [0, 0], [1, 0]),
+    tramo('Av. A', [1, 0], [2, 0]),
+    // Al revés: igual se une, dado vuelta.
+    tramo('Av. A', [3, 0], [2, 0]),
+    // Otro nombre en la misma punta: no.
+    tramo('Av. B', [3, 0], [4, 0]),
+    // Mismo nombre, sin tocarse: no.
+    tramo('Av. A', [9, 9], [10, 9])
+  ] });
+
+  const porNombre = (n) => unidas.features.filter((f) => f.properties.name === n).map((f) => f.geometry.coordinates);
+  assert.equal(unidas.features.length, 3);
+  const a = porNombre('Av. A').sort((x, y) => y.length - x.length);
+  assert.ok(JSON.stringify(a[0]) === JSON.stringify([[0, 0], [1, 0], [2, 0], [3, 0]]) ||
+    JSON.stringify(a[0]) === JSON.stringify([[3, 0], [2, 0], [1, 0], [0, 0]]), JSON.stringify(a[0]));
+  assert.deepEqual(a[1], [[9, 9], [10, 9]]);
+  assert.deepEqual(porNombre('Av. B'), [[[3, 0], [4, 0]]]);
+  assert.equal(unidas.features[0].properties.name !== undefined, true);
+});
+
+test('el rótulo abrevia como cualquier mapa: de lejos el nombre entero no entra en la avenida', () => {
+  // A zoom 12 un píxel son ~31 m: "AVENIDA JUAN BAUTISTA JUSTO" pedía 7 km de línea casi recta.
+  assert.equal(rotuloDeLaRed('Avenida Juan Bautista Justo'), 'Av. Juan Bautista Justo');
+  assert.equal(rotuloDeLaRed('Autopista Teniente General Luis Dellepiane'), 'Au. Tte. Gral. Luis Dellepiane');
+  assert.equal(rotuloDeLaRed('Avenida Presidente Figueroa Alcorta'), 'Av. Pres. Figueroa Alcorta');
+  assert.equal(rotuloDeLaRed('Avenida Coronel Niceto Vega'), 'Av. Cnel. Niceto Vega');
+  assert.equal(rotuloDeLaRed('Avenida Intendente Francisco Rabanal'), 'Av. Int. Francisco Rabanal');
+  assert.equal(rotuloDeLaRed('Avenida Doctor Ricardo Balbín'), 'Av. Dr. Ricardo Balbín');
+  // Sólo palabras enteras: "Generala" o "Avenidas" no se tocan, y lo que no se abrevia queda igual.
+  assert.equal(rotuloDeLaRed('Calle Generala Avenidas'), 'Calle Generala Avenidas');
+  assert.equal(rotuloDeLaRed('Godoy Cruz'), 'Godoy Cruz');
+  assert.equal(rotuloDeLaRed(null), null);
+});
+
+test('las líneas unidas llevan el rótulo abreviado, y el nombre de siempre para los avisos y el filtro', () => {
+  const [f] = unirTramos({ features: [tramo('Avenida General Paz', [0, 0], [1, 0])] }).features;
+  assert.equal(f.properties.name, 'Avenida General Paz');
+  assert.equal(f.properties.rotulo, 'Av. Gral. Paz');
+  assert.deepEqual(nombreDeLaRed(COLORES).layout['text-field'], ['coalesce', ['get', 'rotulo'], ['get', 'name']]);
+});
+
+test('unir tramos: los sin nombre se unen entre ellos, y nada se pierde', () => {
+  const unidas = unirTramos({ type: 'FeatureCollection', features: [
+    tramo(null, [0, 0], [1, 0]),
+    tramo(undefined, [1, 0], [1, 1]),
+    tramo('Av. A', [5, 5], [6, 6])
+  ] });
+  assert.equal(unidas.features.length, 2);
+  assert.deepEqual(unirTramos(null), { type: 'FeatureCollection', features: [] });
+});
+
+test('unir tramos sobre la Red de verdad: muchas menos líneas y los mismos puntos', () => {
+  const red = JSON.parse(fs.readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/data/red-transito-pesado.geojson', import.meta.url), 'utf8'));
+  const unidas = unirTramos(red);
+  const puntos = (g) => new Set(g.features.flatMap((f) => f.geometry.coordinates.map((c) => c.join(','))));
+
+  assert.ok(unidas.features.length < red.features.length / 2, `${unidas.features.length} de ${red.features.length}`);
+  assert.deepEqual(puntos(unidas), puntos(red));
 });
 
 test('los nombres de la Red: sin repetir, sin vacíos y en orden', () => {
@@ -260,21 +343,9 @@ test('con movimiento reducido el brillo queda quieto en su punto medio', () => {
   assert.deepEqual(e.aplicados, [BRILLO_REPOSO]);
 });
 
-test('de lejos la Red es una línea, no un caño: medido sobre Corrientes a zoom 7', () => {
-  // Las paradas de una interpolación: [zoom, ancho, zoom, ancho...]
-  const enZoom = (capa, z) => {
-    const p = capa.paint['line-width'].slice(3);
-    for (let i = 0; i < p.length; i += 2) if (p[i] === z) return p[i + 1];
-    return undefined;
-  };
-  const capas = Object.fromEntries(lineasDeLaRed(COLORES).map((c) => [c.id, c]));
-
-  assert.ok(enZoom(capas['red-canto'], 7) <= 3.5);
-  assert.ok(enZoom(capas['red-linea'], 7) < enZoom(capas['red-canto'], 7));
-  assert.ok(enZoom(capas['red-canto'], 10) < enZoom(capas['red-canto'], 13));
-
-  // De cerca, la de siempre.
-  assert.equal(enZoom(capas['red-linea'], 13), 6);
-  assert.equal(enZoom(capas['red-canto'], 13), 9);
-  assert.equal(enZoom(capas['red-linea'], 19), 48);
+test('de lejos la Red es una línea, no un caño: a zoom 7 mide 3,5 y su resplandor menos de 10', () => {
+  const w = (id) => paradas(capa(id).paint['line-width']);
+  assert.equal(w('red-linea')[7], 3.5);
+  assert.ok(w('red-resplandor')[7] < 10);
+  assert.ok(w('red-linea')[10] < w('red-linea')[13]);
 });

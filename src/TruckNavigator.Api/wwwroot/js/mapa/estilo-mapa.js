@@ -123,8 +123,9 @@ export const PARADAS = {
   autopista: [5, 8, 16, 38],
   sendero: [0.4, 0.8, 2, 4],
   ferrocarril: [1.2, 2, 4, 8],
-  // La Red de Transito Pesado (la pinta red.js): la via mas ancha en todo zoom.
-  red: [6, 10, 22, 48],
+  // La Red de Transito Pesado (la pinta red.js): la via mas ancha en todo zoom,
+  // y su resplandor mide casi el triple.
+  red: [10, 13.5, 20, 40],
   // La ruta (la dibuja map.js): la misma curva que las calles, para que pinte
   // la calzada en vez de flotar como un hilo de 8 px fijos (AD-53).
   ruta: [4, 7, 14, 30]
@@ -323,28 +324,32 @@ export function buildBasemapStyle(apiBase = '') {
       },
 
       /* -- rotulos: pocos, chicos, a lo largo de la calle ------------------- */
+      // Las calles que no son de la Red se leen MENOS que las de la Red, siempre:
+      // regular, gris y un escalon mas chicas (la Red va en negrita blanca desde
+      // el zoom 10, en red.js). Aparecen desde el 13, y su halo del color del
+      // fondo corta la calle donde va el texto.
       {
         id: 'calles-nombre',
         type: 'symbol',
         source: 'base',
         'source-layer': 'roads',
-        minzoom: 14,
+        minzoom: 13,
         filter: filtroCallesNombre(),
         layout: {
           'symbol-placement': 'line',
           'text-field': NOMBRE,
           'text-font': ['NotoSans-Regular'],
-          // 12 sp en 16 (waze-03), y siguen creciendo al acercarse: congelados en
-          // 12 desde el zoom 16 no se leian con el mapa a 19 (AD-53).
-          'text-size': ['interpolate', ['linear'], ['zoom'], 14, 10, 16, 12, 18, 14, 19, 15],
-          'symbol-spacing': 300,
+          // Siguen creciendo al acercarse: congelados desde el zoom 16 no se leian
+          // con el mapa a 19 (AD-53).
+          'text-size': ['interpolate', ['linear'], ['zoom'], 13, 9.5, 16, 11.5, 18, 13, 19, 14],
+          'symbol-spacing': 260,
           'text-max-angle': 30,
           'text-padding': 6
         },
         paint: {
           'text-color': t.rotulo,
-          'text-halo-color': t.halo,
-          'text-halo-width': 1.4
+          'text-halo-color': t.tierra,
+          'text-halo-width': 2.4
         }
       },
 
@@ -353,7 +358,7 @@ export function buildBasemapStyle(apiBase = '') {
         type: 'symbol',
         source: 'base',
         'source-layer': 'pois',
-        minzoom: 14,
+        minzoom: 13.5,
         filter: esKind(['park', 'golf_course', 'recreation_ground', 'nature_reserve', 'zoo']),
         layout: {
           'text-field': NOMBRE,
@@ -377,7 +382,7 @@ export function buildBasemapStyle(apiBase = '') {
         type: 'symbol',
         source: 'base',
         'source-layer': 'pois',
-        minzoom: 15,
+        minzoom: 14,
         filter: esKind(['hospital', 'university', 'station', 'mall', 'sports_centre', 'stadium', 'bus_station',
           'exhibition_centre', 'port', 'harbour', 'industrial', 'commercial', 'military', 'cemetery', 'aerodrome']),
         layout: {

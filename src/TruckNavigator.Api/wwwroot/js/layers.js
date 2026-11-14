@@ -9,9 +9,10 @@
  * Todo lo que sabe de MapLibre vive en map.js; esto es lo que sabe de camiones.
  */
 
-import { lineasDeLaRed, nombreDeLaRed, anclaDeLaRed, nombresDeLaRed, colorDelBrillo, destello } from './mapa/red.js';
+import { lineasDeLaRed, nombreDeLaRed, anclaDeLaRed, nombresDeLaRed, colorDelBrillo, destello, unirTramos } from './mapa/red.js';
 import { filtroCallesNombre } from './mapa/estilo-mapa.js';
 import { unirCapas } from './mapa/provincias.js';
+import { partesDelTrazo } from './mapa/piezas.js';
 
 const SOURCES = {
   red: 'data/red-transito-pesado.geojson',
@@ -107,9 +108,16 @@ export function sumarProvincia(map, { red, alturas }) {
   for (const [key, capa] of [['red', red], ['alturas', alturas]]) {
     sumadas[key].push(capa);
     descargados[key] = conLoSumado(key);
-    map?.getSource(key)?.setData(descargados[key]);
+    map?.getSource(key)?.setData(paraElMapa(key, descargados[key]));
   }
 }
+
+/**
+ * Lo que va al mapa de cada dataset. La Red se dibuja con los tramos unidos (`unirTramos`): con los de OSM sueltos el
+ * nombre no entraba y el resplandor se sumaba en cada union. Los avisos y `truckDataset` siguen con los tramos de
+ * siempre.
+ */
+const paraElMapa = (key, data) => (key === 'red' ? unirTramos(data) : data);
 
 /**
  * Altura del camion elegido, en metros.
@@ -167,7 +175,7 @@ export async function installTruckLayers(map) {
       data = conLoSumado(dataset.key);
     }
 
-    map.addSource(dataset.key, { type: 'geojson', data });
+    map.addSource(dataset.key, { type: 'geojson', data: paraElMapa(dataset.key, data) });
 
     // Se guarda ademas del alta en el mapa: el motor de avisos necesita cruzar
     // la ruta contra estos puntos, y `querySourceFeatures` solo devuelve lo que
@@ -198,6 +206,10 @@ export async function installTruckLayers(map) {
       console.error(`No se pudieron instalar las capas de ${nombre}: ${error.message}`);
     }
   }
+
+  // El nombre de la Red va arriba de todo: MapLibre ubica primero los rotulos de
+  // las capas de arriba, y ninguno le puede ganar el lugar al de la Red.
+  if (map.getLayer('red-nombre')) map.moveLayer('red-nombre');
 
   // Se aplica en cada instalacion porque un estilo nuevo trae calles-nombre sin filtrar.
   filtrarNombresDeLaRed(map);
@@ -254,20 +266,6 @@ export async function installTruckLayers(map) {
    Arranca APAGADO: es dato de comunidad, cubre area, y no es lo que uno necesita
    para manejar.
 --------------------------------------------------------------------------- */
-
-/**
- * Colores de la escala de calor. Fijos, como el resto de las señales.
- *
- * Va de amarillo a rojo y no de verde a rojo a proposito: no hay ningun nivel
- * "seguro" que justifique un verde. Donde no hay zona marcada no se pinta nada,
- * que es distinto de pintar de verde — nadie reviso ese lugar y decirlo seguro
- * seria inventar.
- */
-const RIESGO = {
-  alta:       '#f2b705',
-  'muy-alta': '#e8590c',
-  extrema:    '#c92a2a'
-};
 
 /**
  * Radio del calor, en pixeles, para que represente siempre los mismos metros.
@@ -428,21 +426,21 @@ export function applyLayerGroups(map, capas) {
 /**
  * Colores de señal. Fijos a proposito: ver el punto 2 de arriba.
  *
- * El anillo dice de que FAMILIA es la señal antes de que se distinga el dibujo:
+ * Desde el GPS sobrio (lienzo del 08/11/2026) cada señal es una chapa de vidrio
+ * oscuro con el trazo de linea fina de la hoja de capas adentro: el mismo dibujo
+ * que el cuadro que la prende. El color del trazo sigue diciendo cuanto te afecta:
  *
- *   rojo / ambar / pizarra  →  esto te puede afectar A VOS y a tu camion
- *   azul                    →  informacion de transito, no un riesgo del vehiculo
- *
- * Sin esa separacion, un radar y un puente que pasa holgado quedaban los dos con
- * anillo pizarra y a un metro de distancia se confundian.
+ *   rojo / ambar / gris  →  el galibo segun tu camion: no pasas, justo, pasas
+ *   el color propio      →  paso a nivel, radar y zona, como en la hoja de capas
  */
 const SENAL = {
-  peligro:  '#e03131',
-  atencion: '#e8940c',
-  neutro:   '#41545f',
-  info:     '#1668a8',
-  tinta:    '#16232b',
-  chapa:    '#ffffff'
+  peligro:  '#ef5a50',
+  atencion: '#f2c14e',
+  neutro:   '#9fb0bf',
+  vidrio:   '#16212a',
+  filo:     'rgba(234, 241, 245, .3)',
+  tinta:    '#eaf1f5',
+  halo:     '#16212a'
 };
 
 /** Lado del lienzo. Se dibuja al doble y se declara pixelRatio 2. */
@@ -457,36 +455,6 @@ const LADO = 56;
  * ensucia. Los marcadores de Maps y Waze rondan los 30 px por algo.
  */
 const tamanoSenal = ['interpolate', ['linear'], ['zoom'], 13, 0.85, 15, 1, 17, 1.15];
-
-/** Disco claro con anillo de color y una sombra que lo despega del mapa. */
-function chapa(anillo) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = LADO;
-
-  const ctx = canvas.getContext('2d');
-  const c = LADO / 2;
-
-  ctx.shadowColor = 'rgba(0,0,0,.4)';
-  ctx.shadowBlur = 5;
-  ctx.shadowOffsetY = 2;
-
-  ctx.beginPath();
-  ctx.arc(c, c, 21, 0, Math.PI * 2);
-  ctx.fillStyle = SENAL.chapa;
-  ctx.fill();
-
-  ctx.shadowColor = 'transparent';
-
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = anillo;
-  ctx.beginPath();
-  ctx.arc(c, c, 18.5, 0, Math.PI * 2);
-  ctx.stroke();
-
-  return { canvas, ctx, c };
-}
-
-const imagen = ({ canvas, ctx }) => ctx.getImageData(0, 0, canvas.width, canvas.height);
 
 /**
  * Rectangulo redondeado, a mano.
@@ -503,171 +471,66 @@ function rectangulo(ctx, x, y, ancho, alto, radio) {
   ctx.arcTo(x, y + alto, x, y, radio);
   ctx.arcTo(x, y, x + ancho, y, radio);
   ctx.closePath();
-  ctx.fill();
 }
 
 /**
- * Galibo: un puente visto de frente.
- *
- * La chapa lleva el DIBUJO, no el numero. Primero se probo al reves —anillo
- * vacio con la altura adentro, como la señal de la calle— y en el telefono se
- * veian circulos blancos huecos: el numero no entra en un disco de veinte pixeles
- * y, cuando no entraba, la chapa quedaba muda. Un simbolo que a veces no dice
- * nada es peor que no tenerlo.
- *
- * Ahora el arco dice "puente" siempre, y la altura va como etiqueta debajo,
- * donde tiene lugar para leerse. Es como rotula los puntos cualquier mapa.
+ * La chapa: un cuadrado de vidrio oscuro con esquinas redondas y el trazo
+ * adentro. `color` pisa el del trazo (el galibo cambia segun el camion) y
+ * `filo` el del borde, que en el galibo ajustado o bajo toma ese mismo color.
  */
-function senalGalibo(anillo) {
-  const { canvas, ctx, c } = chapa(anillo);
-
-  // EL MISMO DIBUJO que el cuadro de galibos de la hoja de capas: el arco de
-  // la calcomania `galiboOk` (js/mapa/piezas.js), en su caja de 32.
-  //
-  // Que el cuadro que prende los galibos y la señal que aparece en el mapa
-  // sean el mismo arco no es un detalle estetico: es lo que hace que uno
-  // entienda sin leer nada que ese cuadro controla estas señales. Antes eran
-  // dos puentes distintos, dibujados cada uno por su lado.
-  //
-  // Se traduce de la caja de 32 al lienzo de la chapa. La escala y el centro
-  // se calculan aca para que el dibujo siga al tamaño de la chapa si cambia.
-  const escala = 0.8;
-  const arco = new Path2D('M3 27V12a13 13 0 0 1 26 0v15h-6V14a7 7 0 0 0-14 0v13z');
-
-  ctx.save();
-  ctx.translate(c - 16 * escala, c - 16.5 * escala);
-  ctx.scale(escala, escala);
-  ctx.fillStyle = SENAL.tinta;
-  ctx.fill(arco);
-  ctx.restore();
-
-  return imagen({ canvas, ctx });
-}
-
-/** Paso a nivel: la cruz de San Andres, que es la señal real del cruce. */
-function senalPaso(anillo) {
-  const { canvas, ctx, c } = chapa(anillo);
-  const brazo = 8;
-
-  ctx.strokeStyle = SENAL.tinta;
-  ctx.lineWidth = 3.5;
-  ctx.lineCap = 'round';
-
-  ctx.beginPath();
-  ctx.moveTo(c - brazo, c - brazo); ctx.lineTo(c + brazo, c + brazo);
-  ctx.moveTo(c + brazo, c - brazo); ctx.lineTo(c - brazo, c + brazo);
-  ctx.stroke();
-
-  return imagen({ canvas, ctx });
-}
-
-/** Radar: una camara, simplificada al maximo para que se lea a 20 px. */
-function senalRadar() {
-  const { canvas, ctx, c } = chapa(SENAL.info);
-
-  // Camara de vigilancia de cuerpo largo, la silueta que todo el mundo reconoce
-  // como "te estan filmando": carcasa inclinada, lente al frente y brazo a la
-  // pared. La anterior era una camara de fotos —cuerpo chato con visor arriba—,
-  // que se lee como "sacar una foto" y no como un control de velocidad.
-  //
-  // Va dibujada a mano y no como emoji: los glifos vendorizados llegan hasta el
-  // caracter 511 y una camara (U+1F4F7) no se dibujaria, sin dar error.
-  ctx.fillStyle = SENAL.tinta;
-  ctx.strokeStyle = SENAL.tinta;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'butt';
-
-  // El soporte, de atras hacia adelante: base contra la pared, brazo y pivote.
-  ctx.beginPath();
-  ctx.moveTo(c + 9.5, c + 2.5);
-  ctx.quadraticCurveTo(c + 13.5, c + 7, c + 9.5, c + 11.5);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(c + 1, c + 7);
-  ctx.lineTo(c + 10, c + 7);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(c + 0.5, c + 7, 2.8, 0, Math.PI * 2);
-  ctx.fill();
-
-  // El cuerpo: bloque alargado que baja hacia el morro, donde va el lente. El
-  // morro tiene que ser MAS ALTO que el diametro del lente — con el lente mas
-  // grande que la punta, el circulo se sale del cuerpo y el dibujo deja de
-  // leerse como una camara.
-  ctx.beginPath();
-  ctx.moveTo(c - 13, c - 4);       // morro, arriba
-  ctx.lineTo(c + 5, c - 10);       // cola, arriba
-  ctx.lineTo(c + 9, c - 2.5);      // cola, abajo
-  ctx.lineTo(c - 10, c + 4.5);     // morro, abajo
-  ctx.closePath();
-  ctx.fill();
-
-  // El lente, sobre la punta: hueco claro con la pupila oscura adentro.
-  ctx.beginPath();
-  ctx.arc(c - 10.6, c + 0.2, 3.4, 0, Math.PI * 2);
-  ctx.fillStyle = SENAL.chapa;
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(c - 10.6, c + 0.2, 1.5, 0, Math.PI * 2);
-  ctx.fillStyle = SENAL.tinta;
-  ctx.fill();
-
-  return imagen({ canvas, ctx });
-}
-
-/**
- * Triangulo de advertencia para las zonas de riesgo extremo.
- *
- * Es la unica señal que NO es una chapa redonda, y eso es deliberado: la forma
- * separa antes que el color. Un galibo, un paso a nivel y un radar son puntos
- * concretos de la calle y comparten el disco; una zona es un area y no es
- * comparable con ninguno de los tres. Ademas el triangulo de peligro es la señal
- * vial que ya significa exactamente esto.
- */
-function senalRiesgo() {
+function chapaConTrazo(nombre, { color, filo = SENAL.filo } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = LADO;
-
   const ctx = canvas.getContext('2d');
-  const c = LADO / 2;
 
-  const triangulo = (radio, y) => {
-    ctx.beginPath();
-    ctx.moveTo(c, y - radio);
-    ctx.lineTo(c + radio * 0.95, y + radio * 0.75);
-    ctx.lineTo(c - radio * 0.95, y + radio * 0.75);
-    ctx.closePath();
-  };
-
-  ctx.shadowColor = 'rgba(0,0,0,.4)';
-  ctx.shadowBlur = 5;
+  ctx.shadowColor = 'rgba(0,0,0,.45)';
+  ctx.shadowBlur = 6;
   ctx.shadowOffsetY = 2;
-
-  // Contorno claro primero: es lo que despega la señal de un fondo que, por
-  // definicion, ya esta pintado del mismo rojo que ella.
-  triangulo(21, c + 2);
-  ctx.fillStyle = SENAL.chapa;
+  rectangulo(ctx, 4, 4, LADO - 8, LADO - 8, 15);
+  ctx.fillStyle = SENAL.vidrio;
   ctx.fill();
-
   ctx.shadowColor = 'transparent';
 
-  triangulo(17, c + 3);
-  ctx.fillStyle = RIESGO.extrema;
-  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = filo;
+  rectangulo(ctx, 5.1, 5.1, LADO - 10.2, LADO - 10.2, 14);
+  ctx.stroke();
 
-  ctx.fillStyle = SENAL.chapa;
-  rectangulo(ctx, c - 2, c - 5, 4, 10, 2);
-  ctx.beginPath();
-  ctx.arc(c, c + 9, 2.4, 0, Math.PI * 2);
-  ctx.fill();
+  const partes = partesDelTrazo(nombre);
+  if (!partes) return ctx.getImageData(0, 0, LADO, LADO);
 
-  return imagen({ canvas, ctx });
+  // El trazo vive en una caja de 24; adentro de la chapa ocupa 34 px del lienzo.
+  const lado = 34;
+  const escala = lado / 24;
+  const tinta = color ?? partes.color;
+
+  ctx.save();
+  ctx.translate((LADO - lado) / 2, (LADO - lado) / 2);
+  ctx.scale(escala, escala);
+
+  if (partes.relleno) {
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = tinta;
+    ctx.fill(new Path2D(partes.relleno));
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.strokeStyle = tinta;
+  ctx.lineWidth = 1.9;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const d of partes.lineas) ctx.stroke(new Path2D(d));
+  ctx.restore();
+
+  return ctx.getImageData(0, 0, LADO, LADO);
 }
+
+/**
+ * Galibo: el puente con la flecha de la altura, el mismo trazo del cuadro de
+ * galibos de la hoja de capas. La altura va como etiqueta al lado, no adentro:
+ * un numero legible no entra en una chapa de veinte pixeles.
+ */
+const senalGalibo = (color) => chapaConTrazo('galiboOk', { color, filo: color === SENAL.neutro ? SENAL.filo : color });
 
 /** Registra todas las señales una sola vez. */
 function registrarIconos(map) {
@@ -675,12 +538,11 @@ function registrarIconos(map) {
     'senal-galibo-no-pasa': () => senalGalibo(SENAL.peligro),
     'senal-galibo-justo':   () => senalGalibo(SENAL.atencion),
     'senal-galibo-pasa':    () => senalGalibo(SENAL.neutro),
-    // Uno solo, en pizarra. El color del anillo dice de que FAMILIA es la señal,
-    // no que tan grave es: la gravedad de un paso a nivel no depende del camion
-    // y el tipo de barrera es un dato que se lee al tocarlo.
-    'senal-paso': () => senalPaso(SENAL.neutro),
-    'senal-radar': senalRadar,
-    'senal-riesgo': senalRiesgo
+    // Uno solo: la gravedad de un paso a nivel no depende del camion y el tipo
+    // de barrera es un dato que se lee al tocarlo.
+    'senal-paso': () => chapaConTrazo('paso'),
+    'senal-radar': () => chapaConTrazo('radar'),
+    'senal-riesgo': () => chapaConTrazo('zona')
   };
 
   for (const [nombre, dibujar] of Object.entries(senales)) {
@@ -714,18 +576,18 @@ function addSpeedCameraLayers(map) {
    Red de Transito Pesado
 
    La via que manda en el mapa (AD-53): siempre visible, la mas ancha y la mas
-   clara, pintada como un tubo de cromo. El dibujo vive en mapa/red.js; aca
-   solo se instala. Antes (AD-48) era una linea gris apenas perceptible con el
+   clara, pintada como un neon celeste y blanco desde el 14/11/2026 (antes, un
+   tubo de cromo). El dibujo vive en mapa/red.js; aca solo se instala. Antes (AD-48) era una linea gris apenas perceptible con el
    nombre como protagonista, y en la calle se perdia entre las avenidas.
 --------------------------------------------------------------------------- */
 
 const coloresDeLaRed = () => ({
-  canto: token('--map-red-canto'),
-  cuerpo: token('--map-red'),
-  reflejo: token('--map-red-reflejo'),
-  brillo: token('--map-red-brillo'),
+  resplandor: token('--map-red-resplandor'),
+  base: token('--map-red'),
+  medio: token('--map-red-medio'),
+  centro: token('--map-red-centro'),
   rotulo: token('--map-rotulo-red'),
-  halo: token('--map-halo')
+  halo: token('--map-halo-red')
 });
 
 function addRedLayers(map) {
@@ -749,9 +611,9 @@ let coloresActuales = null;
 const destellos = new WeakMap();
 
 /**
- * Enciende el destello del brillo de la Red, una vez por mapa.
+ * Enciende el destello del centro de la Red, una vez por mapa.
  *
- * El brillo es opaco (ver mezclar en mapa/red.js), asi que el destello cambia
+ * El centro es opaco (ver mezclar en mapa/red.js), asi que el destello cambia
  * su COLOR, no su opacidad: un solo setPaintProperty por latido.
  *
  * Deja ademas UNA linea en la consola —en el telefono, `adb logcat -s Web`— al
@@ -778,10 +640,10 @@ function encenderDestello(map) {
   const apagar = destello({
     quieto,
     aplicar: (intensidad) => {
-      if (!coloresActuales || !map.getLayer('red-brillo')) return;
+      if (!coloresActuales || !map.getLayer('red-centro')) return;
 
       const t0 = performance.now();
-      map.setPaintProperty('red-brillo', 'line-color', colorDelBrillo(coloresActuales, intensidad));
+      map.setPaintProperty('red-centro', 'line-color', colorDelBrillo(coloresActuales, intensidad));
       const costo = performance.now() - t0;
 
       medicion.latidos++;
@@ -896,8 +758,8 @@ function addHeightLayers(map) {
     },
     paint: {
       'text-color': SENAL.tinta,
-      'text-halo-color': '#ffffff',
-      'text-halo-width': 1.6
+      'text-halo-color': SENAL.halo,
+      'text-halo-width': 2
     }
   });
 }
@@ -987,9 +849,10 @@ export function refreshLayerColors(map) {
   }
 
   if (map.getLayer('red-nombre')) {
-    map.setPaintProperty('red-nombre', 'text-color', token('--map-rotulo-red'));
-    map.setPaintProperty('red-nombre', 'text-halo-color', token('--map-halo'));
+    map.setPaintProperty('red-nombre', 'text-color', colores.rotulo);
+    map.setPaintProperty('red-nombre', 'text-halo-color', colores.halo);
   }
+  coloresActuales = colores;
 
   // Las señales NO se repintan con el tema: son imagenes de colores fijos, como
   // las señales de transito de verdad. Lo unico que se retoca es el numero del

@@ -15,7 +15,7 @@
  * fijos. Al final, la ficha y el voto; navigate.js los engancha.
  */
 
-import { CALCOMANIAS, calcomania, dibujo } from './piezas.js';
+import { dibujoDelPin, calcomania, dibujo } from './piezas.js';
 import { escapeHtml } from '../ui.js';
 import { CATEGORIAS } from './buscar.js';
 import {
@@ -29,10 +29,11 @@ export { calcomaniaDeCategoria };
    Que pin le toca a cada lugar
 --------------------------------------------------------------------------- */
 
-const ANILLO = { verificado: '#ffffff', comunidad: '#32ccfe', sin: '#8b949e', elegido: '#ffffff' };
+const ANILLO = { verificado: '#eaf1f5', comunidad: '#35b8e8', sin: '#5d6f7c', elegido: '#35b8e8' };
 
-/** El disco del pin: oscuro, salvo el del lugar elegido, que se pinta del celeste de accion (el boceto). */
-const DISCO = { elegido: '#32ccfe' };
+/** El disco del pin: vidrio oscuro; el del lugar elegido, azul petroleo con el anillo celeste (GPS sobrio). */
+const DISCO = { elegido: '#0f2f3f' };
+const DISCO_DE_SIEMPRE = '#16212a';
 
 const votos = (poi) => (poi.community?.suitable ?? 0) + (poi.community?.notSuitable ?? 0);
 
@@ -99,8 +100,8 @@ export function categoriasParaPedir(ids) {
    El pin
 
    32 de ancho y 38 de alto con la cola, dibujado al doble para pantallas
-   densas. El disco #2b3035 con el anillo de 3 y la calcomania de 18 adentro,
-   como en el prototipo.
+   densas. El disco oscuro con un anillo fino de 2 y el trazo de 20 adentro,
+   como el pin del GPS sobrio (lienzo del 08/11/2026).
 --------------------------------------------------------------------------- */
 
 const PIN_ANCHO = 32;
@@ -108,13 +109,14 @@ const PIN_ALTO = 38;
 
 export function pinSvg(calcomania, estado) {
   const anillo = ANILLO[estado] ?? ANILLO.sin;
-  const inner = CALCOMANIAS[calcomania] ?? '';
+  const { inner, caja } = dibujoDelPin(calcomania);
+  const disco = DISCO[estado] ?? DISCO_DE_SIEMPRE;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PIN_ANCHO * 2}" height="${PIN_ALTO * 2}" viewBox="0 0 ${PIN_ANCHO} ${PIN_ALTO}">` +
-    `<path d="M11 28l5 9 5-9z" fill="${anillo}"/>` +
-    `<circle cx="16" cy="16" r="15.6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>` +
-    `<circle cx="16" cy="16" r="14.5" fill="${DISCO[estado] ?? '#2b3035'}" stroke="${anillo}" stroke-width="3"/>` +
-    `<svg x="7" y="7" width="18" height="18" viewBox="0 0 32 32" overflow="visible">${inner}</svg>` +
+    `<path d="M11.5 28l4.5 8 4.5-8z" fill="${anillo}"/>` +
+    `<circle cx="16" cy="16" r="15.2" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>` +
+    `<circle cx="16" cy="16" r="14.2" fill="${disco}" stroke="${anillo}" stroke-width="2"/>` +
+    `<svg x="6" y="6" width="20" height="20" viewBox="0 0 ${caja} ${caja}" overflow="visible">${inner}</svg>` +
     '</svg>';
 }
 
