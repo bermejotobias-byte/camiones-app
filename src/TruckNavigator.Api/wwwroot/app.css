@@ -211,7 +211,10 @@
   --gps-filete:        #3a4046;   /* filos entre filas */
   --gps-pildora:       #3c4043;   /* pildoras grises, chips, circulos */
   --gps-claro:         #e8e9ed;   /* el circulo de "volver a centrar" */
-  --gps-ruta:          #2ddcff;   /* la linea de la ruta */
+  --gps-ruta:          #19e6d4;   /* la cinta de la ruta: turquesa, no el azul de la Red (cinta.js) */
+  --gps-ruta-luz:      #9ffbf1;   /* el relieve de la cinta: el lado claro */
+  --gps-ruta-sombra:   #0b9a8e;   /* y el oscuro */
+  --gps-ruta-canto:    #04080c;   /* el contorno negro finito */
   --gps-accion:        #32ccfe;   /* pildoras celestes */
   --gps-sobre-accion:  #0a1f2a;   /* texto sobre una pildora celeste */
   --gps-celeste:       #32c8fb;   /* texto celeste: la calle que viene, "Vista general" */
@@ -339,7 +342,10 @@
   --gps-filete:        #d3d9e0;
   --gps-pildora:       #e6e9ed;
   --gps-claro:         #ffffff;
-  --gps-ruta:          #1fb0ec;
+  --gps-ruta:          #12c2b2;
+  --gps-ruta-luz:      #8ff3e8;
+  --gps-ruta-sombra:   #07786f;
+  --gps-ruta-canto:    #04080c;
   --gps-accion:        #1fb0ec;
   --gps-sobre-accion:  #0a1f2a;
   --gps-celeste:       #0e87b8;

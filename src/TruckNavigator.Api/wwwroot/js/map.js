@@ -9,6 +9,7 @@
 import { installTruckLayers, sumarProvincia as sumarALasCapas, setLayerGroupVisible, applyLayerGroups, setCrossingsVisible, setTruckHeight, refreshLayerColors, truckDataset, grupoVisible, ocultarSenalesPlanas } from './layers.js';
 import { registerPmtilesProtocol, buildBasemapStyle, ANCHO_DE_RUTA, TAMANO_DE_PUNTA } from './mapa/estilo-mapa.js';
 import { calcomania } from './mapa/piezas.js';
+import { capasDeLaRuta, capaDeChevrones, dibujarChevron, IMAGEN_CHEVRON, CAPAS_DE_LA_CINTA } from './mapa/cinta.js';
 import { instalarLugares, mostrarLugares, CAPA_LUGARES, ocultarPinesPlanos } from './mapa/lugares.js';
 import { cuandoCargueElEstilo } from './mapa/estilo-listo.js';
 import {
@@ -535,7 +536,7 @@ function gpsElement() {
    Waze dibuja ademas de la banda, y se mueve cuando cambia la maniobra.
 --------------------------------------------------------------------------- */
 
-const ROUTE_LAYERS = ['route-casing', 'route-line', 'route-access', 'maniobra-canto', 'maniobra-linea', 'maniobra-punta', 'globo', 'globo-punto'];
+const ROUTE_LAYERS = [...CAPAS_DE_LA_CINTA, 'route-access', 'maniobra-canto', 'maniobra-linea', 'maniobra-punta', 'globo', 'globo-punto'];
 const ROUTE_SOURCES = ['route', 'route-access', 'maniobra', 'maniobra-fin', 'globos'];
 
 /** Que maniobra tiene la flecha puesta, para no rehacerla en cada latido. */
@@ -597,23 +598,16 @@ export function drawRoute(route, accessLegs = [], encuadre = undefined) {
 
   // El ancho sigue al zoom (ANCHO_DE_RUTA, AD-53): con 8 px fijos tapaba a las
   // calles vecinas de lejos y era un hilo en el medio de la calzada de cerca.
-  // La Red se instala SIEMPRE debajo de route-casing (anclaDeLaRed).
+  // La Red se instala SIEMPRE debajo de route-brillo (anclaDeLaRed).
 
-  map.addLayer({
-    id: 'route-casing',
-    type: 'line',
-    source: 'route',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#ffffff', 'line-width': ANCHO_DE_RUTA.canto, 'line-opacity': .35 }
-  }, antesDeNombres);
-
-  map.addLayer({
-    id: 'route-line',
-    type: 'line',
-    source: 'route',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': token('--gps-ruta'), 'line-width': ANCHO_DE_RUTA.linea }
-  }, antesDeNombres);
+  // La cinta turquesa (mapa/cinta.js): brillo, contorno negro finito, la
+  // turquesa y su relieve. Se separa de la Red por el color y por el contorno.
+  for (const capa of capasDeLaRuta({
+    ruta: token('--gps-ruta'),
+    luz: token('--gps-ruta-luz'),
+    sombra: token('--gps-ruta-sombra'),
+    canto: token('--gps-ruta-canto')
+  })) map.addLayer(capa, antesDeNombres);
 
   // Los tramos de acceso vienen como rangos de indices sobre la geometria.
   const segments = accessLegs
@@ -637,6 +631,17 @@ export function drawRoute(route, accessLegs = [], encuadre = undefined) {
       paint: { 'line-color': token('--gps-amarillo'), 'line-width': ANCHO_DE_RUTA.linea }
     }, antesDeNombres);
   }
+
+  // Los chevrones, encima de los tramos de acceso: dicen hacia donde se va en
+  // toda la ruta. La imagen se pierde con cada cambio de estilo.
+  if (!map.hasImage(IMAGEN_CHEVRON)) {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = lienzo.height = 48;
+    const g = lienzo.getContext('2d');
+    dibujarChevron(g);
+    map.addImage(IMAGEN_CHEVRON, g.getImageData(0, 0, 48, 48), { pixelRatio: 2 });
+  }
+  map.addLayer(capaDeChevrones(), antesDeNombres);
 
   fitTo(coordinates, encuadre);
 }

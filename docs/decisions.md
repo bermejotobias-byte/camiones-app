@@ -4898,3 +4898,15 @@ largo) y el día al sol.
   (reading 'width')` (los globos titilaban). Los **destellos** de lejos pasaron de un degradé difuso a un núcleo chico
   y un aro fino de vidrio, y se dibujan **antes** que los globos y las gotas: los tapan y no los manchan. La estela va
   también sin 3D, con las chapas planas, que toman los mismos colores; sin camión elegido la chapa queda gris.
+
+**Enmienda del 15/11/2026 (tercera): la ruta del viaje es una cinta turquesa.** La ruta celeste con canto blanco se
+confundía con la Red, que es azul neón, y las dos son lo más importante del mapa: una es el camino a seguir y la otra
+dice qué arterias permitidas hay cerca. La ruta pasó a la familia del turquesa de Google (`--gps-ruta` `#19e6d4` de
+noche, `#12c2b2` de día; matiz entre 165° y 185°, el de la Red anda por 202°) y la arma `mapa/cinta.js`: un brillo
+suave, un **contorno negro finito** (0,9 px por lado, opaco, que la corta de la Red donde se cruzan), la turquesa con
+el ancho de siempre, un **relieve sin blanco** (una luz de turquesa clara a un lado y una sombra oscura al otro, con
+`line-offset`, que en la ruta sirve porque es una sola línea en el sentido del viaje) y **chevrones blancos** con un
+filo oscuro, como imagen de lienzo apoyada en el piso. La Red se apila debajo del brillo (`anclaDeLaRed`). Se
+eligió entre cuatro bocetos sobre el cruce de Dorrego y Bullrich (`docs/diseno/prototipo-iconos/ruta-viaje-boceto*.png`):
+la cinta plana de Google, la de energía con el centro blanco y la misma con la Red apagada durante el viaje
+quedaron afuera; la Red no se toca.

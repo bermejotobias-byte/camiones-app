@@ -57,7 +57,6 @@ const paradas = (expr) => {
 
 test('la ruta crece con el zoom como las calles: no tapa a las vecinas de lejos ni flota de cerca', () => {
   assert.deepEqual(paradas(ANCHO_DE_RUTA.linea), { 13: 4, 15: 7, 17: 14, 19: 30 });
-  assert.deepEqual(paradas(ANCHO_DE_RUTA.canto), { 13: 7, 15: 10, 17: 17, 19: 33 });
 });
 
 test('la ruta es más angosta que la Red: se ve el tubo a los costados', () => {

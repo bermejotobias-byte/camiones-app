@@ -309,7 +309,7 @@ export function nombresDeLaRed(geojson) {
 /**
  * Antes de que capa se apilan las lineas de la Red.
  *
- * Siempre DEBAJO de la ruta: la ruta manda. El orden no puede depender de quien
+ * Siempre DEBAJO de la ruta, brillo incluido (mapa/cinta.js): la ruta manda. El orden no puede depender de quien
  * se instalo primero, porque createMap reinstala las capas en cada 'style.load'
  * y una Red reinstalada con la ruta ya dibujada quedaria encima. Sin ruta, debajo
  * de los nombres de calle; en el raster de respaldo no hay ninguna de las dos y
@@ -318,5 +318,5 @@ export function nombresDeLaRed(geojson) {
  * @param {(id: string) => boolean} existe
  */
 export function anclaDeLaRed(existe) {
-  return ['route-casing', 'calles-nombre'].find((id) => existe(id));
+  return ['route-brillo', 'route-casing', 'calles-nombre'].find((id) => existe(id));
 }
