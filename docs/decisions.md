@@ -4871,3 +4871,15 @@ el piso (sólo un halo chico) y que casi no se inclina. Alcance elegido: viaje y
 
 Lo que no se midió: el teléfono (cuadros por segundo con la Red y el destello, el peso en el APK, la batería en un viaje
 largo) y el día al sol.
+
+- **Enmienda del 15/11/2026: los íconos y las caras** (bocetos en `docs/diseno/prototipo-iconos/`, aprobados por el
+  usuario uno por uno). Los íconos de los lugares y de la hoja de capas dejan el trazo propio por **glifos rellenos de
+  paquetes con licencia libre**: Phosphor (MIT) para gomería, taller, playa, gálibo, paso a nivel, radar, zona y reportes,
+  y Material Design Icons (Pictogrammers, Apache 2.0) para la estación, comer y el auxilio, que en Phosphor no había. Viven
+  en `GLIFOS` de `piezas.js` con su caja (256 o 24) y se llevan a la de 24 con una escala; los SVG y las licencias están en
+  `docs/diseno/prototipo-iconos/paquetes/`. Los reportes del GPS siguen con el trazo del lienzo del 08/11.
+  La **cara de la gota** es el disco blanco con el anillo del sello, un aro fino del color del lugar y el glifo grande en
+  su color pleno con un contorno oscuro de 10 px; **la P de la playa va sin contorno** (pedido del usuario: la ensuciaba).
+  La **cara del gálibo deja la señal de altura máxima**: una placa de vidrio oscuro, una flecha fina, la medida con dos
+  decimales en Inter 700 y METROS chico debajo, más grande en el globo (2,08 × 1,82 contra 1,86 × 1,62). Se probaron un
+  contorno grueso (*"grotesco"*), la señal oscura y siete fuentes; quedó Inter, que ya está en la app.

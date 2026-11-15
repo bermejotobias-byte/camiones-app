@@ -510,7 +510,7 @@ function rehacerAvisosSiCambiaron() {
     agregar({
       clave: `galibo-${i}`, tipo: 'globo', lngLat: f.geometry.coordinates, color: globo.color, prioridad: globo.prioridad,
       elegido: false, fase: i * 0.61, opacidad: 0.8,
-      cara: () => caraGalibo(metros),
+      cara: () => caraGalibo(metros), caraGrande: true,
       feature: { layer: { id: 'altura-senal' }, properties: { ...f.properties } },
       encendido: () => grupoVisible('galibo')
     });
@@ -565,7 +565,7 @@ function armar(item) {
 
   const cara = item.cara();
   for (const lado of [1, -1]) {
-    const ico = new THREE.Mesh(F.cara, material(new THREE.MeshBasicMaterial({ map: cara, transparent: true, toneMapped: false })));
+    const ico = new THREE.Mesh(item.caraGrande ? F.caraGrande : F.cara, material(new THREE.MeshBasicMaterial({ map: cara, transparent: true, toneMapped: false })));
     ico.position.set(0, F.caraY, lado * 0.37);
     if (lado < 0) ico.rotation.y = Math.PI;
     cuerpo.add(ico);
@@ -679,7 +679,12 @@ const cara = (clave, w, h, pintar) => {
   return caras.get(clave);
 };
 
-function trazo(g, nombre, hex, x0, y0, tam) {
+/**
+ * Un trazo de piezas.js dibujado en el lienzo de una cara. Un glifo relleno va en
+ * `relleno` (por omisión su color al 72 %) y, si se pide, con un contorno de
+ * `contorno` px alrededor (boceto aprobado del 15/11/2026).
+ */
+function trazo(g, nombre, hex, x0, y0, tam, { relleno = null, contorno = 0 } = {}) {
   const partes = partesDelTrazo(nombre);
   if (!partes) return;
   g.save();
@@ -687,6 +692,23 @@ function trazo(g, nombre, hex, x0, y0, tam) {
   g.scale(tam / 24, tam / 24);
   g.lineCap = 'round';
   g.lineJoin = 'round';
+  if (partes.glifo) {
+    // El glifo relleno, en su caja (256 o 24) llevada a la de 24.
+    // Los paquetes dejan aire adentro de su caja: se agranda un 20 % alrededor del centro.
+    g.translate(12, 12); g.scale(1.2, 1.2); g.translate(-12, -12);
+    g.scale(partes.escala, partes.escala);
+    const figura = new Path2D(partes.glifo);
+    if (contorno) {
+      // El ancho va en píxeles del lienzo: se deshace la escala acumulada.
+      g.strokeStyle = CONTORNO_DEL_GLIFO;
+      g.lineWidth = contorno / ((tam / 24) * 1.2 * partes.escala);
+      g.stroke(figura);
+    }
+    g.fillStyle = relleno ?? new THREE.Color(hex).multiplyScalar(0.72).getStyle();
+    g.fill(figura);
+    g.restore();
+    return;
+  }
   g.strokeStyle = new THREE.Color(hex).multiplyScalar(0.75).getStyle();
   g.lineWidth = 2.4;
   if (partes.relleno) { g.globalAlpha = 0.2; g.fillStyle = hex; g.fill(new Path2D(partes.relleno)); g.globalAlpha = 1; }
@@ -694,11 +716,19 @@ function trazo(g, nombre, hex, x0, y0, tam) {
   g.restore();
 }
 
-/** El disco del lugar: el anillo dice de dónde sale el dato (AD-46) y el globito, cuántos votos. */
+/** El contorno fino del glifo de los lugares: el mismo azul casi negro del mapa. */
+const CONTORNO_DEL_GLIFO = '#0d1722';
+
+/**
+ * El disco del lugar: el anillo dice de dónde sale el dato (AD-46) y el globito, cuántos votos.
+ * Adentro, un aro fino del color del lugar y el glifo grande en su color pleno con un contorno
+ * oscuro fino; la P de la playa va sin contorno, que la ensuciaba (boceto del 15/11/2026).
+ */
 const caraPin = (nombre, hex, anillo, contador) => cara(`p|${nombre}|${anillo}|${contador}`, 256, 256, (g, w) => {
   g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.96)'; g.fill();
   g.lineWidth = 12; g.strokeStyle = anillo; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 8, 0, Math.PI * 2); g.stroke();
-  trazo(g, nombre, hex, 52, 52, 152);
+  g.lineWidth = 5; g.strokeStyle = hex; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 19, 0, Math.PI * 2); g.stroke();
+  trazo(g, nombre, hex, 40, 40, 176, { relleno: hex, contorno: nombre === 'playa' ? 0 : 10 });
   if (contador !== null) {
     g.beginPath(); g.arc(200, 56, 46, 0, Math.PI * 2); g.fillStyle = '#35b8e8'; g.fill();
     g.lineWidth = 8; g.strokeStyle = '#ffffff'; g.stroke();
@@ -707,16 +737,28 @@ const caraPin = (nombre, hex, anillo, contador) => cara(`p|${nombre}|${anillo}|$
   }
 });
 
-/** La señal de altura máxima: el círculo blanco de borde rojo con la medida entre dos flechas. */
+/**
+ * La altura del gálibo, sin la señal (boceto aprobado del 15/11/2026): una placa de vidrio
+ * oscuro, la flecha fina, la medida grande en Inter con dos decimales y METROS chico debajo.
+ * El número se achica sólo si no entra en 184 px; nunca toca los bordes de la placa.
+ */
 const caraGalibo = (metros) => cara(`g|${metros}`, 256, 224, (g, w, h) => {
-  const cx = w / 2, cy = h / 2, R = 100;
-  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
-  g.lineWidth = 18; g.strokeStyle = '#e2231a'; g.beginPath(); g.arc(cx, cy, R - 9, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = '#111111'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const texto = `${metros.toLocaleString('es-AR', { maximumFractionDigits: 2 })} m`;
-  g.font = `800 ${texto.length > 6 ? 44 : 54}px Inter, system-ui, sans-serif`;
-  g.fillText(texto, cx, cy + 2);
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx - 20, cy + s * 58); g.lineTo(cx + 20, cy + s * 58); g.lineTo(cx, cy + s * 38); g.closePath(); g.fill(); }
+  const cx = w / 2, cy = h / 2;
+  g.fillStyle = 'rgba(8,12,18,0.62)';
+  g.beginPath(); g.roundRect(22, 22, w - 44, h - 44, 30); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 2;
+  g.beginPath(); g.roundRect(23, 23, w - 46, h - 46, 29); g.stroke();
+  const texto = metros.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = '700 76px Inter, system-ui, sans-serif';
+  const tamano = Math.min(76, 76 * 184 / g.measureText(texto).width);
+  g.font = `700 ${tamano}px Inter, system-ui, sans-serif`;
+  g.fillStyle = '#ffffff'; g.fillText(texto, cx, cy + 32);
+  g.font = '600 22px Inter, system-ui, sans-serif'; g.letterSpacing = '6px';
+  g.fillStyle = 'rgba(255,255,255,0.78)'; g.fillText('METROS', cx + 3, cy + 66);
+  g.letterSpacing = '0px';
+  g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(cx - 16, cy - 58); g.lineTo(cx, cy - 72); g.lineTo(cx + 16, cy - 58); g.stroke();
 });
 
 const caraRadar = () => cara('r', 256, 224, (g, w, h) => {
@@ -778,7 +820,9 @@ function armarEscena() {
     matriz: null,
     formas: {
       pin: { forma: gota, geo: extruir(gota), caraY: 1.9, cara: new THREE.CircleGeometry(0.7, 48), brillo: [-0.32, 2.3] },
-      globo: { forma: globo, geo: extruir(globo), caraY: 1.46, cara: new THREE.PlaneGeometry(1.86, 1.62), brillo: [-0.75, 2.2] }
+      globo: { forma: globo, geo: extruir(globo), caraY: 1.46, cara: new THREE.PlaneGeometry(1.86, 1.62), brillo: [-0.75, 2.2],
+        // la altura del gálibo ocupa casi todo el globo: se lee de reojo
+        caraGrande: new THREE.PlaneGeometry(2.08, 1.82) }
     },
     barrido,
     reflejo: lienzo(128, 128, (g) => {

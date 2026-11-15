@@ -527,6 +527,14 @@ function chapaConTrazo(nombre, { color, filo = SENAL.filo } = {}) {
   ctx.translate((LADO - lado) / 2, (LADO - lado) / 2);
   ctx.scale(escala, escala);
 
+  if (partes.glifo) {
+    ctx.scale(partes.escala, partes.escala);
+    ctx.fillStyle = tinta;
+    ctx.fill(new Path2D(partes.glifo));
+    ctx.restore();
+    return ctx.getImageData(0, 0, LADO, LADO);
+  }
+
   if (partes.relleno) {
     ctx.globalAlpha = 0.22;
     ctx.fillStyle = tinta;

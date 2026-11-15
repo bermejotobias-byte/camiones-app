@@ -254,3 +254,22 @@ test('los destellos se dibujan a cualquier zoom, de todo lo prendido que no es h
   assert.ok(bloque.length > 0);
   assert.doesNotMatch(bloque, /dibujarSenas\(/);
 });
+
+// Las caras del boceto aprobado del 15/11/2026: holograma.js no corre en node, así que se lee su código.
+test('la cara de un lugar: el aro de su color, el glifo grande y pleno, y la P de la playa sin contorno', () => {
+  const codigo = leer('js/mapa/holograma.js');
+  const caraPin = codigo.slice(codigo.indexOf('const caraPin'), codigo.indexOf('const caraGalibo'));
+  assert.match(caraPin, /g\.strokeStyle = hex;/, 'el aro fino del color del lugar');
+  assert.match(caraPin, /trazo\(g, nombre, hex, 40, 40, 176, \{ relleno: hex, contorno: nombre === 'playa' \? 0 : 10 \}\)/);
+});
+
+test('la cara del gálibo: sin la señal, la medida con dos decimales y METROS, sobre vidrio, y más grande en el globo', () => {
+  const codigo = leer('js/mapa/holograma.js');
+  const caraGalibo = codigo.slice(codigo.indexOf('const caraGalibo'), codigo.indexOf('const caraRadar'));
+  assert.doesNotMatch(caraGalibo, /#e2231a/, 'ya no es la señal de altura máxima con borde rojo');
+  assert.match(caraGalibo, /minimumFractionDigits: 2/);
+  assert.match(caraGalibo, /'METROS'/);
+  assert.match(caraGalibo, /Inter/);
+  assert.match(codigo, /cara: \(\) => caraGalibo\(metros\), caraGrande: true/);
+  assert.match(codigo, /caraGrande: new THREE\.PlaneGeometry\(2\.08, 1\.82\)/);
+});
