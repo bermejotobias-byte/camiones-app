@@ -14,7 +14,7 @@
  */
 
 import {
-  colorDelLugar, globoDeGalibo, COLOR_DE_AVISO, metrosPorPixel, escalaMinima, inclinacion,
+  colorDelLugar, globoDeGalibo, seriesDeGalibos, COLOR_DE_AVISO, metrosPorPixel, escalaMinima, inclinacion,
   ZOOM_LEJOS, ZOOM_MINIMO, tamanoDeSena, MAXIMO_SENAS, elegirVisibles, distanciaALaRuta
 } from './holograma-reglas.js';
 import { partesDelTrazo } from './piezas.js';
@@ -503,9 +503,16 @@ function rehacerAvisosSiCambiaron() {
 
   for (const [clave, item] of items) if (item.tipo === 'globo') { desarmar(item); items.delete(clave); }
 
+  // Los gálibos con su globo, y de cada serie de verdes sólo las puntas: el medio
+  // lo cubre la estela, la línea de energía que dibuja layers.js (trazosDeSeries).
+  const galibos = [];
   for (const [i, f] of (alturas?.features ?? []).entries()) {
     const globo = globoDeGalibo(f.properties?.metres, estado.altoCamion);
-    if (!globo || f.geometry?.type !== 'Point') continue;
+    if (globo && f.geometry?.type === 'Point') galibos.push({ i, f, globo, lngLat: f.geometry.coordinates, estado: globo.estado });
+  }
+  const series = seriesDeGalibos(galibos);
+  for (const [k, { i, f, globo }] of galibos.entries()) {
+    if (series[k] === 'estela') continue;
     const metros = Number.parseFloat(f.properties.metres);
     agregar({
       clave: `galibo-${i}`, tipo: 'globo', lngLat: f.geometry.coordinates, color: globo.color, prioridad: globo.prioridad,
@@ -636,6 +643,29 @@ const radial = (paradas, n = 256) => lienzo(n, n, (g, w, h) => {
   for (const [o, c] of paradas) gr.addColorStop(o, c);
   g.fillStyle = gr;
   g.fillRect(0, 0, w, h);
+});
+
+/**
+ * El destello, sobrio (pedido del usuario, 15/11/2026): un núcleo chico y nítido,
+ * y alrededor un aro fino de vidrio con apenas un velo adentro, como las piezas
+ * del GPS. Fue un degradé que se esfumaba hasta el borde —de lejos, una masa de
+ * pelotas difusas— y después un disco lleno con contorno oscuro —agresivo—. Todo
+ * se dibuja en blanco y toma el color de cada punto, porque el color multiplica.
+ */
+const disco = (n = 64) => lienzo(n, n, (g, w) => {
+  const NUCLEO = 0.2;
+  const c = w / 2;
+  g.beginPath();
+  g.arc(c, c, w * 0.4, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(255,255,255,0.1)';
+  g.fill();
+  g.lineWidth = w * 0.045;
+  g.strokeStyle = 'rgba(255,255,255,0.6)';
+  g.stroke();
+  g.beginPath();
+  g.arc(c, c, w * NUCLEO, 0, Math.PI * 2);
+  g.fillStyle = '#ffffff';
+  g.fill();
 });
 
 const resplandores = new Map();
@@ -844,8 +874,8 @@ function armarEscena() {
   piezas.camion.visible = false;
   e.add(piezas.camion);
 
-  // Los destellos: un punto de luz por cada cosa que no llega a holograma, todos
-  // en una sola llamada de dibujo. Encima del mapa (sin depth) y de tamaño fijo
+  // Los destellos: un punto nítido por cada cosa que no llega a holograma, todos
+  // en una sola llamada de dibujo. Encima del mapa (sin depth), debajo de los globos, y de tamaño fijo
   // en pantalla.
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXIMO_SENAS * 3), 3));
@@ -853,10 +883,11 @@ function armarEscena() {
   geo.setDrawRange(0, 0);
   piezas.senas = new THREE.Points(geo, new THREE.PointsMaterial({
     size: 12, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, depthTest: false,
-    map: radial([[0, 'rgba(255,255,255,1)'], [0.2, 'rgba(255,255,255,0.95)'], [0.45, 'rgba(255,255,255,0.35)'], [1, 'rgba(255,255,255,0)']], 64)
+    map: disco()
   }));
   piezas.senas.frustumCulled = false;
-  piezas.senas.renderOrder = 10;
+  // Primero que todo: los globos y las gotas lo tapan. Encima manchaba la gota (15/11/2026).
+  piezas.senas.renderOrder = -1;
   piezas.colorDeSena = new THREE.Color();
   e.add(piezas.senas);
   return e;

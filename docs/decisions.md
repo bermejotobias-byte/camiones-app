@@ -4883,3 +4883,18 @@ largo) y el día al sol.
   La **cara del gálibo deja la señal de altura máxima**: una placa de vidrio oscuro, una flecha fina, la medida con dos
   decimales en Inter 700 y METROS chico debajo, más grande en el globo (2,08 × 1,82 contra 1,86 × 1,62). Se probaron un
   contorno grueso (*"grotesco"*), la señal oscura y siete fuentes; quedó Inter, que ya está en la app.
+- **Enmienda del 15/11/2026: los gálibos que pasás y la estela** (pedido del usuario, probado en el navegador). Cada
+  gálibo tiene su color: **rojo** no pasás, **verde** pasás, **ámbar** (`#ff8a00`, naranja de verdad) pasás con
+  menos de **15 cm** de aire (`MARGEN_JUSTO`, que antes era 0,30) y el radar sigue **amarillo**: con el ámbar y el
+  radar del mismo tono, *pasás justo* se leía como *cámara*. Lo que pasás ahora se proyecta, en verde y con la menor
+  prioridad. Para que una serie de puentes no sea una pared de globos, los gálibos a menos de 150 m en cadena forman
+  una **serie** (`seriesDeGalibos`): de los verdes sólo las dos puntas llevan globo; rojos y ámbar, siempre. Y cada
+  serie, de cualquier color, se une con **la estela**: un flujo de energía por la calle (`trazosDeSeries`, el árbol
+  más corto, cada tramo del color de su punta peor). Son tres **hebras** que ondulan, se trenzan y tiemblan
+  (`mapa/estela.js`), calculadas una vez por camión, sobre el resplandor y el halo de la versión anterior; sólo se
+  anima una chispa que corre por ellas y el núcleo que respira, dos cambios de pintura por latido del destello de la
+  Red. **La chispa usa 28 patrones fijos**: con el corrimiento sacado del reloj cada latido era un `line-dasharray`
+  nuevo, el atlas de guiones de MapLibre se llenaba en segundos y cada cuadro tiraba `Cannot read properties of null
+  (reading 'width')` (los globos titilaban). Los **destellos** de lejos pasaron de un degradé difuso a un núcleo chico
+  y un aro fino de vidrio, y se dibujan **antes** que los globos y las gotas: los tapan y no los manchan. La estela va
+  también sin 3D, con las chapas planas, que toman los mismos colores; sin camión elegido la chapa queda gris.

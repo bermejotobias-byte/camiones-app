@@ -13,9 +13,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const {
-  COLOR_DE_LUGAR, COLOR_DE_AVISO, colorDelLugar, globoDeGalibo, MARGEN_JUSTO, metrosPorPixel, escalaMinima,
+  COLOR_DE_LUGAR, COLOR_DE_AVISO, colorDelLugar, globoDeGalibo, MARGEN_JUSTO, seriesDeGalibos, trazosDeSeries, metrosPorPixel, escalaMinima,
   inclinacion, ZOOM_LEJOS, ZOOM_MINIMO, tamanoDeSena, MAXIMO_SENAS, elegirVisibles, distanciaALaRuta, MAXIMO_VISIBLES
 } = await import('../../src/TruckNavigator.Api/wwwroot/js/mapa/holograma-reglas.js');
+const { dashEnMovimiento, dashDeLaChispa, PASOS_DE_LA_CHISPA, hebras, HEBRAS, TEMBLOR, CHISPA, respiro, RESPIRO } = await import('../../src/TruckNavigator.Api/wwwroot/js/mapa/estela.js');
 const { CATEGORIAS } = await import('../../src/TruckNavigator.Api/wwwroot/js/mapa/buscar.js');
 
 const leer = (ruta) => readFileSync(new URL(`../../src/TruckNavigator.Api/wwwroot/${ruta}`, import.meta.url), 'utf8')
@@ -56,11 +57,55 @@ test('el gálibo que tu camión no pasa es un globo rojo, el más importante', (
   assert.deepEqual(globoDeGalibo(3.9, 4.1), { estado: 'no-pasa', color: COLOR_DE_AVISO.noPasa, prioridad: 3 });
 });
 
-test('el que pasa justo es un globo ámbar, y lo que pasa con aire no se proyecta (la pared de carteles del Paseo del Bajo)', () => {
+test('el que pasa muy justo es un globo ámbar, y el que pasás con aire es verde, el último en importancia', () => {
   assert.deepEqual(globoDeGalibo(4.1, 4.1), { estado: 'justo', color: COLOR_DE_AVISO.justo, prioridad: 2 });
   assert.deepEqual(globoDeGalibo(4.1 + MARGEN_JUSTO - 0.01, 4.1)?.estado, 'justo');
-  assert.equal(globoDeGalibo(4.1 + MARGEN_JUSTO, 4.1), null);
-  assert.equal(globoDeGalibo(5.1, 4.1), null);
+  assert.deepEqual(globoDeGalibo(4.1 + MARGEN_JUSTO, 4.1), { estado: 'pasa', color: COLOR_DE_AVISO.pasa, prioridad: 0 });
+  assert.equal(globoDeGalibo(5.1, 4.1)?.estado, 'pasa');
+  assert.equal(globoDeGalibo('5.1', 4.1)?.estado, 'pasa');
+});
+
+test('cada aviso tiene su color: rojo no pasás, verde pasás, ámbar muy justo y amarillo el radar', () => {
+  const h = tono;
+  assert.ok(h(COLOR_DE_AVISO.noPasa) >= 330 || h(COLOR_DE_AVISO.noPasa) <= 10, 'no pasás es rojo');
+  assert.ok(h(COLOR_DE_AVISO.pasa) >= 110 && h(COLOR_DE_AVISO.pasa) <= 150, 'pasás es verde');
+  assert.ok(h(COLOR_DE_AVISO.justo) >= 28 && h(COLOR_DE_AVISO.justo) <= 40, 'justo es ámbar');
+  assert.ok(h(COLOR_DE_AVISO.radar) >= 44 && h(COLOR_DE_AVISO.radar) <= 56, 'el radar es amarillo');
+  assert.ok(h(COLOR_DE_AVISO.radar) - h(COLOR_DE_AVISO.justo) >= 10, 'el ámbar del gálibo y el del radar no se confunden');
+  assert.ok(Math.abs(h(COLOR_DE_AVISO.justo) - h(COLOR_DE_LUGAR.estacion)) >= 12, 'ni con la estación');
+});
+
+/* Una serie de gálibos que pasás: globo en las puntas y estela de destellos en el medio. */
+const cerca = (i, paso = 50) => [-58.37, -34.6 + i * paso / 111320];
+
+test('una serie de tres o más gálibos verdes a menos de 150 m uno de otro: globo en las dos puntas, estela en el medio', () => {
+  const puntos = [0, 1, 2, 3, 4].map((i) => ({ lngLat: cerca(i), estado: 'pasa' }));
+  assert.deepEqual(seriesDeGalibos(puntos), ['globo', 'estela', 'estela', 'estela', 'globo']);
+});
+
+test('las puntas son las más lejanas entre sí aunque la serie venga desordenada', () => {
+  const orden = [2, 0, 4, 1, 3];
+  const puntos = orden.map((i) => ({ lngLat: cerca(i), estado: 'pasa' }));
+  assert.deepEqual(seriesDeGalibos(puntos), orden.map((i) => (i === 0 || i === 4 ? 'globo' : 'estela')));
+});
+
+test('dos gálibos verdes juntos, o uno suelto, son globos los dos', () => {
+  assert.deepEqual(seriesDeGalibos([{ lngLat: cerca(0), estado: 'pasa' }, { lngLat: cerca(1), estado: 'pasa' }]), ['globo', 'globo']);
+  assert.deepEqual(seriesDeGalibos([{ lngLat: cerca(0), estado: 'pasa' }]), ['globo']);
+});
+
+test('lo que no pasás o pasás muy justo es siempre globo y no entra en la serie de los verdes', () => {
+  const puntos = [
+    { lngLat: cerca(0), estado: 'pasa' }, { lngLat: cerca(1), estado: 'no-pasa' }, { lngLat: cerca(2), estado: 'justo' },
+    { lngLat: cerca(3), estado: 'pasa' }
+  ];
+  assert.deepEqual(seriesDeGalibos(puntos), ['globo', 'globo', 'globo', 'globo']);
+});
+
+test('a más de 150 m la serie se corta: son dos series', () => {
+  const a = [0, 1, 2].map((i) => ({ lngLat: cerca(i), estado: 'pasa' }));
+  const b = [0, 1, 2].map((i) => ({ lngLat: cerca(i + 10), estado: 'pasa' }));
+  assert.deepEqual(seriesDeGalibos([...a, ...b]), ['globo', 'estela', 'globo', 'globo', 'estela', 'globo']);
 });
 
 test('sin camión elegido no hay con qué comparar: ningún gálibo se proyecta', () => {
@@ -74,14 +119,128 @@ test('un gálibo sin altura no es "0 m, no pasás" (Number(null) es 0)', () => {
   assert.equal(globoDeGalibo('', 4.1), null);
 });
 
-test('el margen de "justo" es el mismo que el de la señal plana del mapa', () => {
-  assert.equal(MARGEN_JUSTO, 0.3);
+test('el margen de "muy justo" es de 15 cm, y el mismo que el de la señal plana del mapa', () => {
+  assert.equal(MARGEN_JUSTO, 0.15);
   assert.match(leer('js/layers.js'), /import \{[^}]*MARGEN_JUSTO[^}]*\} from '\.\/mapa\/holograma-reglas\.js'/);
   assert.doesNotMatch(leer('js/layers.js'), /TIGHT_MARGIN = 0\.3/);
 });
 
-test('el radar es un globo ámbar', () => {
-  assert.equal(COLOR_DE_AVISO.radar, COLOR_DE_AVISO.justo);
+test('la señal plana usa los mismos colores que los globos: verde pasás, ámbar muy justo', () => {
+  const capa = leer('js/layers.js');
+  assert.match(capa, /import \{[^}]*COLOR_DE_AVISO[^}]*\} from '\.\/mapa\/holograma-reglas\.js'/);
+  assert.match(capa, /'senal-galibo-pasa':\s*\(\) => senalGalibo\(COLOR_DE_AVISO\.pasa\)/);
+  assert.match(capa, /'senal-galibo-justo':\s*\(\) => senalGalibo\(COLOR_DE_AVISO\.justo\)/);
+});
+
+test('el holograma reparte cada serie: el medio no es globo ni destello, lo dibuja la estela', () => {
+  const holo = leer('js/mapa/holograma.js');
+  assert.match(holo, /seriesDeGalibos\(/);
+  assert.match(holo, /=== 'estela'\) continue/);
+});
+
+/* La estela: un flujo de energía por la calle que une los gálibos de cada serie, del color de lo que te dice. */
+test('la estela une los gálibos de una serie de punta a punta, tramo por tramo', () => {
+  const puntos = [3, 0, 4, 1, 2].map((i) => ({ lngLat: cerca(i), estado: 'pasa' }));
+  const tramos = trazosDeSeries(puntos);
+  assert.equal(tramos.length, 4);
+  const clave = (p) => Math.round((p[1] + 34.6) * 111320 / 50);
+  assert.deepEqual(tramos.map(({ tramo: [a, b] }) => [clave(a), clave(b)].sort().join('-')).sort(), ['0-1', '1-2', '2-3', '3-4']);
+  assert.ok(tramos.every((t) => t.estado === 'pasa'));
+});
+
+test('dos juntos ya son estela; uno suelto, no', () => {
+  assert.equal(trazosDeSeries([{ lngLat: cerca(0), estado: 'pasa' }, { lngLat: cerca(1), estado: 'pasa' }]).length, 1);
+  assert.equal(trazosDeSeries([{ lngLat: cerca(0), estado: 'no-pasa' }]).length, 0);
+});
+
+test('la estela corre por todos los gálibos, y cada tramo lleva el peor de sus dos puntas', () => {
+  const puntos = ['pasa', 'justo', 'pasa', 'no-pasa', 'pasa'].map((estado, i) => ({ lngLat: cerca(i), estado }));
+  const clave = (p) => Math.round((p[1] + 34.6) * 111320 / 50);
+  const por = Object.fromEntries(trazosDeSeries(puntos).map(({ tramo: [a, b], estado }) => [[clave(a), clave(b)].sort().join('-'), estado]));
+  assert.deepEqual(por, { '0-1': 'justo', '1-2': 'justo', '2-3': 'no-pasa', '3-4': 'no-pasa' });
+});
+
+test('la estela no salta entre series, ni pasa por un gálibo sin altura o sin camión', () => {
+  const puntos = [
+    ...[0, 1].map((i) => ({ lngLat: cerca(i), estado: 'no-pasa' })),
+    { lngLat: cerca(2), estado: undefined },
+    ...[0, 1].map((i) => ({ lngLat: cerca(i + 20), estado: 'pasa' }))
+  ];
+  assert.equal(trazosDeSeries(puntos).length, 2);
+});
+
+test('el flujo: un trazo de luz que avanza dentro de su período, y da la vuelta sin cortarse', () => {
+  assert.deepEqual(dashEnMovimiento(10, 2, 0), [0, 0, 2, 8]);
+  assert.deepEqual(dashEnMovimiento(10, 2, 3), [0, 3, 2, 5]);
+  // pasando el final, la luz se parte: un pedazo al principio y otro al final
+  assert.deepEqual(dashEnMovimiento(10, 2, 9), [1, 8, 1]);
+  for (let o = 0; o < 10; o += 0.5) {
+    const d = dashEnMovimiento(10, 2, o);
+    assert.ok(Math.abs(d.reduce((a, b) => a + b, 0) - 10) < 1e-9, `período en ${o}`);
+    assert.ok(d.every((x) => x >= 0));
+  }
+});
+
+/* Las hebras: la energía no es una línea recta, se trenza y tiembla. Se calcula una vez, al cambiar de camión. */
+const A = [-58.37, -34.6], B = [-58.37, -34.6 + 120 / 111320];
+const metros = (p, q) => Math.hypot((q[0] - p[0]) * Math.cos(p[1] * Math.PI / 180) * 111320, (q[1] - p[1]) * 111320);
+const aLaRecta = (p) => Math.abs((p[0] - A[0]) * Math.cos(A[1] * Math.PI / 180) * 111320);
+
+test('cada tramo son varias hebras que salen y llegan justo a sus dos gálibos', () => {
+  const hs = hebras([A, B]);
+  assert.equal(hs.length, HEBRAS.length);
+  assert.ok(HEBRAS.length >= 2 && HEBRAS.length <= 3, 'pocas: el concepto sin cargar el mapa');
+  for (const h of hs) {
+    assert.deepEqual(h[0], A);
+    assert.deepEqual(h.at(-1), B);
+  }
+});
+
+test('las hebras ondulan y tiemblan, sin irse de la calle', () => {
+  const tope = Math.max(...HEBRAS.map((h) => h.amplitud)) + TEMBLOR;
+  for (const h of hebras([A, B])) {
+    const lejos = Math.max(...h.map(aLaRecta));
+    assert.ok(lejos > 1, `la hebra es recta (${lejos} m)`);
+    assert.ok(lejos <= tope + 1e-6, `se va de la calle (${lejos} m)`);
+    for (let i = 1; i < h.length; i++) assert.ok(metros(h[i - 1], h[i]) < 8, 'vértices juntos: curva, no quebrada');
+  }
+  const [x, y] = hebras([A, B]);
+  assert.notDeepEqual(x, y, 'cada hebra va por su lado');
+});
+
+test('las hebras son siempre las mismas para el mismo tramo, y un tramo corto no explota', () => {
+  assert.deepEqual(hebras([A, B]), hebras([A, B]));
+  const corto = hebras([A, [A[0], A[1] + 3 / 111320]]);
+  for (const h of corto) assert.ok(h.length >= 2 && h.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])));
+});
+
+test('la chispa usa pocos patrones fijos: MapLibre guarda cada uno en un atlas que se llena y revienta el dibujo', () => {
+  // Con el corrimiento sacado del reloj con decimales, cada latido era un patrón nuevo:
+  // a los pocos segundos el atlas de guiones se llenaba y cada cuadro tiraba
+  // "Cannot read properties of null (reading 'width')", y los globos titilaban.
+  const vistos = new Set();
+  for (let ms = 0; ms < 120000; ms += 37) vistos.add(JSON.stringify(dashDeLaChispa(ms)));
+  assert.ok(vistos.size <= PASOS_DE_LA_CHISPA, `${vistos.size} patrones distintos`);
+  assert.ok(PASOS_DE_LA_CHISPA <= 32);
+  for (const d of vistos) assert.ok(Math.abs(JSON.parse(d).reduce((a, b) => a + b, 0) - CHISPA.periodo) < 1e-9);
+});
+
+test('el flujo es fluido: las chispas corren poco por latido y el núcleo respira sin saltos', () => {
+  assert.ok(CHISPA.velocidad * 0.1 <= 0.5, 'en un latido de 100 ms, menos de medio ancho');
+  assert.ok(CHISPA.luz < CHISPA.periodo);
+  for (let ms = 0; ms < 6000; ms += 100) {
+    const r1 = respiro(ms), r2 = respiro(ms + 100);
+    assert.ok(r1 >= RESPIRO.min - 1e-9 && r1 <= RESPIRO.max + 1e-9);
+    assert.ok(Math.abs(r1 - r2) < 0.05, `salto de ${Math.abs(r1 - r2)} en ${ms} ms`);
+  }
+  assert.equal(respiro(1234), respiro(1234), 'sin azar: el mismo instante da lo mismo');
+});
+
+test('la estela es su propia capa en el mapa, del grupo de los gálibos, y no se esconde con el 3D', () => {
+  const capa = leer('js/layers.js');
+  assert.match(capa, /galibo: \[[^\]]*'estela-galibos'/);
+  assert.match(capa, /trazosDeSeries\(/);
+  assert.match(capa, /const SOLO_PLANAS = new Set\(\['altura-senal', 'radar-punto'\]\)/);
 });
 
 test('metros por píxel: en el ecuador a zoom 0 es la vuelta al mundo en 512, y se parte a la mitad con cada zoom', () => {
@@ -234,6 +393,24 @@ test('los globos no se quedan con todo: los lugares tienen 4 lugares guardados d
 test('sin lugares a la vista, los globos usan los 12', () => {
   const globos = Array.from({ length: 20 }, (_, i) => c(`g${i}`, i * 100, 0, { tipo: 'globo', prioridad: 3 }));
   assert.equal(elegirVisibles(globos, { yo: { x: 0, y: 0 }, lejos: false, sep: 40 }).length, MAXIMO_VISIBLES);
+});
+
+test('el destello es sobrio: un núcleo chico y un aro fino de vidrio, sin halo difuso ni contorno grueso (15/11/2026)', () => {
+  const holo = leer('js/mapa/holograma.js');
+  const senas = holo.slice(holo.indexOf('piezas.senas = new THREE.Points'), holo.indexOf('piezas.senas.frustumCulled'));
+  assert.match(senas, /map: disco\(/, 'la textura del destello es el disco');
+  assert.doesNotMatch(senas, /radial\(/, 'sin el degradé que se esfumaba hasta el borde');
+  const disco = holo.slice(holo.indexOf('const disco = ('), holo.indexOf('const resplandores'));
+  assert.doesNotMatch(disco, /CONTORNO_DEL_GLIFO/, 'sin el contorno oscuro grueso: era agresivo');
+  assert.match(disco, /stroke\(\)/, 'el aro fino');
+  const nucleo = Number(disco.match(/NUCLEO = ([\d.]+)/)?.[1]);
+  assert.ok(nucleo > 0 && nucleo <= 0.25, `el núcleo es chico (${nucleo} del lado)`);
+});
+
+test('el destello va DETRÁS de los globos y las gotas: se dibuja primero y lo tapan, no se esconde', () => {
+  const holo = leer('js/mapa/holograma.js');
+  const orden = Number(holo.match(/piezas\.senas\.renderOrder = (-?\d+)/)?.[1]);
+  assert.ok(orden < 0, `el destello se dibujaba encima y manchaba la gota (renderOrder ${orden})`);
 });
 
 test('el destello de lo que no llega a holograma: chico de lejos, más grande de cerca, siempre visible', () => {
