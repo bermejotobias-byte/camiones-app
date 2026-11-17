@@ -660,29 +660,12 @@ function emergencyView(host, { go }) {
 function settingsView(host, { go }) {
   host.className = 'screen';
 
-  const option = (value, label) => `
-    <label class="row card" style="padding:12px 14px;cursor:pointer;gap:10px">
-      <input type="radio" name="theme" value="${value}" ${prefs.theme === value ? 'checked' : ''}
-             style="width:20px;height:20px;accent-color:var(--brand)">
-      <span class="grow"><b style="font-size:14.5px">${label}</b></span>
-    </label>
-  `;
-
   host.innerHTML = html`
     <div class="topbar">
       <button class="fab" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
       <h2>Configuración</h2>
     </div>
     <div class="scroll">
-      <div class="field">
-        <label>Apariencia</label>
-        <div class="stack-sm" id="theme">
-          ${raw(option('auto', 'Automático — sigue al teléfono'))}
-          ${raw(option('light', 'Modo día'))}
-          ${raw(option('dark', 'Modo noche'))}
-        </div>
-      </div>
-
       <button class="fila" id="cfg-idioma">
         ${raw(icono('idioma', 32))}
         <div class="grow">
@@ -727,11 +710,7 @@ function settingsView(host, { go }) {
     '#cfg-idioma': () => go('idioma'),
 
     // Con "?": el invitado no tiene la fila.
-    '#cfg-bloqueados?': () => go('bloqueados'),
-    '#theme@change': (event) => {
-      savePrefs({ theme: event.target.value });
-      applyTheme();
-    }
+    '#cfg-bloqueados?': () => go('bloqueados')
   });
 }
 

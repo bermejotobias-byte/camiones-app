@@ -72,7 +72,7 @@ export const MENU_MAS = [
   { ruta: 'camiones',      label: 'Mis camiones', sub: 'Cargar, editar y elegir con cuál manejás' },
   { ruta: 'carnet',        label: 'Mi carnet',    sub: 'Tu carnet de camionero, frente y dorso' },
   { ruta: 'chat',          label: 'Chat',         sub: 'Hablar con otros camioneros' },
-  { ruta: 'configuracion', label: 'Configuración', sub: 'Tema, vibración, idioma y servidor' }
+  { ruta: 'configuracion', label: 'Configuración', sub: 'Idioma, bloqueados y de dónde salen los datos' }
 ];
 
 /**

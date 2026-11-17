@@ -4910,3 +4910,20 @@ filo oscuro, como imagen de lienzo apoyada en el piso. La Red se apila debajo de
 eligió entre cuatro bocetos sobre el cruce de Dorrego y Bullrich (`docs/diseno/prototipo-iconos/ruta-viaje-boceto*.png`):
 la cinta plana de Google, la de energía con el centro blanco y la misma con la Red apagada durante el viaje
 quedaron afuera; la Red no se toca.
+
+## AD-68 · La app es sólo oscura
+
+**15/11/2026, decisión del usuario.** Se saca el modo día: la app, el mapa y el 3D quedan sólo en su
+versión oscura, que es la única que se diseñó y se probó en el teléfono con cuidado (el GPS sobrio, el neón
+de la Red, el 3D y la cinta turquesa de la ruta se aprobaron de noche). Mantener dos temas duplicaba cada
+color en `:root[data-theme="light"]` y cada revisión visual, y el día era derivado, no medido (AD-65).
+
+- `applyTheme` pone siempre `data-theme="dark"`; un `theme` guardado por una versión anterior se ignora.
+- Configuración ya no tiene *Apariencia*. Su fila en MÁS dice lo que tiene: idioma, bloqueados y de dónde
+  salen los datos.
+- Se borraron los bloques de día de `app.css` (ningún token quedaba definido sólo ahí) y la luz de día del 3D,
+  que además miraba `prefers-color-scheme`: con el teléfono en claro y la app en *Automático* —que ya era
+  oscuro, porque ninguna regla de CSS seguía al sistema— los globos se iluminaban de día sobre un mapa de
+  noche.
+- Quedan en `estilo-mapa.js` las capas de filete de las calles (`calles-borde` y sus hermanas), que de noche
+  no se ven; sacarlas es limpieza aparte.

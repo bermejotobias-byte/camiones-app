@@ -60,12 +60,6 @@ const items = new Map();
 
 const quieto = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-function esDeDia() {
-  const tema = document.documentElement.getAttribute('data-theme');
-  if (tema) return tema === 'light';
-  return globalThis.matchMedia?.('(prefers-color-scheme: light)').matches ?? false;
-}
-
 async function cargarThree() {
   if (THREE) return THREE;
   cargandoThree ??= import(RUTA_THREE).then((modulo) => (THREE = modulo));
@@ -199,7 +193,7 @@ export async function instalarHolograma(map, { ocultarPlanos } = {}) {
 function capa(map, alAndar, alFallar) {
   let renderer = null;
   let espera = null;
-  let dia = null;
+  let iluminada = false;
 
   return {
     id: CAPA,
@@ -211,7 +205,7 @@ function capa(map, alAndar, alFallar) {
         renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        dia = null;
+        iluminada = false;
         alAndar();
       } catch (error) {
         console.error(`El mapa sigue en plano: WebGL no acepto la capa 3D (${error.message})`);
@@ -233,10 +227,9 @@ function capa(map, alAndar, alFallar) {
       if (!renderer) return;
       const matriz = args?.defaultProjectionData?.mainMatrix ?? args;
 
-      const hoyEsDeDia = esDeDia();
-      if (hoyEsDeDia !== dia) {
-        dia = hoyEsDeDia;
-        aplicarTema(renderer, dia);
+      if (!iluminada) {
+        iluminada = true;
+        iluminar(renderer);
       }
 
       const animar = dibujar(map, renderer, matriz);
@@ -253,13 +246,14 @@ function capa(map, alAndar, alFallar) {
   };
 }
 
-function aplicarTema(renderer, dia) {
-  renderer.toneMappingExposure = dia ? 1.0 : 1.2;
-  piezas.cielo.intensity = dia ? 1.5 : 1.1;
-  piezas.cielo.color.set(dia ? 0xffffff : 0xcfe0ff);
-  piezas.cielo.groundColor.set(dia ? 0xa9b6c4 : 0x16202c);
-  piezas.sol.intensity = dia ? 2.8 : 2.0;
-  piezas.contra.intensity = dia ? 0.6 : 1.6;
+/** La luz de la escena: la de noche, que es la única que tiene la app (15/11/2026). */
+function iluminar(renderer) {
+  renderer.toneMappingExposure = 1.2;
+  piezas.cielo.intensity = 1.1;
+  piezas.cielo.color.set(0xcfe0ff);
+  piezas.cielo.groundColor.set(0x16202c);
+  piezas.sol.intensity = 2.0;
+  piezas.contra.intensity = 1.6;
 
   // un cielo de estudio para que el cromo, el vidrio y el espejo tengan qué reflejar
   const pm = new THREE.PMREMGenerator(renderer);
@@ -268,17 +262,17 @@ function aplicarTema(renderer, dia) {
     side: THREE.BackSide,
     map: lienzo(16, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, dia ? '#ffffff' : '#9fdcff');
-      gr.addColorStop(0.45, dia ? '#dfe8f0' : '#2a3b52');
-      gr.addColorStop(0.55, dia ? '#9aa8b6' : '#24384c');
-      gr.addColorStop(1, dia ? '#6b7886' : '#152230');
+      gr.addColorStop(0, '#9fdcff');
+      gr.addColorStop(0.45, '#2a3b52');
+      gr.addColorStop(0.55, '#24384c');
+      gr.addColorStop(1, '#152230');
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
     })
   })));
   escena.environment?.dispose();
   escena.environment = pm.fromScene(cielo, 0.02).texture;
-  escena.environmentIntensity = dia ? 0.9 : 0.7;
+  escena.environmentIntensity = 0.7;
   pm.dispose();
 }
 

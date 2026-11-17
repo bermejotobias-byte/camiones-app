@@ -278,147 +278,6 @@
   --alto-zocalo: calc(64px + var(--safe-bottom));
 }
 
-/* Modo dia. El mapa de camion se usa mayormente de dia, asi que no es un
-   agregado: es la mitad del trabajo. */
-:root[data-theme="light"] {
-  --ground:      #eef2f4;
-  --surface:     #ffffff;
-  --surface-2:   #e7edf0;
-  --surface-3:   #d8e2e7;
-
-  --ink:         #0e161b;
-  --ink-2:       #465964;
-  --ink-3:       #6f8794;
-  --rule:        #d5dfe4;
-
-  --brand:       #0e87b8;
-  --brand-ink:   #096080;
-  --brand-soft:  #ddf0f8;
-  --on-brand:    #ffffff;
-
-  --reward:      #7b4ecd;
-  --reward-soft: #efe7fb;
-
-  /* Los dos intermedios se oscurecen igual que el resto: sobre fondo blanco los
-     tonos del modo noche no llegan al contraste que pide un texto. */
-  --cool-2:      #1f68c4;
-  --cool-3:      #5346c4;
-
-  /* En claro la banda se mantiene: es el mismo celeste de la referencia y sobre
-     el va tinta oscura en los dos modos. */
-  --band:        #35b8e8;
-  --on-band:     #04222f;
-
-  /* En claro el naranja se oscurece: sobre fondo blanco, el tono del modo noche
-     no tiene contraste suficiente para texto encima. */
-  --accent:      #d9631d;
-  --accent-ink:  #a8501c;
-  --accent-soft: #fdece0;
-  --accent-deep: #a04716;
-  --on-accent:   #ffffff;
-
-  --ok:          #1c7d51;
-  --ok-soft:     #dcefe5;
-  --warn:        #96650f;
-  --warn-soft:   #f8eed5;
-  --danger:      #b6362b;
-  --danger-soft: #f9e3e0;
-
-  --route:       #0e87b8;
-  --route-halo:  #ffffff;
-  --origin:      #1c7d51;
-  --destination: #b6362b;
-
-  /* El GPS de dia es DERIVADO, no medido: no hay captura de Waze de dia
-     (16/09/2026). Banda y hojas blancas con tinta oscura; el celeste se
-     oscurece para tener contraste sobre blanco; el mapa claro con calles
-     blancas y un filete gris, la Red en azul acero —la unica via saturada,
-     con su cromo— y la autopista en un crema apenas distinto del blanco
-     (AD-53). */
-  --gps-banda:         #ffffff;
-  --gps-hoja:          #ffffff;
-  --gps-elegida:       #eef1f4;
-  --gps-tarjeta:       #ffffff;
-  --gps-filete:        #d3d9e0;
-  --gps-pildora:       #e6e9ed;
-  --gps-claro:         #ffffff;
-  --gps-ruta:          #12c2b2;
-  --gps-ruta-luz:      #8ff3e8;
-  --gps-ruta-sombra:   #07786f;
-  --gps-ruta-canto:    #04080c;
-  --gps-accion:        #1fb0ec;
-  --gps-sobre-accion:  #0a1f2a;
-  --gps-celeste:       #0e87b8;
-  --gps-chevron:       #00a5c0;
-  --gps-globo:         #1d7699;
-  --gps-reportar:      #fff3c4;
-  --gps-amarillo:      #e0a800;
-  --gps-rojo:          #d8392f;
-  --gps-ok:            #1c7d51;
-  --gps-ok-texto:      #14633f;
-  --gps-peligro:       #d8392f;
-  --gps-peligro-texto: #9a2a21;
-  --gps-ink:           #111418;
-  --gps-ink-2:         #5b6672;
-  --gps-ink-3:         #6f7a86;
-  --gps-vidrio:        rgba(255, 255, 255, .74);
-  --gps-vidrio-filo:   rgba(16, 32, 42, .14);
-  --gps-luz:           #1fa8e0;
-  --gps-sep:           rgba(16, 32, 42, .14);
-  --gps-tenue:         rgba(16, 50, 75, .05);
-  --gps-bloque-tx:     #111418;
-  --gps-ok-fondo:      #e5f4ec;
-  --gps-ok-filo:       #8fcfae;
-  --gps-ok-sub:        #1c7d51;
-  --gps-no-fondo:      #fbeae8;
-  --gps-no-filo:       #e7a59f;
-  --gps-no-sub:        #b0302a;
-  --gps-com-fondo:     #e2f2fa;
-  --gps-com-filo:      #8bcbe7;
-  --gps-com-sub:       #0e6f96;
-  --gps-halo:          rgba(31, 168, 224, .2);
-  --gps-velo-arriba:   rgba(236, 241, 245, .2);
-  --gps-velo-medio:    rgba(236, 241, 245, .42);
-  --gps-velo-abajo:    rgba(236, 241, 245, .88);
-  --gps-vol-fondo:     rgba(16, 32, 42, .13);
-  --gps-vol-lleno:     #1c9e63;
-  --gps-premio-tx:     #5b2bb0;
-  --gps-premio-fondo:  rgba(169, 123, 240, .14);
-  --gps-premio-filo:   rgba(130, 80, 220, .5);
-
-  --map-tierra:        #eef1f4;
-  --map-manzana:       #e9edf1;
-  --map-manzana-b:     #e4eaf0;
-  --map-predio:        #dfe5eb;
-  --map-agua:          #a8d2f1;
-  --map-parque:        #d3e3d0;
-  --map-cementerio:    #ccdcc8;
-  --map-calle:         #ffffff;
-  --map-calle-borde:   #d3d9e0;
-  --map-avenida:       #ffffff;
-  --map-red:           #0f6fb5;   /* de dia el neon va mas oscuro: el blanco sobre un mapa claro lo lavaba */
-  --map-red-resplandor: #1683cc;
-  --map-red-medio:     #3aa6ea;
-  --map-red-centro:    #bfe6fb;
-  --map-autopista:     #f1ead6;
-  --map-carril:        #e8cf85;
-  --map-ferrocarril:   #c5ccd4;
-  --map-ferrocarril-2: #ffffff;
-  --map-edificio:      #e2e6ea;
-  --map-sendero:       #d8dee5;
-  --map-rotulo:        #56616c;
-  --map-rotulo-red:    #ffffff;
-  --map-halo:          #eef1f4;
-  --map-halo-red:      #0b3a5c;
-  --map-barrio:        #6f7a86;
-  --map-parque-rotulo: #5f8a6c;
-  --map-lugar:         #3c74b8;
-  --map-flecha:        #7fa4cf;
-
-  --shadow:      0 1px 3px rgba(14,22,27,.10), 0 10px 28px -14px rgba(14,22,27,.28);
-  --shadow-up:   0 -4px 20px -10px rgba(14,22,27,.30);
-}
-
 /* ============================================================================
    Base
    ========================================================================== */
@@ -781,13 +640,12 @@ button { font-family: inherit; font-size: inherit; }
   bottom: calc(12px + var(--safe-bottom));
   z-index: 6;
 }
-:root[data-theme="light"] .gps-vidrio { box-shadow: 0 20px 40px -22px rgba(16, 40, 60, .5), inset 0 1px 0 rgba(255, 255, 255, .8); }
 /* Un WebView sin backdrop-filter dejaria ver el mapa a traves de la hoja. El
    respaldo va en el token: reposo, buscar, la calle, el aviso y las tarjetas
    ponen su fondo con var(--gps-vidrio) en su propia regla, y uno por clase no
    les llegaba. */
 @supports not (backdrop-filter: blur(1px)) {
-  :root, :root[data-theme="light"] { --gps-vidrio: var(--gps-hoja); }
+  :root { --gps-vidrio: var(--gps-hoja); }
   .gps-vidrio { background: var(--gps-hoja); }
 }
 
@@ -1158,7 +1016,6 @@ button { font-family: inherit; font-size: inherit; }
   font-weight: 700;
   letter-spacing: 0;
 }
-:root[data-theme="light"] .gps-tecla { box-shadow: 0 8px 18px -14px rgba(16, 40, 60, .5); }
 
 /* ----------------------------------------------------------------------------
    La banda: la proxima maniobra. Vidrio a 12 de los bordes, 84 de alto, la
@@ -1196,7 +1053,6 @@ button { font-family: inherit; font-size: inherit; }
   filter: drop-shadow(0 0 5px var(--gps-accion));
 }
 .gps-banda[hidden] { display: none; }
-:root[data-theme="light"] .gps-banda { box-shadow: 0 20px 40px -22px rgba(16, 40, 60, .5); }
 @supports not (backdrop-filter: blur(1px)) {
   .gps-banda, .gps-tecla { background: var(--gps-hoja); }
 }
@@ -1648,7 +1504,6 @@ button { font-family: inherit; font-size: inherit; }
   backdrop-filter: blur(12px) saturate(140%);
   box-shadow: 0 8px 18px -13px rgba(0, 0, 0, .75);
 }
-:root[data-theme="light"] .map-screen .fab { box-shadow: 0 8px 18px -14px rgba(16, 40, 60, .5); }
 
 .map-screen .fab svg { width: 22px; height: 22px; }
 
@@ -3517,14 +3372,6 @@ button { font-family: inherit; font-size: inherit; }
   text-shadow: 0 1px 2px rgba(0,0,0,.55);
 }
 
-/* En claro el texto de la barra es oscuro, asi que la sombra oscura lo empasta.
-   Va blanca: hace de halo cuando el numero cae sobre el relleno saturado, y
-   sobre el riel vacio, que es gris claro, no se ve. La barra es el unico lugar
-   donde un texto se apoya sobre dos fondos distintos segun cuanto llevas. */
-:root[data-theme="light"] .bar-value {
-  text-shadow: 0 1px 2px rgba(255,255,255,.75);
-}
-
 /* La barra de nivel, CROMADA.
    ---------------------------------------------------------------------------
    Pedido del usuario del 10/09/2026, recuperando la exploracion del 02/09: la de
@@ -3556,11 +3403,9 @@ button { font-family: inherit; font-size: inherit; }
     inset 0 -1px 0 rgba(255,255,255,.07);
 }
 
-/* En la cromada el valor va blanco SIEMPRE, tambien en modo claro: el relleno es
-   saturado en los dos modos, asi que la regla general —tinta oscura en claro— no
-   aplica y dejaba el numero al limite de contraste sobre el violeta. */
-.bar-chrome.bar-started .bar-value,
-:root[data-theme="light"] .bar-chrome.bar-started .bar-value {
+/* En la cromada el valor va blanco, con sombra: el relleno es saturado y sin
+   ella el numero queda al limite de contraste sobre el violeta. */
+.bar-chrome.bar-started .bar-value {
   font-size: 13px;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0,0,0,.6);
@@ -4648,23 +4493,6 @@ button { font-family: inherit; font-size: inherit; }
     linear-gradient(180deg, #0f1a22 0%, var(--ground) 60%);
 }
 
-/* De dia la luz se aclara: las mismas manchas sobre fondo claro se ven sucias. */
-:root[data-theme="light"] .luz-brand {
-  background:
-    radial-gradient(70% 45% at 50% 12%, rgba(14,135,184,.16), transparent 70%),
-    linear-gradient(180deg, #e3eef5 0%, var(--ground) 60%);
-}
-
-:root[data-theme="light"] .luz-festejo {
-  background:
-    radial-gradient(70% 50% at 50% 30%, rgba(242,185,58,.20), transparent 70%),
-    linear-gradient(180deg, #f2ecf8 0%, var(--ground) 60%);
-}
-
-:root[data-theme="light"] .luz-tenue {
-  background: linear-gradient(180deg, #e7eef3 0%, var(--ground) 60%);
-}
-
 /* Lo que va sobre una luz necesita su propia capa: la luz es absolute. */
 .sobre-luz { position: relative; z-index: 1; }
 
@@ -4678,12 +4506,6 @@ button { font-family: inherit; font-size: inherit; }
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255,255,255,.18);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 8px 24px -12px rgba(0,0,0,.7);
-}
-
-:root[data-theme="light"] .vidrio {
-  background: rgba(255,255,255,.72);
-  border-color: rgba(14,22,27,.10);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 8px 24px -14px rgba(14,22,27,.35);
 }
 
 /* --- material 2: neon -----------------------------------------------------
