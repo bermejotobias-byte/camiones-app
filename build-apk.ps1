@@ -32,6 +32,8 @@
 [CmdletBinding()]
 param(
     [switch]$Push,
+    # Deja inspeccionar el WebView por adb (chrome://inspect): sólo para grabar demostraciones.
+    [switch]$Demo,
     [string]$ApiUrl,
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
@@ -166,6 +168,7 @@ dotnet build $project -f net10.0-android -c $Configuration -p:AndroidPackageForm
     "-p:AndroidSigningStorePass=$KeystorePassword" `
     "-p:AndroidSigningKeyAlias=$KeyAlias" `
     "-p:AndroidSigningKeyPass=$KeystorePassword" `
+    "-p:TnDemo=$($Demo.IsPresent)" `
     --nologo
 
 if ($LASTEXITCODE -ne 0) {

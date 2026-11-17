@@ -60,6 +60,10 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+#if TN_DEMO
+        // Sólo en el APK de demostración (build-apk.ps1 -Demo): deja manejar la web por adb.
+        Android.Webkit.WebView.SetWebContentsDebuggingEnabled(true);
+#endif
 
         // El canal se crea al arrancar y no recien con el primer aviso: asi aparece en los ajustes de
         // notificaciones de la app aunque todavia no haya llegado ninguno.
