@@ -12,7 +12,7 @@
  */
 
 import { escapeHtml as e } from '../ui.js';
-import { insignia } from '../logros.js';
+import { insignia, PISTAS } from '../logros.js';
 import { colorDelPase, iniciales, pase } from './pase.js';
 import { insigniaDeLiga, METAL } from '../competir/insignias.js';
 
@@ -76,7 +76,9 @@ export const resumen = (perfil) => `
 /** Las pistas de la app en el orden del lienzo. Las de la trivia no entran (spec §12 bis). */
 const ORDEN_DE_LOGROS = ['viajes', 'kilometraje', 'repartos', 'nocturnos', 'lugares', 'reportes'];
 
-const pistasEnOrden = (perfil) => ORDEN_DE_LOGROS.map((code) =>
+// Presentación del 17/11/2026: sólo las pistas que ya tienen su ilustración 3D; las de pixel art
+// vuelven cuando estén las siete escenas que faltan (docs/diseno/prototipo-logros/escenas.md).
+const pistasEnOrden = (perfil) => ORDEN_DE_LOGROS.filter((code) => PISTAS[code]?.imagen).map((code) =>
   (perfil?.pistas ?? []).find((p) => p.code === code)
     ?? { code, count: 0, tiersReached: 0, totalTiers: code === 'kilometraje' ? 70 : 10, currentGoal: 0 });
 

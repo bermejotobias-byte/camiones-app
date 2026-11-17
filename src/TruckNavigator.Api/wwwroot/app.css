@@ -7398,6 +7398,34 @@ button { font-family: inherit; font-size: inherit; }
 .so-logro > b { font-size: 14px; font-weight: 900; }
 .so-logro > span { font-size: 12px; font-weight: 800; color: #6f8794; }
 
+/* La ilustración 3D (prueba del 17/11/2026): una medalla oscura con el aro del color del escalón,
+   y la escena encima, un poco más grande que la medalla para que asome. Bloqueada: en gris. */
+.logro-3d { isolation: isolate; }
+.logro-medalla {
+  position: absolute; inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #1d2b44, #0a1020 70%);
+  box-shadow: 0 0 0 3px var(--tier), 0 0 18px -2px var(--tier), inset 0 2px 0 rgba(255,255,255,.12);
+  z-index: -1;
+}
+.logro-3d img { width: 112%; height: 112%; object-fit: contain; pointer-events: none; }
+.logro-3d.logro-off { opacity: 1; }
+.logro-3d.logro-off img { filter: grayscale(1) brightness(.55); }
+.logro-3d.logro-off .logro-medalla { box-shadow: 0 0 0 3px var(--ink-3); }
+/* El número no pisa la escena: va en una pastilla abajo, con el borde del color del escalón. */
+.logro.logro-3d > b {
+  left: 50%; right: auto; bottom: -6%;
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ground);
+  border: 2px solid var(--tier);
+  font-size: 13px;
+  line-height: 1.3;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
 /* Las chapas del perfil de otro. */
 .so-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 

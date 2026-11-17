@@ -322,7 +322,8 @@ test('los_logros_ajenos_tienen_seis_y_los_tres_records', () => {
   assert.match(html, /<b>1\.860<\/b>\s*<span>Cruzá, Mono<\/span>\s*<small>8 oct 2026<\/small>/);
   assert.match(html, /<b>Kilómetros<\/b>\s*<span>41 de 70<\/span>/);
   assert.match(html, /<b>Reportes<\/b>\s*<span>4 de 10<\/span>/);
-  assert.match(html, /title="Reportes"/, 'la insignia de los reportes se dibuja');
+  // Desde el 17/11/2026 la insignia lleva el nombre del logro en 3D (Reportador Estrella).
+  assert.match(html, /title="Reportador Estrella"/, 'la insignia de los reportes se dibuja');
   assert.match(html, /Logros de ruso_tbf/);
 
   // Un juego que no jugó: la tarjeta está igual, sin número.

@@ -60,6 +60,8 @@ export const PISTAS = {
   kilometraje: {
     nombre: 'Kilómetros',
     total: 70,                      // sale de la escala de niveles: 7 niveles x 10 metas
+    titulo: 'Rey del Asfalto',
+    imagen: 'img/logros/kilometraje.webp',
     simbolo: `
       <rect x="6" y="9" width="8" height="6"/>
       <rect x="14" y="11" width="4" height="4"/>
@@ -82,6 +84,8 @@ export const PISTAS = {
   nocturnos: {
     nombre: 'Nocturnos',
     total: 10,
+    titulo: 'Repartidor Nocturno',
+    imagen: 'img/logros/nocturnos.webp',
     simbolo: `
       <rect x="9" y="6" width="5" height="1"/><rect x="8" y="7" width="2" height="1"/><rect x="7" y="8" width="2" height="3"/>
       <rect x="7" y="11" width="2" height="3"/><rect x="8" y="14" width="2" height="2"/><rect x="10" y="16" width="5" height="1"/>
@@ -103,6 +107,8 @@ export const PISTAS = {
   reportes: {
     nombre: 'Reportes',
     total: 10,
+    titulo: 'Reportador Estrella',
+    imagen: 'img/logros/reportes.webp',
     simbolo: `
       <rect x="11" y="6" width="2" height="2"/><rect x="10" y="8" width="4" height="3"/><rect x="9" y="11" width="6" height="3"/>
       <rect x="7" y="15" width="10" height="2"/>
@@ -152,6 +158,18 @@ export function insignia(codigo, alcanzados, objetivo, { tamanio = 64 } = {}) {
 
   const color = tierColor(alcanzados, pista.total);
   const estado = color ? 'logro-on' : 'logro-off';
+
+  // La ilustración 3D (prueba del 17/11/2026, docs/diseno/prototipo-logros/): es la misma en
+  // todos los escalones; el color del escalón va en el aro de la medalla de atrás.
+  // Para la presentación se ve siempre a color, como alcanzado: sin escalón, el aro va dorado.
+  if (pista.imagen) {
+    return `
+    <div class="logro logro-3d logro-on" style="--tier:${color ?? TIER_COLORS[7]}" title="${pista.titulo ?? pista.nombre}">
+      <i class="logro-medalla" aria-hidden="true"></i>
+      <img src="${pista.imagen}" alt="" decoding="async">
+      ${objetivo != null ? `<b>${Number(objetivo).toLocaleString('es-AR')}</b>` : ''}
+    </div>`;
+  }
 
   return `
     <div class="logro ${estado}" style="--tier:${color ?? 'var(--ink-3)'}" title="${pista.nombre}">
