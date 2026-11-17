@@ -1,0 +1,170 @@
+/* El tráiler de TBF: un escenario de 1920 × 1080 que se escala a la ventana.
+   Los colores son los de la app (app.css): el fondo, el azul de la Red, la
+   turquesa de la ruta. Sólo oscuro. */
+
+@font-face { font-family: 'Nunito'; font-weight: 200 1000; font-display: block; src: url('/fonts/nunito/nunito-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: block; src: url('/fonts/inter/InterVariable.woff2') format('woff2'); }
+
+:root {
+  --fondo: #060b10;
+  --tinta: #eef6fb;
+  --tinta-2: #9db3c2;
+  --red: #1aa6f5;
+  --ruta: #19e6d4;
+  --vidrio: rgba(18, 30, 40, .72);
+  --filo: rgba(140, 215, 255, .22);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { font-family: 'Inter', system-ui, sans-serif; color: var(--tinta); cursor: default; }
+
+.escenario {
+  position: absolute; left: 50%; top: 50%;
+  width: 1920px; height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--escala, 1));
+  background:
+    radial-gradient(900px 620px at 30% 46%, rgba(26, 166, 245, .16), transparent 70%),
+    radial-gradient(760px 560px at 78% 62%, rgba(25, 230, 212, .10), transparent 70%),
+    var(--fondo);
+  overflow: hidden;
+}
+/* Una trama de calles muy tenue, para que el fondo no sea un plano liso. */
+.escenario::before {
+  content: ''; position: absolute; inset: -40px;
+  background-image:
+    linear-gradient(rgba(120, 190, 235, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 190, 235, .045) 1px, transparent 1px);
+  background-size: 96px 96px;
+  transform: perspective(1400px) rotateX(58deg) translateY(120px) scale(1.7);
+  transform-origin: 50% 100%;
+  mask-image: linear-gradient(transparent 12%, #000 70%);
+}
+
+/* ---- El teléfono -------------------------------------------------------- */
+
+.tel {
+  position: absolute; left: 470px; top: 50%;
+  width: 412px; height: 892px;
+  transform: translate(-50%, -52%) scale(1);
+  border-radius: 46px;
+  background: #05080b;
+  box-shadow:
+    0 0 0 10px #0d151c, 0 0 0 11px rgba(140, 215, 255, .25),
+    0 60px 120px -30px rgba(0, 0, 0, .9),
+    0 0 120px -10px rgba(26, 166, 245, .35);
+  transition: opacity .45s ease, transform .6s cubic-bezier(.2, .8, .2, 1);
+}
+.tel-pantalla { display: block; width: 412px; height: 892px; border: 0; border-radius: 38px; background: #0d1418; }
+/* Un video grabado en el teléfono (adb screenrecord, 720 × 1640). Se ve sólo lo de la app: la barra
+   de estado (0–76: hora, batería, avisos) y la de navegación de Android (1548–1640) quedan afuera.
+   Lo útil mide 1472 de alto y llena los 892 de la pantalla: escala 892 / 1472 = 0,606. */
+.tel-video-caja { position: absolute; inset: 0; border-radius: 38px; overflow: hidden; background: #0d1418; display: none; }
+.con-video .tel-video-caja { display: block; }
+.tel-video { position: absolute; left: 50%; top: -46px; width: 437px; transform: translateX(-50%); display: none; }
+.tel-video.activo { display: block; }
+.tel-toques { position: absolute; inset: 0; pointer-events: none; border-radius: 38px; overflow: hidden; }
+.toque {
+  position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, .9);
+  background: rgba(255, 255, 255, .22);
+  box-shadow: 0 0 24px rgba(25, 230, 212, .7);
+}
+.sin-telefono .tel { opacity: 0; transform: translate(-50%, -46%) scale(1); }
+
+/* ---- El globo ----------------------------------------------------------- */
+
+.lado {
+  position: absolute; left: 800px; right: 110px; top: 50%;
+  transform: translateY(-50%);
+  transition: opacity .35s ease, transform .5s cubic-bezier(.2, .8, .2, 1);
+}
+.lado.entra { opacity: 0; transform: translateY(calc(-50% + 26px)); transition: none; }
+.acto {
+  font-size: 22px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--ruta);
+  display: flex; align-items: center; gap: 16px;
+}
+.acto::before { content: ''; width: 46px; height: 3px; border-radius: 2px; background: var(--ruta); box-shadow: 0 0 14px var(--ruta); }
+.titulo {
+  margin: 22px 0 34px;
+  font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 92px; line-height: .98; letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.globo {
+  position: relative;
+  padding: 34px 40px;
+  border-radius: 30px;
+  background: var(--vidrio);
+  border: 1px solid var(--filo);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 30px 60px -30px rgba(0, 0, 0, .8), 0 0 60px -20px rgba(26, 166, 245, .5);
+  font-size: 42px; line-height: 1.22; font-weight: 500; letter-spacing: -.01em;
+  text-wrap: pretty;
+}
+/* La cola del globo, hacia el teléfono. */
+.globo::before {
+  content: ''; position: absolute; left: -15px; top: 50px; width: 30px; height: 30px;
+  background: #101b24; border-left: 1px solid var(--filo); border-bottom: 1px solid var(--filo);
+  transform: rotate(45deg); border-radius: 0 0 0 7px;
+}
+/* La línea de neón de abajo, la misma luz de las hojas del GPS. */
+.globo::after {
+  content: ''; position: absolute; left: 34px; right: 34px; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--red) 24%, #bfe9ff 50%, var(--red) 76%, transparent);
+  filter: drop-shadow(0 0 6px var(--red));
+}
+
+/* ---- Apertura y cierre: sólo texto -------------------------------------- */
+
+.sin-telefono .lado { left: 160px; right: 160px; text-align: center; }
+.sin-telefono .acto { display: none; }
+.sin-telefono .titulo { font-size: 150px; margin: 0 0 30px; }
+.sin-telefono .titulo small {
+  display: block; margin-bottom: 18px;
+  font-family: 'Inter', sans-serif; font-size: 30px; font-weight: 600; letter-spacing: .5em; text-indent: .5em;
+  color: var(--ruta);
+}
+.sin-telefono .globo { background: none; border: 0; box-shadow: none; padding: 0; font-size: 50px; color: var(--tinta-2); }
+.sin-telefono .globo::before { display: none; }
+.sin-telefono .globo::after { left: 30%; right: 30%; bottom: -34px; }
+
+/* ---- Pie: avance y capítulos -------------------------------------------- */
+
+.pie { position: absolute; left: 110px; right: 110px; bottom: 44px; display: flex; gap: 8px; align-items: center; }
+.tramo { position: relative; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.tramo i { position: absolute; inset: 0; width: 0; background: var(--ruta); box-shadow: 0 0 10px var(--ruta); }
+.pausa {
+  position: absolute; right: 110px; top: 54px;
+  padding: 8px 16px; border-radius: 999px; border: 1px solid var(--filo); background: var(--vidrio);
+  font-size: 16px; font-weight: 600; letter-spacing: .18em; color: var(--tinta-2);
+  opacity: 0; transition: opacity .2s;
+}
+.en-pausa .pausa { opacity: 1; }
+
+/* ---- El índice (tecla I) ------------------------------------------------ */
+
+.indice {
+  position: absolute; inset: 0; display: none; place-content: center; gap: 14px;
+  background: rgba(4, 8, 12, .86); backdrop-filter: blur(10px);
+}
+.con-indice .indice { display: grid; }
+.indice button {
+  min-width: 720px; padding: 22px 32px; text-align: left;
+  border-radius: 20px; border: 1px solid var(--filo); background: var(--vidrio); color: var(--tinta);
+  font: 700 34px 'Nunito', sans-serif; cursor: pointer;
+}
+.indice button span { float: right; font: 500 22px 'Inter', sans-serif; color: var(--tinta-2); margin-top: 8px; }
+.indice button:hover, .indice button:focus-visible { border-color: var(--ruta); outline: none; }
+.ayuda { position: absolute; right: 110px; bottom: 64px; opacity: 0; transition: opacity .3s; font-size: 15px; letter-spacing: .08em; color: rgba(157, 179, 194, .5); }
+
+.en-pausa .ayuda { opacity: 1; }
+
+/* Una frase en grande (el gancho) no entra al tamaño de la sigla. */
+.sin-telefono.frase .titulo { font-size: 104px; }
+
+/* Mientras se graba el video (grabar-video.mjs): sin cursor ni rótulos de ayuda. */
+.grabando, .grabando * { cursor: none !important; }
+.grabando .ayuda, .grabando .pausa { display: none; }
+
+/* El video sale apenas más bajo que 16:9 (la barra del navegador): los bordes toman el color del fondo. */
+html:has(body.grabando), body.grabando { background: var(--fondo); }

@@ -1,0 +1,7 @@
+# Lo pesado no se versiona: las grabaciones del teléfono, las tomas, los fondos y el video (~670 MB),
+# y la base de la demo. Se regeneran con fondos.mjs y armar.mjs a partir de las grabaciones.
+telefono/
+tomas/
+fondos/
+video/
+demo.db

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TBF — Trucker Best Friend</title>
+<link rel="stylesheet" href="trailer.css">
+</head>
+<body>
+<!--
+  El tráiler de TBF. Corre solo: espacio pausa, las flechas cambian de toma,
+  I abre el índice de capítulos, F pone pantalla completa.
+  ?corto=1 reproduce el corte de 90 segundos.
+-->
+<main class="escenario" id="escenario">
+  <div class="ayuda">ESPACIO pausa · ← → toma · I capítulos · F pantalla completa</div>
+  <div class="pausa">EN PAUSA</div>
+
+  <div class="tel" id="tel"><div class="tel-toques" id="toques"></div></div>
+
+  <section class="lado" id="lado">
+    <div class="acto" id="acto"></div>
+    <h1 class="titulo" id="titulo"></h1>
+    <p class="globo" id="globo"></p>
+  </section>
+
+  <div class="pie" id="pie"></div>
+  <nav class="indice" id="indice"></nav>
+</main>
+
+<script type="module" src="trailer.js"></script>
+</body>
+</html>
