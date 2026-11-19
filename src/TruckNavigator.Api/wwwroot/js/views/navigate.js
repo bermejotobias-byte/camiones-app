@@ -46,6 +46,7 @@ import {
   hojaGalibo, fichaReporte, promptSigueAhi, deberiaPreguntar, frenoDeRed
 } from '../mapa/reportes.js';
 import { state, setState, prefs, savePrefs, selectedTruck, tomarDestinoPendiente } from '../store.js';
+import { recalculaAlPinear, crearTurnos } from '../mapa/pinear.js';
 import {
   html, raw, wire, q, qa, render, debounce, withBusy,
   formatDistance, formatDuration, arrivalTime, toast, toastOk, toastError,
@@ -88,6 +89,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
   let stops = [];             // paradas como las cargó el usuario
   let deliveryOrder = null;   // índices sobre `stops`, en el orden de visita
   let editing = 'destination';
+
+  // Pinear dos veces seguidas: sólo el último pin y la última ruta pedida escriben (mapa/pinear.js).
+  const turnosDePin = crearTurnos();
+  const turnosDeRuta = crearTurnos();
 
   // --- estado de la navegacion en curso ---
   let prepared = null;        // ruta preparada por el motor
@@ -2108,19 +2113,28 @@ export function navigateView(host, { openDrawer, go, puede }) {
   /** Mantener apretado el mapa fija el punto que se este editando. */
   async function setPointFromMap(point) {
     const which = editing;
+    // Se mira ANTES de esperar la dirección: mientras tanto la pantalla puede cambiar.
+    const recalcular = recalculaAlPinear({ which, stage, hayOrigen: Boolean(origin) });
+    const turno = turnosDePin.nuevo();
 
     setPoint(which, { ...point, label: 'Resolviendo dirección…' });
 
+    let label;
     try {
       const place = await api.reverseGeocode(point.lat, point.lng);
-      const label = place?.label ?? `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
-      setPoint(which, { ...point, label });
+      label = place?.label ?? `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
     } catch {
-      setPoint(which, { ...point, label: `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}` });
+      label = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
     }
 
-    // En reposo no hay boton de calcular: el destino fijado se rutea directo.
-    if (which === 'destination' && stage === 'search' && origin) {
+    // Se pineó otro punto mientras el geocoder contestaba: esta dirección ya no es de nadie, y
+    // escribirla devolvía el destino al primer pin.
+    if (!turnosDePin.vigente(turno)) return;
+    setPoint(which, { ...point, label });
+
+    // En reposo no hay botón de calcular: el destino fijado se rutea directo. Con una ruta a la
+    // vista, cambiarle cualquiera de las dos puntas la recalcula.
+    if (recalcular && origin && destination) {
       await calculate(null);
     }
   }
@@ -2192,6 +2206,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
       return;
     }
 
+    // Una ruta pedida antes que vuelve después de otra no pisa la nueva.
+    const turno = turnosDeRuta.nuevo();
+
     await withBusy(button, 'Calculando', async () => {
       try {
         const calculada = await api.route(
@@ -2199,6 +2216,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
           { latitude: origin.lat, longitude: origin.lng },
           { latitude: destination.lat, longitude: destination.lng }
         );
+        if (!turnosDeRuta.vigente(turno)) return;
 
         // El backend manda la recomendada en la raíz y las otras en
         // `alternatives`, ya ordenadas por lo que le conviene a un camión:
@@ -2215,6 +2233,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
         stage = 'route';
         drawSheet();
       } catch (error) {
+        if (!turnosDeRuta.vigente(turno)) return;
         toastError(error.message);
       }
     });
