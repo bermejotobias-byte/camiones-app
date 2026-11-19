@@ -58,14 +58,35 @@ test('tu_pase_dibuja_tu_patente_en_el_dorso', () => {
   const dorso = html.slice(html.indexOf('pase-dorso'));
 
   assert.match(html, /class="pase-nombre">Tobías Bermejo</);
-  assert.match(dorso, /Patente/);
-  assert.match(dorso, /AB 123 CD/);
+  assert.match(dorso, /aria-label="Patente">AB 123 CD</);
   assert.doesNotMatch(html.slice(0, html.indexOf('pase-dorso')), /AB 123 CD/, 'la patente va en el dorso, no en el frente');
 
-  // Sin camión, la fila dice que no hay: un campo vacío se muestra, no se esconde.
+  // Sin camión, el dorso lo dice: un campo vacío se muestra, no se esconde. Y a vos te dice dónde elegirlo.
   const sinCamion = P.pase(perfilDe({ esVos: true, camion: null }));
   assert.match(sinCamion, /Sin camión/);
-  assert.match(sinCamion, /Patente<\/dt><dd[^>]*>—</);
+  assert.match(sinCamion, /aria-label="Patente">—</);
+  assert.match(sinCamion, /Elegí tu camión/);
+  assert.doesNotMatch(P.pase(perfilDe({ esVos: false, camion: null })), /Elegí tu camión/, 'a otro no se le pide nada');
+});
+
+test('el_dorso_dibuja_el_camion_3D_de_su_tipo', () => {
+  const dorsoDe = (camion, esVos = true) => {
+    const html = P.pase(perfilDe({ esVos, camion }));
+    return html.slice(html.indexOf('pase-dorso'));
+  };
+  const camion = (vehicleType, numberOfAxles, grossWeightKg) => ({ nombre: 'X', patente: null, vehicleType, numberOfAxles, grossWeightKg });
+
+  // La misma regla que el resto del rebranding (tipoDeCamion): semi por su tipo, pesado con 3 ejes o 12 t.
+  assert.match(dorsoDe(camion(2, 3, 45_000)), /src="img\/rebranding\/camion-semi\.webp"/);
+  assert.match(dorsoDe(camion(0, 3, 18_000)), /src="img\/rebranding\/camion-pesado\.webp"/);
+  assert.match(dorsoDe(camion(0, 2, 7_500)), /src="img\/rebranding\/camion-liviano\.webp"/);
+  assert.match(dorsoDe(camion(2, 3, 45_000)), /Semirremolque/, 'la chapita dice el tipo');
+
+  // El de otro camionero también: el tipo describe el modelo, no a la persona.
+  assert.match(dorsoDe(camion(2, 3, 45_000), false), /camion-semi\.webp/);
+
+  // Sin camión no hay chapita de tipo: la silueta no promete un tamaño.
+  assert.doesNotMatch(dorsoDe(null), /pase-dorso-tipo/);
 });
 
 test('el frente lleva lo del lienzo: el título, la chapa de nivel, alias y año, las barras y el número', () => {

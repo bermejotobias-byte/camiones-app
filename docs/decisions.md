@@ -4932,8 +4932,8 @@ color en `:root[data-theme="light"]` y cada revisión visual, y el día era deri
 
 **19/11/2026, pedido del usuario:** las pantallas que quedaban con el diseño anterior —la entrada (bienvenida,
 idioma, condiciones, acceso y el camión del invitado), Emergencia, Mis camiones y la hoja de MÁS— toman la línea
-del GPS sobrio (AD-65) con los colores de los hologramas de los lugares (AD-67) y más espejado. El GPS y el perfil
-no se tocan. Los ocho bocetos se aprobaron antes de construir: `docs/diseno/prototipo-rebranding/bocetos.html`.
+del GPS sobrio (AD-65) con los colores de los hologramas de los lugares (AD-67) y más espejado. El GPS no se
+toca; el perfil y Juegos llegaron después, el mismo día (abajo). Los ocho bocetos se aprobaron antes de construir: `docs/diseno/prototipo-rebranding/bocetos.html`.
 
 - **Las piezas del GPS se reusan, no se copian**: `.gps-vidrio`, el botón que manda y `.gps-btn-dos`. Lo nuevo vive
   en `app.css` bajo el prefijo `rb-` y en `js/rebranding.js` (la paleta, el fondo, las tejas, los puntos de los
@@ -4951,10 +4951,30 @@ no se tocan. Los ocho bocetos se aprobaron antes de construir: `docs/diseno/prot
   y se ordenan del más chico al más grande. No lleva paso aunque el boceto dijera *Paso 4 de 4*: es la primera
   pantalla del invitado, no un quinto paso (lo fija `entrada.test.mjs`). Las medidas muestran el peso con su coma
   (7,5 t); `fichaDePlantilla` sigue redondeando, como siempre.
-- **El zócalo flota**: es una pastilla de vidrio a 12 px de los bordes, pero la caja de `#dock` mide lo mismo de
-  siempre (`--alto-zocalo`) porque el mapa encuadra contando con ella. La hoja de MÁS es vidrio con una teja de
+- **El zócalo NO flota** (el usuario lo pidió de vuelta al tamaño de antes): la barra de 64 px a todo el ancho,
+  de vidrio y con el filo de luz arriba; `#dock` sigue midiendo `--alto-zocalo` porque el mapa encuadra contando
+  con ella. La hoja de MÁS es vidrio con una teja de
   color por fila; adentro va el dibujo de siempre, que los tests buscan por el nombre de la ruta.
 - **Se cablea igual que antes**: los ids, `data-*`, `puede()` y la carga de contactos no cambiaron (lo leen
   `emergencia-invitado.test.mjs` y `entrada.test.mjs`). Al invitado ya no se le dice *0 de 3* contactos.
 - De paso: las opciones de *Tipo* del alta de camión se apilaban en columna (`.card` es columna y `.row` no lo
   corregía); adentro del rebranding van en fila.
+
+**El perfil y Juegos (19/11/2026, bocetos aprobados en `docs/diseno/prototipo-perfil-juegos/bocetos.html`).**
+
+- **El pase queda igual de frente; el dorso exhibe el camión elegido** con la ilustración de su tipo sobre una
+  vitrina con piso en perspectiva, un chip con el tipo, marca y modelo, la patente (sólo el dueño), las cuatro
+  cifras, los kilómetros y la MRZ. Para elegir el dibujo, `CamionDelPerfil` suma `VehicleType`, `NumberOfAxles` y
+  `GrossWeightKg`: describen el modelo, no a la persona, y viajan también en el perfil ajeno. La regla sigue
+  siendo una sola, `tipoDeCamion`. Sin camión, el dueño ve una silueta y *Elegí tu camión*; el ajeno, nada.
+- **Lo social de tu perfil toma el vidrio** (`.so-tuyo`): el perfil de otro camionero conserva su aspecto, salvo
+  las fichas del resumen, que son las mismas para los dos y llevan una teja de color. Un nombre de nivel largo
+  va en dos renglones más chicos (`so-ficha-larga`) en vez de cortarse.
+- **Nivel y metas** (`js/perfil-piezas.js`, con su test): un anillo con el avance dentro del nivel, el próximo
+  nivel con lo que falta y diez tramos por las metas del nivel; las metas son filas de vidrio con su teja, la
+  cuenta y una barra fina. Las cuatro pistas que se muestran son kilometraje, viajes, repartos y nocturnos.
+- **Los datos de la cuenta son una lista agrupada**, como la configuración de un teléfono: Tu pase (camión y
+  cara), Identidad, Datos personales (con la nota de que no salen en el pase) y Cuenta. Se edita en la fila y
+  GUARDAR arriba se prende recién cuando algo cambió. Los ids del formulario no cambiaron.
+- **Juegos casi no se toca**: en la cabecera el mono se cambia por la ilustración del logro de Kilómetros sobre
+  un piso en perspectiva, el título va en cromo y las tarjetas cerradas toman el filo de luz de su color.

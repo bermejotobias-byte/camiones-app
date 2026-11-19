@@ -83,7 +83,14 @@ export const GLIFOS = {
   agenda: 'M5 2h13a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5V2zm7 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-5 11h10c0-2.8-2.2-4-5-4s-5 1.2-5 4zM3 5h3v2H3zm0 4h3v2H3zm0 4h3v2H3z',
   lapiz: 'M3 17.2V21h3.8L18 9.8 14.2 6zM20.7 7.1a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8L18.9 9z',
   mail: 'M2 5h20v14H2zm2 2v.5l8 5 8-5V7z',
-  mas: 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z'
+  mas: 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z',
+  // Los del perfil (19/11/2026): el resumen y las metas.
+  medalla: 'M7 2h10l-3 7h-4zm5 8a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm0 2.5-1.2 2.4-2.6.4 1.9 1.8-.5 2.6 2.4-1.2 2.4 1.2-.5-2.6 1.9-1.8-2.6-.4z',
+  velocimetro: 'M12 4a10 10 0 0 1 10 10c0 2.2-.7 4.2-1.9 5.8H3.9A9.9 9.9 0 0 1 2 14 10 10 0 0 1 12 4zm4.6 4.4-5.7 4.7a1.6 1.6 0 1 0 2.2 2.2z',
+  rayo: 'M13 2 4 14h6l-1 8 9-12h-6z',
+  bandera: 'M5 2h2v20H5zm3 1h12l-3 5 3 5H8z',
+  caja: 'M12 2 3 6.5v11L12 22l9-4.5v-11zm0 2.2 6.3 3.1L12 10.5 5.7 7.3zM5 9l6 3v7.5l-6-3zm14 0v7.5l-6 3V12z',
+  luna: 'M14.5 2A9.5 9.5 0 1 0 22 16.4 8 8 0 0 1 14.5 2z'
 };
 
 /** Una teja: el glifo blanco sobre el color, con su brillo arriba y el halo del neón. */

@@ -16,8 +16,11 @@ namespace TruckNavigator.Infrastructure.Social;
 /// <summary>
 /// El camion del pase. <see cref="Nombre"/> es "Marca Modelo", o el nombre del camion si no tiene
 /// ninguno de los dos. <see cref="Patente"/> viaja solo en tu propio perfil.
+/// <see cref="VehicleType"/>, <see cref="NumberOfAxles"/> y <see cref="GrossWeightKg"/> deciden cual de
+/// los tres camiones 3D se dibuja en el dorso del pase (`tipoDeCamion` de la web, rebranding del
+/// 19/11/2026): describen el modelo, no a la persona, asi que viajan tambien en el pase de otro.
 /// </summary>
-public sealed record CamionDelPerfil(string Nombre, string? Patente);
+public sealed record CamionDelPerfil(string Nombre, string? Patente, VehicleType VehicleType, int NumberOfAxles, int GrossWeightKg);
 
 /// <summary>
 /// El perfil de un camionero tal como lo ve quien lo mira (spec del 23/10/2026, §5).
@@ -398,6 +401,9 @@ public sealed class PerfilSocialReader(
         // La patente identifica: solo la ve el dueño (decision del usuario, spec §5).
         return new CamionDelPerfil(
             marcaYModelo.Length > 0 ? marcaYModelo : camion.Name,
-            esVos && camion.Plate is { } patente ? LicensePlate.Display(patente) : null);
+            esVos && camion.Plate is { } patente ? LicensePlate.Display(patente) : null,
+            camion.VehicleType,
+            camion.NumberOfAxles,
+            camion.GrossWeightKg);
     }
 }

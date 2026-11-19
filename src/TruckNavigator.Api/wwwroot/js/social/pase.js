@@ -18,6 +18,7 @@
  */
 
 import { escapeHtml } from '../ui.js';
+import { CAMIONES_3D, fotoDeCamion, tipoDeCamion } from '../rebranding.js';
 
 /**
  * Los cuatro juegos de color del pase, uno por escalon de la rampa fria (`--cool-1` a
@@ -156,8 +157,18 @@ export function pase(perfil) {
 
   // La patente es SOLO del dueño. La de otro no se dibuja aunque llegue.
   const patente = perfil.esVos
-    ? `<div class="pase-dorso-fila"><dt>Patente</dt><dd class="pase-mono">${e(perfil.camion?.patente || '—')}</dd></div>`
+    ? `<span class="pase-mono" aria-label="Patente">${e(perfil.camion?.patente || '—')}</span>`
     : '';
+
+  // La vitrina del dorso (rebranding del 19/11/2026): el camión que exhibís, en 3D sobre su
+  // reflejo, con el color y el nombre de su tipo. Sin camión, una silueta que no promete tamaño;
+  // y a vos, dónde elegirlo.
+  const foto = perfil.camion ? fotoDeCamion(perfil.camion) : null;
+  const vitrina = foto
+    ? `<span class="pase-dorso-tipo"><i></i>${foto.nombre}</span>
+       <img class="pase-dorso-foto pase-dorso-${tipoDeCamion(perfil.camion)}" src="${foto.imagen}" alt="" decoding="async">`
+    : `<img class="pase-dorso-foto pase-dorso-silueta" src="${CAMIONES_3D.liviano.imagen}" alt="" decoding="async">
+       ${perfil.esVos ? '<span class="pase-dorso-falta">Elegí tu camión en<br>Datos de la cuenta</span>' : ''}`;
 
   const barras = barrasDelNumero(perfil.numeroDeSocio)
     .map((b) => `<i class="pase-barra${b.oscuro ? '' : ' es-hueco'}" style="width:${b.w}px"></i>`)
@@ -191,14 +202,12 @@ export function pase(perfil) {
                 <span class="pase-numero">N.º ${e(perfil.numeroDeSocio)}</span>
               </div>
             </div>
-            <div class="pase-cara pase-dorso">
+            <div class="pase-cara pase-dorso" style="--camion:${foto?.color ?? '#5f7486'}">
               <div class="pase-ranura"></div>
+              <div class="pase-dorso-vitrina">${vitrina}</div>
+              <div class="pase-dorso-camion"><b>${e(camion)}</b>${patente}</div>
               <div class="pase-dorso-cifras">${cifras}</div>
-              <dl class="pase-dorso-filas">
-                <div class="pase-dorso-fila"><dt>Camión</dt><dd>${e(camion)}</dd></div>
-                ${patente}
-                <div class="pase-dorso-fila"><dt>Kilómetros</dt><dd>${numero(perfil.kilometros)}</dd></div>
-              </dl>
+              <div class="pase-dorso-km"><span>Kilómetros</span><b>${numero(perfil.kilometros)}</b></div>
               <p class="pase-mrz" aria-hidden="true">${e(lineaTipoPasaporte(perfil))}</p>
             </div>
           </div>

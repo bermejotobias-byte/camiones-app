@@ -70,7 +70,9 @@ export function perfilDe({ esVos, ...cambios }) {
     exp: esVos ? 3215 : 18900,
     viajes: esVos ? 47 : 512,
     logros: esVos ? 9 : 38,
-    camion: esVos ? { nombre: 'Mercedes 1114', patente: 'AB 123 CD' } : { nombre: 'Volvo FH 460', patente: null },
+    camion: esVos
+      ? { nombre: 'Mercedes 1114', patente: 'AB 123 CD', vehicleType: 0, numberOfAxles: 2, grossWeightKg: 11_000 }
+      : { nombre: 'Volvo FH 460', patente: null, vehicleType: 2, numberOfAxles: 3, grossWeightKg: 45_000 },
     siguiendo: esVos ? 12 : 40,
     seguidores: esVos ? 8 : 112,
     amigos: esVos ? 15 : 130,

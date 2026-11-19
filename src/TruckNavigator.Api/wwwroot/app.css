@@ -6890,44 +6890,164 @@ button { font-family: inherit; font-size: inherit; }
 
 .pase-mono { font-family: var(--pase-mono); letter-spacing: .1em; }
 
+/* El dorso (rebranding del 19/11/2026): arriba la vitrina con el camión que exhibís, en 3D sobre su
+   piso y su reflejo, prendida en el color de su tipo (--camion); abajo, lo de siempre en menos lugar. */
+.pase-dorso-vitrina {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 30px;
+  height: 142px;
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 55% at 50% 72%, color-mix(in srgb, var(--camion) 42%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(3, 10, 18, .45), rgba(3, 10, 18, .88));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .28), 0 0 22px -8px var(--camion);
+}
+
+/* El piso: una grilla del color del tipo, en perspectiva. */
+.pase-dorso-vitrina::before {
+  content: "";
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  bottom: 0;
+  height: 46%;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--camion) 30%, transparent) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--camion) 22%, transparent) 0 1px, transparent 1px 14px);
+  transform: perspective(120px) rotateX(55deg);
+  transform-origin: top;
+  -webkit-mask: linear-gradient(transparent, #000 35%);
+  mask: linear-gradient(transparent, #000 35%);
+}
+
+/* El espejado del vidrio. */
+.pase-dorso-vitrina::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, .02) 26%, transparent 27%);
+}
+
+.pase-dorso-foto {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  width: 178px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .7));
+  -webkit-box-reflect: below -6px linear-gradient(transparent 62%, rgba(255, 255, 255, .3));
+}
+
+/* Cada ilustración tiene su ancho: el semi es largo, el liviano corto. */
+.pase-dorso-liviano { width: 150px; }
+.pase-dorso-semi { width: 214px; }
+
+.pase-dorso-silueta {
+  width: 150px;
+  bottom: 46px;
+  filter: brightness(0) opacity(.45);
+  -webkit-box-reflect: none;
+}
+
+.pase-dorso-tipo {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 5px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, .45);
+  border: 1px solid rgba(255, 255, 255, .18);
+}
+
+.pase-dorso-tipo i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--camion);
+  box-shadow: 0 0 8px var(--camion);
+}
+
+.pase-dorso-falta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: rgba(234, 241, 245, .8);
+}
+
+.pase-dorso-camion {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 180px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pase-dorso-camion b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.pase-dorso-camion .pase-mono { flex: none; font-size: 10px; font-weight: 700; color: rgba(234, 241, 245, .8); }
+
 .pase-dorso-cifras {
   position: absolute;
   left: 14px;
   right: 14px;
-  top: 34px;
+  top: 206px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
 }
 
 .pase-dorso-cifra {
-  padding: 10px 8px;
-  border-radius: 12px;
+  padding: 6px 0 5px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, .09);
   border: 1px solid rgba(255, 255, 255, .16);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
 }
 
-.pase-dorso-cifra b { font-size: 21px; font-weight: 900; color: #ffffff; }
-.pase-dorso-cifra span { font-size: 8.5px; font-weight: 900; letter-spacing: .12em; color: rgba(234, 241, 245, .65); }
+.pase-dorso-cifra b { font-size: 16px; font-weight: 900; line-height: 1.1; color: #ffffff; }
+.pase-dorso-cifra span { font-size: 6.5px; font-weight: 900; letter-spacing: .1em; color: rgba(234, 241, 245, .65); }
 
-.pase-dorso-filas {
+.pase-dorso-km {
   position: absolute;
   left: 14px;
   right: 14px;
-  top: 182px;
-  margin: 0;
+  top: 256px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
-.pase-dorso-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-
-.pase-dorso-fila dt {
+.pase-dorso-km span {
   font-size: 8.5px;
   font-weight: 900;
   letter-spacing: .16em;
@@ -6935,16 +7055,7 @@ button { font-family: inherit; font-size: inherit; }
   color: rgba(234, 241, 245, .62);
 }
 
-.pase-dorso-fila dd {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 800;
-  color: #ffffff;
-}
+.pase-dorso-km b { font-size: 13px; font-weight: 800; color: #ffffff; }
 
 /* La linea tipo pasaporte: decorativa, con los datos reales del titular. */
 .pase-mrz {
@@ -9958,23 +10069,30 @@ p.rb-fila { margin: 0; cursor: default; }
 
 /* ---- el zocalo y la hoja de MAS ------------------------------------------- */
 
-/* El zocalo es una pieza mas de vidrio que flota a 12 px de los bordes, como las hojas del
-   GPS. La caja de #dock no cambia de alto (--alto-zocalo): el mapa encuadra contando con ella. */
+/* El zocalo vuelve a su tamaño de siempre (pedido del usuario del 19/11/2026): la barra de
+   borde a borde, 64 px mas el area segura, con los accesos de 52. Del rebranding se queda el
+   vidrio con su linea de luz arriba y el activo prendido en celeste. */
 #dock { background: var(--rb-noche); }
 .dock-bar {
-  height: 56px;
-  margin: 0 12px calc(8px + var(--safe-bottom));
-  padding: 0 6px;
   position: relative;
-  border-top: 0;
-  border-radius: 22px;
   background: var(--gps-vidrio);
-  border: 1px solid var(--gps-vidrio-filo);
+  border-top: 1px solid var(--gps-vidrio-filo);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   backdrop-filter: blur(16px) saturate(150%);
-  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .85), inset 0 1px 0 var(--gps-vidrio-filo);
 }
-.dock-item { width: 48px; height: 48px; border-width: 0; }
+.dock-bar::before {
+  content: "";
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: -1px;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--gps-accion) 26%, var(--gps-luz) 50%, var(--gps-accion) 74%, transparent);
+  filter: drop-shadow(0 0 4px var(--gps-accion));
+  opacity: .6;
+}
+.dock-item { border-width: 0; }
 .dock-item.is-active {
   background: rgba(50, 204, 254, .12);
   box-shadow: 0 0 0 1.5px rgba(50, 204, 254, .55) inset, 0 0 18px -4px var(--gps-accion);
@@ -10030,3 +10148,338 @@ p.rb-fila { margin: 0; cursor: default; }
 .dock-row > .dock-teja { flex: none; }
 .dock-teja svg { width: 26px; height: 26px; }
 .dock-chev { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--rb-ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ============================================================================
+   El perfil con la línea del rebranding (19/11/2026)
+   Boceto aprobado: docs/diseno/prototipo-perfil-juegos/bocetos.html. Reusa el
+   vidrio y los botones del GPS; lo suyo va con prefijo pf- (js/perfil-piezas.js
+   y views/profile.js). La parte social de arriba se retoca bajo .so-tuyo, que
+   es sólo tu perfil: el de otro camionero queda como estaba.
+   ============================================================================ */
+.perfil-rb { background: var(--rb-noche); font-family: var(--gps-ui); color: var(--rb-ink); }
+
+/* Los botones del GPS traen flex: 1 para sus filas; en esta columna no. */
+.perfil-rb > .gps-btn-dos,
+.perfil-rb > .gps-vidrio,
+.perfil-rb > .pf-cuenta { flex: none; }
+
+/* --- arriba: la parte social --- */
+.so-tuyo { background: var(--rb-noche); font-family: var(--gps-ui); }
+.so-tuyo .so-luz {
+  background:
+    radial-gradient(70% 40% at 50% 10%, rgba(25, 211, 255, .26), transparent 70%),
+    radial-gradient(60% 40% at 50% 92%, rgba(180, 92, 255, .14), transparent 70%),
+    linear-gradient(180deg, #0b1a2c 0%, var(--rb-noche) 60%);
+}
+
+.so-tuyo .so-cabeza h2 {
+  font-weight: 800;
+  letter-spacing: -.02em;
+  background: linear-gradient(180deg, #ffffff 0%, #d7ecf8 42%, #6d8aa4 50%, #a9c6dc 62%, #f2fbff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(25, 211, 255, .25));
+}
+
+.so-tuyo .so-fab { width: 44px; height: 44px; background: var(--gps-vidrio); border-color: var(--gps-vidrio-filo); }
+.so-tuyo .so-caps { font-weight: 700; letter-spacing: .16em; font-size: 11px; color: var(--rb-ink-3); }
+.so-tuyo .so-ver-todos { color: var(--gps-accion); font-family: inherit; }
+
+/* Siguiendo y Seguidores, en una hoja de vidrio. */
+.so-tuyo .so-cifras {
+  border: 1px solid var(--gps-vidrio-filo);
+  background: var(--gps-vidrio);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 20px 40px -18px rgba(0, 0, 0, .85), inset 0 1px 0 var(--gps-vidrio-filo);
+}
+.so-tuyo .so-cifras button + button { border-left-color: var(--gps-vidrio-filo); }
+.so-tuyo .so-cifras b { font-weight: 800; }
+.so-tuyo .so-cifras span { font-weight: 500; color: var(--rb-ink-2); }
+
+/* Agregar amigos es el segundo botón, con el celeste en la letra; el QR, un cuadro de vidrio. */
+.so-tuyo .so-acciones .so-btn {
+  min-height: 52px;
+  border: 1px solid var(--gps-vidrio-filo);
+  border-radius: 14px;
+  background: var(--gps-tenue);
+  text-transform: none;
+  letter-spacing: -.01em;
+  font-size: 16px;
+  font-weight: 600;
+}
+.so-tuyo .so-borde-marca { color: var(--gps-accion); }
+.so-tuyo .so-btn-qr { width: 52px; color: var(--rb-ink); }
+
+/* El resumen: cuatro vidrios con su teja de color. */
+.so-tuyo .so-ficha {
+  border: 1px solid var(--gps-vidrio-filo);
+  border-radius: 16px;
+  padding: 12px;
+  background: var(--gps-vidrio);
+  box-shadow: 0 16px 30px -18px rgba(0, 0, 0, .85), inset 0 1px 0 var(--gps-vidrio-filo), 0 0 22px -14px var(--ficha);
+}
+.so-tuyo .so-ficha span { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--rb-ink-2); }
+.so-tuyo .so-ficha b { font-size: 19px; font-weight: 800; }
+/* Un nombre de nivel largo (Repartidor, Leyenda del asfalto) va en dos renglones más chicos, no cortado. */
+.so-ficha-larga b { white-space: normal; font-size: 15px; line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.so-tuyo .so-ficha-larga b { font-size: 15px; }
+
+/* Sin amigos todavía: una hoja de vidrio que lo dice. */
+.so-tuyo .so-vacio {
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--gps-vidrio-filo);
+  background: var(--gps-vidrio);
+  font-weight: 500;
+  color: var(--rb-ink-2);
+}
+
+/* Los logros, en una vitrina de vidrio con su reflejo. */
+.so-tuyo .so-insignias {
+  padding: 14px 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--gps-vidrio-filo);
+  background: var(--gps-vidrio);
+  box-shadow: inset 0 1px 0 var(--gps-vidrio-filo);
+}
+.so-tuyo .so-insignias .logro-3d img { -webkit-box-reflect: below -2px linear-gradient(transparent 70%, rgba(255, 255, 255, .22)); }
+
+/* --- completar el perfil --- */
+.pf-boton { width: 100%; }
+.pf-completar { display: flex; align-items: center; gap: 10px; padding: 14px; }
+.pf-completar img { flex: none; width: 92px; margin: -8px -4px -14px -6px; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .6)); }
+.pf-completar b { display: block; font-size: 17px; font-weight: 700; }
+.pf-completar p { margin: 3px 0 10px; font-size: 13px; line-height: 1.35; color: var(--rb-ink-2); }
+.pf-completar #to-form { flex: none; width: 100%; height: 44px; font-size: 15px; }
+
+.pf-etiqueta { margin: 2px 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--rb-ink-3); }
+
+/* --- el nivel: el anillo y los diez tramos --- */
+.pf-nivel { padding: 16px; }
+.pf-nivel-arriba { display: flex; align-items: center; gap: 16px; }
+.pf-anillo { position: relative; flex: none; width: 104px; height: 104px; }
+.pf-anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.pf-anillo-pista { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 8; }
+.pf-anillo-arco { fill: none; stroke: url(#pf-anillo-color); stroke-width: 8; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(25, 211, 255, .6)); }
+.pf-anillo-centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pf-anillo-centro small { font-size: 9px; font-weight: 700; letter-spacing: .18em; color: var(--rb-ink-3); }
+.pf-anillo-centro b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+.pf-anillo-centro span { margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--rb-ink-2); }
+.pf-nivel-datos { min-width: 0; }
+.pf-nivel-datos small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--rb-ink-3); }
+.pf-nivel-datos > b { display: block; margin-top: 1px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.pf-nivel-cifra { margin-top: 8px; font-size: 13px; color: var(--rb-ink-2); font-variant-numeric: tabular-nums; }
+.pf-nivel-cifra strong { font-size: 15px; font-weight: 700; color: var(--rb-ink); }
+.pf-nivel-falta { margin-top: 2px; font-size: 12.5px; font-weight: 600; color: var(--gps-accion); }
+.pf-tramos { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rb-filete); }
+.pf-tramos-cabeza { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--rb-ink-2); }
+.pf-tramos-cabeza b { color: var(--rb-ink); font-variant-numeric: tabular-nums; }
+.pf-tramos-fila { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 8px; }
+.pf-tramo { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); }
+.pf-tramo.pf-on { background: linear-gradient(90deg, var(--rb-cian), var(--gps-luz)); box-shadow: 0 0 6px rgba(25, 211, 255, .6); }
+
+/* --- las metas: filas limpias, el número afuera de la barra --- */
+.pf-metas { padding: 2px 0; }
+.pf-meta { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+.pf-meta + .pf-meta { border-top: 1px solid var(--rb-filete); }
+.pf-meta-texto { flex: 1; min-width: 0; }
+.pf-meta-fila { display: flex; align-items: baseline; justify-content: space-between; }
+.pf-meta-fila b { font-size: 15px; font-weight: 600; }
+.pf-meta-fila span { font-size: 12.5px; color: var(--rb-ink-3); font-variant-numeric: tabular-nums; }
+.pf-meta-fila strong { font-size: 14px; font-weight: 700; color: var(--rb-ink); }
+.pf-meta-texto small { display: block; margin-top: 1px; font-size: 12px; color: var(--rb-ink-2); }
+.pf-meta-barra { height: 4px; margin-top: 7px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, .08); }
+.pf-meta-barra i { display: block; height: 100%; border-radius: 2px; background: var(--c); box-shadow: 0 0 6px var(--c); }
+
+/* --- datos de la cuenta: grupos con etiqueta y valor --- */
+.pf-cuenta { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.pf-cuenta-cabeza { display: flex; align-items: center; justify-content: space-between; }
+.pf-cuenta-cabeza h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.pf-guardar {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  font: 700 14px var(--gps-ui);
+  color: var(--gps-sobre-accion);
+  background: linear-gradient(180deg, #52c8f4, #24a8e2);
+  box-shadow: 0 0 14px -4px var(--gps-accion);
+  cursor: pointer;
+}
+.pf-guardar:disabled { color: var(--rb-ink-3); background: var(--gps-tenue); box-shadow: none; cursor: default; }
+.pf-grupo { display: flex; flex-direction: column; gap: 6px; }
+.pf-lista { border-radius: 16px; }
+.pf-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--rb-ink);
+  font: 400 15px var(--gps-ui);
+  text-align: left;
+  box-sizing: border-box;
+}
+.pf-fila + .pf-fila, .pf-caras + .pf-fila { border-top: 1px solid var(--rb-filete); }
+button.pf-fila, .pf-fila-elegir { cursor: pointer; }
+.pf-fila-etiqueta { flex: 1; color: var(--rb-ink-2); }
+.pf-fila-valor { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.pf-tenue { color: var(--rb-ink-2); }
+.pf-fila-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pf-fila-texto small { font-size: 11.5px; color: var(--rb-ink-2); }
+.pf-fila-texto b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
+.pf-fila-centro { justify-content: center; font-weight: 600; text-align: center; }
+.pf-chev { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--rb-ink-3); border-top: 2px solid var(--rb-ink-3); transform: rotate(45deg); }
+
+/* Los campos se editan en su fila: sin caja, a la derecha, y el que tiene foco marca la fila. */
+.pf-fila-campo input, .pf-fila-campo select {
+  min-width: 0;
+  max-width: 62%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rb-ink);
+  font: 500 15px var(--gps-ui);
+  text-align: right;
+  outline: none;
+  color-scheme: dark;
+}
+.pf-fila-campo select { appearance: none; -webkit-appearance: none; text-align-last: right; cursor: pointer; }
+.pf-fila-campo select option { background: #101a22; color: var(--rb-ink); }
+.pf-fila-campo input::placeholder, .pf-fila-campo .pf-vacio { color: var(--gps-accion); font-weight: 600; opacity: 1; }
+.pf-fila-campo:focus-within { background: rgba(50, 204, 254, .06); box-shadow: inset 3px 0 0 var(--gps-accion); }
+.pf-fila-alias .pf-fila-texto input { max-width: none; text-align: left; font-size: 15px; font-weight: 600; }
+.pf-alias-pista { flex: none; max-width: 45%; font-size: 12px; font-weight: 600; color: var(--ok); text-align: right; }
+.pf-nota { margin: 0; padding: 0 4px; font-size: 12px; line-height: 1.4; color: var(--rb-ink-3); }
+
+/* El camión que exhibís: la miniatura 3D, y el selector nativo encima de toda la fila. */
+.pf-mini {
+  flex: none;
+  width: 52px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 35%, transparent), rgba(0, 0, 0, .3) 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+}
+.pf-mini img { width: 46px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)); }
+.pf-fila-elegir select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* Tu cara: la fila abre la grilla. */
+.pf-cara { flex: none; width: 38px; height: 38px; margin: 0 7px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: var(--rb-hueco); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.pf-caras { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 4px 14px 12px; }
+.pf-caras[hidden] { display: none; }
+.pf-cara-opcion { aspect-ratio: 1; padding: 0; border-radius: 10px; border: 1px solid var(--gps-vidrio-filo); background: var(--rb-hueco); font-size: 17px; cursor: pointer; }
+.pf-cara-opcion.is-on { border-color: var(--gps-accion); box-shadow: 0 0 12px -2px var(--gps-accion); }
+
+.pf-verificado { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #04210f; background: var(--ok); }
+
+/* ============================================================================
+   Juegos con la línea del rebranding (19/11/2026)
+   La pantalla queda como está: cambia la cabecera (el logro de Kilómetros en
+   lugar del mono, el título en cromo, el globo de vidrio) y las tarjetas suman
+   el filo de luz del vidrio con el halo de su color. Boceto aprobado:
+   docs/diseno/prototipo-perfil-juegos/bocetos.html.
+   ============================================================================ */
+.juegos .jg-cabecera { height: 196px; }
+.juegos .jg-luz {
+  background:
+    radial-gradient(55% 70% at 80% 40%, rgba(25, 150, 255, .30), transparent 70%),
+    radial-gradient(40% 60% at 10% 90%, rgba(180, 92, 255, .16), transparent 70%),
+    linear-gradient(180deg, #0d1830 0%, #0a1222 60%, var(--rb-noche) 100%);
+}
+.juegos .jg-titulo h1 {
+  font-family: var(--gps-ui);
+  font-weight: 800;
+  letter-spacing: -.03em;
+  background: linear-gradient(180deg, #ffffff 0%, #d7ecf8 42%, #6d8aa4 50%, #a9c6dc 62%, #f2fbff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(25, 211, 255, .25));
+}
+.juegos .jg-globo-mono {
+  z-index: 2;
+  top: 104px;
+  max-width: 180px;
+  border: 1px solid var(--gps-vidrio-filo);
+  border-radius: 16px;
+  background: var(--gps-vidrio);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  color: var(--rb-ink);
+  font-family: var(--gps-ui);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 16px 30px -16px rgba(0, 0, 0, .8), inset 0 1px 0 var(--gps-vidrio-filo);
+}
+
+/* El piso de grilla que refleja al logro. */
+.juegos .jg-piso {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 0;
+  height: 58%;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(transparent, #000 30%);
+  mask: linear-gradient(transparent, #000 30%);
+}
+.juegos .jg-piso::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(25, 211, 255, .09) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(0deg, rgba(25, 211, 255, .07) 0 1px, transparent 1px 30px);
+  transform: perspective(260px) rotateX(58deg);
+  transform-origin: top;
+}
+
+.juegos .jg-logro {
+  position: absolute;
+  right: -6px;
+  top: 6px;
+  z-index: 1;
+  width: 186px;
+  height: 186px;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .6)) drop-shadow(0 0 22px rgba(25, 150, 255, .35));
+  -webkit-box-reflect: below -22px linear-gradient(transparent 74%, rgba(255, 255, 255, .22));
+}
+
+/* Las tarjetas: el filo de luz arriba, del color de cada juego, y su halo. */
+.juegos .jg-tarjeta.es-cerrada {
+  border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: 0 12px 24px -14px #000, 0 0 22px -10px var(--jg-luz, #35b8e8), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+.juegos .jg-tarjeta.es-cerrada::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 0;
+  z-index: 3;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--jg-luz, #35b8e8) 26%, #ffffff 50%, var(--jg-luz, #35b8e8) 74%, transparent);
+  filter: drop-shadow(0 0 4px var(--jg-luz, #35b8e8));
+  opacity: .85;
+}
+
+.juegos .jg-progreso {
+  border: 1px solid var(--gps-vidrio-filo);
+  border-radius: 14px;
+  background: var(--gps-tenue);
+  font-family: var(--gps-ui);
+  font-weight: 600;
+  letter-spacing: -.01em;
+  text-transform: none;
+}

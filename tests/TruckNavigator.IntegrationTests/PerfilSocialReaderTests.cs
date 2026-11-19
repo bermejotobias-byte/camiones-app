@@ -183,7 +183,7 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
 
             using var json = JsonDocument.Parse(JsonSerializer.Serialize(perfil, Web));
             Assert.Equal(CamposDelPerfil, json.RootElement.EnumerateObject().Select(p => p.Name).ToArray());
-            Assert.Equal(["nombre", "patente"], json.RootElement.GetProperty("camion").EnumerateObject().Select(p => p.Name).ToArray());
+            Assert.Equal(["nombre", "patente", "vehicleType", "numberOfAxles", "grossWeightKg"], json.RootElement.GetProperty("camion").EnumerateObject().Select(p => p.Name).ToArray());
         }
     }
 
@@ -200,6 +200,11 @@ public sealed class PerfilSocialReaderTests : IAsyncLifetime
         Assert.Equal($"{Nombre} {Apellido}", perfil.NombreAMostrar);
         Assert.Equal("ruso_tbf", perfil.Alias);
         Assert.Equal(PatenteEnLaChapa, perfil.Camion!.Patente);
+
+        // Lo que decide qué camión 3D se dibuja en el dorso del pase (rebranding del 19/11/2026).
+        Assert.Equal(VehicleType.RigidTruck, perfil.Camion.VehicleType);
+        Assert.Equal(3, perfil.Camion.NumberOfAxles);
+        Assert.Equal(18_000, perfil.Camion.GrossWeightKg);
         Assert.Equal("0001", perfil.NumeroDeSocio);
         Assert.Equal(2025, perfil.Desde);
         Assert.False(perfil.LoSeguis);

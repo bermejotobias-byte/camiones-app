@@ -44,6 +44,11 @@ test('cuatro tarjetas, en el orden del usuario, todas cerradas', () => {
   assert.match(html, /¿DÓNDE ESTOY\?/);
   assert.doesNotMatch(html, /es-abierta/);
   assert.match(html, /Tocá uno para ver de qué se trata/);
+
+  // Rebranding del 19/11/2026: arriba ya no va el mono, va la ilustración del logro de Kilómetros.
+  const cabecera = html.slice(html.indexOf('jg-cabecera'), html.indexOf('jg-tarjetas'));
+  assert.match(cabecera, /src="img\/logros\/kilometraje\.webp"/);
+  assert.doesNotMatch(cabecera, /mascota/, 'el mono del joystick salió de la cabecera');
 });
 
 test('tocar abre; tocar la abierta entra, también ¿DÓNDE ESTOY?', () => {

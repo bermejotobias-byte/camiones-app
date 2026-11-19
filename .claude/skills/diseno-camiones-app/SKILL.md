@@ -1608,7 +1608,14 @@ conservan. Bocetos aprobados: `docs/diseno/prototipo-rebranding/bocetos.html` (A
 - **Las ilustraciones son 3D de juguete**: el mono con el mapa (bienvenida), con el mate (acceso), y un camión
   por tipo del catálogo. El camión que se maneja va grande, prendido en celeste con la chapa MANEJANDO; los demás,
   en filas con su miniatura.
-- **El zócalo flota**: pastilla de vidrio a 12 px de los bordes; el activo es un recuadro celeste con halo.
+- **El zócalo es la barra de siempre**: 64 px a todo el ancho, de vidrio con un filo de luz arriba; el activo es
+  un recuadro celeste con halo. Flotó como pastilla un rato y el usuario lo pidió de vuelta a su tamaño.
+- **El perfil y Juegos, el mismo día** (bocetos: `docs/diseno/prototipo-perfil-juegos/bocetos.html`). El frente
+  del pase no cambia; el dorso exhibe el camión elegido en una vitrina con piso. Nivel: **un anillo y diez
+  tramos**, no barras gordas con el número adentro. Metas: filas de vidrio con teja, cuenta y una barra fina. La
+  cuenta: **lista agrupada como la configuración de un teléfono** (etiqueta a la izquierda, valor a la derecha,
+  se edita en la fila, GUARDAR arriba sólo cuando algo cambió). Las dos primeras versiones de nivel y cuenta
+  no convencieron por poco profesionales. Juegos se tocó lo mínimo: el logro de Kilómetros en lugar del mono.
 
 **Lo que no se tocó**: los textos (salvo el título del acceso y del camión del invitado), el cableado y lo que
 cada estado puede. Lo que sólo se ve en el teléfono: el reflejo (`-webkit-box-reflect`) y el desenfoque del vidrio.

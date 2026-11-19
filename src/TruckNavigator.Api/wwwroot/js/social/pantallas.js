@@ -12,6 +12,7 @@
  */
 
 import { escapeHtml as e } from '../ui.js';
+import { NEON, teja } from '../rebranding.js';
 import { insignia, PISTAS } from '../logros.js';
 import { colorDelPase, iniciales, pase } from './pase.js';
 import { insigniaDeLiga, METAL } from '../competir/insignias.js';
@@ -45,24 +46,15 @@ const DIBUJO = {
   cruz: trazo(18, 'M6 6l12 12M18 6L6 18', 2.8)
 };
 
-/** Las cuatro fichas del Resumen, con su color y su luz (lienzo, "Resumen"). */
+/**
+ * Las cuatro fichas del Resumen: cada una con su teja del color de los hologramas (rebranding del
+ * 19/11/2026, boceto docs/diseno/prototipo-perfil-juegos/). El rojo y el verde quedan para lo suyo.
+ */
 const FICHAS = [
-  {
-    etiqueta: 'NIVEL', color: '#f2b93a', valor: (p) => e(p.nivelNombre),
-    dibujo: svg('0 0 32 32', 28, '<path d="M10 3h4l2 8-4 2zM22 3h-4l-2 8 4 2z" fill="#a8501c"></path><circle cx="16" cy="21" r="9" fill="#a8501c"></circle><circle cx="16" cy="20" r="9" fill="#f7a53c"></circle><circle cx="16" cy="20" r="5" fill="#ffe082"></circle>')
-  },
-  {
-    etiqueta: 'KILÓMETROS', color: '#5b9cf2', valor: (p) => numero(p.kilometros),
-    dibujo: svg('0 0 32 32', 28, '<g style="color:#2a5fb0" transform="translate(0 2)"><path fill="currentColor" d="M4 24a12 12 0 0 1 24 0v3H4z"></path></g><g style="color:#5b9cf2"><path fill="currentColor" d="M4 24a12 12 0 0 1 24 0v3H4z"></path></g><path d="M16 23l6-9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path><circle cx="16" cy="23" r="2.2" fill="#fff"></circle>')
-  },
-  {
-    etiqueta: 'EXP', color: '#a97bf0', valor: (p) => numero(p.exp),
-    dibujo: svg('0 0 32 32', 28, '<g style="color:#6d46c4" transform="translate(0 2)"><path fill="currentColor" d="M18 3 6 18h8l-2 11 14-17h-8z"></path></g><g style="color:#a97bf0"><path fill="currentColor" d="M18 3 6 18h8l-2 11 14-17h-8z"></path></g>')
-  },
-  {
-    etiqueta: 'VIAJES', color: '#35b8e8', valor: (p) => numero(p.viajes),
-    dibujo: svg('0 0 32 32', 28, '<g style="color:#1a6f9a" transform="translate(0 2)"><path fill="currentColor" d="M16 3a9 9 0 0 1 9 9c0 7-9 17-9 17S7 19 7 12a9 9 0 0 1 9-9z"></path></g><g style="color:#35b8e8"><path fill="currentColor" d="M16 3a9 9 0 0 1 9 9c0 7-9 17-9 17S7 19 7 12a9 9 0 0 1 9-9z"></path></g><circle cx="16" cy="12" r="3.2" fill="#fff"></circle>')
-  }
+  { etiqueta: 'NIVEL', color: NEON.magenta, glifo: 'medalla', valor: (p) => e(p.nivelNombre) },
+  { etiqueta: 'KILÓMETROS', color: NEON.cian, glifo: 'velocimetro', valor: (p) => numero(p.kilometros) },
+  { etiqueta: 'EXP', color: NEON.violeta, glifo: 'rayo', valor: (p) => numero(p.exp) },
+  { etiqueta: 'VIAJES', color: NEON.aqua, glifo: 'bandera', valor: (p) => numero(p.viajes) }
 ];
 
 /** Resumen: nivel, kilómetros, EXP y viajes, sin "Cursos" (spec §2). La EXP es la del libro general. */
@@ -70,7 +62,7 @@ export const resumen = (perfil) => `
   <p class="so-caps">Resumen</p>
   <div class="so-fichas">
     ${FICHAS.map((f) => `
-      <div class="so-ficha" style="--ficha:${f.color}">${f.dibujo}<div><span>${f.etiqueta}</span><b>${f.valor(perfil)}</b></div></div>`).join('')}
+      <div class="so-ficha${String(f.valor(perfil)).length > 9 ? ' so-ficha-larga' : ''}" style="--ficha:${f.color}">${teja(f.glifo, f.color, { chica: true })}<div><span>${f.etiqueta}</span><b>${f.valor(perfil)}</b></div></div>`).join('')}
   </div>`;
 
 /** Las pistas de la app en el orden del lienzo. Las de la trivia no entran (spec §12 bis). */
