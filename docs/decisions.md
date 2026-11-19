@@ -4927,3 +4927,34 @@ color en `:root[data-theme="light"]` y cada revisión visual, y el día era deri
   noche.
 - Quedan en `estilo-mapa.js` las capas de filete de las calles (`calles-borde` y sus hermanas), que de noche
   no se ven; sacarlas es limpieza aparte.
+
+## AD-69 · El rebranding: la línea del GPS en la entrada, Emergencia, Mis camiones y MÁS
+
+**19/11/2026, pedido del usuario:** las pantallas que quedaban con el diseño anterior —la entrada (bienvenida,
+idioma, condiciones, acceso y el camión del invitado), Emergencia, Mis camiones y la hoja de MÁS— toman la línea
+del GPS sobrio (AD-65) con los colores de los hologramas de los lugares (AD-67) y más espejado. El GPS y el perfil
+no se tocan. Los ocho bocetos se aprobaron antes de construir: `docs/diseno/prototipo-rebranding/bocetos.html`.
+
+- **Las piezas del GPS se reusan, no se copian**: `.gps-vidrio`, el botón que manda y `.gps-btn-dos`. Lo nuevo vive
+  en `app.css` bajo el prefijo `rb-` y en `js/rebranding.js` (la paleta, el fondo, las tejas, los puntos de los
+  pasos y qué ilustración le toca a cada camión), con su test. El botón que manda trae `flex: 1` para las filas del
+  GPS, así que adentro de una columna `rb-` cada hijo va `flex: none` salvo el espaciador.
+- **Los colores identifican, no significan**: cian, magenta, aqua, violeta e índigo, los de `COLOR_DE_LUGAR`. El
+  rojo es sólo el 911 (y la fila del S.O.S. de MÁS) y el verde sólo *llamar*; el zócalo sigue sin ninguno de los dos.
+- **El espejado**: el título en cromo frío (degradé vertical), el mono y los camiones sobre su reflejo
+  (`-webkit-box-reflect`), un piso en perspectiva bajo la bienvenida y el carrusel, y el 911 de vidrio rojo con brillo.
+- **Las ilustraciones**: el mono con el mapa y con el mate, y un camión por tipo del catálogo (liviano, pesado,
+  semirremolque), recortados a webp con `docs/diseno/prototipo-rebranding/recortar.mjs`. `tipoDeCamion` elige el
+  dibujo: el semi por su tipo, el acoplado se dibuja pesado (no hay ilustración de acoplado) y un rígido es pesado
+  con 3 ejes o 12 t; sin datos, liviano.
+- **El camión del invitado es un carrusel**: el del medio es el elegido, los vecinos y los chips cambian de camión,
+  y se ordenan del más chico al más grande. No lleva paso aunque el boceto dijera *Paso 4 de 4*: es la primera
+  pantalla del invitado, no un quinto paso (lo fija `entrada.test.mjs`). Las medidas muestran el peso con su coma
+  (7,5 t); `fichaDePlantilla` sigue redondeando, como siempre.
+- **El zócalo flota**: es una pastilla de vidrio a 12 px de los bordes, pero la caja de `#dock` mide lo mismo de
+  siempre (`--alto-zocalo`) porque el mapa encuadra contando con ella. La hoja de MÁS es vidrio con una teja de
+  color por fila; adentro va el dibujo de siempre, que los tests buscan por el nombre de la ruta.
+- **Se cablea igual que antes**: los ids, `data-*`, `puede()` y la carga de contactos no cambiaron (lo leen
+  `emergencia-invitado.test.mjs` y `entrada.test.mjs`). Al invitado ya no se le dice *0 de 3* contactos.
+- De paso: las opciones de *Tipo* del alta de camión se apilaban en columna (`.card` es columna y `.row` no lo
+  corregía); adentro del rebranding van en fila.

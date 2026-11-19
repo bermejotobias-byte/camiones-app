@@ -16,6 +16,7 @@ import { state, setState, prefs, savePrefs, selectedTruck } from '../store.js';
 import {
   html, raw, icon, wire, q, qa, render, withBusy, toastOk, toastError, askConfirm
 } from '../ui.js';
+import { fondoDeNoche, fotoDeCamion, GLIFOS } from '../rebranding.js';
 
 // Exportado para que el perfil muestre el tipo del camion que se exhibe. Se
 // comparte en vez de duplicarse: dos copias de la misma lista terminan diciendo
@@ -47,12 +48,19 @@ export function trucksView(host, { go }) {
     }
   }
 
+  // Rebranding del 19/11/2026 (AD-69, boceto 7): la noche de fondo y la cabecera de vidrio,
+  // también en el alta, para que el formulario no vuelva a la piel vieja.
   const shell = (body) => html`
-    <div class="topbar">
-      <button class="fab" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
-      <h2>${editing ? (editing.id ? 'Editar camión' : 'Nuevo camión') : 'Mis camiones'}</h2>
+    <div class="rb-pantalla">
+      ${raw(fondoDeNoche({ intensidad: 0.3 }))}
+      <div class="rb-cuerpo">
+        <div class="rb-cabecera">
+          <button class="gps-vidrio rb-volver" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
+          <h2>${editing ? (editing.id ? 'Editar camión' : 'Nuevo camión') : 'Mis camiones'}</h2>
+        </div>
+        ${raw(body)}
+      </div>
     </div>
-    ${raw(body)}
   `;
 
   function attachTop() {
@@ -78,29 +86,31 @@ export function trucksView(host, { go }) {
     const mine = state.trucks.filter((truck) => !truck.isTemplate);
     const chosen = selectedTruck();
 
-    render(host, shell(html`
-      <div class="scroll">
-        <button class="btn btn-primary btn-block" id="new">
-          ${raw(icon('plus', 20))} Cargar un camión
-        </button>
+    const otros = mine.filter((truck) => truck.id !== chosen?.id);
+    const elegido = mine.find((truck) => truck.id === chosen?.id);
 
-        ${mine.length ? raw(`
-          <h3>Tus camiones</h3>
-          ${mine.map((truck) => truckCard(truck, truck.id === chosen?.id)).join('')}
-        `) : raw(`
-          <div class="empty">
-            ${icon('truck', 40)}
+    render(host, shell(html`
+      <div class="scroll rb-scroll-libre">
+        ${elegido ? raw(truckCard(elegido)) : ''}
+
+        ${mine.length ? (otros.length ? raw(`
+          <div class="gps-vidrio rb-lista">${otros.map(filaPropia).join('')}</div>
+        `) : '') : raw(`
+          <div class="gps-vidrio rb-vacio">
+            <img class="rb-foto rb-reflejo" src="${fotoDeCamion(null).imagen}" alt="">
             <b>Todavía no cargaste ninguno</b>
             <p class="hint">Cargá tu camión con sus medidas reales. Es lo que hace que
             la ruta sea la que podés hacer, y no la del auto.</p>
           </div>
         `)}
 
-        <h3 style="margin-top:8px">Tipos de transporte</h3>
+        <button class="gps-btn-dos rb-agregar" id="new">${raw(icon('plus', 20))} Cargar un camión</button>
+
+        <span class="rb-etiqueta">Tipos de transporte</span>
         <p class="hint" style="margin-top:-6px">
           Medidas de referencia. Tocá uno para partir de él y ajustar las tuyas.
         </p>
-        ${raw(templates.map((truck) => templateCard(truck)).join(''))}
+        <div class="gps-vidrio rb-lista">${raw(templates.map(filaDePlantilla).join(''))}</div>
 
         <p class="note-source" style="text-align:center;margin-top:8px">
           Los valores del catálogo son de referencia y no representan límites legales.
@@ -157,44 +167,62 @@ export function trucksView(host, { go }) {
     );
   }
 
-  const truckCard = (truck, isChosen) => `
-    <div class="card card-tap ${isChosen ? 'card-selected' : ''}" data-pick="${truck.id}">
-      <div class="row">
-        <span style="color:var(--brand)">${icon('truck', 22)}</span>
-        <b class="grow truncate">${escapeText(truck.name)}</b>
-        ${isChosen ? '<span class="pill pill-brand">En uso</span>' : ''}
-      </div>
-      ${specs(truck)}
-      <div class="row" style="gap:8px">
-        <button class="btn btn-ghost grow" data-edit="${truck.id}">Editar</button>
-      </div>
-    </div>
-  `;
+  /** El que se maneja: grande, con su foto sobre el reflejo y prendido en celeste. */
+  const truckCard = (truck) => {
+    const foto = fotoDeCamion(truck);
+    const patente = truck.plateDisplay ?? truck.plate;
 
-  const templateCard = (truck) => `
-    <div class="card card-tap" data-template="${truck.id}">
-      <div class="row">
-        <b class="grow truncate">${escapeText(truck.name)}</b>
-        <span class="pill pill-brand">Catálogo</span>
-      </div>
-      ${specs(truck)}
-    </div>
-  `;
+    return `
+      <div class="gps-vidrio rb-manejando" style="--c:${foto.color}">
+        <div class="rb-manejando-arriba">
+          <span class="rb-activo">Manejando</span>
+          ${patente ? `<span class="rb-patente">${escapeText(patente)}</span>` : ''}
+        </div>
+        <img class="rb-foto rb-reflejo" src="${foto.imagen}" alt="" decoding="async">
+        <div class="rb-manejando-nombre">
+          <b class="truncate">${escapeText(truck.name)}</b><small>· ${foto.nombre}</small>
+        </div>
+        ${specs(truck)}
+        <button class="gps-btn-dos" data-edit="${truck.id}">Editar</button>
+      </div>`;
+  };
+
+  /** Uno propio que no se está manejando: tocar la fila lo elige, el lápiz lo edita. */
+  const filaPropia = (truck) => {
+    const foto = fotoDeCamion(truck);
+    const detalle = [foto.nombre, `${cifra(truck.heightMeters)} m`, peso(truck), truck.plateDisplay ?? truck.plate]
+      .filter(Boolean).join(' · ');
+
+    return `
+      <div class="rb-fila rb-fila-camion" data-pick="${truck.id}" role="button" tabindex="0">
+        <img class="rb-mini" src="${foto.imagen}" style="--c:${foto.color}" alt="">
+        <span class="rb-fila-txt"><b class="truncate">${escapeText(truck.name)}</b><small>${escapeText(detalle)}</small></span>
+        <button class="rb-quitar" data-edit="${truck.id}" aria-label="Editar ${escapeText(truck.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="${GLIFOS.lapiz}"/></svg></button>
+      </div>`;
+  };
+
+  const filaDePlantilla = (truck) => {
+    const foto = fotoDeCamion(truck);
+
+    return `
+      <button class="rb-fila" data-template="${truck.id}">
+        <img class="rb-mini" src="${foto.imagen}" style="--c:${foto.color}" alt="">
+        <span class="rb-fila-txt"><b class="truncate">${escapeText(truck.name)}</b>
+          <small>${cifra(truck.heightMeters)} m · ${cifra(truck.totalLengthMeters)} m · ${peso(truck)}</small></span>
+        ${icon('chevron', 18)}
+      </button>`;
+  };
+
+  const cifra = (n) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100).replace('.', ',') : '—');
+  const peso = (truck) => `${(truck.grossWeightKg / 1000).toFixed(1).replace('.0', '').replace('.', ',')} t`;
 
   /** Las cuatro medidas que decidieron la ruta, siempre en el mismo orden. */
   const specs = (truck) => `
-    <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);gap:6px">
-      ${spec('Peso', `${(truck.grossWeightKg / 1000).toFixed(1).replace('.0', '')} t`)}
-      ${spec('Alto', `${truck.heightMeters} m`)}
-      ${spec('Ancho', `${truck.widthMeters} m`)}
-      ${spec('Largo', `${truck.totalLengthMeters} m`)}
-    </div>
-  `;
-
-  const spec = (label, value) => `
-    <div class="stat" style="padding:8px 10px">
-      <b class="num" style="font-size:15px">${escapeText(value)}</b>
-      <span>${escapeText(label)}</span>
+    <div class="rb-medidas">
+      <div><b>${cifra(truck.heightMeters)}</b><small>alto</small></div>
+      <div><b>${cifra(truck.widthMeters)}</b><small>ancho</small></div>
+      <div><b>${cifra(truck.totalLengthMeters)}</b><small>largo</small></div>
+      <div><b>${peso(truck)}</b><small>peso</small></div>
     </div>
   `;
 

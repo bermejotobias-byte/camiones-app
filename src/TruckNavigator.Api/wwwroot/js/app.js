@@ -20,6 +20,7 @@ import { estadoDeSesion, permisos, salidaDeInvitado } from './sesion.js';
 import { entradaView } from './entrada/entrada.js';
 import { hojaDeCuenta } from './cuenta.js';
 import { icono } from './iconos.js';
+import { fondoDeNoche, teja, NEON } from './rebranding.js';
 import { idiomaView } from './entrada/idioma.js';
 import { reportesView } from './views/reportes.js';
 import { authView } from './views/auth.js';
@@ -455,78 +456,92 @@ function emergencyView(host, { go }) {
   function draw() {
     const lleno = contacts.length >= 3;
 
+    // Rebranding del 19/11/2026 (AD-69, boceto 6): el 911 es la única pieza roja, un botón
+    // grande de vidrio rojo con brillo y reflejo que se toca sin apuntar; el verde va sólo en
+    // llamar, y a cada contacto le toca un color de holograma (por su lugar en la lista).
+    const COLORES_DE_CONTACTO = [NEON.violeta, NEON.aqua, NEON.magenta];
+    const inicial = (nombre) => escapeHtml((String(nombre ?? '').trim()[0] ?? '?').toUpperCase());
+
     render(host, html`
-      <div class="topbar">
-        <button class="fab" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
-        <h2>Emergencia</h2>
-      </div>
-      <div class="scroll">
-        <button class="btn btn-danger btn-block" id="call-911"
-                style="min-height:64px;font-size:18px">
-          Llamar al 911
-        </button>
+      <div class="rb-pantalla">
+        ${raw(fondoDeNoche({ intensidad: 0.2, tono: 'sos' }))}
 
-        <div class="card">
-          <h3>Mis contactos</h3>
+        <div class="rb-cuerpo">
+          <div class="rb-cabecera">
+            <button class="gps-vidrio rb-volver" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
+            <h2>Emergencia</h2>
+          </div>
 
-          ${loading ? raw('<p class="hint">Buscando tus contactos…</p>') : raw(`
-            ${contacts.length ? `<ul class="contact-list">${contacts.map((c) => `
-              <li>
-                <button class="contact-call" data-llamar="${escapeHtml(c.phone)}" type="button">
-                  <span class="contact-name">${escapeHtml(c.name)}</span>
-                  <span class="contact-phone">${escapeHtml(c.phone)}</span>
-                </button>
-                <button class="waypoint-clear" data-borrar="${c.id}" type="button"
-                        aria-label="Borrar a ${escapeHtml(c.name)}">${icon('close', 16)}</button>
-              </li>`).join('')}</ul>` : `
-              <p class="hint">
-                Todavía no cargaste ninguno. Poné hasta tres personas a las que
-                quieras poder llamar de un toque.
-              </p>`}
-          `)}
+          <div class="rb-scroll rb-scroll-libre">
+            <div class="rb-reflejo rb-sos-caja">
+              <button class="rb-sos" id="call-911"><small>Tocá para llamar</small>911</button>
+            </div>
 
-          ${loading || lleno ? '' : raw(`
-            ${adding ? `
-              <div class="stack">
-                <div class="field">
-                  <label for="c-name">Nombre</label>
-                  <input class="input" id="c-name" placeholder="Mi vieja"
-                         autocomplete="off" maxlength="80">
-                </div>
+            <span class="rb-etiqueta">Mis contactos${loading || !puede().contactos ? '' : ` · ${contacts.length} de 3`}</span>
 
-                <div class="field">
-                  <label for="c-phone">Teléfono</label>
-                  <input class="input" id="c-phone" placeholder="11 4567-8900"
-                         inputmode="tel" autocomplete="off" maxlength="40">
-                  <p class="hint">
-                    Como lo tengas anotado. Los espacios y guiones no molestan.
-                  </p>
-                </div>
+            <div class="gps-vidrio rb-lista">
+              ${loading ? raw('<p class="hint rb-fila">Buscando tus contactos…</p>') : raw(`
+                ${contacts.length ? contacts.map((c, i) => `
+                  <div class="rb-fila rb-contacto">
+                    <button class="rb-contacto-llamar" data-llamar="${escapeHtml(c.phone)}" type="button">
+                      <span class="rb-avatar" style="--c:${COLORES_DE_CONTACTO[i % 3]}">${inicial(c.name)}</span>
+                      <span class="rb-fila-txt"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.phone)}</small></span>
+                      <span class="rb-llamar">${teja('tel', 'var(--ok)', { chica: true })}</span>
+                    </button>
+                    <button class="rb-quitar" data-borrar="${c.id}" type="button"
+                            aria-label="Borrar a ${escapeHtml(c.name)}">${icon('close', 16)}</button>
+                  </div>`).join('') : `
+                  <p class="hint rb-fila">
+                    Todavía no cargaste ninguno. Poné hasta tres personas a las que
+                    quieras poder llamar de un toque.
+                  </p>`}
+              `)}
 
-                <div class="row-buttons">
-                  <button class="btn btn-primary" id="c-save">Guardar</button>
-                  <button class="btn btn-ghost" id="c-cancel">Cancelar</button>
-                </div>
-              </div>` : `
-              <div class="row-buttons">
-                ${canPickContact
-                  ? '<button class="btn btn-primary" id="c-agenda">Elegir de la agenda</button>'
-                  : ''}
-                <button class="btn btn-ghost" id="c-manual">Escribirlo a mano</button>
-              </div>`}
-          `)}
+              ${loading || lleno ? '' : raw(`
+                ${adding ? `
+                  <div class="stack rb-alta">
+                    <div class="field">
+                      <label for="c-name">Nombre</label>
+                      <input class="input" id="c-name" placeholder="Mi vieja"
+                             autocomplete="off" maxlength="80">
+                    </div>
 
-          ${lleno ? raw(`
-            <p class="hint">
-              Llegaste a los tres. Borrá uno si querés cambiarlo.
-            </p>`) : ''}
-        </div>
+                    <div class="field">
+                      <label for="c-phone">Teléfono</label>
+                      <input class="input" id="c-phone" placeholder="11 4567-8900"
+                             inputmode="tel" autocomplete="off" maxlength="40">
+                      <p class="hint">
+                        Como lo tengas anotado. Los espacios y guiones no molestan.
+                      </p>
+                    </div>
 
-        <div class="card">
-          <h3>Todavía en camino</h3>
-          <p class="hint">
-            Compartir el viaje en tiempo real por WhatsApp se agrega más adelante.
-          </p>
+                    <button class="gps-btn-uno" id="c-save">Guardar</button>
+                    <button class="gps-btn-dos" id="c-cancel">Cancelar</button>
+                  </div>` : `
+                  ${canPickContact ? `
+                    <button class="rb-fila" id="c-agenda">
+                      ${teja('agenda', NEON.indigo, { chica: true })}
+                      <span class="rb-fila-txt"><b class="rb-celeste">Elegir de la agenda</b></span>
+                      ${icon('chevron', 18)}
+                    </button>` : ''}
+                  <button class="rb-fila" id="c-manual">
+                    ${teja('lapiz', NEON.cian, { chica: true })}
+                    <span class="rb-fila-txt"><b class="rb-celeste">Escribirlo a mano</b></span>
+                    ${icon('chevron', 18)}
+                  </button>`}
+              `)}
+
+              ${lleno ? raw(`
+                <p class="hint rb-fila">
+                  Llegaste a los tres. Borrá uno si querés cambiarlo.
+                </p>`) : ''}
+            </div>
+
+            <div class="gps-vidrio rb-pronto">
+              <span class="rb-pronto-chapa">Pronto</span>
+              <span>Compartir el viaje en tiempo real por WhatsApp</span>
+            </div>
+          </div>
         </div>
       </div>
     `);

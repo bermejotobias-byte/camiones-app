@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebranding: bocetos</title>
+<style>
+@font-face { font-family: 'Inter'; src: url('../../../src/TruckNavigator.Api/wwwroot/fonts/inter/InterVariable.woff2') format('woff2'); font-weight: 100 900; }
+
+:root {
+  /* los del GPS sobrio */
+  --accion: #32ccfe; --luz: #8fdcf7; --ink: #eef6fb; --ink-2: #9fb3c3; --ink-3: #5f7486;
+  --vidrio: rgba(16, 25, 32, .62); --filo: rgba(255,255,255,.14); --tenue: rgba(255,255,255,.065);
+  /* los de los hologramas de los lugares (holograma-reglas.js) */
+  --cian: #19d3ff; --magenta: #ff2bd6; --aqua: #14ffd2; --violeta: #b45cff; --indigo: #5c7cff;
+  /* semánticos: sólo para lo que significan */
+  --peligro: #ff2d55; --ok: #30d158;
+  --noche: #050b14;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #02060c; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+header.lienzo { max-width: 1600px; margin: 0 auto; padding: 32px 24px 8px; }
+header.lienzo h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.02em; }
+header.lienzo p { margin: 0; color: var(--ink-2); max-width: 900px; line-height: 1.5; font-size: 14px; }
+.conceptos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.conceptos span { font-size: 12px; padding: 6px 12px; border-radius: 99px; background: var(--tenue); border: 1px solid var(--filo); color: var(--ink-2); }
+.conceptos b { color: var(--ink); font-weight: 600; }
+.paleta { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.paleta i { display: inline-flex; align-items: center; gap: 6px; font-style: normal; font-size: 12px; color: var(--ink-2); }
+.paleta i::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+
+.grilla { max-width: 1600px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 40px 28px; }
+figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+figcaption { font-size: 13px; color: var(--ink-2); text-align: center; max-width: 340px; line-height: 1.45; }
+figcaption b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+
+/* ---------- el teléfono ---------- */
+.tel { position: relative; width: 360px; height: 780px; border-radius: 40px; overflow: hidden; background: var(--noche);
+  box-shadow: 0 0 0 10px #10151c, 0 0 0 11px #2a323d, 0 40px 80px -30px #000; isolation: isolate; }
+.tel .estado { position: absolute; top: 0; left: 0; right: 0; height: 30px; display: flex; justify-content: space-between; padding: 8px 22px 0; font-size: 12px; font-weight: 600; z-index: 5; color: #dfe9f1; }
+.pantalla { position: absolute; inset: 30px 0 0; display: flex; flex-direction: column; padding: 14px 16px 16px; gap: 14px; z-index: 2; }
+
+/* el fondo: la noche con la Red de neón atrás, apenas */
+.fondo { position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(120% 70% at 50% 0%, #0d2440 0%, #071322 45%, var(--noche) 80%); }
+.fondo svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: var(--op, .8); }
+.fondo .via { fill: none; stroke: #1aa6f5; stroke-width: 2.2; filter: url(#glow); }
+.fondo .via.fina { stroke: #24476b; stroke-width: 1; filter: none; }
+.fondo .via.centro { stroke: #bfeaff; stroke-width: .8; filter: none; }
+/* el piso espejado */
+.piso { position: absolute; left: -10%; right: -10%; bottom: 0; height: 42%; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(25,211,255,.06) 30%, rgba(5,11,20,.9));
+  -webkit-mask: linear-gradient(transparent, #000 25%); }
+.piso::before { content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, rgba(25,211,255,.09) 0 1px, transparent 1px 44px),
+              repeating-linear-gradient(0deg, rgba(25,211,255,.07) 0 1px, transparent 1px 30px);
+  transform: perspective(260px) rotateX(58deg); transform-origin: top; }
+
+/* ---------- las piezas ---------- */
+/* vidrio: la hoja del GPS, con la línea de luz arriba y un brillo diagonal (el espejado) */
+.vidrio { position: relative; border-radius: 22px; background: var(--vidrio); border: 1px solid var(--filo);
+  backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 20px 40px -18px rgba(0,0,0,.85), inset 0 1px 0 var(--filo); overflow: hidden; }
+.vidrio::before { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--acento, var(--accion)) 26%, var(--luz) 50%, var(--acento, var(--accion)) 74%, transparent);
+  filter: drop-shadow(0 0 4px var(--acento, var(--accion))); }
+.vidrio::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.03) 22%, transparent 23%, transparent 60%, rgba(255,255,255,.04) 61%, transparent 75%); }
+
+/* cromo: el título con el degradé vertical del metal, frío */
+.cromo { background: linear-gradient(180deg, #ffffff 0%, #d7ecf8 42%, #6d8aa4 50%, #a9c6dc 62%, #f2fbff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 10px rgba(25,211,255,.25)); }
+.reflejo { -webkit-box-reflect: below 2px linear-gradient(transparent 52%, rgba(255,255,255,.22)); }
+
+.marca { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+.titulo { font-size: 34px; line-height: 1.02; font-weight: 800; letter-spacing: -.03em; margin: 0; }
+.bajada { font-size: 15px; line-height: 1.45; color: var(--ink-2); margin: 0; }
+.etiqueta { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
+
+.btn-uno { flex: none; height: 58px; border: 0; border-radius: 14px; width: 100%; font: 600 18px Inter; color: #062030;
+  background: linear-gradient(180deg, #52c8f4, #24a8e2); box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset, 0 10px 30px -8px rgba(50,204,254,.65);
+  position: relative; overflow: hidden; }
+.btn-uno::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 50%; background: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0)); }
+.btn-dos { height: 52px; border-radius: 14px; width: 100%; font: 600 16px Inter; color: var(--ink); background: var(--tenue); border: 1px solid var(--filo); }
+.link { background: none; border: 0; color: var(--accion); font: 600 15px Inter; padding: 6px; }
+
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.campo label { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.campo .input { height: 52px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid var(--filo); display: flex; align-items: center; padding: 0 14px; font-size: 16px; color: var(--ink); gap: 10px; }
+.campo .input.foco { border-color: var(--accion); box-shadow: 0 0 0 3px rgba(50,204,254,.18), 0 0 18px -4px var(--accion); }
+.campo .input .ph { color: var(--ink-3); }
+
+/* la teja de ícono: el color del holograma, con el aro y el glifo */
+.teja { width: 42px; height: 42px; flex: none; border-radius: 13px; display: grid; place-items: center; position: relative;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--c) 55%, #fff 0%) 0%, color-mix(in srgb, var(--c) 30%, #000) 70%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 70%, #fff) inset, 0 0 18px -2px var(--c); }
+.teja::after { content: ""; position: absolute; inset: 1px; border-radius: 12px; background: linear-gradient(160deg, rgba(255,255,255,.35), transparent 45%); }
+.teja svg { width: 22px; height: 22px; fill: #fff; position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+.teja.chica { width: 34px; height: 34px; border-radius: 11px; }
+.teja.chica svg { width: 18px; height: 18px; }
+
+.fila { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.fila + .fila { border-top: 1px solid rgba(255,255,255,.08); }
+.fila .txt { flex: 1; min-width: 0; }
+.fila .txt b { display: block; font-size: 16px; font-weight: 600; }
+.fila .txt small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.chev { width: 9px; height: 9px; border-right: 2px solid var(--ink-3); border-top: 2px solid var(--ink-3); transform: rotate(45deg); flex: none; }
+
+.cabecera { display: flex; align-items: center; gap: 12px; }
+.volver { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--vidrio); border: 1px solid var(--filo); backdrop-filter: blur(16px); }
+.volver::before { content: ""; width: 10px; height: 10px; border-left: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: rotate(45deg); margin-left: 4px; }
+.cabecera h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+
+.puntos { display: flex; gap: 6px; justify-content: center; }
+.puntos i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); }
+.puntos i.on { width: 22px; background: var(--accion); box-shadow: 0 0 10px var(--accion); }
+
+/* el zócalo de vidrio, flotando */
+.zocalo { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 64px; z-index: 4; border-radius: 22px;
+  display: flex; justify-content: space-around; align-items: center; }
+.zocalo .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; }
+.zocalo .ic.on { background: rgba(50,204,254,.12); box-shadow: 0 0 0 1.5px rgba(50,204,254,.55) inset, 0 0 18px -4px var(--accion); }
+.zocalo svg { width: 28px; height: 28px; }
+
+.foto { display: block; margin-left: auto; margin-right: auto; filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)); }
+.foto.reflejo { -webkit-box-reflect: below -6px linear-gradient(transparent 66%, rgba(255,255,255,.3)); }
+.mini { width: 64px; height: 50px; flex: none; object-fit: contain; padding: 4px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #16324d, #070f1a); box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 0 16px -6px var(--c); }
+.mono { display: block; margin: 0 auto; filter: drop-shadow(0 18px 24px rgba(0,0,0,.6)); }
+.chip { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 7px 12px 7px 8px; border-radius: 99px; background: var(--tenue); border: 1px solid var(--filo); }
+.chip i { width: 18px; height: 18px; border-radius: 6px; background: var(--c); box-shadow: 0 0 10px var(--c); }
+
+.globo { position: relative; background: var(--vidrio); border: 1px solid var(--filo); border-radius: 18px; padding: 10px 14px; font-size: 15px; font-weight: 600; backdrop-filter: blur(14px); }
+.globo::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; background: #121c25; border-right: 1px solid var(--filo); border-bottom: 1px solid var(--filo); transform: translateX(-50%) rotate(45deg); }
+
+/* camiones */
+.camion-card { padding: 16px; text-align: center; --acento: var(--c); }
+.camion-card .nombre { font-size: 20px; font-weight: 700; margin-top: 10px; }
+.medidas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.medidas div { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 8px 2px; }
+.medidas b { display: block; font-size: 15px; font-weight: 700; }
+.medidas small { font-size: 10px; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; }
+.carrusel { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.carrusel .lado { width: 34px; height: 140px; border-radius: 16px; opacity: .5; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.carrusel .lado img { flex: none; width: 120px; opacity: .8; }
+.carrusel .camion-card { min-width: 0; }
+
+/* S.O.S. */
+.sos { position: relative; height: 150px; border-radius: 28px; border: 0; width: 100%; color: #fff; font: 800 40px Inter; letter-spacing: -.02em;
+  background: radial-gradient(120% 120% at 30% 10%, #ff6680 0%, #ff2d55 38%, #8d0a24 100%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset, 0 0 0 6px rgba(255,45,85,.14), 0 0 60px -6px rgba(255,45,85,.8); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.sos::after { content: ""; position: absolute; left: -20%; right: -20%; top: 0; height: 48%; background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,0)); border-radius: 0 0 50% 50%; }
+.sos small { font: 600 14px Inter; letter-spacing: .18em; opacity: .9; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #fff; flex: none;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 80%, #fff), color-mix(in srgb, var(--c) 45%, #000)); box-shadow: 0 0 14px -2px var(--c); }
+.llamar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(48,209,88,.14); border: 1px solid rgba(48,209,88,.5); }
+.llamar svg { width: 20px; height: 20px; fill: var(--ok); }
+
+.idioma .fila.on { background: rgba(50,204,254,.08); box-shadow: inset 3px 0 0 var(--accion); }
+.codigo { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; font-size: 14px; letter-spacing: .04em;
+  color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); text-shadow: 0 0 10px var(--c); }
+.tilde { width: 24px; height: 24px; border-radius: 50%; background: var(--accion); display: grid; place-items: center; box-shadow: 0 0 12px var(--accion); }
+.tilde::before { content: ""; width: 9px; height: 5px; border-left: 2.5px solid #062030; border-bottom: 2.5px solid #062030; transform: rotate(-45deg) translate(1px,-1px); }
+
+.cond p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.cond .fila { align-items: flex-start; }
+
+.hoja { position: absolute; left: 12px; right: 12px; bottom: 88px; z-index: 4; padding: 6px 0; }
+.velo { position: absolute; inset: 0; z-index: 3; background: rgba(2,6,12,.55); }
+.agarre { width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); margin: 6px auto 4px; }
+.pronto { font-size: 10px; font-weight: 700; letter-spacing: .1em; padding: 3px 7px; border-radius: 6px; color: var(--ink-2); border: 1px solid var(--filo); }
+.activo { font-size: 10px; font-weight: 700; letter-spacing: .1em; padding: 4px 8px; border-radius: 6px; color: #062030; background: var(--accion); box-shadow: 0 0 12px -2px var(--accion); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <!-- la Red de fondo, inventada: avenidas en diagonal, como se ven desde arriba -->
+    <g id="red">
+      <path class="via fina" d="M-20 120 L400 60 M-20 260 L400 210 M-20 420 L400 380 M-20 600 L400 560 M60 -20 L120 820 M200 -20 L240 820 M320 -20 L330 820"/>
+      <path class="via" d="M-30 520 C 80 470, 160 420, 220 300 S 330 120, 420 80"/>
+      <path class="via centro" d="M-30 520 C 80 470, 160 420, 220 300 S 330 120, 420 80"/>
+      <path class="via" d="M-30 180 C 90 230, 200 260, 300 360 S 380 560, 420 700" style="stroke:#7a5cff"/>
+      <path class="via" d="M150 -20 C 170 140, 140 300, 180 460 S 260 700, 250 820" style="stroke:#1aa6f5;opacity:.6"/>
+      <circle cx="220" cy="300" r="5" fill="#19d3ff" filter="url(#glow)"/>
+      <circle cx="300" cy="360" r="4" fill="#ff2bd6" filter="url(#glow)"/>
+      <circle cx="96" cy="455" r="4" fill="#14ffd2" filter="url(#glow)"/>
+      <circle cx="175" cy="150" r="3.5" fill="#b45cff" filter="url(#glow)"/>
+    </g>
+    <!-- glifos -->
+    <symbol id="g-ruta" viewBox="0 0 24 24"><path d="M12 2 4 21l8-4 8 4z"/></symbol>
+    <symbol id="g-puente" viewBox="0 0 24 24"><path d="M2 8h20v3h-1.5a5 5 0 0 0-5 5V20h-3v-4a2.5 2.5 0 0 0-5 0v4h-3v-4a5 5 0 0 0-5-5H2z"/></symbol>
+    <symbol id="g-estrella" viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></symbol>
+    <symbol id="g-ley" viewBox="0 0 24 24"><path d="M11 3h2v3h6l-3 7a3.5 3.5 0 0 0 7 0l-3-7h-1V5h-6v15h4v2H7v-2h4V5H5v1H4l-3 7a3.5 3.5 0 0 0 7 0L5 6h6z"/></symbol>
+    <symbol id="g-mapa" viewBox="0 0 24 24"><path d="M9 3 3 5v16l6-2 6 2 6-2V3l-6 2zm0 2.2 6 2v11.6l-6-2z"/></symbol>
+    <symbol id="g-gente" viewBox="0 0 24 24"><path d="M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm8.5 0a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM1 20c0-3.9 3.1-7 7-7s7 3.1 7 7zm15.3 0c0-2.4-.9-4.6-2.4-6.2A6 6 0 0 1 23 19v1z"/></symbol>
+    <symbol id="g-candado" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 1 1 12 0v2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h8V8a4 4 0 1 0-8 0z"/></symbol>
+    <symbol id="g-chat" viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="g-tel" viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></symbol>
+    <symbol id="g-agenda" viewBox="0 0 24 24"><path d="M5 2h13a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5V2zm7 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-5 11h10c0-2.8-2.2-4-5-4s-5 1.2-5 4zM3 5h3v2H3zm0 4h3v2H3zm0 4h3v2H3z"/></symbol>
+    <symbol id="g-camion" viewBox="0 0 24 24"><path d="M1 5h13v10h1V8h4l4 4.5V17h-2a2.5 2.5 0 0 1-5 0H9a2.5 2.5 0 0 1-5 0H1zm16 5v3h4l-2.6-3z"/></symbol>
+    <symbol id="g-carnet" viewBox="0 0 24 24"><path d="M2 5h20v14H2zm3 3v6h6V8zm8 1v2h6V9zm0 4v2h4v-2z"/></symbol>
+    <symbol id="g-engranaje" viewBox="0 0 24 24"><path d="m19.4 13 2-1.5-2-3.5-2.4.8a7 7 0 0 0-1.7-1L14.8 5h-4l-.5 2.8a7 7 0 0 0-1.7 1L6.2 8l-2 3.5 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.5 2.4-.8a7 7 0 0 0 1.7 1l.5 2.8h4l.5-2.8a7 7 0 0 0 1.7-1l2.4.8 2-3.5-2-1.5a7 7 0 0 0 0-2zM12 17a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" transform="translate(0 -2)"/></symbol>
+    <symbol id="g-persona" viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm-9 10c0-5 4-8 9-8s9 3 9 8z"/></symbol>
+    <symbol id="g-resumen" viewBox="0 0 24 24"><path d="M3 21V11h4v10zm7 0V3h4v18zm7 0v-7h4v7z"/></symbol>
+    <symbol id="g-cono" viewBox="0 0 24 24"><path d="M10 2h4l1.4 5H8.6zM8 9h8l1.3 5H6.7zM6.2 16h11.6l1.2 4H22v2H2v-2h3z"/></symbol>
+    <symbol id="g-salvavidas" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM9.2 3.4 10 6.6a5.6 5.6 0 0 1 4 0l.8-3.2a9 9 0 0 0-5.6 0zm0 17.2a9 9 0 0 0 5.6 0L14 17.4a5.6 5.6 0 0 1-4 0zM3.4 9.2a9 9 0 0 0 0 5.6l3.2-.8a5.6 5.6 0 0 1 0-4zm17.2 0-3.2.8a5.6 5.6 0 0 1 0 4l3.2.8a9 9 0 0 0 0-5.6z"/></symbol>
+    <symbol id="g-mail" viewBox="0 0 24 24"><path d="M2 5h20v14H2zm2 2v.5l8 5 8-5V7z"/></symbol>
+    <symbol id="g-ojo" viewBox="0 0 24 24"><path d="M12 5c5 0 9 4 10 7-1 3-5 7-10 7S3 15 2 12c1-3 5-7 10-7zm0 3.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></symbol>
+    <!-- el camión de perfil, para la tarjeta -->
+    <symbol id="camion-lado" viewBox="0 0 240 110">
+      <defs>
+        <linearGradient id="cromo-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#cfe6f5"/><stop offset=".52" stop-color="#5b7790"/><stop offset="1" stop-color="#e6f5ff"/></linearGradient>
+      </defs>
+      <rect x="8" y="10" width="150" height="66" rx="6" fill="currentColor" opacity=".9"/>
+      <rect x="8" y="10" width="150" height="20" rx="6" fill="#fff" opacity=".18"/>
+      <path d="M162 30h38l26 26v20h-64z" fill="currentColor"/>
+      <path d="M170 36h26l18 18h-44z" fill="#9fe3ff" opacity=".75"/>
+      <rect x="160" y="76" width="72" height="8" rx="3" fill="url(#cromo-v)"/>
+      <rect x="4" y="76" width="156" height="6" rx="3" fill="url(#cromo-v)"/>
+      <g fill="#0a1220" stroke="url(#cromo-v)" stroke-width="5"><circle cx="40" cy="88" r="14"/><circle cx="74" cy="88" r="14"/><circle cx="196" cy="88" r="14"/></g>
+      <g fill="url(#cromo-v)"><circle cx="40" cy="88" r="5"/><circle cx="74" cy="88" r="5"/><circle cx="196" cy="88" r="5"/></g>
+    </symbol>
+    <!-- el zócalo -->
+    <symbol id="z-gps" viewBox="0 0 30 30"><path d="M17 4 6 27l9-5 9 5z" fill="#1a6f9a"/><path d="M15 2 4 25l9-5 9 5z" fill="#35b8e8"/></symbol>
+    <symbol id="z-juegos" viewBox="0 0 30 30"><path d="M9 9h14a7 7 0 0 1 0 14c-2 0-3-1-4-2h-6c-1 1-2 2-4 2A7 7 0 0 1 9 9z" fill="#5b3aa8" transform="translate(2 2)"/><path d="M8 8h14a7 7 0 0 1 0 14c-2 0-3-1-4-2h-6c-1 1-2 2-4 2A7 7 0 0 1 8 8z" fill="#a97bf0"/><path d="M9 14h6M12 11v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="21" cy="13" r="1.6" fill="#fff"/><circle cx="24" cy="16" r="1.6" fill="#fff"/></symbol>
+    <symbol id="z-perfil" viewBox="0 0 30 30"><g transform="translate(2 2)" fill="#2a5fb0"><circle cx="14" cy="9" r="6"/><path d="M3 27c0-6 5-10 11-10s11 4 11 10z"/></g><g fill="#5b9cf2"><circle cx="14" cy="9" r="6"/><path d="M3 27c0-6 5-10 11-10s11 4 11 10z"/></g></symbol>
+    <symbol id="z-chat" viewBox="0 0 30 30"><path d="M5 5h19a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13l-6 5v-5H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="#1a6f9a" transform="translate(2 2)"/><path d="M5 5h19a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13l-6 5v-5H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="#35b8e8"/><g fill="#fff"><circle cx="9.5" cy="13.5" r="1.7"/><circle cx="14.5" cy="13.5" r="1.7"/><circle cx="19.5" cy="13.5" r="1.7"/></g></symbol>
+    <symbol id="z-mas" viewBox="0 0 30 30"><circle cx="16" cy="16" r="13" fill="#3a3f9e"/><circle cx="14" cy="14" r="13" fill="#7c80f0"/><g fill="#fff"><circle cx="8.5" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><circle cx="19.5" cy="14" r="2"/></g></symbol>
+  </defs>
+</svg>
+
+<header class="lienzo">
+  <h1>Rebranding: la línea del GPS en el resto de la app</h1>
+  <p>Bocetos para aprobar, no son código de la app. Se conservan el GPS y el perfil. Lo demás deja las tarjetas planas
+    del diseño anterior y toma la línea del GPS sobrio: el vidrio, Inter, un solo botón celeste que manda. A eso se le suman los colores de los hologramas de
+    los lugares y el espejado: brillo diagonal sobre el vidrio, títulos en cromo frío, y el mono y los camiones
+    parados sobre un piso que los refleja.</p>
+  <div class="conceptos">
+    <span><b>Vidrio</b> sobre la noche con la Red de neón atrás, apenas</span>
+    <span><b>Espejado</b>: brillo en diagonal, cromo en el título, reflejo en el piso</span>
+    <span><b>Un botón manda</b>: el celeste del GPS, igual en todas</span>
+    <span><b>Tejas de color</b>: los seis del holograma, sólo para identificar</span>
+    <span><b>Rojo y verde</b> siguen siendo sólo peligro y OK</span>
+  </div>
+  <div class="paleta">
+    <i style="--c:#19d3ff">cian · taller</i><i style="--c:#ff2bd6">magenta · gomería</i><i style="--c:#14ffd2">aqua · comer</i>
+    <i style="--c:#b45cff">violeta · auxilio</i><i style="--c:#5c7cff">índigo · playa</i><i style="--c:#32ccfe">celeste · actuar</i>
+  </div>
+</header>
+
+<main class="grilla">
+
+  <!-- 1. Bienvenida -->
+  <figure>
+    <div class="tel">
+      <div class="fondo"><svg viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice"><use href="#red"/></svg></div>
+      <div class="piso"></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pantalla" style="padding-top:22px">
+        <div class="marca" style="text-align:center">Navegador de tránsito pesado</div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+          <div class="globo">Hola, compañero. Yo te acompaño.</div>
+          <img class="foto reflejo" src="img/mono-mapa.webp" alt="" width="168">
+        </div>
+        <div style="text-align:center;margin-top:30px">
+          <h1 class="titulo cromo">El GPS de los<br>camioneros</h1>
+          <p class="bajada" style="margin-top:10px">Rutas por donde tu camión puede pasar.<br>Y kilómetros que suman.</p>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <span class="chip" style="--c:var(--cian)"><i></i>Según tu camión</span>
+          <span class="chip" style="--c:var(--magenta)"><i></i>Gálibos y Red</span>
+          <span class="chip" style="--c:var(--aqua)"><i></i>Cada viaje suma</span>
+        </div>
+        <button class="btn-uno">Empezar</button>
+        <button class="link">Ya tengo una cuenta</button>
+      </div>
+    </div>
+    <figcaption><b>1 · Bienvenida</b>El mono 3D con su mapa, sobre el piso espejado y con la Red de neón atrás. El título va en cromo, y cada promesa lleva su chip con el color de un holograma.</figcaption>
+  </figure>
+
+  <!-- 2. Idioma -->
+  <figure>
+    <div class="tel">
+      <div class="fondo" style="--op:.3"><svg viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice"><use href="#red"/></svg></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pantalla">
+        <div class="puntos"><i class="on"></i><i></i><i></i><i></i></div>
+        <div style="margin-top:18px">
+          <div class="etiqueta">Paso 1 de 4</div>
+          <h1 class="titulo cromo" style="font-size:30px;margin-top:6px">¿En qué idioma<br>te hablo?</h1>
+        </div>
+        <div class="vidrio idioma">
+          <div class="fila on"><div class="codigo" style="--c:var(--cian)">ES</div><div class="txt"><b>Español</b><small>Argentina</small></div><div class="tilde"></div></div>
+          <div class="fila" style="opacity:.55"><div class="codigo" style="--c:var(--aqua)">PT</div><div class="txt"><b>Português</b><small>Pronto</small></div></div>
+          <div class="fila" style="opacity:.55"><div class="codigo" style="--c:var(--violeta)">EN</div><div class="txt"><b>English</b><small>Pronto</small></div></div>
+          <div class="fila" style="opacity:.55"><div class="codigo" style="--c:var(--magenta)">GN</div><div class="txt"><b>Guaraní</b><small>Paraguay · pronto</small></div></div>
+        </div>
+        <div style="flex:1"></div>
+        <button class="btn-uno">Continuar</button>
+      </div>
+    </div>
+    <figcaption><b>2 · Idioma</b>Una sola hoja de vidrio. El código de cada idioma va en neón, y el elegido se marca con la luz celeste del GPS. Los que todavía no están quedan atenuados.</figcaption>
+  </figure>
+
+  <!-- 3. Condiciones -->
+  <figure>
+    <div class="tel">
+      <div class="fondo" style="--op:.25"><svg viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice"><use href="#red"/></svg></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pantalla">
+        <div class="puntos"><i></i><i class="on"></i><i></i><i></i></div>
+        <div>
+          <div class="etiqueta">Paso 2 de 4</div>
+          <h1 class="titulo cromo" style="font-size:30px;margin-top:6px">Antes de arrancar</h1>
+        </div>
+        <div class="vidrio cond" style="flex:1;overflow:hidden">
+          <div class="fila"><div class="teja chica" style="--c:var(--cian)"><svg><use href="#g-mapa"/></svg></div><div class="txt"><b>De dónde salen los datos</b><p>OpenStreetMap y, en la Ciudad, la Ley 2148. Pueden estar incompletos.</p></div></div>
+          <div class="fila"><div class="teja chica" style="--c:var(--indigo)"><svg><use href="#g-ley"/></svg></div><div class="txt"><b>Manejás vos</b><p>La ruta es una sugerencia. La señalización de la calle vale más que la pantalla.</p></div></div>
+          <div class="fila"><div class="teja chica" style="--c:var(--aqua)"><svg><use href="#g-gente"/></svg></div><div class="txt"><b>Lo que escribe la comunidad</b><p>Reportes, votos y lugares nuevos, siempre marcados como lo que son.</p></div></div>
+          <div class="fila"><div class="teja chica" style="--c:var(--violeta)"><svg><use href="#g-candado"/></svg></div><div class="txt"><b>Tus datos</b><p>Correo, alias, camiones y viajes. No los vendemos. Borrás la cuenta cuando quieras.</p></div></div>
+          <div class="fila"><div class="teja chica" style="--c:var(--magenta)"><svg><use href="#g-chat"/></svg></div><div class="txt"><b>El chat</b><p>Sin cifrado de punta a punta y sin moderación: si alguien molesta, bloquealo.</p></div></div>
+        </div>
+        <button class="btn-uno">Acepto</button>
+      </div>
+    </div>
+    <figcaption><b>3 · Condiciones</b>Los mismos seis textos de hoy, cada uno con un título corto y su teja de color para que se puedan recorrer de un vistazo. En el boceto van resumidos; en la app, lo legal no se recorta y va el párrafo entero.</figcaption>
+  </figure>
+
+  <!-- 4. Acceso -->
+  <figure>
+    <div class="tel">
+      <div class="fondo"><svg viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice"><use href="#red"/></svg></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pantalla">
+        <div style="display:flex;align-items:flex-end;gap:10px;margin-top:6px">
+          <img class="foto" src="img/mono-mate.webp" alt="" width="96" style="margin:0 -4px 0 -6px;flex:none">
+          <div style="padding-bottom:26px">
+            <div class="marca">Navegador de tránsito pesado</div>
+            <h1 class="titulo cromo" style="font-size:30px;margin-top:6px">Hola de nuevo,<br>compañero.</h1>
+          </div>
+        </div>
+        <div class="vidrio" style="padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px;margin-top:8px">
+          <p class="bajada" style="font-size:14px">Entrá y te devuelvo tu camión y tus kilómetros.</p>
+          <div class="campo"><label>Correo</label><div class="input foco"><svg width="18" height="18" fill="#9fb3c3"><use href="#g-mail"/></svg><span>tobias@correo.com</span></div></div>
+          <div class="campo"><label>Contraseña</label><div class="input"><svg width="18" height="18" fill="#9fb3c3"><use href="#g-candado"/></svg><span class="ph" style="flex:1">••••••••</span><svg width="18" height="18" fill="#5f7486"><use href="#g-ojo"/></svg></div></div>
+          <button class="link" style="align-self:flex-end;padding:0;font-size:13px">¿Olvidaste la contraseña?</button>
+          <button class="btn-uno">Entrar</button>
+          <button class="btn-dos">Crear una cuenta</button>
+        </div>
+        <div style="flex:1"></div>
+        <button class="link" style="color:var(--ink-2)">Probar sin cuenta</button>
+      </div>
+    </div>
+    <figcaption><b>4 · Entrar</b>El formulario va en una sola hoja de vidrio y el campo con foco se prende en celeste, como lo marcado en el GPS. Arriba, el mono 3D tomando mate. «Probar sin cuenta» queda abajo y discreto.</figcaption>
+  </figure>
+
+  <!-- 5. ¿Qué camión manejás? -->
+  <figure>
+    <div class="tel">
+      <div class="fondo" style="--op:.4"><svg viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice"><use href="#red"/></svg></div>
+      <div class="piso" style="height:56%"></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pantalla">
+        <div class="puntos"><i></i><i></i><i></i><i class="on"></i></div>
+        <div>
+          <div class="etiqueta">Paso 4 de 4</div>
+          <h1 class="titulo cromo" style="font-size:30px;margin-top:6px">¿Qué camión<br>manejás?</h1>
+          <p class="bajada" style="margin-top:8px;font-size:14px">Con eso elijo por dónde podés pasar.</p>
+        </div>
+        <div class="carrusel" style="margin-top:6px">
+          <div class="lado vidrio"><img src="img/camion-pesado.webp" alt=""></div>
+          <div class="vidrio camion-card" style="--c:var(--indigo);flex:1;padding-top:6px">
+            <img class="foto reflejo" src="img/camion-semi.webp" alt="" style="width:100%;margin:10px auto 0">
+            <div class="nombre" style="margin-top:30px">Semirremolque</div>
+            <div style="font-size:13px;color:var(--ink-2)">Tractor + semi · 5 ejes</div>
+            <div class="medidas">
+              <div><b>4,2</b><small>alto</small></div><div><b>2,55</b><small>ancho</small></div><div><b>18</b><small>largo</small></div><div><b>40 t</b><small>peso</small></div>
+            </div>
+          </div>
+          <div class="lado vidrio"><img src="img/camion-liviano.webp" alt=""></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center">
+          <span class="chip" style="--c:var(--cian)"><i></i>Liviano</span>
+          <span class="chip" style="--c:var(--violeta)"><i></i>Pesado</span>
+          <span class="chip" style="--c:var(--indigo);border-color:rgba(92,124,255,.7);box-shadow:0 0 14px -4px #5c7cff"><i></i>Semirremolque</span>
+        </div>
+        <div style="flex:1"></div>
+        <button class="btn-uno">Con este manejo</button>
+      </div>
+    </div>
+    <figcaption><b>5 · Tu camión</b>Los tres camiones del catálogo en 3D, de a uno en un carrusel sobre el piso espejado, con los vecinos asomando a los costados. La cabina de cada uno es del color de su chip, y las cuatro medidas que usa el motor quedan a la vista.</figcaption>
+  </figure>
+
+  <!-- 6. S.O.S. -->
+  <figure>
+    <div class="tel">
+      <div class="fondo" style="--op:.2;background:radial-gradient(120% 60% at 50% 10%, #3a0a16 0%, #0a0d16 55%, var(--noche) 85%)"><svg viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice"><use href="#red"/></svg></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pantalla">
+        <div class="cabecera"><div class="volver"></div><h2>Emergencia</h2></div>
+        <div style="margin-top:8px" class="reflejo">
+          <button class="sos"><small>TOCÁ PARA LLAMAR</small>911</button>
+        </div>
+        <div style="height:40px"></div>
+        <div class="etiqueta">Mis contactos · 2 de 3</div>
+        <div class="vidrio" style="--acento:var(--violeta)">
+          <div class="fila"><div class="avatar" style="--c:var(--violeta)">M</div><div class="txt"><b>Mariela</b><small>11 5555-0101</small></div><div class="llamar"><svg><use href="#g-tel"/></svg></div></div>
+          <div class="fila"><div class="avatar" style="--c:var(--aqua)">R</div><div class="txt"><b>Roque, el patrón</b><small>11 5555-0202</small></div><div class="llamar"><svg><use href="#g-tel"/></svg></div></div>
+          <div class="fila"><div class="teja chica" style="--c:var(--indigo)"><svg><use href="#g-agenda"/></svg></div><div class="txt"><b style="color:var(--accion)">Agregar de la agenda</b></div><div class="chev"></div></div>
+        </div>
+        <div class="vidrio" style="padding:12px 14px;opacity:.7">
+          <div style="display:flex;align-items:center;gap:10px"><span class="pronto">PRONTO</span><span style="font-size:13px;color:var(--ink-2)">Compartir el viaje en tiempo real por WhatsApp</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>6 · S.O.S.</b>El 911 es la única pieza roja: un botón grande de vidrio rojo con brillo y reflejo, que se toca sin apuntar. El verde va sólo en llamar. A cada contacto le toca un color de holograma.</figcaption>
+  </figure>
+
+  <!-- 7. Mis camiones -->
+  <figure>
+    <div class="tel">
+      <div class="fondo" style="--op:.3"><svg viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice"><use href="#red"/></svg></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pantalla" style="padding-bottom:90px">
+        <div class="cabecera"><div class="volver"></div><h2>Mis camiones</h2></div>
+        <div class="vidrio" style="padding:14px;--acento:var(--cian);box-shadow:0 0 0 1.5px rgba(50,204,254,.45), 0 0 30px -10px var(--accion)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="activo">MANEJANDO</span><span style="font-family:'Space Mono',monospace;font-size:13px;color:var(--ink-2);letter-spacing:.12em">AE 123 KD</span></div>
+          <img class="foto reflejo" src="img/camion-semi.webp" alt="" style="width:236px;margin:4px auto 0">
+          <div style="margin-top:12px;font-size:19px;font-weight:700">Scania R450 <span style="font-size:13px;color:var(--ink-2);font-weight:500">· Semirremolque</span></div>
+          <div class="medidas"><div><b>4,2</b><small>alto</small></div><div><b>2,55</b><small>ancho</small></div><div><b>18</b><small>largo</small></div><div><b>40 t</b><small>peso</small></div></div>
+        </div>
+        <div class="vidrio">
+          <div class="fila"><img class="mini" src="img/camion-liviano.webp" style="--c:#19d3ff" alt=""><div class="txt"><b>Iveco Daily</b><small>Liviano · 3,2 m · 7,5 t · AB 456 CD</small></div><div class="chev"></div></div>
+          <div class="fila"><img class="mini" src="img/camion-pesado.webp" style="--c:#b45cff" alt=""><div class="txt"><b>Mercedes Atego</b><small>Pesado · 3,8 m · 18 t · AC 789 EF</small></div><div class="chev"></div></div>
+        </div>
+        <button class="btn-dos" style="border-style:dashed;color:var(--accion)">+ Agregar un camión</button>
+      </div>
+      <div class="zocalo vidrio"><span class="ic"><svg><use href="#z-gps"/></svg></span><span class="ic"><svg><use href="#z-juegos"/></svg></span><span class="ic"><svg><use href="#z-perfil"/></svg></span><span class="ic"><svg><use href="#z-chat"/></svg></span><span class="ic on"><svg><use href="#z-mas"/></svg></span></div>
+    </div>
+    <figcaption><b>7 · Mis camiones</b>El que manejás va arriba, grande y prendido en celeste, sobre su reflejo. Los demás van en filas, cada uno con su color. Acá el zócalo es una pieza más de vidrio que flota a 12 px del borde, como las hojas del GPS.</figcaption>
+  </figure>
+
+  <!-- 8. La hoja de MÁS -->
+  <figure>
+    <div class="tel">
+      <div class="fondo"><svg viewBox="0 0 360 780" preserveAspectRatio="xMidYMid slice"><use href="#red"/></svg></div>
+      <div class="velo"></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="hoja vidrio" style="--acento:var(--indigo)">
+        <div class="agarre"></div>
+        <div class="fila"><div class="teja chica" style="--c:#ff2d55"><svg><use href="#g-salvavidas"/></svg></div><div class="txt"><b style="color:#ff6b84">S.O.S.</b></div><div class="chev"></div></div>
+        <div class="fila"><div class="teja chica" style="--c:var(--cian)"><svg><use href="#g-persona"/></svg></div><div class="txt"><b>Mi perfil</b></div><div class="chev"></div></div>
+        <div class="fila" style="opacity:.55"><div class="teja chica" style="--c:var(--indigo)"><svg><use href="#g-resumen"/></svg></div><div class="txt"><b>Resumen</b></div><span class="pronto">PRONTO</span></div>
+        <div class="fila"><div class="teja chica" style="--c:var(--magenta)"><svg><use href="#g-cono"/></svg></div><div class="txt"><b>Reportes</b></div><div class="chev"></div></div>
+        <div class="fila"><div class="teja chica" style="--c:var(--aqua)"><svg><use href="#g-camion"/></svg></div><div class="txt"><b>Mis camiones</b></div><div class="chev"></div></div>
+        <div class="fila"><div class="teja chica" style="--c:var(--violeta)"><svg><use href="#g-carnet"/></svg></div><div class="txt"><b>Mi carnet</b></div><div class="chev"></div></div>
+        <div class="fila"><div class="teja chica" style="--c:#35b8e8"><svg><use href="#g-chat"/></svg></div><div class="txt"><b>Chat</b></div><div class="chev"></div></div>
+        <div class="fila"><div class="teja chica" style="--c:#7d8fa3"><svg><use href="#g-engranaje"/></svg></div><div class="txt"><b>Configuración</b></div><div class="chev"></div></div>
+      </div>
+      <div class="zocalo vidrio"><span class="ic"><svg><use href="#z-gps"/></svg></span><span class="ic"><svg><use href="#z-juegos"/></svg></span><span class="ic"><svg><use href="#z-perfil"/></svg></span><span class="ic"><svg><use href="#z-chat"/></svg></span><span class="ic on"><svg><use href="#z-mas"/></svg></span></div>
+    </div>
+    <figcaption><b>8 · La hoja de MÁS</b>La hoja de vidrio sube sobre la Red, con las mismas filas de hoy y cada una con su teja. El S.O.S. sigue primero y es el único que va en rojo. Configuración va en gris porque no es un lugar.</figcaption>
+  </figure>
+
+</main>
+</body>
+</html>

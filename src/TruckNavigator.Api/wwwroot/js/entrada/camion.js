@@ -11,12 +11,17 @@
  *
  * NO lleva chip de paso: el prototipo fija "Paso 2 de 4" y esto ya paso la
  * puerta. Es la primera pantalla del invitado, no un quinto paso.
+ *
+ * Rebranding del 19/11/2026 (AD-69, boceto 5): un carrusel. El camión del medio, en 3D sobre
+ * el piso que lo refleja, es el elegido; los vecinos asoman a los costados y se tocan para
+ * pasar, igual que los chips de abajo. Las cuatro medidas que usa el motor quedan a la vista.
+ * El boceto mostraba "Paso 4 de 4": no va, por lo de arriba.
  */
 
 import { html, raw, render, wire, qa, toastError } from '../ui.js';
-import { icono } from '../iconos.js';
 import { mascota } from '../mascota.js';
 import { api } from '../api.js';
+import { fondoDeNoche, fotoDeCamion } from '../rebranding.js';
 
 /** Un metro con coma y dos decimales, como lo dice el cartel del galibo. */
 const metros = (n) => `${n.toFixed(2).replace('.', ',')} m`;
@@ -52,24 +57,28 @@ export function fichaDePlantilla(plantilla) {
   };
 }
 
+/** Un número con coma y sin ceros de más: 4,2 · 2,55 · 18. Lo que falta es una raya. */
+const cifra = (n) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100).replace('.', ',') : '—');
+
+const escapar = (texto) => String(texto ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
 export function camionInvitadoView(host, { onElegido }) {
   host.className = 'screen';
 
-  let elegido = null;
   let plantillas = [];
+  let actual = 0;
 
   function dibujar(contenido) {
     render(host, html`
-      <div class="pantalla-entrada">
-        <div class="luz luz-tenue"></div>
+      <div class="rb-pantalla">
+        ${raw(fondoDeNoche({ intensidad: 0.4, piso: true }))}
 
-        <div class="topbar"><h2>Tu camión</h2></div>
-
-        <div class="entrada-scroll">
-          <p class="entrada-bajada" style="text-align:left;max-width:none">
-            ¿Cuál manejás? Con eso calculo por dónde podés pasar: los gálibos bajos,
-            la Red de Tránsito Pesado en CABA y el peso.
-          </p>
+        <div class="rb-cuerpo">
+          <div>
+            <h1 class="rb-titulo rb-cromo rb-titulo-paso">¿Qué camión<br>manejás?</h1>
+            <p class="rb-bajada rb-izq">Con eso elijo por dónde podés pasar: los gálibos bajos,
+              la Red de Tránsito Pesado en CABA y el peso.</p>
+          </div>
 
           ${raw(contenido)}
         </div>
@@ -77,34 +86,62 @@ export function camionInvitadoView(host, { onElegido }) {
     `);
   }
 
-  const filaDe = (plantilla) => {
+  const tarjeta = (plantilla) => {
+    const foto = fotoDeCamion(plantilla);
     const ficha = fichaDePlantilla(plantilla);
+    const ejes = Number.isFinite(plantilla.numberOfAxles) ? `${plantilla.numberOfAxles} ejes` : 'Ejes sin declarar';
 
     return `
-      <button class="fila ${plantilla.id === elegido ? 'neon' : ''}" data-camion="${plantilla.id}">
-        ${icono('camiones', 32)}
-        <div class="grow">
-          <b>${ficha.nombre}</b>
-          <span class="sub">${ficha.medidas}</span>
+      <div class="gps-vidrio rb-camion" style="--c:${foto.color}">
+        <img class="rb-foto rb-reflejo" src="${foto.imagen}" alt="" decoding="async">
+        <b class="rb-camion-nombre">${escapar(ficha.nombre)}</b>
+        <small class="rb-camion-sub">${foto.nombre} · ${ejes}</small>
+        <div class="rb-medidas">
+          <div><b>${cifra(plantilla.heightMeters)}</b><small>alto</small></div>
+          <div><b>${cifra(plantilla.widthMeters)}</b><small>ancho</small></div>
+          <div><b>${cifra(plantilla.totalLengthMeters ?? plantilla.lengthMeters)}</b><small>largo</small></div>
+          <div><b>${cifra((plantilla.grossWeightKg ?? NaN) / 1000)} t</b><small>peso</small></div>
         </div>
-        <span class="pill pill-brand">${ficha.peso}</span>
+      </div>`;
+  };
+
+  // Los vecinos: el anterior y el siguiente, dando la vuelta. Con uno solo no hay costados.
+  const lado = (i) => {
+    if (plantillas.length < 2) return '<span class="rb-lado rb-lado-vacio"></span>';
+    const plantilla = plantillas[(i + plantillas.length) % plantillas.length];
+    return `
+      <button class="gps-vidrio rb-lado" data-camion="${plantilla.id}" aria-label="${escapar(plantilla.name)}">
+        <img src="${fotoDeCamion(plantilla).imagen}" alt="">
       </button>`;
   };
 
   function pintarLista() {
+    const elegido = plantillas[actual];
+
     dibujar(`
-      ${plantillas.map(filaDe).join('')}
+      <div class="rb-carrusel">
+        ${lado(actual - 1)}
+        ${tarjeta(elegido)}
+        ${lado(actual + 1)}
+      </div>
+
+      <div class="rb-chips">
+        ${plantillas.map((p) => `
+          <button class="rb-chip ${p.id === elegido.id ? 'is-on' : ''}" data-camion="${p.id}"
+                  style="--c:${fotoDeCamion(p).color}"><i></i>${escapar(p.name)}</button>`).join('')}
+      </div>
+
       <div class="grow"></div>
-      <button class="btn btn-primary btn-duo btn-block brillo" id="listo" ${elegido ? '' : 'disabled'}>Con este manejo</button>
+      <button class="gps-btn-uno" id="listo">Con este manejo</button>
     `);
 
     qa(host, '[data-camion]').forEach((boton) =>
       boton.addEventListener('click', () => {
-        elegido = boton.dataset.camion;
+        actual = plantillas.findIndex((p) => String(p.id) === boton.dataset.camion);
         pintarLista();
       }));
 
-    wire(host, { '#listo': () => elegido && onElegido(elegido) });
+    wire(host, { '#listo': () => onElegido(String(plantillas[actual].id)) });
   }
 
   // Sin plantillas no hay ruteo posible, asi que el fallo se dice y se puede
@@ -114,12 +151,16 @@ export function camionInvitadoView(host, { onElegido }) {
     dibujar('<p class="hint">Buscando los camiones…</p>');
 
     try {
-      plantillas = (await api.trucks()).filter((camion) => camion.isTemplate);
+      // De más chico a más grande: el carrusel se recorre en el orden en que crece el camión.
+      plantillas = (await api.trucks())
+        .filter((camion) => camion.isTemplate)
+        .sort((a, b) => (a.grossWeightKg ?? 0) - (b.grossWeightKg ?? 0));
 
       if (!plantillas.length) {
         throw new Error('El catálogo vino vacío.');
       }
 
+      actual = 0;
       pintarLista();
     } catch (error) {
       toastError(error.message);
@@ -128,7 +169,7 @@ export function camionInvitadoView(host, { onElegido }) {
         ${mascota('error', { escala: 2 })}
         <p class="hint">No pude traer los camiones. Fijate si tenés conexión.</p>
         <div class="grow"></div>
-        <button class="btn btn-primary btn-duo btn-block" id="reintentar">Probar de nuevo</button>
+        <button class="gps-btn-uno" id="reintentar">Probar de nuevo</button>
       `);
 
       wire(host, { '#reintentar': traer });

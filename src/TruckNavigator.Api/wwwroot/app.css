@@ -9537,3 +9537,496 @@ button.ch-fila { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .ch-punto, .ch-foto-entera { animation: none; }
 }
+
+/* ============================================================================
+   El rebranding (19/11/2026, AD-69)
+   ----------------------------------------------------------------------------
+   La entrada, Emergencia, Mis camiones y la hoja de MAS dejan las tarjetas planas
+   y toman la linea del GPS sobrio —el vidrio, Inter, un solo boton celeste— con
+   los colores de los hologramas de los lugares y el espejado. Bocetos aprobados:
+   docs/diseno/prototipo-rebranding/bocetos.html. Las piezas que se reusan del
+   GPS (.gps-vidrio, el boton que manda, .gps-btn-dos) no se redefinen aca: solo
+   se acomodan desde su contenedor.
+   ========================================================================== */
+
+:root {
+  --rb-noche:   #050b14;
+  --rb-cian:    #19d3ff;
+  --rb-magenta: #ff2bd6;
+  --rb-aqua:    #14ffd2;
+  --rb-violeta: #b45cff;
+  --rb-indigo:  #5c7cff;
+  --rb-sos:     #ff2d55;   /* solo el 911 */
+  --rb-ink:     #eef6fb;
+  --rb-ink-2:   #9fb3c3;
+  --rb-ink-3:   #5f7486;
+  --rb-hueco:   rgba(0, 0, 0, .28);  /* el fondo de un campo dentro del vidrio */
+  --rb-filete:  rgba(255, 255, 255, .08);
+}
+
+.rb-pantalla {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  isolation: isolate;
+  font-family: var(--gps-ui);
+  color: var(--rb-ink);
+  background: var(--rb-noche);
+  padding: calc(14px + var(--safe-top, 0px)) 16px calc(16px + var(--safe-bottom));
+  gap: 14px;
+}
+
+/* La noche con la Red de neon atras, apenas. */
+.rb-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;   /* el piso en perspectiva es mucho mas ancho que la pantalla */
+  pointer-events: none;
+  background: radial-gradient(120% 70% at 50% 0%, #0d2440 0%, #071322 45%, var(--rb-noche) 80%);
+}
+.rb-fondo-sos { background: radial-gradient(120% 60% at 50% 10%, #3a0a16 0%, #0a0d16 55%, var(--rb-noche) 85%); }
+.rb-fondo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rb-via { fill: none; stroke: #1aa6f5; stroke-width: 2.2; filter: url(#rb-brillo); }
+.rb-via-fina { fill: none; stroke: #24476b; stroke-width: 1; }
+.rb-via-centro { fill: none; stroke: #bfeaff; stroke-width: .8; }
+
+/* El piso espejado: una grilla en perspectiva que se apaga hacia arriba. */
+.rb-piso {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 0;
+  height: 42%;
+  background: linear-gradient(180deg, transparent, rgba(25, 211, 255, .06) 30%, rgba(5, 11, 20, .9));
+  -webkit-mask: linear-gradient(transparent, #000 25%);
+  mask: linear-gradient(transparent, #000 25%);
+}
+.rb-piso::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, rgba(25, 211, 255, .09) 0 1px, transparent 1px 44px),
+              repeating-linear-gradient(0deg, rgba(25, 211, 255, .07) 0 1px, transparent 1px 30px);
+  transform: perspective(260px) rotateX(58deg);
+  transform-origin: top;
+}
+
+.rb-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rb-centrado { align-items: center; text-align: center; justify-content: center; }
+/* Ningun hijo se estira, salvo el espaciador: el boton que manda trae flex: 1 para las filas
+   de botones del GPS, y en una columna se comeria la mitad de la pantalla. */
+.rb-cuerpo > *, .rb-acciones > *, .rb-form > * { flex: none; }
+.rb-cuerpo > .grow { flex: 1; }
+.rb-acciones { flex: none; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+
+/* ---- el texto ------------------------------------------------------------ */
+
+.rb-marca { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--rb-ink-2); font-weight: 600; }
+.rb-titulo { margin: 0; font-size: 34px; line-height: 1.02; font-weight: 800; letter-spacing: -.03em; text-wrap: balance; }
+.rb-titulo-paso { font-size: 30px; margin-top: 6px; }
+/* El cromo frio: lo que hace metal es el degrade vertical, no el matiz. */
+.rb-cromo {
+  background: linear-gradient(180deg, #ffffff 0%, #d7ecf8 42%, #6d8aa4 50%, #a9c6dc 62%, #f2fbff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(25, 211, 255, .25));
+}
+.rb-bajada { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--rb-ink-2); }
+.rb-izq { text-align: left; }
+.rb-etiqueta { display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--rb-ink-3); font-weight: 700; }
+.rb-celeste { color: var(--gps-celeste); }
+.rb-legal { margin: 4px 0 0; text-align: center; font-size: 11.5px; color: var(--rb-ink-3); }
+.rb-enlace {
+  align-self: center;
+  background: none;
+  border: 0;
+  padding: 8px;
+  font: 600 15px var(--gps-ui);
+  color: var(--gps-accion);
+  cursor: pointer;
+}
+.rb-tenue { color: var(--rb-ink-2); font-weight: 500; font-size: 14px; }
+
+/* El globo del mono, con su colita abajo. */
+.rb-globo {
+  position: relative;
+  max-width: 280px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--gps-vidrio);
+  border: 1px solid var(--gps-vidrio-filo);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rb-globo::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: #121c25;
+  border-right: 1px solid var(--gps-vidrio-filo);
+  border-bottom: 1px solid var(--gps-vidrio-filo);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* ---- las imagenes, sobre su reflejo ------------------------------------- */
+
+.rb-foto { display: block; margin-left: auto; margin-right: auto; max-width: 100%; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .55)); }
+.rb-reflejo { -webkit-box-reflect: below -6px linear-gradient(transparent 66%, rgba(255, 255, 255, .3)); }
+.rb-escena { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.rb-mono-grande { width: min(220px, 56vw); max-height: 30vh; object-fit: contain; }
+.rb-mono-chico { width: 104px; flex: none; }
+.rb-mini {
+  width: 64px;
+  height: 50px;
+  flex: none;
+  object-fit: contain;
+  padding: 4px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 40%, #16324d, #070f1a);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 0 16px -6px var(--c);
+}
+
+/* ---- los chips, las filas y las tejas ------------------------------------ */
+
+.rb-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.rb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 8px;
+  border-radius: 99px;
+  background: var(--gps-tenue);
+  border: 1px solid var(--gps-vidrio-filo);
+  font: 600 13px var(--gps-ui);
+  color: var(--rb-ink);
+}
+button.rb-chip { cursor: pointer; }
+.rb-chip i { width: 18px; height: 18px; border-radius: 6px; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.rb-chip.is-on { border-color: color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 0 14px -4px var(--c); }
+
+/* Una lista adentro del vidrio: las filas van de borde a borde. */
+.gps-vidrio.rb-lista { padding: 0; overflow: hidden; }
+.rb-fila {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rb-fila + .rb-fila, .rb-fila + .rb-alta, .rb-alta + .rb-fila { border-top: 1px solid var(--rb-filete); }
+.rb-fila:disabled { cursor: default; opacity: .55; }
+.rb-fila > svg { flex: none; color: var(--rb-ink-3); }
+.rb-fila.is-on { background: rgba(50, 204, 254, .08); box-shadow: inset 3px 0 0 var(--gps-accion); }
+.rb-fila-texto { align-items: flex-start; cursor: default; }
+.rb-fila-txt { flex: 1; min-width: 0; }
+.rb-fila-txt b { display: block; font-size: 16px; font-weight: 600; }
+.rb-fila-txt small { display: block; margin-top: 2px; font-size: 13px; color: var(--rb-ink-2); }
+.rb-fila-txt p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--rb-ink-2); }
+p.rb-fila { margin: 0; cursor: default; }
+.rb-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.rb-cuerpo > .rb-scroll { flex: 1 1 auto; }
+.rb-scroll-libre { display: flex; flex-direction: column; gap: 14px; padding: 2px 0 calc(16px + var(--safe-bottom)); }
+.rb-scroll-libre > * { flex: none; }
+
+.rb-codigo {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: .04em;
+  color: var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+  text-shadow: 0 0 10px var(--c);
+}
+.rb-tilde { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; visibility: hidden; background: var(--gps-accion); box-shadow: 0 0 12px var(--gps-accion); }
+.rb-tilde::before { content: ""; width: 9px; height: 5px; border-left: 2.5px solid #062030; border-bottom: 2.5px solid #062030; transform: rotate(-45deg) translate(1px, -1px); }
+.rb-fila.is-on .rb-tilde { visibility: visible; }
+
+/* La teja: el glifo blanco sobre el color del holograma, con su aro y el brillo de arriba. */
+.rb-teja {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--c) 55%, #fff 0%) 0%, color-mix(in srgb, var(--c) 30%, #000) 70%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 70%, #fff) inset, 0 0 18px -2px var(--c);
+}
+.rb-teja::after { content: ""; position: absolute; inset: 1px; border-radius: 12px; background: linear-gradient(160deg, rgba(255, 255, 255, .35), transparent 45%); }
+.rb-teja svg { position: relative; z-index: 1; width: 22px; height: 22px; fill: #fff; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
+.rb-teja-chica { width: 34px; height: 34px; border-radius: 11px; }
+.rb-teja-chica svg { width: 18px; height: 18px; }
+
+.rb-puntos { display: flex; gap: 6px; justify-content: center; }
+.rb-puntos i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); }
+.rb-puntos i.on { width: 22px; background: var(--gps-accion); box-shadow: 0 0 10px var(--gps-accion); }
+
+/* ---- la cabecera de las pantallas de MAS ---------------------------------- */
+
+.rb-cabecera { display: flex; align-items: center; gap: 12px; }
+.rb-cabecera h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.gps-vidrio.rb-volver {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--rb-ink);
+  cursor: pointer;
+}
+.gps-vidrio.rb-volver::before { display: none; }
+/* Mis camiones arma su lista con .scroll, que trae su propio relleno de pantalla. */
+.rb-cuerpo > .scroll { flex: 1 1 auto; min-height: 0; padding: 2px 0 calc(16px + var(--safe-bottom)); gap: 14px; }
+.rb-cuerpo > .scroll > * { flex: none; }
+
+/* ---- el acceso ------------------------------------------------------------ */
+
+.rb-saludo { display: flex; align-items: center; gap: 12px; }
+.rb-saludo .rb-marca { font-size: 10px; letter-spacing: .14em; white-space: nowrap; }
+.gps-vidrio.rb-form { display: flex; flex-direction: column; gap: 12px; padding: 16px 14px 14px; }
+.rb-campo { display: flex; flex-direction: column; gap: 6px; }
+.rb-campo label { font-size: 12px; font-weight: 600; color: var(--rb-ink-2); }
+.rb-input {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--rb-hueco);
+  border: 1px solid var(--gps-vidrio-filo);
+}
+.rb-input svg { width: 18px; height: 18px; flex: none; fill: var(--rb-ink-3); }
+.rb-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: 400 16px var(--gps-ui);
+  color: var(--rb-ink);
+  caret-color: var(--gps-accion);
+}
+.rb-input input::placeholder { color: var(--rb-ink-3); }
+.rb-input:focus-within { border-color: var(--gps-accion); box-shadow: 0 0 0 3px rgba(50, 204, 254, .18), 0 0 18px -4px var(--gps-accion); }
+.rb-input:focus-within svg { fill: var(--gps-accion); }
+.rb-olvide { align-self: flex-end; padding: 0 2px; font-size: 13.5px; }
+
+/* ---- el camion del invitado: el carrusel ---------------------------------- */
+
+.rb-carrusel { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.gps-vidrio.rb-lado {
+  width: 34px;
+  height: 140px;
+  flex: none;
+  padding: 0;
+  border-radius: 16px;
+  opacity: .5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+.gps-vidrio.rb-lado::before { display: none; }
+.rb-lado img { width: 120px; flex: none; opacity: .8; }
+.rb-lado-vacio { width: 34px; flex: none; }
+.gps-vidrio.rb-camion { flex: 1; min-width: 0; padding: 16px; text-align: center; }
+.gps-vidrio.rb-camion::before, .gps-vidrio.rb-manejando::before {
+  background: linear-gradient(90deg, transparent, var(--c) 26%, var(--gps-luz) 50%, var(--c) 74%, transparent);
+  filter: drop-shadow(0 0 4px var(--c));
+}
+.rb-camion > .rb-foto { width: 100%; margin-top: 10px; }
+.rb-camion-nombre { display: block; margin-top: 30px; font-size: 20px; font-weight: 700; }
+.rb-camion-sub { display: block; font-size: 13px; color: var(--rb-ink-2); }
+
+.rb-medidas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; text-align: center; }
+.rb-medidas div { padding: 8px 2px; border-radius: 12px; background: rgba(0, 0, 0, .25); border: 1px solid var(--rb-filete); }
+.rb-medidas b { display: block; font-size: 15px; font-weight: 700; }
+.rb-medidas small { font-size: 10px; color: var(--rb-ink-3); letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---- Emergencia ----------------------------------------------------------- */
+
+.rb-sos-caja { margin: 8px 0 34px; }
+.rb-sos {
+  position: relative;
+  width: 100%;
+  height: 150px;
+  border: 0;
+  border-radius: 28px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #fff;
+  font: 800 40px var(--gps-ui);
+  letter-spacing: -.02em;
+  background: radial-gradient(120% 120% at 30% 10%, #ff6680 0%, var(--rb-sos) 38%, #8d0a24 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .25) inset, 0 0 0 6px rgba(255, 45, 85, .14), 0 0 60px -6px rgba(255, 45, 85, .8);
+  cursor: pointer;
+}
+.rb-sos::after { content: ""; position: absolute; left: -20%; right: -20%; top: 0; height: 48%; pointer-events: none; background: linear-gradient(rgba(255, 255, 255, .35), rgba(255, 255, 255, 0)); border-radius: 0 0 50% 50%; }
+.rb-sos small { font: 600 14px var(--gps-ui); letter-spacing: .18em; text-transform: uppercase; opacity: .9; }
+.rb-sos:active { filter: brightness(.94); }
+
+.rb-contacto { padding: 0 6px 0 0; }
+.rb-contacto-llamar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rb-avatar {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 16px;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 80%, #fff), color-mix(in srgb, var(--c) 45%, #000));
+  box-shadow: 0 0 14px -2px var(--c);
+}
+.rb-llamar { flex: none; line-height: 0; }
+.rb-quitar { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--rb-ink-3); cursor: pointer; }
+.rb-alta { padding: 14px; }
+.rb-alta > * { flex: none; }
+.rb-alta > .gps-btn-dos { width: 100%; }
+.gps-vidrio.rb-pronto { display: flex; align-items: center; gap: 10px; padding: 12px 14px; opacity: .7; font-size: 13px; color: var(--rb-ink-2); }
+.gps-vidrio.rb-pronto::before, .gps-vidrio.rb-lista::before { left: 24px; right: 24px; }
+.rb-pronto-chapa { flex: none; padding: 3px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--rb-ink-2); border: 1px solid var(--gps-vidrio-filo); }
+
+/* ---- Mis camiones --------------------------------------------------------- */
+
+.gps-vidrio.rb-manejando {
+  padding: 14px;
+  box-shadow: 0 0 0 1.5px rgba(50, 204, 254, .45), 0 0 30px -10px var(--gps-accion), 0 20px 40px -18px rgba(0, 0, 0, .85);
+}
+.rb-manejando-arriba { display: flex; justify-content: space-between; align-items: center; }
+.rb-activo { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #062030; background: var(--gps-accion); box-shadow: 0 0 12px -2px var(--gps-accion); }
+.rb-patente { font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: .12em; color: var(--rb-ink-2); }
+.rb-manejando > .rb-foto { width: min(236px, 70%); margin-top: 4px; }
+.rb-manejando-nombre { display: flex; align-items: baseline; gap: 6px; min-width: 0; margin-top: 18px; }
+.rb-manejando-nombre b { font-size: 19px; font-weight: 700; }
+.rb-manejando-nombre small { flex: none; font-size: 13px; color: var(--rb-ink-2); }
+.rb-manejando > .gps-btn-dos { width: 100%; height: 48px; margin-top: 12px; }
+.rb-fila-camion .rb-fila-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gps-btn-dos.rb-agregar { width: 100%; border-style: dashed; color: var(--gps-celeste); }
+.gps-vidrio.rb-vacio { padding: 18px 16px; text-align: center; }
+.rb-vacio > .rb-foto { width: 160px; margin-bottom: 18px; opacity: .8; }
+.rb-vacio b { display: block; font-size: 17px; }
+.rb-vacio .hint { margin: 6px 0 0; }
+
+/* El alta y la edicion siguen con sus campos de siempre, sobre la noche. */
+.rb-pantalla .input { background: var(--rb-hueco); border-color: var(--gps-vidrio-filo); color: var(--rb-ink); }
+.rb-pantalla .input:focus { border-color: var(--gps-accion); box-shadow: 0 0 0 3px rgba(50, 204, 254, .18); }
+.rb-pantalla .card { background: var(--gps-vidrio); border-color: var(--gps-vidrio-filo); }
+/* Las opciones de Tipo son filas: .card las apilaba en columna y .field label les ponia mayusculas. */
+.rb-pantalla label.row.card { flex-direction: row; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--rb-ink); }
+.rb-pantalla label.row.card:has(input:checked) { border-color: var(--gps-accion); box-shadow: 0 0 16px -6px var(--gps-accion); }
+
+/* ---- el zocalo y la hoja de MAS ------------------------------------------- */
+
+/* El zocalo es una pieza mas de vidrio que flota a 12 px de los bordes, como las hojas del
+   GPS. La caja de #dock no cambia de alto (--alto-zocalo): el mapa encuadra contando con ella. */
+#dock { background: var(--rb-noche); }
+.dock-bar {
+  height: 56px;
+  margin: 0 12px calc(8px + var(--safe-bottom));
+  padding: 0 6px;
+  position: relative;
+  border-top: 0;
+  border-radius: 22px;
+  background: var(--gps-vidrio);
+  border: 1px solid var(--gps-vidrio-filo);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .85), inset 0 1px 0 var(--gps-vidrio-filo);
+}
+.dock-item { width: 48px; height: 48px; border-width: 0; }
+.dock-item.is-active {
+  background: rgba(50, 204, 254, .12);
+  box-shadow: 0 0 0 1.5px rgba(50, 204, 254, .55) inset, 0 0 18px -4px var(--gps-accion);
+}
+.dock-globo { border-color: #0f1820; }
+
+.dock-backdrop { background: rgba(2, 6, 12, .55); }
+.dock-sheet {
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--alto-zocalo) + 4px);
+  padding: 4px 0 6px;
+  border: 1px solid var(--gps-vidrio-filo);
+  border-radius: 26px;
+  background: var(--gps-vidrio);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 20px 40px -18px rgba(0, 0, 0, .85), inset 0 1px 0 var(--gps-vidrio-filo);
+  font-family: var(--gps-ui);
+  transform: translateY(calc(100% + var(--alto-zocalo)));
+}
+.dock-sheet.is-open { transform: translateY(0); }
+.dock-sheet::before {
+  content: "";
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: -1px;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--rb-indigo) 26%, var(--gps-luz) 50%, var(--rb-indigo) 74%, transparent);
+  filter: drop-shadow(0 0 4px var(--rb-indigo));
+}
+.dock-agarre { display: block; width: 40px; height: 4px; margin: 6px auto 4px; border-radius: 2px; background: rgba(255, 255, 255, .25); }
+.dock-row { min-height: 56px; padding: 0 16px; gap: 12px; border-bottom: 0; color: var(--rb-ink); font-weight: 600; }
+.dock-row + .dock-row { border-top: 1px solid var(--rb-filete); }
+.dock-row:active { background: rgba(255, 255, 255, .05); }
+.dock-row > .grow > b { font-size: 16px; font-weight: 600; }
+.dock-row > .grow > .sub { font-weight: 400; color: var(--rb-ink-2); }
+.dock-row-sos > .grow > b { color: #ff6b84; }
+.dock-row-destacada > .grow > b { color: var(--gps-celeste); }
+.dock-row > em { color: var(--rb-ink-2); background: transparent; border: 1px solid var(--gps-vidrio-filo); border-radius: 6px; padding: 3px 7px; letter-spacing: .1em; }
+.dock-teja {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c) 18%, #0b1622);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent) inset, 0 0 16px -5px var(--c);
+}
+.dock-row > .dock-teja { flex: none; }
+.dock-teja svg { width: 26px; height: 26px; }
+.dock-chev { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--rb-ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
