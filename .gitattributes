@@ -1,3 +1,6 @@
 * text=auto
 *.ps1 text eol=crlf
 *.cs  text diff=csharp
+# Los datos del mapa se sirven tal cual: el índice de provincias anota sus bytes, y un CRLF de la
+# copia de Windows le sumaba un byte por renglón (19/11/2026).
+*.geojson text eol=lf

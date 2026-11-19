@@ -86,6 +86,11 @@ test('el reloj: saltar a un capítulo deja el tiempo ahí, andando o en pausa', 
    El guion de verdad
 --------------------------------------------------------------------------- */
 
+// Desde el 17/11/2026 el tráiler es UN corte de unos dos minutos, grabado en el teléfono de verdad
+// (`adb shell screenrecord`, en telefono/): cada toma es un tramo de video y las de texto (apertura,
+// gancho, ecosistema y cierre) dicen qué va en grande. El S.O.S. y el carnet salieron, a pedido del
+// usuario. Estos tests son de ese guion; los de la primera versión (capturas, recorrido largo y corte
+// de 90 s) quedaron con la página vieja.
 test('cada toma del guion tiene acto conocido, globo corto y un medio válido', () => {
   const actos = new Set(ACTOS.map((a) => a.id));
   const ids = new Set();
@@ -96,50 +101,48 @@ test('cada toma del guion tiene acto conocido, globo corto y un medio válido', 
     assert.ok(t.dura > 0, t.id);
     assert.equal(typeof t.corto, 'boolean', t.id);
     assert.ok(typeof t.globo === 'string' && t.globo.length > 0 && t.globo.length <= 90, `${t.id}: globo de ${t.globo?.length}`);
-    assert.ok(['captura', 'texto'].includes(t.medio.tipo), t.id);
-    if (t.medio.tipo === 'captura') assert.match(t.medio.src, /^tomas\/[a-z0-9-]+\.json$/, t.id);
+    assert.ok(['video', 'texto'].includes(t.medio.tipo), t.id);
+    if (t.medio.tipo === 'video') {
+      assert.match(t.medio.src, /^telefono\/[a-z0-9-]+\.mp4$/, t.id);
+      assert.ok(t.medio.desde >= 0 && t.medio.hasta > t.medio.desde, `${t.id}: tramo ${t.medio.desde}-${t.medio.hasta}`);
+    }
   }
 });
 
-test('los actos del guion van en el orden de la spec', () => {
-  assert.deepEqual(ACTOS.map((a) => a.id), ['apertura', 'gps', 'comunidad', 'lugar', 'juegos', 'sos', 'cierre']);
+test('los actos del guion van en el orden de la spec, sin el del S.O.S.', () => {
+  assert.deepEqual(ACTOS.map((a) => a.id), ['apertura', 'gps', 'comunidad', 'lugar', 'juegos', 'cierre']);
   const orden = TOMAS.map((t) => ACTOS.findIndex((a) => a.id === t.acto));
   assert.deepEqual(orden, [...orden].sort((a, b) => a - b), 'las tomas no saltan de acto para atrás');
 });
 
-// El usuario pidió economizar (16/11/2026): sin carnet, sin pantalla de S.O.S., ranking y liga juntos.
-// 16/11/2026, segunda vuelta: el ecosistema se explica en texto, el perfil y los juegos van de un vistazo.
-test('el recorrido completo dura entre 2 minutos y medio y 4 y medio, y ninguna función pasa de 9 segundos', () => {
-  const total = TOMAS.reduce((s, t) => s + t.dura, 0);
-  assert.ok(total >= 150000 && total <= 270000, `dura ${total / 1000} s`);
-  for (const t of TOMAS) if (t.medio.tipo !== 'texto') assert.ok(t.dura <= 9000, `${t.id}: ${t.dura}`);
-});
-
-test('el corte dura entre 75 y 100 segundos y tiene algo de cada acto', () => {
+test('el corte dura entre un minuto y medio y dos y medio, y ninguna toma pasa de 12 segundos', () => {
   const corto = soloCorto(TOMAS);
   const total = corto.reduce((s, t) => s + t.dura, 0);
-  assert.ok(total >= 75000 && total <= 100000, `dura ${total / 1000} s`);
+  assert.ok(total >= 90000 && total <= 150000, `dura ${total / 1000} s`);
+  for (const t of TOMAS) assert.ok(t.dura <= 12000, `${t.id}: ${t.dura}`);
+});
+
+test('el corte tiene algo de cada acto', () => {
+  const corto = soloCorto(TOMAS);
   for (const a of ACTOS) assert.ok(corto.some((t) => t.acto === a.id), `falta el acto ${a.id}`);
 });
 
-test('las tomas de texto dicen qué va en grande, y el guion cubre cada función de la spec', () => {
+test('las tomas de texto dicen qué va en grande, y el guion cubre lo que se eligió mostrar', () => {
   for (const t of TOMAS) if (t.medio.tipo === 'texto') assert.ok(t.grande?.length > 0, t.id);
   const ids = new Set(TOMAS.map((t) => t.id));
-  for (const id of ['ruta-camion', 'red', 'galibos', 'radares', 'capas', 'mapa-3d', 'alternativas', 'viaje', 'reparto', 'corredor',
-    'lugares', 'valorar', 'llegada', 'reportar',
-    'ecosistema', 'perfil', 'chat',
-    'juegos-todos', 'viborita', 'cruza', 'trivia', 'donde', 'sos']) assert.ok(ids.has(id), `falta la toma ${id}`);
+  for (const id of ['apertura', 'gancho', 'ciudad', 'galibos', 'ruta', 'viaje', 'lugares', 'valorar',
+    'ecosistema', 'chat', 'trivia', 'donde', 'cruza', 'cierre']) assert.ok(ids.has(id), `falta la toma ${id}`);
 });
 
-test('lo que el usuario sacó no vuelve: ni el carnet ni la pantalla del S.O.S.', () => {
+test('lo que el usuario sacó no vuelve: ni el carnet ni el S.O.S.', () => {
   assert.ok(!TOMAS.some((t) => t.id === 'carnet'));
-  assert.equal(TOMAS.find((t) => t.id === 'sos').medio.tipo, 'texto', 'el S.O.S. se menciona, no se muestra su pantalla');
+  assert.ok(!TOMAS.some((t) => t.id === 'sos' || t.acto === 'sos'));
 });
 
-test('cada captura del guion tiene su archivo en tomas/', async () => {
+test('cada video del guion tiene su archivo en telefono/', async () => {
   const { existsSync } = await import('node:fs');
   for (const t of TOMAS) {
-    if (t.medio.tipo !== 'captura') continue;
+    if (t.medio.tipo !== 'video') continue;
     assert.ok(existsSync(new URL('../../docs/diseno/trailer-tbf/' + t.medio.src, import.meta.url)), `falta ${t.medio.src}`);
   }
 });

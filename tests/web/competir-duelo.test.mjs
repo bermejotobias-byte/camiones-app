@@ -22,6 +22,11 @@ const S = await import('../../src/TruckNavigator.Api/wwwroot/js/social/pantallas
 const T = await import('../../src/TruckNavigator.Api/wwwroot/js/juegos/trivia/pantallas.js');
 const D = await import('./competir-datos.mjs');
 const { perfilDe } = await import('./social-datos.mjs');
+const { PISTAS } = await import('../../src/TruckNavigator.Api/wwwroot/js/logros.js');
+// Desde la presentación del 17/11/2026 sólo se muestran las pistas con su ilustración 3D
+// (social/pantallas.js, pistasEnOrden): hoy tres de seis.
+const LOGROS_A_LA_VISTA = ['viajes', 'kilometraje', 'repartos', 'nocturnos', 'lugares', 'reportes']
+  .filter((code) => PISTAS[code]?.imagen).length;
 
 const AHORA_MS = D.AHORA_MS;
 const contar = (html, texto) => html.split(texto).length - 1;
@@ -422,9 +427,9 @@ test('logros_dibuja_las_seis_insignias_de_liga_con_las_de_cero_en_gris', () => {
   assert.match(html, /--tier:#c9d6de/, 'la plata también');
 });
 
-test('las insignias de la liga ya no se pierden entre los logros de siempre: son seis más, no seis menos', () => {
+test('las insignias de la liga ya no se pierden entre los logros de siempre: se suman, no los reemplazan', () => {
   const html = S.logrosAjenos(perfilDe({ esVos: false }));
-  assert.equal(contar(html, 'class="so-logro"'), 6, 'los seis logros de la app siguen');
+  assert.equal(contar(html, 'class="so-logro"'), LOGROS_A_LA_VISTA, 'los logros de la app siguen');
   assert.equal(contar(html, 'class="so-record"'), 3, 'y los tres récords');
 });
 
