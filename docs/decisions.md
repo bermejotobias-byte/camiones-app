@@ -4983,5 +4983,12 @@ toca; el perfil y Juegos llegaron después, el mismo día (abajo). Los ocho boce
   le sacaba el centrado, y el camión del dorso era más alto que la vitrina menos su piso, así que se cortaba
   arriba y el chip le tapaba la punta. Hoy el selector es `.so-ficha div span`, los camiones entran enteros y el
   chip va abajo.
+
+**Los pines del origen y el destino (19/11/2026, con una referencia del usuario).** Los círculos con A y B pasan
+a ser gotas con un aro blanco y su sombra (`js/mapa/pines.js`, con test): oscura el origen, celeste el destino.
+**El destino deja de ser rojo**: en el mapa el rojo es *tu camión no pasa* y un destino rojo al lado de un gálibo
+rojo decía dos cosas con el mismo color; por lo mismo el origen deja de ser verde. Los puntitos del buscador
+toman los mismos colores. El marcador se ancla abajo y se corre 5 px para que la punta, y no la sombra, caiga
+en el punto. La bandera a cuadros del viaje no cambia.
 - **Juegos casi no se toca**: en la cabecera el mono se cambia por la ilustración del logro de Kilómetros sobre
   un piso en perspectiva, el título va en cromo y las tarjetas cerradas toman el filo de luz de su color.
