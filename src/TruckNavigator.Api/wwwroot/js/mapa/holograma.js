@@ -239,6 +239,9 @@ function capa(map, alAndar, alFallar) {
       if (animar && !espera) {
         espera = setTimeout(() => {
           espera = null;
+          // Al salir del mapa, map.remove() no siempre pasa por onRemove: este cuadro quedaba
+          // programado y getLayer reventaba sobre el estilo ya borrado.
+          if (map._removed || !map.style) return;
           if (map.getLayer(CAPA)) map.triggerRepaint();
         }, CUADRO_MS);
       }
