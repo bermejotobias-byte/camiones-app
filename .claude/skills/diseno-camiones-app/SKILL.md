@@ -1614,7 +1614,8 @@ conservan. Bocetos aprobados: `docs/diseno/prototipo-rebranding/bocetos.html` (A
   del pase no cambia; el dorso exhibe el camión elegido en una vitrina con piso. Nivel: **un anillo y diez
   tramos**, no barras gordas con el número adentro. Metas: filas de vidrio con teja, cuenta y una barra fina. La
   cuenta: **lista agrupada como la configuración de un teléfono** (etiqueta a la izquierda, valor a la derecha,
-  se edita en la fila, GUARDAR arriba sólo cuando algo cambió). Las dos primeras versiones de nivel y cuenta
+  **todas las filas con el mismo criterio**, el alias incluido; se edita en la fila, GUARDAR arriba sólo cuando
+  algo cambió). Sin *Tu cara* por ahora. Las dos primeras versiones de nivel y cuenta
   no convencieron por poco profesionales. Juegos se tocó lo mínimo: el logro de Kilómetros en lugar del mono.
 
 **Lo que no se tocó**: los textos (salvo el título del acceso y del camión del invitado), el cableado y lo que

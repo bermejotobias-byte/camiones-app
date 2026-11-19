@@ -6935,16 +6935,17 @@ button { font-family: inherit; font-size: inherit; }
 .pase-dorso-foto {
   position: absolute;
   left: 50%;
-  bottom: 34px;
-  width: 178px;
+  bottom: 22px;
+  width: 156px;
   transform: translateX(-50%);
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .7));
   -webkit-box-reflect: below -6px linear-gradient(transparent 62%, rgba(255, 255, 255, .3));
 }
 
 /* Cada ilustración tiene su ancho: el semi es largo, el liviano corto. */
-.pase-dorso-liviano { width: 150px; }
-.pase-dorso-semi { width: 214px; }
+/* Con su alto entero adentro de la vitrina (142 menos 22 de piso) y aire a los costados. */
+.pase-dorso-liviano { width: 132px; }
+.pase-dorso-semi { width: 176px; }
 
 .pase-dorso-silueta {
   width: 150px;
@@ -6956,7 +6957,7 @@ button { font-family: inherit; font-size: inherit; }
 .pase-dorso-tipo {
   position: absolute;
   left: 8px;
-  top: 8px;
+  bottom: 8px;
   z-index: 2;
   display: inline-flex;
   align-items: center;
@@ -7425,7 +7426,7 @@ button { font-family: inherit; font-size: inherit; }
 
 .so-ficha svg { flex: none; }
 .so-ficha div { min-width: 0; }
-.so-ficha span { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: var(--ficha); }
+.so-ficha div span { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: .1em; color: var(--ficha); }
 .so-ficha b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 900; line-height: 1.1; }
 
 .so-titulo-fila { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
@@ -10220,7 +10221,7 @@ p.rb-fila { margin: 0; cursor: default; }
   background: var(--gps-vidrio);
   box-shadow: 0 16px 30px -18px rgba(0, 0, 0, .85), inset 0 1px 0 var(--gps-vidrio-filo), 0 0 22px -14px var(--ficha);
 }
-.so-tuyo .so-ficha span { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--rb-ink-2); }
+.so-tuyo .so-ficha div span { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--rb-ink-2); }
 .so-tuyo .so-ficha b { font-size: 19px; font-weight: 800; }
 /* Un nombre de nivel largo (Repartidor, Leyenda del asfalto) va en dos renglones más chicos, no cortado. */
 .so-ficha-larga b { white-space: normal; font-size: 15px; line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -10325,7 +10326,7 @@ p.rb-fila { margin: 0; cursor: default; }
   text-align: left;
   box-sizing: border-box;
 }
-.pf-fila + .pf-fila, .pf-caras + .pf-fila { border-top: 1px solid var(--rb-filete); }
+.pf-fila + .pf-fila { border-top: 1px solid var(--rb-filete); }
 button.pf-fila, .pf-fila-elegir { cursor: pointer; }
 .pf-fila-etiqueta { flex: 1; color: var(--rb-ink-2); }
 .pf-fila-valor { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
@@ -10353,8 +10354,9 @@ button.pf-fila, .pf-fila-elegir { cursor: pointer; }
 .pf-fila-campo select option { background: #101a22; color: var(--rb-ink); }
 .pf-fila-campo input::placeholder, .pf-fila-campo .pf-vacio { color: var(--gps-accion); font-weight: 600; opacity: 1; }
 .pf-fila-campo:focus-within { background: rgba(50, 204, 254, .06); box-shadow: inset 3px 0 0 var(--gps-accion); }
-.pf-fila-alias .pf-fila-texto input { max-width: none; text-align: left; font-size: 15px; font-weight: 600; }
-.pf-alias-pista { flex: none; max-width: 45%; font-size: 12px; font-weight: 600; color: var(--ok); text-align: right; }
+/* Lo que dice el servidor del alias va en la nota de abajo, delante de la regla. */
+.pf-alias-pista { font-weight: 600; color: var(--ok); }
+.pf-alias-pista:not(:empty)::after { content: " · "; color: var(--rb-ink-3); }
 .pf-nota { margin: 0; padding: 0 4px; font-size: 12px; line-height: 1.4; color: var(--rb-ink-3); }
 
 /* El camión que exhibís: la miniatura 3D, y el selector nativo encima de toda la fila. */
@@ -10372,11 +10374,6 @@ button.pf-fila, .pf-fila-elegir { cursor: pointer; }
 .pf-fila-elegir select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
 /* Tu cara: la fila abre la grilla. */
-.pf-cara { flex: none; width: 38px; height: 38px; margin: 0 7px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: var(--rb-hueco); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
-.pf-caras { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 4px 14px 12px; }
-.pf-caras[hidden] { display: none; }
-.pf-cara-opcion { aspect-ratio: 1; padding: 0; border-radius: 10px; border: 1px solid var(--gps-vidrio-filo); background: var(--rb-hueco); font-size: 17px; cursor: pointer; }
-.pf-cara-opcion.is-on { border-color: var(--gps-accion); box-shadow: 0 0 12px -2px var(--gps-accion); }
 
 .pf-verificado { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #04210f; background: var(--ok); }
 

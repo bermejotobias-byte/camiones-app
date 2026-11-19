@@ -295,7 +295,6 @@ export function profileView(host, { go, puede }) {
   }
 
   function profileMarkup() {
-    const avatar = AVATARS.find((a) => a.id === profile.avatarId) ?? AVATARS[0];
     const camion = trucks.find((t) => t.id === profile.activeTruckId) ?? null;
     const pais = PAISES.find((p) => p.code === profile.nationality);
 
@@ -344,10 +343,11 @@ export function profileView(host, { go, puede }) {
             <p class="pf-etiqueta">Tu pase</p>
             <div class="gps-vidrio pf-lista">
               <label class="pf-fila pf-fila-elegir">
+                <span class="pf-fila-etiqueta">Camión</span>
                 <span class="pf-mini" style="--c:${camion ? fotoDeCamion(camion).color : '#5f7486'}">
                   ${raw(camion ? `<img src="${fotoDeCamion(camion).imagen}" alt="">` : '')}
                 </span>
-                <span class="pf-fila-texto"><small>Camión que exhibís</small><b id="camion-nombre">${camion?.name ?? 'Ninguno'}</b></span>
+                <span class="pf-fila-valor" id="camion-nombre">${camion?.name ?? 'Ninguno'}</span>
                 <i class="pf-chev"></i>
                 <!-- El selector nativo: el telefono pone su hoja con la lista. -->
                 <select id="activeTruck" aria-label="Camión que exhibís">
@@ -356,29 +356,16 @@ export function profileView(host, { go, puede }) {
                     <option value="${t.id}" ${profile.activeTruckId === t.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join(''))}
                 </select>
               </label>
-              <button type="button" class="pf-fila" id="cara">
-                <span class="pf-cara" id="cara-actual">${avatar.glyph}</span>
-                <span class="pf-fila-texto"><small>Tu cara</small><b>Cambiar</b></span>
-                <i class="pf-chev"></i>
-              </button>
-              <div class="pf-caras" id="avatars" hidden>
-                ${raw(AVATARS.map((option) => `
-                  <button type="button" class="pf-cara-opcion ${option.id === avatar.id ? 'is-on' : ''}"
-                          data-avatar="${option.id}">${option.glyph}</button>`).join(''))}
-              </div>
             </div>
           </div>
 
           <div class="pf-grupo">
             <p class="pf-etiqueta">Identidad</p>
             <div class="gps-vidrio pf-lista">
-              <label class="pf-fila pf-fila-campo pf-fila-alias">
-                <span class="pf-fila-texto">
-                  <small>Alias</small>
-                  <input id="alias" value="${profile.alias ?? ''}" placeholder="elgaucho" maxlength="20"
-                         autocapitalize="off" autocorrect="off">
-                </span>
-                <span class="pf-alias-pista" id="alias-hint"></span>
+              <label class="pf-fila pf-fila-campo">
+                <span class="pf-fila-etiqueta">Alias</span>
+                <input id="alias" value="${profile.alias ?? ''}" placeholder="Agregar" maxlength="20"
+                       autocapitalize="off" autocorrect="off">
               </label>
               <label class="pf-fila pf-fila-campo">
                 <span class="pf-fila-etiqueta">Nombre</span>
@@ -389,7 +376,7 @@ export function profileView(host, { go, puede }) {
                 <input id="lastName" value="${profile.lastName ?? ''}" maxlength="80" placeholder="Agregar">
               </label>
             </div>
-            <p class="pf-nota">El alias es único: letras, números, punto y guion bajo.</p>
+            <p class="pf-nota"><b class="pf-alias-pista" id="alias-hint"></b>El alias es único: letras, números, punto y guion bajo.</p>
           </div>
 
           <div class="pf-grupo">
@@ -544,20 +531,6 @@ export function profileView(host, { go, puede }) {
       mini.innerHTML = elegido ? `<img src="${fotoDeCamion(elegido).imagen}" alt="">` : '';
     });
 
-    // Tu cara: la fila abre la grilla de caras, y elegir una la pone en la fila.
-    q(host, '#cara').addEventListener('click', () => { q(host, '#avatars').hidden = !q(host, '#avatars').hidden; });
-
-    q(host, '#avatars').addEventListener('click', (event) => {
-      const button = event.target.closest('[data-avatar]');
-      if (!button) return;
-
-      chosenAvatar = button.dataset.avatar;
-      q(host, '#cara-actual').textContent = button.textContent;
-      hayCambios();
-
-      q(host, '#avatars').querySelectorAll('[data-avatar]')
-        .forEach((node) => node.classList.toggle('is-on', node === button));
-    });
 
     // Cambiar la contraseña es el mismo enlace por correo de "¿Olvidaste la contraseña?".
     q(host, '#clave').addEventListener('click', async () => {

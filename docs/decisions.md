@@ -4973,8 +4973,15 @@ toca; el perfil y Juegos llegaron después, el mismo día (abajo). Los ocho boce
 - **Nivel y metas** (`js/perfil-piezas.js`, con su test): un anillo con el avance dentro del nivel, el próximo
   nivel con lo que falta y diez tramos por las metas del nivel; las metas son filas de vidrio con su teja, la
   cuenta y una barra fina. Las cuatro pistas que se muestran son kilometraje, viajes, repartos y nocturnos.
-- **Los datos de la cuenta son una lista agrupada**, como la configuración de un teléfono: Tu pase (camión y
-  cara), Identidad, Datos personales (con la nota de que no salen en el pase) y Cuenta. Se edita en la fila y
-  GUARDAR arriba se prende recién cuando algo cambió. Los ids del formulario no cambiaron.
+- **Los datos de la cuenta son una lista agrupada**, como la configuración de un teléfono: Tu pase (el camión),
+  Identidad, Datos personales (con la nota de que no salen en el pase) y Cuenta. **Todas las filas con un mismo
+  criterio**: la etiqueta a la izquierda y el valor a la derecha, del mismo tamaño; el alias también, y lo que
+  dice el servidor de él (*Disponible*) va en la nota de abajo. Se edita en la fila y GUARDAR arriba se prende
+  recién cuando algo cambió. *Tu cara* salió por ahora, a pedido del usuario: el `avatarId` guardado se sigue
+  mandando tal cual al guardar, así no se pierde.
+- **Dos detalles que encontró el usuario**: `.so-ficha span` le pegaba también a la teja (que es un `span`) y
+  le sacaba el centrado, y el camión del dorso era más alto que la vitrina menos su piso, así que se cortaba
+  arriba y el chip le tapaba la punta. Hoy el selector es `.so-ficha div span`, los camiones entran enteros y el
+  chip va abajo.
 - **Juegos casi no se toca**: en la cabecera el mono se cambia por la ilustración del logro de Kilómetros sobre
   un piso en perspectiva, el título va en cromo y las tarjetas cerradas toman el filo de luz de su color.
