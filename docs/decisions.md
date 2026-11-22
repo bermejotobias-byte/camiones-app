@@ -4992,3 +4992,28 @@ toman los mismos colores. El marcador se ancla abajo y se corre 5 px para que la
 en el punto. La bandera a cuadros del viaje no cambia.
 - **Juegos casi no se toca**: en la cabecera el mono se cambia por la ilustración del logro de Kilómetros sobre
   un piso en perspectiva, el título va en cromo y las tarjetas cerradas toman el filo de luz de su color.
+
+## AD-70 · Las esquinas se buscan en un índice propio, no en Photon
+
+**22/11/2026, lo encontró el usuario:** buscando "cabezon y constituyentes" y "cabezon y zamudio" en Villa
+Pueyrredón no apareció la esquina. **Photon no sabe de intersecciones**: lo que parecían cruces ("Zamudio y Habana")
+eran paradas de colectivo que se llaman así, y sin parada salían cruces de Zamudio con otras calles.
+
+- **El índice sale del PBF que ya está** (`routing/argentina-latest.osm.pbf`), con el lector de
+  `fetch-red-provincias.mjs`: cada nodo que comparten dos calles (de `motorway` a `living_street`, más las
+  peatonales) de distinto nombre. Los de un mismo par a menos de 200 m son uno (una avenida de doble mano cruza en
+  dos o cuatro nodos). 364 mil cruces en el rectángulo, 4 MB comprimido, 19 s de generación. Se descartó Overpass:
+  el público rechaza consultas automáticas (406) y en el teléfono sería un servicio más que puede no contestar.
+- **Va embebido en el servidor**, como los puentes; el teléfono no cambia. Se carga en el primer pedido (~0,7 s) y
+  cada búsqueda tarda decenas de milisegundos.
+- **Primero las esquinas, después Photon.** "A y B", "A e B", "A esquina B", "A esq. B", "A & B" y "A/B" se parten en
+  dos calles; cada palabra buscada tiene que ser el principio de una del nombre (sin tildes, sin "avenida", "calle",
+  "general" ni artículos, de los dos lados) y los números van enteros, porque en La Plata la 5 no es la 50. Se ordenan
+  por cercanía al camión o al centro del mapa. **Con una esquina encontrada no se le pregunta a Photon**: sus "A y B"
+  son paradas, y así una esquina se encuentra aunque el Photon público no conteste. Lo que no es un cruce, o un cruce
+  que no está, sigue a Photon como siempre.
+- **La zona**: el barrio (`place` suburb, neighbourhood o quarter) a 3 km o menos y, adentro del anillo de
+  `LimiteDeCaba`, *Ciudad Autónoma de Buenos Aires*; afuera, la localidad a 20 km o menos y la provincia. Con la
+  localidad más cercana a secas, Villa Pueyrredón salía como Villa Maipú.
+- **Lo que queda**: el Photon público sigue siendo el de todo lo demás, y el 22/11/2026 tardó los 15 s y cortó
+  varias veces seguidas. Autohospedarlo (§3 de data-sources) sigue pendiente.

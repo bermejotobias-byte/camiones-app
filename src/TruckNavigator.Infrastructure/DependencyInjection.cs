@@ -74,7 +74,13 @@ public static class DependencyInjection
                 client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
             });
 
-        services.AddHttpClient<IPlaceSearch, PhotonPlaceSearch>((provider, client) =>
+        // Las esquinas las busca el indice propio y lo demas Photon (22/11/2026): Photon no sabe de cruces.
+        services.AddTransient<IPlaceSearch>(provider => new BuscadorConCruces(
+            provider.GetRequiredService<PhotonPlaceSearch>(),
+            CrucesDeArchivo.Indice,
+            provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<GeocodingOptions>>()));
+
+        services.AddHttpClient<PhotonPlaceSearch>((provider, client) =>
         {
             var options = provider
                 .GetRequiredService<Microsoft.Extensions.Options.IOptions<GeocodingOptions>>()
