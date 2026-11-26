@@ -36,6 +36,9 @@ const METODOS_TECNICOS = new Set([
   'getPropertyValue', 'setProperty', 'removeProperty', 'matchMedia', 'log', 'rastro'
 ]);
 
+/** Los métodos técnicos de los que sólo el primer argumento es código. */
+const SOLO_EL_PRIMERO = new Set(['replace', 'replaceAll']);
+
 const NO_SON_LLAMADAS = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'await', 'with', 'void', 'delete', 'new', 'in', 'of', 'case']);
 const ANTES_DE_REGEX = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
 
@@ -310,8 +313,9 @@ function escape(codigo, i) {
 
 /**
  * Las claves que usa el código: el primer argumento de `t` y `clave`, los dos primeros de `tn`.
- * Devuelve `{ claves: [{ texto, linea }], errores: [{ linea, motivo }] }`. Un argumento que no es
- * literal (una variable) no es error: su texto tiene que estar marcado con `clave()` donde nace.
+ * Devuelve `{ claves: [{ texto, linea }], errores: [{ linea, motivo }] }`. Un argumento sin
+ * literales (una variable) no es error: su texto tiene que estar marcado con `clave()` donde nace.
+ * Un literal dentro de una expresión en ese argumento (`t(on ? 'A' : 'B')`) sí lo es.
  */
 export function llamadasDeTexto(codigo) {
   const claves = [];
@@ -319,10 +323,13 @@ export function llamadasDeTexto(codigo) {
 
   for (const lit of escanear(codigo)) {
     if (!FUNCIONES_DE_TEXTO.has(lit.llamada) || lit.argumento >= ARGUMENTOS_CLAVE[lit.llamada]) continue;
-    if (!lit.empiezaArgumento) continue;
 
     if (lit.interpolada) {
       errores.push({ linea: lit.linea, motivo: `${lit.llamada}() con una plantilla con \${}: la clave nunca coincide. Va con marcadores: ${lit.crudo}` });
+    } else if (!lit.empiezaArgumento) {
+      // `t(on ? 'A' : 'B')`, `t(x || 'Sin nombre')`: el literal nunca llega al diccionario y en pt
+      // sale en español con el candado en verde.
+      errores.push({ linea: lit.linea, motivo: `${lit.llamada}() con un literal metido en una expresión: la clave tiene que ser un literal solo, \`cond ? t('A') : t('B')\`. ${lit.crudo}` });
     } else if (!lit.entero) {
       errores.push({ linea: lit.linea, motivo: `${lit.llamada}() con un texto armado: la clave tiene que ser un literal solo. ${lit.crudo}` });
     } else {
@@ -473,7 +480,9 @@ export function detallesSinTraducir(codigo) {
     if (lit.noTraducir || lit.esClave || lit.comparado) continue;
     if (FUNCIONES_DE_TEXTO.has(lit.llamada)) continue;
     if (lit.dentroDe.some((c) => c.startsWith('console.'))) continue;
-    if (lit.llamada && METODOS_TECNICOS.has(lit.llamada.split('.').pop())) continue;
+    const metodo = lit.llamada?.split('.').pop();
+    // De replace sólo se excusa lo que busca: lo que pone puede ser texto que se ve.
+    if (metodo && METODOS_TECNICOS.has(metodo) && !(SOLO_EL_PRIMERO.has(metodo) && lit.argumento > 0)) continue;
     if (['from', 'import', 'case'].includes(lit.anterior)) continue;
 
     const candidatos = pareceMarcado(lit.texto) ? textosDelMarcado(lit.texto) : [lit.texto];

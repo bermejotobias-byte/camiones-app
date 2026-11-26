@@ -253,6 +253,28 @@ test('llamadasDeTexto saca las claves y rechaza lo que nunca coincide', () => {
   assert.match(errores[1].motivo, /armado/);
 });
 
+test('llamadasDeTexto rechaza un literal metido en una expresión: nunca llega al diccionario', () => {
+  for (const codigo of [
+    "t(on ? 'Siguiendo' : 'Seguir');",
+    "t(x || 'Sin nombre');",
+    "tn('{n} parada', n > 1 ? 'Varias paradas' : 'x', n);",
+    "clave(cond && 'Gomería');"
+  ]) {
+    const { claves, errores } = llamadasDeTexto(codigo);
+    assert.ok(errores.length >= 1, codigo);
+    assert.ok(errores.every((e) => /literal solo/.test(e.motivo)), codigo);
+    assert.ok(!claves.some((c) => c.texto !== '{n} parada'), codigo);
+  }
+  // Lo que va en otros argumentos no es clave: los valores sí pueden armarse.
+  assert.deepEqual(llamadasDeTexto("t('Hola, {alias}', { alias: x || 'vos' });").errores, []);
+  assert.deepEqual(llamadasDeTexto("cond ? t('A') : t('B');").errores, []);
+});
+
+test('replace sólo excusa lo que busca, no lo que pone', () => {
+  assert.deepEqual(literalesSinTraducir("s.replace('{x}', 'Texto visible');"), ['Texto visible']);
+  assert.deepEqual(literalesSinTraducir("s.replaceAll('Gral.', 'General');"), ['General']);
+});
+
 test('marcadores', () => {
   assert.deepEqual(marcadores('Faltan {n} km a {destino}, {n}'), ['{destino}', '{n}']);
   assert.deepEqual(marcadores('Sin nada'), []);
