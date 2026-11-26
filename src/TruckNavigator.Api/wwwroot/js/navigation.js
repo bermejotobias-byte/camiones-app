@@ -9,6 +9,8 @@
  * recorridos sinteticos en vez de manejando un camion.
  */
 
+import { t, clave } from './i18n.js';
+
 const EARTH_RADIUS = 6_371_008.8;
 const RAD = Math.PI / 180;
 
@@ -456,21 +458,22 @@ export function pendingAnnouncement(state, previous, alreadySaid) {
    Texto de las maniobras
 --------------------------------------------------------------------------- */
 
+/* El catálogo se arma al cargar el módulo: son claves, y la frase se traduce al decirla. */
 const MANEUVER_VERBS = {
-  Continue: 'Seguí derecho',
-  SlightLeft: 'Girá suave a la izquierda',
-  Left: 'Girá a la izquierda',
-  SharpLeft: 'Girá fuerte a la izquierda',
-  SlightRight: 'Girá suave a la derecha',
-  Right: 'Girá a la derecha',
-  SharpRight: 'Girá fuerte a la derecha',
-  KeepLeft: 'Mantenete a la izquierda',
-  KeepRight: 'Mantenete a la derecha',
-  UTurn: 'Date la vuelta',
-  Roundabout: 'Entrá a la rotonda',
-  Waypoint: 'Llegaste al punto',
-  Finish: 'Llegaste',
-  Unknown: 'Seguí la ruta'
+  Continue: clave('Seguí derecho'),
+  SlightLeft: clave('Girá suave a la izquierda'),
+  Left: clave('Girá a la izquierda'),
+  SharpLeft: clave('Girá fuerte a la izquierda'),
+  SlightRight: clave('Girá suave a la derecha'),
+  Right: clave('Girá a la derecha'),
+  SharpRight: clave('Girá fuerte a la derecha'),
+  KeepLeft: clave('Mantenete a la izquierda'),
+  KeepRight: clave('Mantenete a la derecha'),
+  UTurn: clave('Date la vuelta'),
+  Roundabout: clave('Entrá a la rotonda'),
+  Waypoint: clave('Llegaste al punto'),
+  Finish: clave('Llegaste'),
+  Unknown: clave('Seguí la ruta')
 };
 
 /* ---------------------------------------------------------------------------
@@ -545,33 +548,37 @@ export function maneuverArrowPath(prepared, index, { before = 25, after = 45 } =
 export function speakableInstruction(instruction, meters) {
   if (!instruction) return '';
 
-  const verb = MANEUVER_VERBS[instruction.kind] ?? MANEUVER_VERBS.Unknown;
-  const street = instruction.streetName ? ` por ${instruction.streetName}` : '';
+  const verb = t(MANEUVER_VERBS[instruction.kind] ?? MANEUVER_VERBS.Unknown);
+  const calle = instruction.streetName;
 
   if (instruction.kind === 'Finish') {
-    return meters <= 80 ? 'Llegaste a destino.' : `Llegás a destino en ${roundDistance(meters)}.`;
+    return meters <= 80 ? t('Llegaste a destino.') : t('Llegás a destino en {distancia}.', { distancia: roundDistance(meters) });
   }
 
   if (instruction.kind === 'Roundabout' && instruction.exitNumber) {
-    return `En ${roundDistance(meters)}, tomá la salida ${instruction.exitNumber} de la rotonda.`;
+    return t('En {distancia}, tomá la salida {salida} de la rotonda.', { distancia: roundDistance(meters), salida: instruction.exitNumber });
   }
 
   if (meters <= 80) {
-    return `${verb}${street}.`;
+    return calle ? t('{verbo} por {calle}.', { verbo: verb, calle }) : `${verb}.`;
   }
 
-  return `En ${roundDistance(meters)}, ${lowerFirst(verb)}${street}.`;
+  const distancia = roundDistance(meters);
+  const verbo = lowerFirst(verb);
+  return calle
+    ? t('En {distancia}, {verbo} por {calle}.', { distancia, verbo, calle })
+    : t('En {distancia}, {verbo}.', { distancia, verbo });
 }
 
 function roundDistance(meters) {
   if (meters >= 1000) {
     const km = meters / 1000;
-    return km >= 10 ? `${Math.round(km)} kilómetros` : `${km.toFixed(1).replace('.', ',')} kilómetros`;
+    return t('{n} kilómetros', { n: km >= 10 ? Math.round(km) : km.toFixed(1).replace('.', ',') });
   }
 
   // A múltiplos de 50: nadie escucha "en 287 metros".
   const rounded = Math.max(50, Math.round(meters / 50) * 50);
-  return `${rounded} metros`;
+  return t('{n} metros', { n: rounded });
 }
 
 const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -822,15 +829,15 @@ export function speakableAlert(alert) {
     // Informativo por construccion: un galibo mas bajo que el camion no llega a
     // estar sobre una ruta calculada para el.
     const altura = alert.metres.toFixed(2).replace('.', ',');
-    return `Gálibo de ${altura} metros adelante. Pasás.`;
+    return t('Gálibo de {altura} metros adelante. Pasás.', { altura });
   }
 
   if (alert.tipo === 'paso') {
-    return 'Paso a nivel adelante.';
+    return t('Paso a nivel adelante.');
   }
 
   if (alert.tipo === 'radar') {
-    return 'Radar de velocidad adelante.';
+    return t('Radar de velocidad adelante.');
   }
 
   if (alert.tipo === 'reporte') {
@@ -840,17 +847,18 @@ export function speakableAlert(alert) {
   return null;
 }
 
+/* Claves: se traducen al decir la frase. */
 const NOMBRE_DE_REPORTE = {
-  Accident: 'Accidente',
-  Traffic: 'Tránsito',
-  Checkpoint: 'Control',
-  Police: 'Policía',
-  Camera: 'Cámara',
-  Roadworks: 'Obra',
-  Pothole: 'Bache',
-  Hazard: 'Peligro',
-  RoadClosed: 'Calle cerrada',
-  LowClearance: 'Gálibo'
+  Accident: clave('Accidente'),
+  Traffic: clave('Tránsito'),
+  Checkpoint: clave('Control'),
+  Police: clave('Policía'),
+  Camera: clave('Cámara'),
+  Roadworks: clave('Obra'),
+  Pothole: clave('Bache'),
+  Hazard: clave('Peligro'),
+  RoadClosed: clave('Calle cerrada'),
+  LowClearance: clave('Gálibo')
 };
 
 /**
@@ -859,17 +867,18 @@ const NOMBRE_DE_REPORTE = {
  * es lo unico que importa oir a tiempo.
  */
 function fraseDeReporte(alert) {
-  const nombre = NOMBRE_DE_REPORTE[alert.subtipo] ?? 'Reporte';
+  const nombre = t(NOMBRE_DE_REPORTE[alert.subtipo] ?? clave('Reporte'));
 
   if (alert.subtipo === 'RoadClosed') {
-    return alert.validated ? 'Calle cerrada confirmada adelante.' : 'Calle cerrada reportada adelante, sin confirmar.';
+    return alert.validated ? t('Calle cerrada confirmada adelante.') : t('Calle cerrada reportada adelante, sin confirmar.');
   }
 
   if (alert.subtipo === 'LowClearance' && Number.isFinite(alert.value)) {
     const metros = Number(alert.value).toFixed(2).replace('.', ',');
-    const pasa = alert.forYourTruck === 'incompatible' ? 'Tu camión no pasa.' : 'Pasás.';
-    return `Gálibo reportado de ${metros} metros adelante. ${pasa}`;
+    return alert.forYourTruck === 'incompatible'
+      ? t('Gálibo reportado de {metros} metros adelante. Tu camión no pasa.', { metros })
+      : t('Gálibo reportado de {metros} metros adelante. Pasás.', { metros });
   }
 
-  return `${nombre} adelante.`;
+  return t('{nombre} adelante.', { nombre });
 }

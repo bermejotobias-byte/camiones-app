@@ -114,7 +114,7 @@ export function duracionLegible(minutos) {
 
   const horas = Math.floor(total / 60);
   const resto = total % 60;
-  return resto ? /* no-traducir */ `${horas} h ${resto} min` : `${horas} h`;
+  return resto ? t('{h} h {m} min', { h: horas, m: resto }) : t('{h} h', { h: horas });
 }
 
 /* ---------------------------------------------------------------------------

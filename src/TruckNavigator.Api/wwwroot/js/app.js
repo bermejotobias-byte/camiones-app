@@ -22,6 +22,7 @@ import { hojaDeCuenta } from './cuenta.js';
 import { icono } from './iconos.js';
 import { fondoDeNoche, teja, NEON } from './rebranding.js';
 import { idiomaView } from './entrada/idioma.js';
+import { cambiarIdioma } from './cambiar-idioma.js';
 import { reportesView } from './views/reportes.js';
 import { authView } from './views/auth.js';
 import { navigateView } from './views/navigate.js';
@@ -153,13 +154,17 @@ const ROUTES = {
   // De donde salen los datos. Hasta el 30/09/2026 era la puerta de la app.
   fuentes: (host) => fuentesView(host, { alVolver: () => history.back() }),
 
-  // El idioma, fuera de la entrada: la misma pantalla, con lo elegido puesto.
+  // El idioma, fuera de la entrada: la misma pantalla, con lo elegido puesto. Con un idioma nuevo se
+  // vuelve a pedir el viaje abierto, como al abrir la app: su ruta trae los textos del servidor en el
+  // idioma de antes, y el mapa lo retoma al montarse (Review Focus 2 de la spec del portugués).
   idioma: (host) => idiomaView(host, {
     chip: null,
-    onContinuar: (elegido) => {
-      savePrefs({ idioma: elegido });
-      history.back();
-    }
+    onContinuar: (elegido) => cambiarIdioma(elegido, {
+      anterior: prefs.idioma,
+      guardar: (idioma) => savePrefs({ idioma }),
+      retomarViaje: isSignedIn() ? loadActiveTrip : undefined,
+      volver: () => history.back()
+    })
   })
 };
 
