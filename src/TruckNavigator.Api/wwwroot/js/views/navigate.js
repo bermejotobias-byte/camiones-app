@@ -2182,7 +2182,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
       // Se comprueba que el usuario no haya cambiado el origen mientras tanto:
       // resolver la direccion tarda, y pisarle lo que eligio seria peor que no
       // mostrar la calle.
-      if (place && origin?.label === 'Tu ubicación actual') {
+      // Por la marca y la posición, no por la etiqueta: la etiqueta está en el idioma de cada uno.
+      if (place && origin?.actual && origin.lat === point.lat && origin.lng === point.lng) {
         origin = { ...point, label: place.label, actual: true };
         drawSheet();
       }

@@ -11,14 +11,32 @@
  *
  * El invitado no tiene viaje en el servidor: quien llama no le pasa `retomarViaje`, y el suyo sigue
  * en memoria como estaba.
- *
+ */
+
+import { ponerIdiomaDelDocumento } from './i18n.js';
+
+/** El cambio que está en curso: con los puentes, pedir el viaje tarda segundos. */
+let enCurso = null;
+
+/**
  * @param {string} elegido el idioma nuevo
  * @param {{ anterior: string|null, guardar: (idioma: string) => void,
- *   retomarViaje?: () => Promise<void>|void, volver: () => void }} deps
+ *   retomarViaje?: () => Promise<void>|void, sigueAca?: () => boolean, volver: () => void }} deps
+ *   `sigueAca` dice si la pantalla del idioma sigue a la vista: si mientras se pedía el viaje la
+ *   persona ya volvió (el atrás de Android), volver otra vez la sacaría de donde está.
+ * @returns {Promise<void>} un segundo toque mientras tanto recibe el mismo cambio y no vuelve dos veces
  */
-export async function cambiarIdioma(elegido, { anterior, guardar, retomarViaje, volver }) {
+export function cambiarIdioma(elegido, deps) {
+  if (enCurso) return enCurso;
+
+  enCurso = cambiar(elegido, deps).finally(() => { enCurso = null; });
+  return enCurso;
+}
+
+async function cambiar(elegido, { anterior, guardar, retomarViaje, sigueAca, volver }) {
   // Primero se guarda: el pedido del viaje sale con la cabecera del idioma nuevo.
   guardar(elegido);
+  ponerIdiomaDelDocumento();
 
   if (elegido !== anterior && retomarViaje) {
     try {
@@ -28,5 +46,20 @@ export async function cambiarIdioma(elegido, { anterior, guardar, retomarViaje, 
     }
   }
 
+  if (sigueAca?.() === false) return;
   volver();
+}
+
+/**
+ * La ruta con que queda el viaje después de volver a pedirlo. Si el servidor devuelve el MISMO viaje
+ * sin ruta (el motor caído, el camión borrado), se queda la que había: volver a pedir no puede dejar
+ * sin guía a un viaje que la tenía. Si el servidor dice que no hay viaje, o es otro, manda él.
+ *
+ * @param {{ trip: object|null, route: object|null }} antes
+ * @param {{ trip: object|null, route: object|null }} despues
+ */
+export function conservarRuta(antes, despues) {
+  if (despues.route) return despues.route;
+  if (despues.trip && antes.trip && despues.trip.id === antes.trip.id) return antes.route ?? null;
+  return null;
 }

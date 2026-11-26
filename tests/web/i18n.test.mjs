@@ -134,6 +134,28 @@ test('<html lang> acompaña al idioma', async () => {
   }
 });
 
+test('<html lang> cambia al guardar el idioma desde su pantalla', async () => {
+  const { cambiarIdioma } = await import('../../src/TruckNavigator.Api/wwwroot/js/cambiar-idioma.js');
+  const raiz = { lang: 'es' };
+  globalThis.document = { documentElement: raiz };
+  fijarIdioma(null);
+  const antes = prefs.idioma;
+  try {
+    await cambiarIdioma('pt', { anterior: antes, guardar: (idioma) => savePrefs({ idioma }), volver: () => {} });
+    assert.equal(raiz.lang, 'pt-BR');
+    await cambiarIdioma('es', { anterior: 'pt', guardar: (idioma) => savePrefs({ idioma }), volver: () => {} });
+    assert.equal(raiz.lang, 'es');
+  } finally {
+    savePrefs({ idioma: antes });
+    delete globalThis.document;
+  }
+
+  // La entrada guarda el idioma por su lado: también lo pone en el documento.
+  const fs = await import('node:fs');
+  const entrada = fs.readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/entrada/entrada.js', import.meta.url), 'utf8');
+  assert.match(entrada, /savePrefs\(\{ idioma \}\);\s*ponerIdiomaDelDocumento\(\);/);
+});
+
 test('el pedido a la API dice el idioma', async (t) => {
   const pedidos = [];
   const antes = globalThis.fetch;

@@ -12,6 +12,7 @@
  */
 
 import { savePrefs } from '../store.js';
+import { ponerIdiomaDelDocumento } from '../i18n.js';
 import { bienvenidaView } from './bienvenida.js';
 import { idiomaView } from './idioma.js';
 import { condicionesView } from './condiciones.js';
@@ -73,6 +74,7 @@ export function entradaView(host, { paso, onListo, verFuentes, crearCuenta }) {
       chip: chipDePaso('idioma'),
       onContinuar: (idioma) => {
         savePrefs({ idioma });
+        ponerIdiomaDelDocumento();
         onListo(pasoSiguiente('idioma'));
       }
     });

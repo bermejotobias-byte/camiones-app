@@ -22,7 +22,7 @@ import { hojaDeCuenta } from './cuenta.js';
 import { icono } from './iconos.js';
 import { fondoDeNoche, teja, NEON } from './rebranding.js';
 import { idiomaView } from './entrada/idioma.js';
-import { cambiarIdioma } from './cambiar-idioma.js';
+import { cambiarIdioma, conservarRuta } from './cambiar-idioma.js';
 import { reportesView } from './views/reportes.js';
 import { authView } from './views/auth.js';
 import { navigateView } from './views/navigate.js';
@@ -162,7 +162,9 @@ const ROUTES = {
     onContinuar: (elegido) => cambiarIdioma(elegido, {
       anterior: prefs.idioma,
       guardar: (idioma) => savePrefs({ idioma }),
-      retomarViaje: isSignedIn() ? loadActiveTrip : undefined,
+      retomarViaje: isSignedIn() ? retomarViajeAbierto : undefined,
+      // Con el atrás de Android en medio del pedido ya se volvió: otro history.back() saldría de más.
+      sigueAca: () => partirHash(location.hash).nombre === 'idioma',
       volver: () => history.back()
     })
   })
@@ -800,6 +802,17 @@ async function loadActiveTrip() {
   } catch (error) {
     console.error('No se pudo consultar el viaje abierto:', error);
   }
+}
+
+/**
+ * Vuelve a pedir el viaje abierto (al cambiar de idioma), sin dejarlo sin ruta: si el servidor
+ * devuelve el mismo viaje sin ruta, se queda la que estaba en memoria.
+ */
+async function retomarViajeAbierto() {
+  const antes = { trip: state.activeTrip, route: state.activeRoute };
+  await loadActiveTrip();
+  const ruta = conservarRuta(antes, { trip: state.activeTrip, route: state.activeRoute });
+  if (ruta !== state.activeRoute) setState({ activeRoute: ruta });
 }
 
 /**
