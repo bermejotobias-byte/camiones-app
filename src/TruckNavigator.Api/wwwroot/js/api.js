@@ -6,6 +6,8 @@
  * errores del servidor a algo que se le pueda mostrar a una persona.
  */
 
+import { cabeceraIdioma } from './i18n.js';
+
 const STORAGE_KEY = 'tn.session';
 
 /**
@@ -121,7 +123,8 @@ function describe(problem, status) {
  * asi que se piden aca y se muestran con URL.createObjectURL).
  */
 async function request(method, path, { body, form, blob = false, auth = true, retryOn401 = true } = {}) {
-  const headers = {};
+  // El servidor contesta en el idioma elegido; sin la cabecera (la app ya instalada), en español.
+  const headers = { 'Accept-Language': cabeceraIdioma() };
 
   if (body !== undefined && form === undefined) headers['Content-Type'] = 'application/json';
   if (auth && session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;

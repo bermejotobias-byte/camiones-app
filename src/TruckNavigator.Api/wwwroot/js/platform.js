@@ -18,6 +18,7 @@
  */
 
 import { alCambiarLaSesion, currentSession } from './api.js';
+import { localeIntl } from './i18n.js';
 
 /**
  * Hosts virtuales que usan los WebView embebidos para servir los assets.
@@ -434,7 +435,7 @@ export function speak(text) {
   if (!('speechSynthesis' in window)) return;
 
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'es-AR';
+  utterance.lang = localeIntl();
   utterance.rate = 1.05;
 
   // Una indicacion vieja que sigue sonando mientras aparece la siguiente es
