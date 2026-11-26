@@ -20,26 +20,27 @@ import { calcomania, dibujo, pildora } from './piezas.js';
 import { CATEGORIAS } from './buscar.js';
 import { seccionReportar } from './reportes.js';
 import { escapeHtml } from '../ui.js';
+import { t, clave } from '../i18n.js';
 
 /** Los limites del nombre son los del dominio (PoiContribution). */
 export const LARGO_MINIMO = 3;
 export const LARGO_MAXIMO = 80;
 
 const EN_SINGULAR = {
-  gomeria: 'Gomería',
-  taller: 'Taller',
-  estacion: 'Estación de servicio',
-  comer: 'Lugar para comer',
-  auxilio: 'Auxilio pesado',
-  playa: 'Playa de camiones'
+  gomeria: clave('Gomería'),
+  taller: clave('Taller'),
+  estacion: clave('Estación de servicio'),
+  comer: clave('Lugar para comer'),
+  auxilio: clave('Auxilio pesado'),
+  playa: clave('Playa de camiones')
 };
 
 /** Por que no sirve un nombre, o null si sirve. Se dice antes de mandar. */
 export function nombreValido(nombre) {
   const limpio = String(nombre ?? '').trim();
-  if (!limpio) return 'Poné el nombre del lugar.';
-  if (limpio.length < LARGO_MINIMO) return 'El nombre es muy corto.';
-  if (limpio.length > LARGO_MAXIMO) return 'El nombre es muy largo.';
+  if (!limpio) return t('Poné el nombre del lugar.');
+  if (limpio.length < LARGO_MINIMO) return t('El nombre es muy corto.');
+  if (limpio.length > LARGO_MAXIMO) return t('El nombre es muy largo.');
   return null;
 }
 
@@ -48,20 +49,20 @@ export function hojaAportar() {
   return `
   <div class="gps-manija"></div>
   <div class="gps-aportar-titulo">
-    <b>¿Qué ves?</b>
-    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 16, 2.4)}</button>
+    <b>${t('¿Qué ves?')}</b>
+    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="${t('Cerrar')}">${dibujo('cerrar', 16, 2.4)}</button>
   </div>
-  <p class="gps-aportar-sub">Se marca donde estás ahora</p>
+  <p class="gps-aportar-sub">${t('Se marca donde estás ahora')}</p>
   <div class="gps-agrega">
     <div class="gps-agrega-cabeza">
       <span class="gps-agrega-ico">${dibujo('pinMas', 24, 2.2)}</span>
-      <span><b>Agregar un lugar</b><small>Se guarda como aporte de la comunidad, con tu voto. <em class="gps-premio">+10 EXP</em></small></span>
+      <span><b>${t('Agregar un lugar')}</b><small>${t('Se guarda como aporte de la comunidad, con tu voto.')} <em class="gps-premio">+10 EXP</em></small></span>
     </div>
     <div class="gps-redondos">
       ${CATEGORIAS.map((c) => `
       <button type="button" class="gps-redondo-grande" data-accion="categoria" data-id="${c.id}">
         <span class="gps-redondo-ico">${calcomania(c.calcomania, 32)}</span>
-        <span>${escapeHtml(EN_SINGULAR[c.id] ?? c.nombre)}</span>
+        <span>${escapeHtml(EN_SINGULAR[c.id] ? t(EN_SINGULAR[c.id]) : c.nombre)}</span>
       </button>`).join('')}
     </div>
   </div>
@@ -80,15 +81,15 @@ export function hojaMarcar({ categoria, nombre = '' }) {
   return `
   <div class="gps-manija"></div>
   <button type="button" class="gps-chip-cat is-on gps-chip-elegido" data-accion="categoria">
-    ${calcomania(cat?.calcomania ?? 'lugar', 20)}<span>${escapeHtml(EN_SINGULAR[categoria] ?? 'Lugar')}</span>${dibujo('abajo', 16, 2.4)}
+    ${calcomania(cat?.calcomania ?? 'lugar', 20)}<span>${escapeHtml(EN_SINGULAR[categoria] ? t(EN_SINGULAR[categoria]) : t('Lugar'))}</span>${dibujo('abajo', 16, 2.4)}
   </button>
   <label class="gps-campo">
-    <span>Nombre</span>
+    <span>${t('Nombre')}</span>
     <input id="gps-aportar-nombre" type="text" value="${escapeHtml(nombre)}" maxlength="${LARGO_MAXIMO}"
-           placeholder="Como figura en el cartel" autocomplete="off" enterkeyhint="done">
+           placeholder="${t('Como figura en el cartel')}" autocomplete="off" enterkeyhint="done">
   </label>
-  <p class="gps-pie">Movés el mapa hasta que el pin quede sobre la entrada.</p>
+  <p class="gps-pie">${t('Movés el mapa hasta que el pin quede sobre la entrada.')}</p>
   <div class="gps-acciones">
-    ${pildora('Guardar', { clase: 'celeste', id: 'gps-aportar-guardar', datos: 'data-accion="guardar"' })}
+    ${pildora(t('Guardar'), { clase: 'celeste', id: 'gps-aportar-guardar', datos: 'data-accion="guardar"' })}
   </div>`;
 }

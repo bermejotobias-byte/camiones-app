@@ -21,6 +21,7 @@
 
 import { hojaDeLlegada, hojaDeParadas, EXPERIENCIA } from './valorar.js';
 import { montarTarjetas } from './tarjetas.js';
+import { t } from '../i18n.js';
 import { lugarDeLlegada, paradasParaValorar, olvidar, ahoraNo, seNegoHace7Dias, crearContador, leer as leerParadas } from './paradas.js';
 
 /** Cuanto se espera al servidor para saber si ya votaste; pasado esto, se pide igual. */
@@ -96,7 +97,7 @@ export function crearLlegada(d) {
           if (!voto) destacados = [];
           dibujar();
         } else if (accion === 'destacado') {
-          if (!voto) { d.toast('Primero elegí Apto o No apto.'); return; }
+          if (!voto) { d.toast(t('Primero elegí Apto o No apto.')); return; }
           if (!catalogo.some((e) => e.codigo === codigo)) return;
 
           const marcados = new Set(destacados);
@@ -112,11 +113,11 @@ export function crearLlegada(d) {
 
           try {
             const { earned } = await d.api.votePoi(poi.id, camion.id, voto, destacados);
-            d.toast(earned?.contributionExperience ? `Voto guardado • +${earned.contributionExperience} EXP` : 'Voto guardado.');
+            d.toast(earned?.contributionExperience ? t('Voto guardado • +{n} EXP', { n: earned.contributionExperience }) : t('Voto guardado.'));
             cerrar();
           } catch (error) {
             // Se queda abierta: se puede reintentar o decir Ahora no.
-            d.toastError(`No se pudo guardar: ${error.message}`);
+            d.toastError(t('No se pudo guardar: {error}', { error: error.message }));
             enviando = false;
           }
         }

@@ -10,6 +10,7 @@
  */
 
 import { CALCOMANIAS, TRAZOS, dibujoDelPin, calcomania, dibujo, pildora } from './piezas.js';
+import { t, tn, clave } from '../i18n.js';
 
 /* ---------------------------------------------------------------------------
    El catálogo, como lo ve la app
@@ -19,25 +20,30 @@ import { CALCOMANIAS, TRAZOS, dibujoDelPin, calcomania, dibujo, pildora } from '
  * Los diez tipos, en el orden de la grilla. `tipo` es el nombre del enum de la
  * API; `id` el nombre corto para el pin y el DOM; `restriccion` es lo único que
  * puede tocar la ruta (validado); `pideValor` abre el segundo toque del gálibo.
+ *
+ * `nombre` se lee en el idioma de cada momento: el catálogo se arma al cargar el módulo, así que
+ * el nombre es un getter sobre la clave (`clave`) y no una cadena ya traducida.
  */
+const conNombre = (datos, nombre) => Object.defineProperty(datos, 'nombre', { get: () => t(nombre), enumerable: true });
+
 export const TIPOS = [
-  { id: 'accidente', tipo: 'Accident', nombre: 'Accidente', calcomania: 'accidente', restriccion: false, pideValor: false },
-  { id: 'transito', tipo: 'Traffic', nombre: 'Tránsito', calcomania: 'transito', restriccion: false, pideValor: false },
-  { id: 'control', tipo: 'Checkpoint', nombre: 'Control', calcomania: 'control', restriccion: false, pideValor: false },
-  { id: 'policia', tipo: 'Police', nombre: 'Policía', calcomania: 'policia', restriccion: false, pideValor: false },
-  { id: 'camara', tipo: 'Camera', nombre: 'Cámara', calcomania: 'camaraComunidad', restriccion: false, pideValor: false },
-  { id: 'obra', tipo: 'Roadworks', nombre: 'Obra', calcomania: 'obra', restriccion: false, pideValor: false },
-  { id: 'bache', tipo: 'Pothole', nombre: 'Bache', calcomania: 'bache', restriccion: false, pideValor: false },
-  { id: 'peligro', tipo: 'Hazard', nombre: 'Peligro', calcomania: 'peligro', restriccion: false, pideValor: false },
-  { id: 'cerrada', tipo: 'RoadClosed', nombre: 'Calle cerrada', calcomania: 'calleCerrada', restriccion: true, pideValor: false },
-  { id: 'galibo', tipo: 'LowClearance', nombre: 'Gálibo bajo', calcomania: 'galiboReporte', restriccion: true, pideValor: true }
+  conNombre({ id: 'accidente', tipo: /* no-traducir */ 'Accident', calcomania: 'accidente', restriccion: false, pideValor: false }, clave('Accidente')),
+  conNombre({ id: 'transito', tipo: /* no-traducir */ 'Traffic', calcomania: 'transito', restriccion: false, pideValor: false }, clave('Tránsito')),
+  conNombre({ id: 'control', tipo: /* no-traducir */ 'Checkpoint', calcomania: 'control', restriccion: false, pideValor: false }, clave('Control')),
+  conNombre({ id: 'policia', tipo: /* no-traducir */ 'Police', calcomania: 'policia', restriccion: false, pideValor: false }, clave('Policía')),
+  conNombre({ id: 'camara', tipo: /* no-traducir */ 'Camera', calcomania: 'camaraComunidad', restriccion: false, pideValor: false }, clave('Cámara')),
+  conNombre({ id: 'obra', tipo: /* no-traducir */ 'Roadworks', calcomania: 'obra', restriccion: false, pideValor: false }, clave('Obra')),
+  conNombre({ id: 'bache', tipo: /* no-traducir */ 'Pothole', calcomania: 'bache', restriccion: false, pideValor: false }, clave('Bache')),
+  conNombre({ id: 'peligro', tipo: /* no-traducir */ 'Hazard', calcomania: 'peligro', restriccion: false, pideValor: false }, clave('Peligro')),
+  conNombre({ id: 'cerrada', tipo: 'RoadClosed', calcomania: 'calleCerrada', restriccion: true, pideValor: false }, clave('Calle cerrada')),
+  conNombre({ id: 'galibo', tipo: 'LowClearance', calcomania: 'galiboReporte', restriccion: true, pideValor: true }, clave('Gálibo bajo'))
 ];
 
-const DESCONOCIDO = { id: 'reporte', tipo: '?', nombre: 'Reporte', calcomania: 'peligro', restriccion: false, pideValor: false };
+const DESCONOCIDO = conNombre({ id: 'reporte', tipo: '?', calcomania: 'peligro', restriccion: false, pideValor: false }, clave('Reporte'));
 
 /** El tipo por el nombre del enum de la API. Uno desconocido no rompe la ficha. */
 export function tipoDeReporte(tipo) {
-  return TIPOS.find((t) => t.tipo === tipo) ?? DESCONOCIDO;
+  return TIPOS.find((x) => x.tipo === tipo) ?? DESCONOCIDO;
 }
 
 /* ---------------------------------------------------------------------------
@@ -50,14 +56,14 @@ export function etiquetaEdad(createdAt, ahora = Date.now(), { fija = false } = {
 
   const minutos = Math.floor((ahora - Date.parse(createdAt)) / 60_000);
 
-  if (!Number.isFinite(minutos) || minutos < 1) return 'recién';
-  if (minutos < 60) return `hace ${minutos} min`;
+  if (!Number.isFinite(minutos) || minutos < 1) return t('recién');
+  if (minutos < 60) return t('hace {n} min', { n: minutos });
 
   const horas = Math.floor(minutos / 60);
-  if (horas < 24) return `hace ${horas} h`;
+  if (horas < 24) return t('hace {n} h', { n: horas });
 
   const dias = Math.floor(horas / 24);
-  return `hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
+  return tn('hace {n} día', 'hace {n} días', dias);
 }
 
 /**
@@ -137,7 +143,7 @@ export function textoDelToast(r) {
   const tipo = tipoDeReporte(r.type);
   const que = tipo.pideValor && r.value != null ? `${tipo.nombre} ${metros(r.value)}` : tipo.nombre;
 
-  return r.street ? `Reportado · ${que} en ${r.street}` : `Reportado · ${que}`;
+  return r.street ? t('Reportado · {que} en {calle}', { que, calle: r.street }) : t('Reportado · {que}', { que });
 }
 
 /* ---------------------------------------------------------------------------
@@ -307,12 +313,12 @@ const escapar = (texto) => String(texto ?? '')
 /** "Reportar": los diez tipos en círculos de 75, un toque cada uno. Va arriba de las categorías de lugar. */
 export function seccionReportar() {
   return `
-  <p class="gps-seccion-titulo">Reportar</p>
+  <p class="gps-seccion-titulo">${t('Reportar')}</p>
   <div class="gps-redondos">
-    ${TIPOS.map((t) => `
-    <button type="button" class="gps-redondo-grande" data-accion="reportar" data-tipo="${t.tipo}">
-      <span class="gps-redondo-ico">${calcomania(t.calcomania, 40)}</span>
-      <span>${escapar(t.nombre)}</span>
+    ${TIPOS.map((tipo) => `
+    <button type="button" class="gps-redondo-grande" data-accion="reportar" data-tipo="${tipo.tipo}">
+      <span class="gps-redondo-ico">${calcomania(tipo.calcomania, 40)}</span>
+      <span>${escapar(tipo.nombre)}</span>
     </button>`).join('')}
   </div>`;
 }
@@ -322,25 +328,25 @@ export function hojaGalibo({ valor = null } = {}) {
   return `
   <div class="gps-manija"></div>
   <div class="gps-aportar-titulo">
-    <b>¿Cuánto mide el gálibo?</b>
-    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 24, 2.4)}</button>
+    <b>${t('¿Cuánto mide el gálibo?')}</b>
+    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="${t('Cerrar')}">${dibujo('cerrar', 24, 2.4)}</button>
   </div>
   <div class="gps-metros">
     ${METROS_GALIBO.map((m) => `<button type="button" class="gps-metro${valor === m ? ' is-on' : ''}" data-accion="galibo-valor" data-valor="${m}">${m.toFixed(1).replace('.', ',')}</button>`).join('')}
-    <button type="button" class="gps-metro gps-metro-otro" data-accion="galibo-otro">Otro</button>
+    <button type="button" class="gps-metro gps-metro-otro" data-accion="galibo-otro">${t('Otro')}</button>
   </div>
-  <p class="gps-pie">Los metros que dice el cartel del puente. Se reporta en tu posición.</p>`;
+  <p class="gps-pie">${t('Los metros que dice el cartel del puente. Se reporta en tu posición.')}</p>`;
 }
 
 /** Cuántas confirmaciones y rechazos, como se lee. */
 function conteos(r) {
   const partes = [];
-  if (r.confirmations) partes.push(`${r.confirmations} ${r.confirmations === 1 ? 'confirmación' : 'confirmaciones'}`);
-  if (r.rejections) partes.push(`${r.rejections} ${r.rejections === 1 ? 'rechazo' : 'rechazos'}`);
+  if (r.confirmations) partes.push(tn('{n} confirmación', '{n} confirmaciones', r.confirmations));
+  if (r.rejections) partes.push(tn('{n} rechazo', '{n} rechazos', r.rejections));
   return partes.join(' · ');
 }
 
-const ETIQUETAS = { new: 'Nuevo', confirmed: 'Confirmado', disputed: 'En duda' };
+const ETIQUETAS = { new: clave('Nuevo'), confirmed: clave('Confirmado'), disputed: clave('En duda') };
 
 /**
  * La ficha de un reporte: tipo, calle o "cerca de acá", edad y conteos, quién,
@@ -349,23 +355,23 @@ const ETIQUETAS = { new: 'Nuevo', confirmed: 'Confirmado', disputed: 'En duda' }
 export function fichaReporte(r, { ahora = Date.now() } = {}) {
   const tipo = tipoDeReporte(r.type);
   const titulo = r.fixed && r.type === 'Camera'
-    ? 'Cámara fija'
+    ? t('Cámara fija')
     : tipo.pideValor && r.value != null ? `${tipo.nombre} ${metros(r.value)}` : tipo.nombre;
   const edad = etiquetaEdad(r.createdAt, ahora, { fija: !!r.fixed });
   const linea = [edad, conteos(r)].filter(Boolean).join(' · ');
-  const estado = r.fixed ? 'Dato de la app, confirmado por la comunidad' : ETIQUETAS[r.reliability?.label] ?? 'Nuevo';
-  const quien = `Reportado por @${r.reportedBy?.alias ?? 'anónimo'}`;
+  const estado = r.fixed ? t('Dato de la app, confirmado por la comunidad') : t(ETIQUETAS[r.reliability?.label] ?? ETIQUETAS.new);
+  const quien = t('Reportado por @{alias}', { alias: r.reportedBy?.alias ?? t('anónimo') });
 
   const restriccion = tipo.restriccion
     ? (r.forYourTruck === 'incompatible'
-      ? { clase: 'no-apto', texto: 'Tu camión no pasa', sub: r.validated ? 'Confirmado: la ruta lo esquiva' : 'Sin confirmar: la ruta todavía no lo esquiva' }
+      ? { clase: 'no-apto', texto: t('Tu camión no pasa'), sub: r.validated ? t('Confirmado: la ruta lo esquiva') : t('Sin confirmar: la ruta todavía no lo esquiva') }
       : r.validated
-        ? { clase: 'confirmado', texto: 'Confirmado por la comunidad', sub: r.forYourTruck === 'compatible' ? 'Tu camión pasa' : 'Puede cambiar la ruta de otros camiones' }
-        : { clase: 'probable', texto: 'Sin confirmar', sub: 'Hacen falta dos confirmaciones para que cambie la ruta' })
+        ? { clase: 'confirmado', texto: t('Confirmado por la comunidad'), sub: r.forYourTruck === 'compatible' ? t('Tu camión pasa') : t('Puede cambiar la ruta de otros camiones') }
+        : { clase: 'probable', texto: t('Sin confirmar'), sub: t('Hacen falta dos confirmaciones para que cambie la ruta') })
     : null;
 
   const voto = (veredicto, texto) => pildora(texto, {
-    clase: r.yourVote === veredicto ? 'celeste chica' : 'chica',
+    clase: r.yourVote === veredicto ? /* no-traducir */ 'celeste chica' : 'chica',
     icono: r.yourVote === veredicto ? dibujo('check', 16, 3) : '',
     datos: `data-accion="voto" data-veredicto="${veredicto}"`
   });
@@ -374,8 +380,8 @@ export function fichaReporte(r, { ahora = Date.now() } = {}) {
   <div class="gps-manija"></div>
   <div class="gps-ficha-cabeza">
     <div class="gps-ficha-ico">${calcomania(tipo.calcomania, 32)}</div>
-    <div class="gps-ficha-titulo"><b>${escapar(titulo)}</b><span>${escapar(r.street ?? 'cerca de acá')}</span></div>
-    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 22, 2.4)}</button>
+    <div class="gps-ficha-titulo"><b>${escapar(titulo)}</b><span>${escapar(r.street ?? t('cerca de acá'))}</span></div>
+    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="${t('Cerrar')}">${dibujo('cerrar', 22, 2.4)}</button>
   </div>
   <div class="gps-etiqueta-comunidad">${calcomania('comunidad', 16)}<span>${escapar([estado, linea, quien].filter(Boolean).join(' · '))}</span></div>
   ${restriccion ? `
@@ -385,11 +391,11 @@ export function fichaReporte(r, { ahora = Date.now() } = {}) {
   </div>` : ''}
   ${r.mine ? `
   <div class="gps-acciones">
-    ${pildora('Cerrar reporte', { datos: 'data-accion="cerrar-reporte"' })}
+    ${pildora(t('Cerrar reporte'), { datos: 'data-accion="cerrar-reporte"' })}
   </div>` : `
   <div class="gps-voto">
-    <span>¿Sigue ahí?</span>
-    <div class="gps-voto-botones">${voto('StillThere', 'Sigue ahí')}${voto('Gone', 'Ya no está')}</div>
+    <span>${t('¿Sigue ahí?')}</span>
+    <div class="gps-voto-botones">${voto('StillThere', t('Sigue ahí'))}${voto(/* no-traducir */ 'Gone', t('Ya no está'))}</div>
   </div>`}`;
 }
 
@@ -401,8 +407,8 @@ export function promptSigueAhi(r) {
   <div class="gps-sigue" data-reporte="${escapar(r.id)}">
     <div class="gps-sigue-que">${calcomania(tipo.calcomania, 28)}<span>${escapar(tipo.nombre)}${r.street ? ` · ${escapar(r.street)}` : ''}</span></div>
     <div class="gps-sigue-botones">
-      ${pildora('Sigue ahí', { clase: 'celeste', datos: 'data-accion="sigue" data-veredicto="StillThere"' })}
-      ${pildora('Ya no está', { datos: 'data-accion="sigue" data-veredicto="Gone"' })}
+      ${pildora(t('Sigue ahí'), { clase: 'celeste', datos: 'data-accion="sigue" data-veredicto="StillThere"' })}
+      ${pildora(t('Ya no está'), { datos: 'data-accion="sigue" data-veredicto="Gone"' })}
     </div>
   </div>`;
 }
@@ -441,7 +447,7 @@ export function pinReporteSvg(nombreCalcomania, estado) {
 
 /** Todas las imágenes que la capa puede pedir: un pin por tipo y estado. */
 export function nombresDePinesDeReporte() {
-  return TIPOS.flatMap((t) => ESTADOS_REPORTE.map((estado) => nombreDelPin(t.tipo, estado)));
+  return TIPOS.flatMap((tipo) => ESTADOS_REPORTE.map((estado) => nombreDelPin(tipo.tipo, estado)));
 }
 
 export const CAPA_REPORTES = 'reporte-pin';
@@ -467,7 +473,7 @@ function pedirImagen(map, id) {
   const partes = /^reporte-([a-z]+)-(nuevo|confirmado|duda|rojo|fijo)$/i.exec(id);
   if (!partes) return;
 
-  const tipo = TIPOS.find((t) => t.id === partes[1]);
+  const tipo = TIPOS.find((x) => x.id === partes[1]);
   if (tipo) registrarImagen(map, id, pinReporteSvg(tipo.calcomania, partes[2]));
 }
 

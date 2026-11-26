@@ -16,6 +16,7 @@ import { partesDelTrazo } from './mapa/piezas.js';
 import { estiloCargado } from './mapa/estilo-listo.js';
 import { MARGEN_JUSTO, COLOR_DE_AVISO, globoDeGalibo, trazosDeSeries } from './mapa/holograma-reglas.js';
 import { dashDeLaChispa, hebras, respiro } from './mapa/estela.js';
+import { localeIntl } from './i18n.js';
 
 const SOURCES = {
   red: 'data/red-transito-pesado.geojson',
@@ -179,7 +180,8 @@ export async function installTruckLayers(map) {
 
       try {
         const response = await fetch(url);
-        if (!response.ok) throw new Error(`el servidor respondio ${response.status}`);
+        // Sólo va al log de la consola (el catch de abajo), nunca a la pantalla.
+        if (!response.ok) throw new Error(/* no-traducir */ `el servidor respondio ${response.status}`);
 
         return { key, data: await response.json() };
       } catch (error) {
@@ -213,6 +215,8 @@ export async function installTruckLayers(map) {
   //
   // Las zonas van PRIMERO: son un sombreado de area y tienen que quedar debajo
   // de todo lo demas. Ver addRiskZoneLayers.
+  // Los nombres son para el log de la consola, no se ven.
+  /* no-traducir:desde */
   const capas = [
     ['zonas de riesgo', addRiskZoneLayers],
     ['Red de Transito Pesado', addRedLayers],
@@ -221,6 +225,7 @@ export async function installTruckLayers(map) {
     ['pasos a nivel', addCrossingLayers],
     ['radares', addSpeedCameraLayers]
   ];
+  /* no-traducir:hasta */
 
   for (const [nombre, instalar] of capas) {
     try {
@@ -772,7 +777,7 @@ function addHeightLayers(map) {
       'text-field': [
         'concat',
         ['number-format', ['get', 'metres'],
-          { locale: 'es-AR', 'min-fraction-digits': 2, 'max-fraction-digits': 2 }],
+          { locale: localeIntl(), 'min-fraction-digits': 2, 'max-fraction-digits': 2 }],
         ' m'
       ],
       'text-font': ['NotoSans-Bold'],

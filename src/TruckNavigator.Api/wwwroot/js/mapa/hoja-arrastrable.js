@@ -115,7 +115,7 @@ export function montarHojaArrastrable(nodo, {
     const desliza = a <= medio;
 
     nodo.style.transition = animar && !reducirMovimiento()
-      ? `transform ${DURACION_MS}ms ${CURVA}, height ${DURACION_MS}ms ${CURVA}`
+      ? /* no-traducir */ `transform ${DURACION_MS}ms ${CURVA}, height ${DURACION_MS}ms ${CURVA}`
       : 'none';
     nodo.style.height = `${desliza ? medio : a}px`;
     nodo.style.transform = `translateY(${desliza ? medio - a : 0}px)`;

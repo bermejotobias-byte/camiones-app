@@ -21,6 +21,7 @@ import { instalarReportes, mostrarReportes, CAPA_REPORTES } from './mapa/reporte
 import { currentApiBase } from './api.js';
 import { GESTOS_QUE_SUELTAN, sueltaLaCamara } from './mapa/camara.js';
 import { debeCaerAlRaster, colaDeReintentos } from './mapa/tiles.js';
+import { t } from './i18n.js';
 
 const CABA_CENTER = [-58.4370, -34.6083];
 
@@ -90,7 +91,7 @@ const rasterFallbackStyle = () => ({
       type: 'raster',
       tiles: [TILE_URL],
       tileSize: 256,
-      attribution: '© colaboradores de OpenStreetMap'
+      attribution: t('© colaboradores de OpenStreetMap')
     }
   },
   layers: [{ id: 'osm', type: 'raster', source: 'osm' }]

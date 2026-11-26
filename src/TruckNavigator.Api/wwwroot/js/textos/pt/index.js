@@ -10,9 +10,11 @@
  * `t()`), pero vive al lado para que quien traduce lo tenga a mano.
  */
 
+import gps from './gps.js';
+
 export { GLOSARIO } from './glosario.js';
 
 /** Los diccionarios de cada área, por nombre de archivo. */
-export const AREAS = {};
+export const AREAS = { gps };
 
 export default Object.assign({}, ...Object.values(AREAS));

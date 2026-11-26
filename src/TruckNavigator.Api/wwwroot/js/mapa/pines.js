@@ -10,12 +10,14 @@
  * alto, eso son 5 px que el marcador se corre hacia abajo para que la punta caiga en el punto.
  */
 
+import { t, clave } from '../i18n.js';
+
 export const PUNTA_DEL_PIN = 5;
 
-const NOMBRE = { origen: 'Origen', destino: 'Destino' };
+const NOMBRE = { origen: clave('Origen'), destino: clave('Destino') };
 
 export const pinDeViaje = (tipo) => `
-  <div class="pin-gota pin-gota-${tipo}" role="img" aria-label="${NOMBRE[tipo] ?? ''}">
+  <div class="pin-gota pin-gota-${tipo}" role="img" aria-label="${NOMBRE[tipo] ? t(NOMBRE[tipo]) : ''}">
     <svg viewBox="0 0 40 52" aria-hidden="true">
       <ellipse class="pin-gota-sombra" cx="20" cy="47" rx="9" ry="3"/>
       <path class="pin-gota-cuerpo" d="M20 2C11.2 2 4 9 4 17.6 4 29.4 20 46 20 46S36 29.4 36 17.6C36 9 28.8 2 20 2Z"/>

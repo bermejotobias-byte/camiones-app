@@ -15,6 +15,7 @@
  */
 
 import { tarjetaDeParada, EXPERIENCIA } from './valorar.js';
+import { t } from '../i18n.js';
 
 /**
  * @param {object}   host    donde escuchan los clicks
@@ -59,7 +60,7 @@ export function montarTarjetas(host, paradas, d, lista = host) {
 
   function camionParaVotar() {
     const camion = d.camion();
-    if (!camion) d.toast('Elegí un camión para votar: el voto dice para qué tipo vale.');
+    if (!camion) d.toast(t('Elegí un camión para votar: el voto dice para qué tipo vale.'));
     return camion;
   }
 
@@ -75,16 +76,16 @@ export function montarTarjetas(host, paradas, d, lista = host) {
           await d.api.retirePoiVote(item.poi.id);
           item.voto = null;
           item.destacados = [];
-          d.toast('Voto retirado.');
+          d.toast(t('Voto retirado.'));
         } else {
           // Sin `destacados`: el servidor conserva los iconos que ya habia.
           const { community, earned } = await d.api.votePoi(item.poi.id, camion.id, veredicto);
           item.voto = veredicto;
           item.destacados = community?.yourHighlights ?? item.destacados;
-          d.toast(earned?.contributionExperience ? `Voto guardado • +${earned.contributionExperience} EXP` : 'Voto guardado.');
+          d.toast(earned?.contributionExperience ? t('Voto guardado • +{n} EXP', { n: earned.contributionExperience }) : t('Voto guardado.'));
         }
       } catch (error) {
-        d.toastError(`No se pudo votar: ${error.message}`);
+        d.toastError(t('No se pudo votar: {error}', { error: error.message }));
       } finally {
         item.manoEnCamino = false;
       }
@@ -100,7 +101,7 @@ export function montarTarjetas(host, paradas, d, lista = host) {
     const catalogo = EXPERIENCIA[item.poi.category] ?? [];
     if (!catalogo.some((e) => e.codigo === codigo)) return;
 
-    if (!item.voto) { d.toast('Primero elegí Apto o No apto.'); return; }
+    if (!item.voto) { d.toast(t('Primero elegí Apto o No apto.')); return; }
 
     const antes = item.destacados;
     const marcados = new Set(antes);
@@ -115,7 +116,7 @@ export function montarTarjetas(host, paradas, d, lista = host) {
       try {
         await d.api.votePoi(item.poi.id, camion.id, item.voto, enOrden);
       } catch (error) {
-        d.toastError(`No se pudo guardar: ${error.message}`);
+        d.toastError(t('No se pudo guardar: {error}', { error: error.message }));
         item.destacados = antes;
         redibujar(item);
       }

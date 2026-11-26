@@ -20,6 +20,7 @@
 import { fichaDeLugar, fichaLugar } from './lugares.js';
 import { EXPERIENCIA, CATEGORIA_EN_SINGULAR } from './valorar.js';
 import { montarHojaArrastrable } from './hoja-arrastrable.js';
+import { t } from '../i18n.js';
 
 /** El enlace al lugar en el mapa base del proyecto (OpenStreetMap, nunca Google Maps). */
 export function enlaceDelLugar(poi) {
@@ -29,7 +30,7 @@ export function enlaceDelLugar(poi) {
 
 /** Lo que se comparte de un lugar: su nombre, que es, y el enlace. */
 export function textoParaCompartir(poi) {
-  return `${poi.name} · ${CATEGORIA_EN_SINGULAR[poi.category] ?? 'Lugar'}\n${enlaceDelLugar(poi)}`;
+  return `${poi.name} · ${CATEGORIA_EN_SINGULAR[poi.category] ?? t('Lugar')}\n${enlaceDelLugar(poi)}`;
 }
 
 /**
@@ -157,7 +158,7 @@ export function crearFicha(d) {
     if (!d.puedeValorar()) { d.pedirCuenta(); return null; }
 
     const camion = d.camion();
-    if (!camion) { d.toast('Elegí un camión para votar: el voto dice para qué tipo vale.'); return null; }
+    if (!camion) { d.toast(t('Elegí un camión para votar: el voto dice para qué tipo vale.')); return null; }
 
     return camion;
   }
@@ -174,15 +175,15 @@ export function crearFicha(d) {
         if (poi.community?.yourVote === veredicto) {
           await d.api.retirePoiVote(poi.id);
           poi.community = await comunidadActualizada(poi, camion);
-          d.toast('Voto retirado.');
+          d.toast(t('Voto retirado.'));
         } else {
           // Sin `destacados`: el servidor conserva los iconos que ya habia.
           const { community, earned } = await d.api.votePoi(poi.id, camion.id, veredicto);
           poi.community = community;
-          d.toast(earned?.contributionExperience ? `Voto guardado • +${earned.contributionExperience} EXP` : 'Voto guardado.');
+          d.toast(earned?.contributionExperience ? t('Voto guardado • +{n} EXP', { n: earned.contributionExperience }) : t('Voto guardado.'));
         }
       } catch (error) {
-        d.toastError(`No se pudo votar: ${error.message}`);
+        d.toastError(t('No se pudo votar: {error}', { error: error.message }));
         return;
       } finally {
         manoEnCamino = false;
@@ -213,7 +214,7 @@ export function crearFicha(d) {
     if (!catalogo.some((e) => e.codigo === codigo)) return;
 
     // Los iconos son de quien ya voto la mano: sin ella no hay nada que mandar.
-    if (!poi.community?.yourVote) { d.toast('Primero elegí Apto o No apto.'); return; }
+    if (!poi.community?.yourVote) { d.toast(t('Primero elegí Apto o No apto.')); return; }
 
     const antes = poi.community;
     const marcados = new Set(antes.yourHighlights ?? []);
@@ -241,7 +242,7 @@ export function crearFicha(d) {
       if (!voto) {
         // La mano se retiro mientras tanto: los iconos se fueron con ella y no hay nada que mandar.
         iconosEnCamino--;
-        d.toast('Primero elegí Apto o No apto.');
+        d.toast(t('Primero elegí Apto o No apto.'));
         if (actual === poi) dibujar();
         return;
       }
@@ -253,7 +254,7 @@ export function crearFicha(d) {
         if (iconosEnCamino === 0) poi.community = community;
       } catch (error) {
         iconosEnCamino--;
-        d.toastError(`No se pudo guardar: ${error.message}`);
+        d.toastError(t('No se pudo guardar: {error}', { error: error.message }));
 
         try { poi.community = (await d.api.poi(poi.id, camion.id)).community; } catch { poi.community = antes; }
       }
@@ -266,9 +267,9 @@ export function crearFicha(d) {
   async function compartir() {
     try {
       const resultado = await d.compartir(textoParaCompartir(actual));
-      if (resultado === 'copiado') d.toast('Copié el enlace del lugar.');
+      if (resultado === 'copiado') d.toast(t('Copié el enlace del lugar.'));
     } catch {
-      d.toastError('No se pudo compartir el lugar.');
+      d.toastError(t('No se pudo compartir el lugar.'));
     }
   }
 
