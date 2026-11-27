@@ -21,11 +21,15 @@
  * Nada de image-rendering pixelated, que al achicarlos los llena de escalones.
  */
 
+import { t, clave } from './i18n.js';
+
 /**
  * Las poses que existen en las hojas de referencia, por nombre de archivo. Los
  * momentos apuntan a estas. Cuando el diseñador entregue una, se agrega a
  * DISPONIBLES y aparece sola en todos los momentos que la usan.
  */
+// Las descripciones son para quien dibuja las poses: no se muestran.
+/* no-traducir:desde */
 export const POSES = {
   festejo:     'Brazos arriba, gorro de fiesta y confeti',
   neutro:      'Parado, sonriendo',
@@ -42,6 +46,7 @@ export const POSES = {
   durmiendo:   'Durmiendo en pijama',
   torta:       'Con la torta de cumpleanios'
 };
+/* no-traducir:hasta */
 
 /**
  * Los momentos de la app y la pose de cada uno. La emocion es la del brief.
@@ -51,20 +56,20 @@ export const POSES = {
  * que exista la de fuerza. Pedirselas al diseñador; no inventarlas.
  */
 export const MOMENTOS = {
-  saludo:   { pose: 'mate',        alt: 'El mono te saluda con un mate en la mano' },          // 👋
-  festejo:  { pose: 'festejo',     alt: 'El mono festeja con los brazos arriba' },          // 🎉
-  nivel:    { pose: 'festejo',     alt: 'El mono festeja tu nuevo nivel' },                 // 😎
-  racha:    { pose: 'mate',        alt: 'El mono toma un mate: un dia mas de racha' },      // 🔥
-  alerta:   { pose: 'binoculares', alt: 'El mono mira adelante con binoculares' },          // 👀
-  ruta:     { pose: 'mapa',        alt: 'El mono lee el mapa: la ruta esta lista' },        // 🗺️
-  radar:    { pose: 'radar',       alt: 'El mono avisa que hay un radar adelante' },        // 👀
-  error:    { pose: 'rueda',       alt: 'El mono cambia una rueda: esto se arregla' },      // 😅
-  motivar:  { pose: 'neutro',      alt: 'El mono te acompaña' },                            // 💪
-  perfil:   { pose: 'neutro',      alt: 'El mono te invita a completar tu perfil' },
-  juegos:   { pose: 'joystick',    alt: 'El mono con el joystick' },
-  trivia:   { pose: 'cartas',      alt: 'El mono con las cartas del truco' },
-  nocturno: { pose: 'durmiendo',   alt: 'El mono duerme: viaje nocturno' },
-  cumple:   { pose: 'torta',       alt: 'El mono trae la torta de tu cumpleanios' }
+  saludo:   { pose: 'mate',        alt: clave('El mono te saluda con un mate en la mano') },          // 👋
+  festejo:  { pose: 'festejo',     alt: clave('El mono festeja con los brazos arriba') },          // 🎉
+  nivel:    { pose: 'festejo',     alt: clave('El mono festeja tu nuevo nivel') },                 // 😎
+  racha:    { pose: 'mate',        alt: clave('El mono toma un mate: un dia mas de racha') },      // 🔥
+  alerta:   { pose: 'binoculares', alt: clave('El mono mira adelante con binoculares') },          // 👀
+  ruta:     { pose: 'mapa',        alt: clave('El mono lee el mapa: la ruta esta lista') },        // 🗺️
+  radar:    { pose: 'radar',       alt: clave('El mono avisa que hay un radar adelante') },        // 👀
+  error:    { pose: 'rueda',       alt: clave('El mono cambia una rueda: esto se arregla') },      // 😅
+  motivar:  { pose: 'neutro',      alt: clave('El mono te acompaña') },                            // 💪
+  perfil:   { pose: 'neutro',      alt: clave('El mono te invita a completar tu perfil') },
+  juegos:   { pose: 'joystick',    alt: clave('El mono con el joystick') },
+  trivia:   { pose: 'cartas',      alt: clave('El mono con las cartas del truco') },
+  nocturno: { pose: 'durmiendo',   alt: clave('El mono duerme: viaje nocturno') },
+  cumple:   { pose: 'torta',       alt: clave('El mono trae la torta de tu cumpleanios') }
 };
 
 /**
@@ -91,7 +96,7 @@ export function mascota(momento, { escala = 2, clase = '' } = {}) {
 
   return `
     <figure class="mascota mascota-${momento} ${hay ? 'mascota-con-pose' : 'mascota-sin-pose'} ${clase}"
-            style="--mascota-lado:${lado}px" data-pose="${m.pose}" aria-label="${m.alt}">
+            style="--mascota-lado:${lado}px" data-pose="${m.pose}" aria-label="${t(m.alt)}">
       ${hay ? `<img src="/img/mascota/${m.pose}.png" width="${lado}" height="${lado}" alt="">` : ''}
     </figure>`;
 }

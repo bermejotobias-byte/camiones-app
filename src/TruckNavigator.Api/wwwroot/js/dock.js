@@ -34,6 +34,7 @@ import { html, raw, render, wire, qa } from './ui.js';
 import { icono } from './iconos.js';
 import { globo } from './chat/reglas.js';
 import { NEON } from './rebranding.js';
+import { t, clave } from './i18n.js';
 
 /**
  * El color de la teja de cada fila de MÁS (rebranding del 19/11/2026, AD-69, boceto 8): los de
@@ -62,11 +63,11 @@ export const TEJA_DE_MAS = {
  * pantallas distintas bajo el mismo acceso. Una pantalla no puede figurar en dos accesos.
  */
 export const ACCESOS = [
-  { id: 'mapa',   label: 'GPS',    ruta: 'mapa',   cubre: ['mapa'] },
-  { id: 'juegos', label: 'Juegos', ruta: 'juegos', cubre: ['juegos', 'viborita', 'cruza', 'trivia', 'trivia-metas', 'competir', 'duelo'] },
-  { id: 'perfil', label: 'Perfil', ruta: 'perfil', cubre: ['perfil', 'seguidos', 'amigos'] },
-  { id: 'chat',   label: 'Chat',   ruta: 'chat',   cubre: ['chat', 'charla'] },
-  { id: 'mas',    label: 'Más',    ruta: null,     cubre: ['emergencia', 'resumen', 'reportes', 'carnet', 'camiones', 'configuracion', 'bloqueados', 'fuentes', 'camionero'] }
+  { id: 'mapa',   label: clave('GPS'),    ruta: 'mapa',   cubre: ['mapa'] },
+  { id: 'juegos', label: clave('Juegos'), ruta: 'juegos', cubre: ['juegos', 'viborita', 'cruza', 'trivia', 'trivia-metas', 'competir', 'duelo'] },
+  { id: 'perfil', label: clave('Perfil'), ruta: 'perfil', cubre: ['perfil', 'seguidos', 'amigos'] },
+  { id: 'chat',   label: clave('Chat'),   ruta: 'chat',   cubre: ['chat', 'charla'] },
+  { id: 'mas',    label: clave('Más'),    ruta: null,     cubre: ['emergencia', 'resumen', 'reportes', 'carnet', 'camiones', 'configuracion', 'bloqueados', 'fuentes', 'camionero'] }
 ];
 
 /** El acceso que cubre una pantalla, o undefined si ninguno (la entrada, el alta). */
@@ -74,6 +75,8 @@ export const accesoDe = (ruta) => ACCESOS.find((a) => a.cubre.includes(ruta));
 
 /**
  * Lo que abre "mas": las entradas del brainstorm v3 §12.
+ *
+ * `label` y `sub` guardan el español, que es la clave: se traducen al dibujar.
  *
  * Cada una lleva subtitulo porque la fila del prototipo es icono, titulo,
  * subtitulo y chevron: sin subtitulo es media fila, y el menu es justo la
@@ -83,14 +86,14 @@ export const accesoDe = (ruta) => ACCESOS.find((a) => a.cubre.includes(ruta));
  * toque de MAS, y con su rojo, que ahi si significa emergencia.
  */
 export const MENU_MAS = [
-  { ruta: 'emergencia',    label: 'S.O.S.',       sub: 'Emergencias y tus contactos', sos: true },
-  { ruta: 'perfil',        label: 'Mi perfil',    sub: 'Tu nivel, tus metas y tus logros' },
-  { ruta: 'resumen',       label: 'Resumen',      sub: 'El centro de tu progreso', pronto: true },
-  { ruta: 'reportes',      label: 'Reportes',     sub: 'Lo que la comunidad reportó cerca' },
-  { ruta: 'camiones',      label: 'Mis camiones', sub: 'Cargar, editar y elegir con cuál manejás' },
-  { ruta: 'carnet',        label: 'Mi carnet',    sub: 'Tu carnet de camionero, frente y dorso' },
-  { ruta: 'chat',          label: 'Chat',         sub: 'Hablar con otros camioneros' },
-  { ruta: 'configuracion', label: 'Configuración', sub: 'Idioma, bloqueados y de dónde salen los datos' }
+  { ruta: 'emergencia',    label: clave('S.O.S.'),       sub: clave('Emergencias y tus contactos'), sos: true },
+  { ruta: 'perfil',        label: clave('Mi perfil'),    sub: clave('Tu nivel, tus metas y tus logros') },
+  { ruta: 'resumen',       label: clave('Resumen'),      sub: clave('El centro de tu progreso'), pronto: true },
+  { ruta: 'reportes',      label: clave('Reportes'),     sub: clave('Lo que la comunidad reportó cerca') },
+  { ruta: 'camiones',      label: clave('Mis camiones'), sub: clave('Cargar, editar y elegir con cuál manejás') },
+  { ruta: 'carnet',        label: clave('Mi carnet'),    sub: clave('Tu carnet de camionero, frente y dorso') },
+  { ruta: 'chat',          label: clave('Chat'),         sub: clave('Hablar con otros camioneros') },
+  { ruta: 'configuracion', label: clave('Configuración'), sub: clave('Idioma, bloqueados y de dónde salen los datos') }
 ];
 
 /**
@@ -112,8 +115,8 @@ export const menuParaInvitado = (menu) => [
   },
   {
     ruta: 'cuenta-nueva',
-    label: 'Crear mi cuenta',
-    sub: 'Para que tus kilómetros sumen y puedas reportar',
+    label: clave('Crear mi cuenta'),
+    sub: clave('Para que tus kilómetros sumen y puedas reportar'),
     destacada: true
   }
 ];
@@ -140,7 +143,6 @@ export const menuParaInvitado = (menu) => [
 export function createDock({ go }) {
   const nodo = document.createElement('nav');
   nodo.id = 'dock';
-  nodo.setAttribute('aria-label', 'Navegación principal');
 
   let hojaAbierta = false;
   let activo = 'mapa';
@@ -151,6 +153,9 @@ export function createDock({ go }) {
   let chatNoLeidos = null;       // el numero del globo de CHAT; null = no se sabe
 
   function draw() {
+    // El nombre va en cada dibujo: el zócalo no se vuelve a crear al cambiar de idioma.
+    nodo.setAttribute('aria-label', t('Navegación principal'));
+
     render(nodo, html`
       <div class="dock-bar">
         ${raw(ACCESOS.map((a) => {
@@ -158,7 +163,7 @@ export function createDock({ go }) {
 
           return `
           <button class="dock-item ${a.id === activo ? 'is-active' : ''}" data-acceso="${a.id}"
-                  aria-label="${a.label}${nGlobo ? `, ${nGlobo} sin leer` : ''}" aria-current="${a.id === activo ? 'page' : 'false'}">
+                  aria-label="${nGlobo ? t('{acceso}, {n} sin leer', { acceso: t(a.label), n: nGlobo }) : t(a.label)}" aria-current="${a.id === activo ? 'page' : 'false'}">
             ${icono(a.id, 30)}
             ${nGlobo ? `<span class="dock-globo">${nGlobo}</span>` : ''}
           </button>`;
@@ -172,8 +177,8 @@ export function createDock({ go }) {
           <button class="dock-row ${m.destacada ? 'dock-row-destacada' : ''} ${m.sos ? 'dock-row-sos' : ''}" role="menuitem"
                   data-ruta="${m.ruta}" ${m.pronto ? 'disabled' : ''}>
             <span class="dock-teja" style="--c:${TEJA_DE_MAS[m.ruta] ?? NEON.indigo}">${icono(m.ruta === 'cuenta-nueva' ? 'persona' : m.ruta, 26)}</span>
-            <span class="grow"><b>${m.label}</b><em class="sub">${m.sub}</em></span>
-            ${m.pronto ? '<em class="pronto">Pronto</em>' : '<svg class="dock-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'}
+            <span class="grow"><b>${t(m.label)}</b><em class="sub">${t(m.sub)}</em></span>
+            ${m.pronto ? `<em class="pronto">${t('Pronto')}</em>` : '<svg class="dock-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'}
           </button>`).join(''))}
       </div>
     `);

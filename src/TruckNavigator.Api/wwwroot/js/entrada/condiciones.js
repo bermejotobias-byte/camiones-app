@@ -23,31 +23,34 @@
  */
 
 import { html, raw, render, wire, icon } from '../ui.js';
+import { t, clave } from '../i18n.js';
 import { fondoDeNoche, puntosDePaso, teja, NEON } from '../rebranding.js';
 
+/** Los párrafos en español, que son la clave: se traducen enteros al dibujar (`t(parrafo)`). */
 export const TERMINOS = [
-  'Esta aplicación calcula rutas para camiones con datos abiertos de OpenStreetMap y, dentro de la Ciudad de Buenos Aires, con la Ley 2148, que define la Red de Tránsito Pesado. Esos datos pueden estar incompletos o desactualizados.',
-  'La responsabilidad de circular es siempre del conductor: la ruta es una sugerencia. La señalización de la calle y las indicaciones de la autoridad valen más que lo que muestre la pantalla.',
-  'Los reportes, los votos y los lugares nuevos los escribe la comunidad de camioneros. No están verificados por nosotros, y la aplicación los muestra siempre marcados como lo que son.',
-  'De vos guardamos tu correo, tu alias, y la fecha de nacimiento y la nacionalidad si las cargás; también los camiones que declarás y los viajes que hacés con la app. No los vendemos ni los usamos para publicidad.',
-  'Podés borrar tu cuenta cuando quieras: se borran con ella tu perfil, tus camiones, tus viajes y tus contactos de emergencia.',
-  'Los mensajes del chat, con sus fotos, audios y ubicaciones, se guardan en nuestro servidor y no tienen cifrado de punta a punta: quien administre el servidor podría leerlos. Nadie los modera; si alguien te molesta, bloquealo. Al borrar tu cuenta se borran tus charlas, de los dos lados.'
+  clave('Esta aplicación calcula rutas para camiones con datos abiertos de OpenStreetMap y, dentro de la Ciudad de Buenos Aires, con la Ley 2148, que define la Red de Tránsito Pesado. Esos datos pueden estar incompletos o desactualizados.'),
+  clave('La responsabilidad de circular es siempre del conductor: la ruta es una sugerencia. La señalización de la calle y las indicaciones de la autoridad valen más que lo que muestre la pantalla.'),
+  clave('Los reportes, los votos y los lugares nuevos los escribe la comunidad de camioneros. No están verificados por nosotros, y la aplicación los muestra siempre marcados como lo que son.'),
+  clave('De vos guardamos tu correo, tu alias, y la fecha de nacimiento y la nacionalidad si las cargás; también los camiones que declarás y los viajes que hacés con la app. No los vendemos ni los usamos para publicidad.'),
+  clave('Podés borrar tu cuenta cuando quieras: se borran con ella tu perfil, tus camiones, tus viajes y tus contactos de emergencia.'),
+  clave('Los mensajes del chat, con sus fotos, audios y ubicaciones, se guardan en nuestro servidor y no tienen cifrado de punta a punta: quien administre el servidor podría leerlos. Nadie los modera; si alguien te molesta, bloquealo. Al borrar tu cuenta se borran tus charlas, de los dos lados.')
 ];
 
 /** El título y la teja de cada párrafo, en el mismo orden que TERMINOS. */
 export const TITULOS_DE_TERMINOS = [
-  { titulo: 'De dónde salen los datos', glifo: 'mapa', color: NEON.cian },
-  { titulo: 'Manejás vos', glifo: 'ley', color: NEON.indigo },
-  { titulo: 'Lo que escribe la comunidad', glifo: 'gente', color: NEON.aqua },
-  { titulo: 'Tus datos', glifo: 'candado', color: NEON.violeta },
-  { titulo: 'Borrar tu cuenta', glifo: 'borrar', color: NEON.indigo },
-  { titulo: 'El chat', glifo: 'chat', color: NEON.magenta }
+  { titulo: clave('De dónde salen los datos'), glifo: 'mapa', color: NEON.cian },
+  { titulo: clave('Manejás vos'), glifo: 'ley', color: NEON.indigo },
+  { titulo: clave('Lo que escribe la comunidad'), glifo: 'gente', color: NEON.aqua },
+  { titulo: clave('Tus datos'), glifo: 'candado', color: NEON.violeta },
+  { titulo: clave('Borrar tu cuenta'), glifo: 'borrar', color: NEON.indigo },
+  { titulo: clave('El chat'), glifo: 'chat', color: NEON.magenta }
 ];
 
 export function condicionesView(host, { chip, onAcepto, onVerFuentes }) {
   host.className = 'screen';
 
-  const [paso, total] = (chip?.valor ?? '3 de 4').split(' de ').map(Number);
+  // Del chip sólo se leen las cifras: su texto ya viene en el idioma de la pantalla.
+  const [paso, total] = chip?.valor?.match(/d+/g)?.map(Number) ?? [3, 4];
 
   render(host, html`
     <div class="rb-pantalla">
@@ -57,21 +60,21 @@ export function condicionesView(host, { chip, onAcepto, onVerFuentes }) {
         ${raw(puntosDePaso(paso, total))}
         <div>
           ${raw(chip ? `<span class="rb-etiqueta">${chip.etiqueta} ${chip.valor}</span>` : '')}
-          <h1 class="rb-titulo rb-cromo rb-titulo-paso">Antes de arrancar</h1>
+          <h1 class="rb-titulo rb-cromo rb-titulo-paso">${t('Antes de arrancar')}</h1>
         </div>
 
         <div class="gps-vidrio rb-lista rb-scroll">
           ${raw(TERMINOS.map((parrafo, i) => `
             <div class="rb-fila rb-fila-texto">
               ${teja(TITULOS_DE_TERMINOS[i].glifo, TITULOS_DE_TERMINOS[i].color, { chica: true })}
-              <span class="rb-fila-txt"><b>${TITULOS_DE_TERMINOS[i].titulo}</b><p>${parrafo}</p></span>
+              <span class="rb-fila-txt"><b>${t(TITULOS_DE_TERMINOS[i].titulo)}</b><p>${t(parrafo)}</p></span>
             </div>`).join(''))}
 
           <button class="rb-fila" id="ver-fuentes">
             ${raw(teja('mapa', NEON.cian, { chica: true }))}
             <span class="rb-fila-txt">
-              <b class="rb-celeste">Ver las fuentes</b>
-              <small>La Ley 2148, OpenStreetMap y lo que la app no sabe</small>
+              <b class="rb-celeste">${t('Ver las fuentes')}</b>
+              <small>${t('La Ley 2148, OpenStreetMap y lo que la app no sabe')}</small>
             </span>
             ${raw(icon('chevron', 18))}
           </button>
@@ -79,7 +82,7 @@ export function condicionesView(host, { chip, onAcepto, onVerFuentes }) {
       </div>
 
       <div class="rb-acciones">
-        <button class="gps-btn-uno" id="acepto">Acepto</button>
+        <button class="gps-btn-uno" id="acepto">${t('Acepto')}</button>
       </div>
     </div>
   `);

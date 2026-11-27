@@ -150,10 +150,10 @@ test('<html lang> cambia al guardar el idioma desde su pantalla', async () => {
     delete globalThis.document;
   }
 
-  // La entrada guarda el idioma por su lado: también lo pone en el documento.
+  // La entrada guarda el idioma por el mismo camino (cambiarIdioma), que lo pone en el documento.
   const fs = await import('node:fs');
   const entrada = fs.readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/entrada/entrada.js', import.meta.url), 'utf8');
-  assert.match(entrada, /savePrefs\(\{ idioma \}\);\s*ponerIdiomaDelDocumento\(\);/);
+  assert.match(entrada, /onContinuar: \(idioma\) => cambiarIdioma\(idioma, \{/);
 });
 
 test('el pedido a la API dice el idioma', async (t) => {

@@ -11,10 +11,12 @@
  */
 
 import gps from './gps.js';
+import entrada from './entrada.js';
+import app from './app.js';
 
 export { GLOSARIO } from './glosario.js';
 
 /** Los diccionarios de cada área, por nombre de archivo. */
-export const AREAS = { gps };
+export const AREAS = { gps, entrada, app };
 
 export default Object.assign({}, ...Object.values(AREAS));

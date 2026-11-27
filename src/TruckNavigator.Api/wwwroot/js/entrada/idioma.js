@@ -6,6 +6,11 @@
  * elegir; la pildora ya explica por que, asi que tocarlas no hace nada y no hace
  * falta ningun cartel.
  *
+ * Desde el 26/11/2026 (spec del portugués) se puede elegir también el portugués; el
+ * inglés y el guaraní siguen con "Pronto". Sin idioma guardado, la fila marcada sale
+ * del idioma del teléfono (`idiomaInicial`): `pt…` es portugués, cualquier otro es
+ * español. Quien llama guarda lo elegido y vuelve a montar (`cambiarIdioma`).
+ *
  * Se guarda la eleccion aunque hoy haya un solo valor posible. Es lo que permite
  * sumar un idioma sin rehacer el flujo (v3 §7), y es la razon por la que la
  * preferencia arranca en null y no en 'es': si arrancara elegida, este paso no
@@ -19,22 +24,45 @@
  */
 
 import { html, raw, render, wire, qa } from '../ui.js';
+import { t } from '../i18n.js';
+import { prefs } from '../store.js';
 import { fondoDeNoche, puntosDePaso, NEON } from '../rebranding.js';
 
+// Cada nombre va en su idioma y cada lugar es un nombre propio: no se traducen.
+/* no-traducir:desde */
 export const IDIOMAS = [
   { codigo: 'es', nombre: 'Español', lugar: 'Argentina', disponible: true },
-  { codigo: 'pt', nombre: 'Português', lugar: 'Brasil', disponible: false },
+  { codigo: 'pt', nombre: 'Português', lugar: 'Brasil', disponible: true },
   { codigo: 'en', nombre: 'English', lugar: null, disponible: false },
   { codigo: 'gn', nombre: 'Guaraní', lugar: 'Paraguay', disponible: false }
 ];
+/* no-traducir:hasta */
 
 const COLOR = { es: NEON.cian, pt: NEON.aqua, en: NEON.violeta, gn: NEON.magenta };
 
-export function idiomaView(host, { chip, onContinuar }) {
+/**
+ * El idioma marcado al abrir la pantalla: el guardado si se puede elegir; si no, el del
+ * teléfono (`pt`, `pt-BR`, `pt-PT` → portugués; cualquier otro → español).
+ */
+export function idiomaInicial(guardado, navegador) {
+  if (IDIOMAS.some((i) => i.codigo === guardado && i.disponible)) return guardado;
+
+  return /^pt(?:-|$)/i.test(String(navegador ?? '')) ? 'pt' : 'es';
+}
+
+/** El nombre del idioma elegido, como lo escribe quien lo habla: lo dice la fila de Configuración. */
+export const nombreDelIdioma = (codigo) =>
+  (IDIOMAS.find((i) => i.codigo === codigo) ?? IDIOMAS[0]).nombre;
+
+export function idiomaView(host, {
+  chip, onContinuar, guardado = prefs.idioma, navegador = globalThis.navigator?.language
+}) {
   host.className = 'screen';
 
-  let elegido = 'es';
-  const [paso, total] = (chip?.valor ?? '2 de 4').split(' de ').map(Number);
+  let elegido = idiomaInicial(guardado, navegador);
+
+  // Del chip sólo se leen las cifras: su texto ("2 de 4") ya viene en el idioma de la pantalla.
+  const [paso, total] = chip?.valor?.match(/\d+/g)?.map(Number) ?? [2, 4];
 
   const fila = (i) => `
     <button class="rb-fila ${i.codigo === elegido ? 'is-on' : ''}" data-idioma="${i.codigo}"
@@ -42,7 +70,7 @@ export function idiomaView(host, { chip, onContinuar }) {
       <span class="rb-codigo" style="--c:${COLOR[i.codigo]}">${i.codigo.toUpperCase()}</span>
       <span class="rb-fila-txt">
         <b>${i.nombre}</b>
-        <small>${[i.lugar, i.disponible ? null : 'Pronto'].filter(Boolean).join(' · ')}</small>
+        <small>${[i.lugar, i.disponible ? null : t('Pronto')].filter(Boolean).join(' · ')}</small>
       </span>
       <span class="rb-tilde" aria-hidden="true"></span>
     </button>`;
@@ -55,8 +83,8 @@ export function idiomaView(host, { chip, onContinuar }) {
         ${raw(puntosDePaso(paso, total))}
         <div>
           ${raw(chip ? `<span class="rb-etiqueta">${chip.etiqueta} ${chip.valor}</span>` : '')}
-          <h1 class="rb-titulo rb-cromo rb-titulo-paso">¿En qué idioma<br>te hablo?</h1>
-          <p class="rb-bajada rb-izq">Por ahora, español. Los demás están en camino.</p>
+          <h1 class="rb-titulo rb-cromo rb-titulo-paso">${raw(t('¿En qué idioma<br>te hablo?'))}</h1>
+          <p class="rb-bajada rb-izq">${t('Por ahora, español y portugués. Los demás están en camino.')}</p>
         </div>
 
         <div class="gps-vidrio rb-lista">
@@ -65,7 +93,7 @@ export function idiomaView(host, { chip, onContinuar }) {
       </div>
 
       <div class="rb-acciones">
-        <button class="gps-btn-uno" id="continuar">Continuar</button>
+        <button class="gps-btn-uno" id="continuar">${t('Continuar')}</button>
       </div>
     </div>
   `);

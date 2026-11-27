@@ -189,9 +189,12 @@ test('el rótulo del gálibo lee el locale al instalar las capas, y montar el ma
  * el origen del GPS se quedaba sin su calle. En los archivos del GPS ningún literal que sea clave
  * del diccionario puede estar del otro lado de un === o un !==.
  */
-test('el GPS no compara contra un texto que pasa por t()', () => {
+test('el GPS, la entrada y la cáscara no comparan contra un texto que pasa por t()', () => {
   const archivos = ['views/navigate.js', 'navigation.js', 'platform.js', 'layers.js', 'map.js',
-    ...fs.readdirSync(new URL('mapa/', JS)).filter((f) => f.endsWith('.js')).map((f) => `mapa/${f}`)];
+    ...fs.readdirSync(new URL('mapa/', JS)).filter((f) => f.endsWith('.js')).map((f) => `mapa/${f}`),
+    // Task 3: la entrada, la cáscara de la web y la cuenta.
+    ...fs.readdirSync(new URL('entrada/', JS)).filter((f) => f.endsWith('.js')).map((f) => `entrada/${f}`),
+    'app.js', 'dock.js', 'ui.js', 'cuenta.js', 'sesion.js', 'mascota.js', 'views/auth.js', 'views/fuentes.js'];
   // Códigos que se escriben igual que una clave: `estadoDelPin` devuelve 'comunidad' (lugares.js),
   // y la hoja de capas tiene la nota "comunidad". Se comparan como código, nunca contra un t().
   const CODIGOS = new Set(['comunidad']);

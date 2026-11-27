@@ -11,8 +11,9 @@
  * sin recibir nada.
  */
 
-import { savePrefs } from '../store.js';
-import { ponerIdiomaDelDocumento } from '../i18n.js';
+import { prefs, savePrefs } from '../store.js';
+import { t } from '../i18n.js';
+import { cambiarIdioma } from '../cambiar-idioma.js';
 import { bienvenidaView } from './bienvenida.js';
 import { idiomaView } from './idioma.js';
 import { condicionesView } from './condiciones.js';
@@ -33,7 +34,7 @@ export function chipDePaso(paso) {
 
   if (indice < 1 || paso === 'acceso') return null;
 
-  return { etiqueta: 'Paso', valor: `${indice + 1} de ${PASOS_DE_LA_ENTRADA.length}` };
+  return { etiqueta: t('Paso'), valor: t('{paso} de {total}', { paso: indice + 1, total: PASOS_DE_LA_ENTRADA.length }) };
 }
 
 /** Que paso sigue. Nulo cuando ya no sigue ninguno y la entrada termino. */
@@ -72,11 +73,14 @@ export function entradaView(host, { paso, onListo, verFuentes, crearCuenta }) {
   if (paso === 'idioma') {
     return idiomaView(host, {
       chip: chipDePaso('idioma'),
-      onContinuar: (idioma) => {
-        savePrefs({ idioma });
-        ponerIdiomaDelDocumento();
-        onListo(pasoSiguiente('idioma'));
-      }
+      // El mismo camino que Configuración -> Idioma: guarda, pone el idioma en el documento y
+      // vuelve a montar, que dibuja el paso que sigue en el idioma nuevo. En la entrada no hay
+      // viaje que retomar.
+      onContinuar: (idioma) => cambiarIdioma(idioma, {
+        anterior: prefs.idioma,
+        guardar: (elegido) => savePrefs({ idioma: elegido }),
+        volver: () => onListo(pasoSiguiente('idioma'))
+      })
     });
   }
 

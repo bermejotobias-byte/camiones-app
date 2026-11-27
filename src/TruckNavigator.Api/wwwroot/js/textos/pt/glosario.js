@@ -12,7 +12,8 @@
  * - **Red de Tránsito Pesado**: es el nombre de la norma de la Ley 2148 y no se traduce. La
  *   explicación de alrededor sí, y ahí puede decir *Rede de Trânsito Pesado*.
  * - **gálibo** → *altura livre*: la altura máxima que deja pasar un puente o un viaducto.
- * - **reporte** → *alerta*: lo que marca la comunidad (calle cerrada, gálibo bajo…).
+ * - **reporte** → *alerta*: lo que marca la comunidad (calle cerrada, gálibo bajo…). El reporte
+ *   de un camionero a otro (REPORTAR USUARIO) no es un alerta: es una *denúncia*.
  * - **invitado** → *visitante*: quien usa la app sin cuenta.
  * - **EXP** queda **EXP**.
  * - **nivel** → *nível*.
@@ -20,7 +21,7 @@
 export const GLOSARIO = [
   { es: ['Red de Tránsito Pesado'], pt: ['Red de Tránsito Pesado', 'Rede de Trânsito Pesado'] },
   { es: ['gálibo', 'gálibos'], pt: ['altura livre', 'alturas livres'] },
-  { es: ['reporte', 'reportes'], pt: ['alerta', 'alertas'] },
+  { es: ['reporte', 'reportes'], pt: ['alerta', 'alertas', 'denúncia', 'denúncias'] },
   { es: ['invitado', 'invitada', 'invitados'], pt: ['visitante', 'visitantes'] },
   { es: ['EXP'], pt: ['EXP'] },
   { es: ['nivel', 'niveles'], pt: ['nível', 'níveis'] }
