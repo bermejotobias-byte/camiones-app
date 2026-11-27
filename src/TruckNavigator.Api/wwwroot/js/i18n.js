@@ -12,7 +12,8 @@
  *   el idioma de ese momento. Un catálogo que se arma antes marca sus textos con `clave('…')` y
  *   los traduce con `t(texto)` al mostrarlos.
  *
- * El idioma sale de `prefs.idioma` (null hasta el paso 2 de la entrada → español). Cualquier código
+ * El idioma sale de `prefs.idioma` (null hasta el paso 2 de la entrada → el del teléfono,
+ * `idiomaDelTelefono`: portugués si es `pt…`, si no español). Cualquier código
  * que no sea `pt` es español: inglés y guaraní siguen con *Pronto*.
  */
 
@@ -24,9 +25,18 @@ const DICCIONARIOS = { pt: PT };
 let fijado = null;
 let diccionarioFijado = null;
 
-/** El idioma activo: `'es'` o `'pt'`. */
+/**
+ * El idioma del teléfono, para antes de elegir uno: `pt`, `pt-BR` o `pt-PT` → `'pt'`; cualquier
+ * otro, o sin navegador, → `'es'`. La misma regla marca la fila de la pantalla del idioma
+ * (`idiomaInicial`, entrada/idioma.js): la bienvenida de un teléfono brasileño ya sale en portugués.
+ */
+export function idiomaDelTelefono(navegador = globalThis.navigator?.language) {
+  return /^pt(?:-|$)/i.test(String(navegador ?? '')) ? 'pt' : 'es';
+}
+
+/** El idioma activo: `'es'` o `'pt'`. Sin idioma elegido, el del teléfono. */
 export function idioma() {
-  return (fijado ?? prefs.idioma) === 'pt' ? 'pt' : 'es';
+  return (fijado ?? prefs.idioma ?? idiomaDelTelefono()) === 'pt' ? 'pt' : 'es';
 }
 
 /**

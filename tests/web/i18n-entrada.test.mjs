@@ -31,6 +31,7 @@ globalThis.document ??= {
     return nodo;
   },
   body: new Nodo('body'),
+  documentElement: new Nodo('html'),
   addEventListener() {},
   removeEventListener() {}
 };
@@ -228,4 +229,97 @@ test('el rumbo escrito y la fecha van en portugués', () => {
   fijarIdioma('es');
   assert.doesNotMatch(formatDate('2026-11-26T12:00:00Z'), /nov\./);
   assert.equal(cardinalName(90), 'este');
+});
+
+/* --- ronda 1 de arreglos ---------------------------------------------------------------------- */
+
+/** Las clases de los puntos de avance: `['', 'on', '', '']` es el paso 2 de 4. */
+function puntos(host) {
+  const caja = host.querySelector('.rb-puntos');
+  assert.ok(caja, 'están los puntos de avance');
+  return caja.querySelectorAll('i').map((i) => i.attrs.class ?? '');
+}
+
+test('los puntos de avance marcan su paso, en los dos idiomas', () => {
+  for (const codigo of ['es', 'pt']) {
+    fijarIdioma(codigo);
+    const idioma = new Nodo('div');
+    idiomaView(idioma, { chip: chipDePaso('idioma'), onContinuar() {}, guardado: 'es' });
+    assert.deepEqual(puntos(idioma), ['', 'on', '', ''], `idioma, ${codigo}`);
+
+    const condiciones = new Nodo('div');
+    condicionesView(condiciones, { chip: chipDePaso('condiciones') });
+    assert.deepEqual(puntos(condiciones), ['', '', 'on', ''], `condiciones, ${codigo}`);
+  }
+});
+
+test('ninguna regex de los archivos barridos perdió la barra invertida (/d+ en vez de una cifra)', () => {
+  for (const archivo of ['entrada/idioma.js', 'entrada/condiciones.js', 'entrada/entrada.js', 'entrada/camion.js',
+    'entrada/acceso.js', 'entrada/bienvenida.js', 'app.js', 'dock.js', 'ui.js', 'cuenta.js', 'mascota.js',
+    'views/auth.js', 'views/fuentes.js']) {
+    assert.doesNotMatch(leer(archivo), /\/(?:d|s|w|p\{)[+*{]/, archivo);
+  }
+});
+
+test('la Ciudad es la Cidade de Buenos Aires (o CABA): el corredor cruza la provincia', async () => {
+  const { default: PT } = await import(`${JS}textos/pt/index.js`);
+  for (const [es, pt] of Object.entries(PT)) {
+    const sueltos = pt.replace(/Cidade de Buenos Aires|Buenos Aires Data/g, '');
+    assert.doesNotMatch(sueltos, /Buenos Aires/, `${es} → ${pt}`);
+  }
+});
+
+test('Probar sin cuenta y el botón por defecto de una confirmación', async () => {
+  fijarIdioma('pt');
+  const host = new Nodo('div');
+  accesoView(host, {});
+  assert.equal(host.querySelector('#invitado').textContent, 'Usar sem conta');
+  const { t } = await import(`${JS}i18n.js`);
+  assert.equal(t('Aceptar'), 'OK');
+});
+
+/* --- el idioma antes de elegirlo: el del teléfono --------------------------------------------- */
+
+const i18n = await import(`${JS}i18n.js`);
+
+/** Corre `f` con `navigator.language` fijado (o sin navigator) y `prefs.idioma` en `guardado`. */
+function conTelefono(language, guardado, f) {
+  const antes = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const idiomaAntes = prefs.idioma;
+  Object.defineProperty(globalThis, 'navigator', { value: language === undefined ? undefined : { language }, configurable: true, writable: true });
+  savePrefs({ idioma: guardado });
+  try { f(); } finally {
+    if (antes) Object.defineProperty(globalThis, 'navigator', antes); else delete globalThis.navigator;
+    savePrefs({ idioma: idiomaAntes });
+  }
+}
+
+test('sin idioma elegido, la app habla el del teléfono: la bienvenida de un teléfono brasileño sale en portugués', () => {
+  conTelefono('pt-BR', null, () => {
+    assert.equal(i18n.idioma(), 'pt');
+    assert.equal(i18n.localeIntl(), 'pt-BR');
+    assert.equal(i18n.cabeceraIdioma(), 'pt-BR');
+    i18n.ponerIdiomaDelDocumento();
+    assert.equal(document.documentElement.lang, 'pt-BR');
+    const host = new Nodo('div');
+    bienvenidaView(host, {});
+    assert.ok(textos(host).includes('Começar'));
+  });
+  conTelefono('es-AR', null, () => {
+    assert.equal(i18n.idioma(), 'es');
+    const host = new Nodo('div');
+    bienvenidaView(host, {});
+    assert.ok(textos(host).includes('Empezar'));
+  });
+  conTelefono('en-US', null, () => assert.equal(i18n.idioma(), 'es'));
+  conTelefono(undefined, null, () => assert.equal(i18n.idioma(), 'es'));
+  // Lo elegido manda sobre el teléfono.
+  conTelefono('pt-BR', 'es', () => assert.equal(i18n.cabeceraIdioma(), 'es-AR'));
+  conTelefono('es-AR', 'pt', () => assert.equal(i18n.idioma(), 'pt'));
+});
+
+test('la pantalla del idioma y el idioma de la app sacan el del teléfono de la misma regla', () => {
+  for (const language of ['pt-BR', 'pt', 'es-AR', 'en-US', undefined]) {
+    conTelefono(language, null, () => assert.equal(idiomaInicial(null, language), i18n.idioma(), String(language)));
+  }
 });

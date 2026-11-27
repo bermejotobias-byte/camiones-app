@@ -17,7 +17,7 @@ export default {
   'Camionero': 'Caminhoneiro',
   'Completá tu perfil': 'Complete seu perfil',
   'Datos © colaboradores de OpenStreetMap (ODbL).': 'Dados © colaboradores do OpenStreetMap (ODbL).',
-  'Restricciones en CABA según la Ley 2148.': 'Restrições em Buenos Aires conforme a Ley 2148.',
+  'Restricciones en CABA según la Ley 2148.': 'Restrições em CABA conforme a Ley 2148.',
   'El chat todavía no está. Llega con la comunidad.': 'O chat ainda não está disponível. Ele chega com a comunidade.',
 
   // Emergencia
@@ -72,7 +72,7 @@ export default {
   '{acceso}, {n} sin leer': '{acceso}, {n} não lidas',
 
   // ui.js
-  'Aceptar': 'Aceitar',
+  'Aceptar': 'OK',
   'norte': 'norte',
   'noreste': 'nordeste',
   'este': 'leste',

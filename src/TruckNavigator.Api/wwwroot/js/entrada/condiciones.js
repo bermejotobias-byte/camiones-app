@@ -50,7 +50,7 @@ export function condicionesView(host, { chip, onAcepto, onVerFuentes }) {
   host.className = 'screen';
 
   // Del chip sólo se leen las cifras: su texto ya viene en el idioma de la pantalla.
-  const [paso, total] = chip?.valor?.match(/d+/g)?.map(Number) ?? [3, 4];
+  const [paso, total] = chip?.valor?.match(/\d+/g)?.map(Number) ?? [3, 4];
 
   render(host, html`
     <div class="rb-pantalla">

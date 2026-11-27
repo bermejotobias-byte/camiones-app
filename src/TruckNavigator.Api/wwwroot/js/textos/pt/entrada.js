@@ -4,7 +4,8 @@
  * (`views/fuentes.js`) y la hoja que le ofrece la cuenta a un invitado (`cuenta.js`).
  *
  * Portugués de Brasil, con você. *Ley 2148* es el nombre de la norma y no se traduce; *la Ciudad* es
- * la Cidade de Buenos Aires. El reporte de la comunidad es *alerta* (glosario); el de un camionero a
+ * la Cidade de Buenos Aires, y *CABA* queda CABA como en el GPS: "Buenos Aires" solo sería también la
+ * provincia, que el corredor cruza y donde nada de eso rige. El reporte de la comunidad es *alerta* (glosario); el de un camionero a
  * otro es una *denúncia*. *Borrar* es *apagar*, como en el GPS.
  */
 export default {
@@ -23,7 +24,7 @@ export default {
   'Rutas por donde tu camión puede pasar. Y kilómetros que suman.': 'Rotas por onde seu caminhão pode passar. E quilômetros que contam.',
   'Empezar': 'Começar',
   'Ya tengo una cuenta': 'Já tenho uma conta',
-  'Ley 2148 en la Ciudad · Mapa de OpenStreetMap': 'Ley 2148 em Buenos Aires · Mapa do OpenStreetMap',
+  'Ley 2148 en la Ciudad · Mapa de OpenStreetMap': 'Ley 2148 na Cidade de Buenos Aires · Mapa do OpenStreetMap',
 
   // El idioma
   '¿En qué idioma<br>te hablo?': 'Em que idioma<br>eu falo com você?',
@@ -62,7 +63,7 @@ export default {
   '¿Olvidaste la contraseña?': 'Esqueceu a senha?',
   'Entrar': 'Entrar',
   'Crear una cuenta': 'Criar uma conta',
-  'Probar sin cuenta': 'Testar sem conta',
+  'Probar sin cuenta': 'Usar sem conta',
   'Completá el correo y la contraseña.': 'Preencha o e-mail e a senha.',
   'Entrando': 'Entrando',
   'Escribí tu correo primero y volvé a tocar acá.': 'Digite seu e-mail primeiro e toque aqui de novo.',
@@ -74,7 +75,7 @@ export default {
   'Sin medidas declaradas': 'Sem medidas declaradas',
   '¿Qué camión<br>manejás?': 'Qual caminhão<br>você dirige?',
   'Con eso elijo por dónde podés pasar: los gálibos bajos, la Red de Tránsito Pesado en CABA y el peso.':
-    'Com isso eu escolho por onde você pode passar: as alturas livres baixas, a Red de Tránsito Pesado em Buenos Aires e o peso.',
+    'Com isso eu escolho por onde você pode passar: as alturas livres baixas, a Red de Tránsito Pesado em CABA e o peso.',
   '{n} eje': '{n} eixo',
   '{n} ejes': '{n} eixos',
   'Ejes sin declarar': 'Eixos não declarados',
@@ -120,11 +121,11 @@ export default {
   '<b>Ley 2148 de la Ciudad</b>, artículos 9.10.1 y 9.10.5. Prohíbe circular fuera de la Red de Tránsito Pesado a los vehículos de más de 12 toneladas, y permite salir de ella <b>sólo para llegar al destino y volver</b>. Rige sólo dentro de la Ciudad.':
     '<b>Ley 2148 da Cidade de Buenos Aires</b>, artigos 9.10.1 e 9.10.5. Proíbe que veículos de mais de 12 toneladas circulem fora da Red de Tránsito Pesado, e permite sair dela <b>só para chegar ao destino e voltar</b>. Vale só dentro da Cidade.',
   'La Red son 205 km sobre 95 calles y avenidas, en 39 de los 48 barrios.': 'A Rede tem 205 km em 95 ruas e avenidas, em 39 dos 48 bairros.',
-  'Fuera de CABA': 'Fora de Buenos Aires',
+  'Fuera de CABA': 'Fora de CABA',
   'El mapa llega hasta Misiones. Ahí la Red que ves son las <b>arterias</b>: rutas nacionales y las provinciales principales, sacadas de OpenStreetMap. <b>Es una orientación, no es una norma</b>: no hay Red oficial, y las ordenanzas de cada ciudad no están cargadas.':
     'O mapa vai até Misiones. Lá, a Rede que você vê são as <b>vias principais</b>: rodovias nacionais e as principais provinciais, tiradas do OpenStreetMap. <b>É uma orientação, não é uma norma</b>: não há Rede oficial, e as regras de cada cidade não estão carregadas.',
   'Los gálibos son sólo los declarados en OpenStreetMap, y en Corrientes hay muy pocos. <b>Sin dato no es que pases.</b> Radares, pasos a nivel y zonas sólo están en CABA.':
-    'As alturas livres são só as declaradas no OpenStreetMap, e em Corrientes há muito poucas. <b>Sem dado não quer dizer que você passa.</b> Radares, passagens de nível e áreas de risco só estão em Buenos Aires.',
+    'As alturas livres são só as declaradas no OpenStreetMap, e em Corrientes há muito poucas. <b>Sem dado não quer dizer que você passa.</b> Radares, passagens de nível e áreas de risco só estão em CABA.',
   'Las rutas no salen de la frontera: sin mapa del otro lado, se arma desde el paso.': 'As rotas não saem da fronteira: sem mapa do outro lado, a rota começa na passagem.',
   'El mapa': 'O mapa',
   '<b>OpenStreetMap</b>, bajo licencia ODbL. De ahí salen las calles, los gálibos de los puentes y los límites de peso declarados.':

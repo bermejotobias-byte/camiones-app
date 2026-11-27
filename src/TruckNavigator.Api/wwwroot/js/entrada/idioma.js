@@ -24,7 +24,7 @@
  */
 
 import { html, raw, render, wire, qa } from '../ui.js';
-import { t } from '../i18n.js';
+import { t, idiomaDelTelefono } from '../i18n.js';
 import { prefs } from '../store.js';
 import { fondoDeNoche, puntosDePaso, NEON } from '../rebranding.js';
 
@@ -47,7 +47,7 @@ const COLOR = { es: NEON.cian, pt: NEON.aqua, en: NEON.violeta, gn: NEON.magenta
 export function idiomaInicial(guardado, navegador) {
   if (IDIOMAS.some((i) => i.codigo === guardado && i.disponible)) return guardado;
 
-  return /^pt(?:-|$)/i.test(String(navegador ?? '')) ? 'pt' : 'es';
+  return idiomaDelTelefono(navegador);
 }
 
 /** El nombre del idioma elegido, como lo escribe quien lo habla: lo dice la fila de Configuración. */
