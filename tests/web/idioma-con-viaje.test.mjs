@@ -189,15 +189,20 @@ test('el rótulo del gálibo lee el locale al instalar las capas, y montar el ma
  * el origen del GPS se quedaba sin su calle. En los archivos del GPS ningún literal que sea clave
  * del diccionario puede estar del otro lado de un === o un !==.
  */
-test('el GPS, la entrada y la cáscara no comparan contra un texto que pasa por t()', () => {
+test('el GPS, la entrada, la cáscara, el perfil y lo social no comparan contra un texto que pasa por t()', () => {
   const archivos = ['views/navigate.js', 'navigation.js', 'platform.js', 'layers.js', 'map.js',
     ...fs.readdirSync(new URL('mapa/', JS)).filter((f) => f.endsWith('.js')).map((f) => `mapa/${f}`),
     // Task 3: la entrada, la cáscara de la web y la cuenta.
     ...fs.readdirSync(new URL('entrada/', JS)).filter((f) => f.endsWith('.js')).map((f) => `entrada/${f}`),
-    'app.js', 'dock.js', 'ui.js', 'cuenta.js', 'sesion.js', 'mascota.js', 'views/auth.js', 'views/fuentes.js'];
+    'app.js', 'dock.js', 'ui.js', 'cuenta.js', 'sesion.js', 'mascota.js', 'views/auth.js', 'views/fuentes.js',
+    // Task 4: el perfil, los camiones, el carnet, lo social, el fin del viaje y los reportes.
+    ...fs.readdirSync(new URL('social/', JS)).filter((f) => f.endsWith('.js')).map((f) => `social/${f}`),
+    'views/profile.js', 'views/carnet.js', 'views/trucks.js', 'views/camionero.js', 'views/amigos.js', 'views/seguidos.js',
+    'views/bloqueados.js', 'views/reportes.js', 'views/fin-viaje.js', 'logros.js', 'perfil-piezas.js', 'rebranding.js', 'store.js'];
   // Códigos que se escriben igual que una clave: `estadoDelPin` devuelve 'comunidad' (lugares.js),
   // y la hoja de capas tiene la nota "comunidad". Se comparan como código, nunca contra un t().
-  const CODIGOS = new Set(['comunidad']);
+  // 'Otro' es también el id del motivo de una denuncia que espera la API (MOTIVOS_DE_REPORTE): se compara el id.
+  const CODIGOS = new Set(['comunidad', 'Otro']);
   const claves = new Set(Object.keys(PT).filter((clave) => !CODIGOS.has(clave)));
   const hallados = [];
 

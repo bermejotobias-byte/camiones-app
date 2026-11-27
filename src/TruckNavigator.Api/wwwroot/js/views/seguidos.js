@@ -9,6 +9,7 @@
  */
 
 import { api, isSignedIn } from '../api.js';
+import { t } from '../i18n.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { rutaA } from '../enrutar.js';
 import { state } from '../store.js';
@@ -53,8 +54,8 @@ export function seguidosView(host, { go, puede, args = [], deps = {} }) {
     if (!vivo) return;
 
     if (estado === 'cargando') host.innerHTML = cargando();
-    else if (estado === 'no-existe') host.innerHTML = fallo(`No encontramos a @${alias}.`, { reintentar: false });
-    else if (estado === 'sin-red') host.innerHTML = fallo('No se pudo traer la lista. Revisá la conexión.');
+    else if (estado === 'no-existe') host.innerHTML = fallo(t('No encontramos a @{alias}.', { alias }), { reintentar: false });
+    else if (estado === 'sin-red') host.innerHTML = fallo(t('No se pudo traer la lista. Revisá la conexión.'));
     else host.innerHTML = listaDeSeguidos(pagina, { lado, duenio, yo: d.yo(), enviando: seguir.enviando, cargando: trayendoMas });
   }
 
@@ -91,7 +92,7 @@ export function seguidosView(host, { go, puede, args = [], deps = {} }) {
       pagina = { perfiles: [...pagina.perfiles, ...otra.perfiles.filter((p) => !vistos.has(p.alias))], hayMas: otra.hayMas };
       siguiente += 1;
     } catch (error) {
-      d.avisar(error?.message || 'No se pudo traer más.');
+      d.avisar(error?.message || t('No se pudo traer más.'));
     } finally {
       if (este === pedido) trayendoMas = false;
     }

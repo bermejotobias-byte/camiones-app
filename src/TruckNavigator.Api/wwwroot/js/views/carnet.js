@@ -31,6 +31,7 @@
 import { api } from '../api.js';
 import { VEHICLE_TYPES, typeValue } from './trucks.js';
 import { html, raw, icon, wire, q, render, escapeHtml } from '../ui.js';
+import { t, clave, localeIntl } from '../i18n.js';
 
 /* ---------------------------------------------------------------------------
    Piezas dibujadas
@@ -90,7 +91,7 @@ const huella = () => {
  * que un lector pueda leer.
  */
 const codigoDeBarras = (texto, ancho = 300) => {
-  const bytes = [...String(texto || 'CAMIONERO')].map((c) => c.charCodeAt(0));
+  const bytes = [...String(texto || /* no-traducir */ 'CAMIONERO')].map((c) => c.charCodeAt(0));
   let x = 0;
   let barras = '';
   let i = 0;
@@ -162,9 +163,10 @@ const silueta = (tipo, ejes) => {
    Datos
 --------------------------------------------------------------------------- */
 
+// Los nombres se traducen al dibujar (`t(PAISES[codigo])`).
 const PAISES = {
-  AR: 'Argentina', UY: 'Uruguay', PY: 'Paraguay', BR: 'Brasil',
-  CL: 'Chile', BO: 'Bolivia', PE: 'Perú'
+  AR: clave('Argentina'), UY: clave('Uruguay'), PY: clave('Paraguay'), BR: clave('Brasil'),
+  CL: clave('Chile'), BO: clave('Bolivia'), PE: clave('Perú')
 };
 
 /**
@@ -201,8 +203,8 @@ const mrzTexto = (t) => (t ?? '').toUpperCase().normalize('NFD')
  * datos reales, no con relleno.
  */
 const mrz = (profile, numero) =>
-  `${mrzTexto(profile.nationality) || 'XX'}<<${mrzTexto(profile.lastName) || 'APELLIDO'}<<${
-    mrzTexto(profile.firstName) || 'NOMBRE'}<<${numero.replace('-', '')}`.padEnd(44, '<');
+  `${mrzTexto(profile.nationality) || 'XX'}<<${mrzTexto(profile.lastName) || mrzTexto(t('APELLIDO'))}<<${
+    mrzTexto(profile.firstName) || mrzTexto(t('NOMBRE'))}<<${numero.replace('-', '')}`.padEnd(44, '<');
 
 // El servidor manda el tipo por su nombre de enum ("SemiTrailer"). De ahi al
 // numero lo traduce trucks.js, y del numero a la etiqueta, el catalogo.
@@ -247,8 +249,8 @@ export function carnetView(host, { go }) {
 
   const shell = (body) => html`
     <div class="topbar">
-      <button class="fab" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
-      <h2>Carnet</h2>
+      <button class="fab" id="back" aria-label="${t('Volver')}">${raw(icon('back', 20))}</button>
+      <h2>${t('Carnet')}</h2>
     </div>
     ${raw(body)}
   `;
@@ -287,7 +289,7 @@ export function carnetView(host, { go }) {
   function markup() {
     const nombre = escapeHtml(`${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim() || profile.alias || '—');
     const pais = profile.nationality
-      ? `${bandera(profile.nationality)} ${escapeHtml(PAISES[profile.nationality] ?? profile.nationality)}`
+      ? `${bandera(profile.nationality)} ${escapeHtml(PAISES[profile.nationality] ? t(PAISES[profile.nationality]) : profile.nationality)}`
       : '—';
     const numero = numeroDocumento(profile.id);
 
@@ -295,35 +297,35 @@ export function carnetView(host, { go }) {
       <div class="scroll">
         <div class="carnet-scene">
           <div class="carnet-card ${dorso ? 'is-flipped' : ''}" id="carnet" role="button" tabindex="0"
-               aria-label="Carnet de camionero. Tocá para ver el ${dorso ? 'frente' : 'dorso'}">
+               aria-label="${dorso ? t('Carnet de camionero. Tocá para ver el frente') : t('Carnet de camionero. Tocá para ver el dorso')}">
 
             <!-- ===================== FRENTE ===================== -->
             <div class="carnet-face carnet-frente">
               <div class="carnet-titulo">
-                <span>${raw(icon('truck', 14))} Carnet de camionero</span>
-                <em>Nivel ${progress.level} · ${escapeHtml(progress.levelName)}</em>
+                <span>${raw(icon('truck', 14))} ${t('Carnet de camionero')}</span>
+                <em>${t('Nivel {nivel} · {nombre}', { nivel: progress.level, nombre: progress.levelName })}</em>
               </div>
 
               <div class="carnet-f-foto">${profile.avatarId ? avatarGlyph(profile.avatarId) : '🧢'}</div>
 
               <div class="carnet-panel carnet-f-panel">
-                ${raw(campo('Nombre', nombre))}
-                ${raw(campo('Alias', profile.alias ? `@${escapeHtml(profile.alias)}` : '—'))}
-                ${raw(campo('Nacimiento', fecha(profile.birthDate)))}
-                ${raw(campo('Nacionalidad', pais))}
-                ${raw(campo('Experiencia', `${(progress.experience ?? 0).toLocaleString('es-AR')} EXP`))}
+                ${raw(campo(t('Nombre'), nombre))}
+                ${raw(campo(t('Alias'), profile.alias ? `@${escapeHtml(profile.alias)}` : '—'))}
+                ${raw(campo(t('Nacimiento'), fecha(profile.birthDate)))}
+                ${raw(campo(t('Nacionalidad'), pais))}
+                ${raw(campo(t('Experiencia'), `${(progress.experience ?? 0).toLocaleString(localeIntl())} EXP`))}
                 <div class="carnet-campo carnet-campo-firma">
-                  <span>Firma</span>
+                  <span>${t('Firma')}</span>
                   ${raw(firma())}
                 </div>
               </div>
 
               <div class="carnet-f-chip">${raw(chip())}</div>
               <div class="carnet-f-numero">
-                <span>Nro. de carnet</span>
+                <span>${t('Nro. de carnet')}</span>
                 <b class="carnet-mono">${numero.replace('-', ' ')}</b>
               </div>
-              <div class="carnet-f-emisor">CABA · Argentina<br>Desde ${new Date(profile.createdAt).getFullYear()}</div>
+              <div class="carnet-f-emisor">CABA · ${t('Argentina')}<br>${t('Desde {anio}', { anio: new Date(profile.createdAt).getFullYear() })}</div>
             </div>
 
             <!-- ===================== DORSO ===================== -->
@@ -332,7 +334,7 @@ export function carnetView(host, { go }) {
 
               ${raw(camion ? dorsoConCamion() : dorsoSinCamion())}
 
-              <div class="carnet-d-huella">${raw(huella())}<span>Huella</span></div>
+              <div class="carnet-d-huella">${raw(huella())}<span>${t('Huella')}</span></div>
               <div class="carnet-d-barras">${raw(codigoDeBarras(camion?.plate || profile.alias))}</div>
               <div class="carnet-d-chip">${raw(chip())}</div>
               <div class="carnet-d-mrz" aria-hidden="true">${mrz(profile, numero)}</div>
@@ -340,13 +342,13 @@ export function carnetView(host, { go }) {
           </div>
         </div>
 
-        <p class="hint" style="text-align:center">Tocá el carnet para darlo vuelta.</p>
+        <p class="hint" style="text-align:center">${t('Tocá el carnet para darlo vuelta.')}</p>
 
         ${raw(camion ? '' : `
           <div class="card stack-sm">
-            <b>El dorso está vacío</b>
-            <p class="muted">Elegí en tu perfil el camión que exhibís y aparece acá, con su silueta y sus ejes.</p>
-            <button class="btn btn-outline btn-duo btn-block" id="to-perfil">Ir a mi perfil</button>
+            <b>${t('El dorso está vacío')}</b>
+            <p class="muted">${t('Elegí en tu perfil el camión que exhibís y aparece acá, con su silueta y sus ejes.')}</p>
+            <button class="btn btn-outline btn-duo btn-block" id="to-perfil">${t('Ir a mi perfil')}</button>
           </div>`)}
       </div>
     `;
@@ -362,12 +364,12 @@ export function carnetView(host, { go }) {
       </div>
 
       <div class="carnet-panel carnet-d-panel">
-        ${campo('Marca', camion.brand ? escapeHtml(camion.brand) : '—')}
-        ${campo('Modelo', camion.model ? escapeHtml(camion.model) : '—')}
-        ${campo('Patente', camion.plateDisplay ? escapeHtml(camion.plateDisplay) : 'Sin patente', true)}
-        ${campo('Ejes', String(camion.numberOfAxles))}
+        ${campo(t('Marca'), camion.brand ? escapeHtml(camion.brand) : '—')}
+        ${campo(t('Modelo'), camion.model ? escapeHtml(camion.model) : '—')}
+        ${campo(t('Patente'), camion.plateDisplay ? escapeHtml(camion.plateDisplay) : t('Sin patente'), true)}
+        ${campo(t('Ejes'), String(camion.numberOfAxles))}
         <div class="carnet-campo carnet-campo-silueta">
-          <span>Silueta</span>
+          <span>${t('Silueta')}</span>
           ${silueta(tipo, camion.numberOfAxles)}
         </div>
       </div>`;
@@ -376,13 +378,13 @@ export function carnetView(host, { go }) {
   function dorsoSinCamion() {
     return `
       <div class="carnet-titulo carnet-d-titulo">
-        <span>Sin camión elegido</span>
+        <span>${t('Sin camión elegido')}</span>
       </div>
       <div class="carnet-panel carnet-d-panel">
-        ${campo('Marca', '—')}
-        ${campo('Modelo', '—')}
-        ${campo('Patente', '—')}
-        ${campo('Ejes', '—')}
+        ${campo(t('Marca'), '—')}
+        ${campo(t('Modelo'), '—')}
+        ${campo(t('Patente'), '—')}
+        ${campo(t('Ejes'), '—')}
       </div>`;
   }
 

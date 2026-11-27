@@ -22,6 +22,7 @@ import { mostrarCierres } from '../competir/cierre.js';
 import { rutaA } from '../enrutar.js';
 import { nivelDelPerfil, metasDelPerfil, queFalta } from '../perfil-piezas.js';
 import { fotoDeCamion } from '../rebranding.js';
+import { t, clave } from '../i18n.js';
 import {
   html, raw, icon, wire, q, render, withBusy, debounce, escapeHtml,
   formatDistance, formatDate, toastOk, toastError, askConfirm
@@ -50,16 +51,17 @@ const AVATARS = [
  *
  * Arranca por los paises desde donde entran camiones a la Argentina. La lista se
  * amplia agregando una linea; el servidor guarda el codigo de dos letras y no
- * valida contra esta lista, asi que sumar uno no requiere tocar el backend.
+ * valida contra esta lista, asi que sumar uno no requiere tocar el backend. El nombre se traduce al
+ * dibujar (`t(p.name)`).
  */
 const PAISES = [
-  { code: 'AR', name: 'Argentina' },
-  { code: 'UY', name: 'Uruguay' },
-  { code: 'PY', name: 'Paraguay' },
-  { code: 'BR', name: 'Brasil' },
-  { code: 'CL', name: 'Chile' },
-  { code: 'BO', name: 'Bolivia' },
-  { code: 'PE', name: 'Perú' }
+  { code: 'AR', name: clave('Argentina') },
+  { code: 'UY', name: clave('Uruguay') },
+  { code: 'PY', name: clave('Paraguay') },
+  { code: 'BR', name: clave('Brasil') },
+  { code: 'CL', name: clave('Chile') },
+  { code: 'BO', name: clave('Bolivia') },
+  { code: 'PE', name: clave('Perú') }
 ];
 
 /**
@@ -221,15 +223,15 @@ export function profileView(host, { go, puede }) {
    */
   const shell = (body) => (tab === 'perfil' ? html`${raw(body)}` : html`
     <div class="topbar">
-      <button class="fab" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
-      <h2>Mis viajes</h2>
+      <button class="fab" id="back" aria-label="${t('Volver')}">${raw(icon('back', 20))}</button>
+      <h2>${t('Mis viajes')}</h2>
     </div>
     ${raw(body)}
   `);
 
   const nombreVisible = () => {
     const nombre = `${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`.trim();
-    return nombre || profile?.alias || 'Mi perfil';
+    return nombre || profile?.alias || t('Mi perfil');
   };
 
   // Con "?": en la pestaña del perfil no hay barra.
@@ -311,47 +313,47 @@ export function profileView(host, { go, puede }) {
              logros: social/pantallas.js. Reemplaza al cuadrado del avatar. -->
         ${raw(tuPerfil(perfilSocial(), { amigos, sinRed: socialSinRed, esperando: esperandoTuJuego() }))}
 
-        <button class="gps-btn-dos pf-boton" id="to-history">Ver mis viajes</button>
+        <button class="gps-btn-dos pf-boton" id="to-history">${t('Ver mis viajes')}</button>
 
         ${raw(falta
           ? `<div class="gps-vidrio pf-completar">
                <img src="img/rebranding/mono-mapa.webp" alt="" decoding="async">
                <div>
-                 <b>¡Completá tu perfil!</b>
+                 <b>${t('¡Completá tu perfil!')}</b>
                  <p>${falta}</p>
-                 <button class="gps-btn-uno" id="to-form">Continuar</button>
+                 <button class="gps-btn-uno" id="to-form">${t('Continuar')}</button>
                </div>
              </div>`
           : '')}
 
         ${raw(nivelDelPerfil(progress))}
 
-        <p class="pf-etiqueta">Metas</p>
+        <p class="pf-etiqueta">${t('Metas')}</p>
         ${raw(metasDelPerfil(tracks))}
 
         <!-- Datos de la cuenta, como los ajustes de una app grande: grupos con su título y filas
              de etiqueta y valor. Guardar va arriba y se prende sólo cuando cambiaste algo. -->
         <form class="pf-cuenta" id="form" novalidate>
           <div class="pf-cuenta-cabeza">
-            <h2>Datos de la cuenta</h2>
-            <button class="pf-guardar" type="submit" id="save" disabled>Guardar</button>
+            <h2>${t('Datos de la cuenta')}</h2>
+            <button class="pf-guardar" type="submit" id="save" disabled>${t('Guardar')}</button>
           </div>
 
           <p class="error" id="error" hidden></p>
 
           <div class="pf-grupo">
-            <p class="pf-etiqueta">Tu pase</p>
+            <p class="pf-etiqueta">${t('Tu pase')}</p>
             <div class="gps-vidrio pf-lista">
               <label class="pf-fila pf-fila-elegir">
-                <span class="pf-fila-etiqueta">Camión</span>
+                <span class="pf-fila-etiqueta">${t('Camión')}</span>
                 <span class="pf-mini" style="--c:${camion ? fotoDeCamion(camion).color : '#5f7486'}">
                   ${raw(camion ? `<img src="${fotoDeCamion(camion).imagen}" alt="">` : '')}
                 </span>
-                <span class="pf-fila-valor" id="camion-nombre">${camion?.name ?? 'Ninguno'}</span>
+                <span class="pf-fila-valor" id="camion-nombre">${camion?.name ?? t('Ninguno')}</span>
                 <i class="pf-chev"></i>
                 <!-- El selector nativo: el telefono pone su hoja con la lista. -->
-                <select id="activeTruck" aria-label="Camión que exhibís">
-                  <option value="">Ninguno</option>
+                <select id="activeTruck" aria-label="${t('Camión que exhibís')}">
+                  <option value="">${t('Ninguno')}</option>
                   ${raw(trucks.map((t) => `
                     <option value="${t.id}" ${profile.activeTruckId === t.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join(''))}
                 </select>
@@ -360,60 +362,60 @@ export function profileView(host, { go, puede }) {
           </div>
 
           <div class="pf-grupo">
-            <p class="pf-etiqueta">Identidad</p>
+            <p class="pf-etiqueta">${t('Identidad')}</p>
             <div class="gps-vidrio pf-lista">
               <label class="pf-fila pf-fila-campo">
-                <span class="pf-fila-etiqueta">Alias</span>
-                <input id="alias" value="${profile.alias ?? ''}" placeholder="Agregar" maxlength="20"
+                <span class="pf-fila-etiqueta">${t('Alias')}</span>
+                <input id="alias" value="${profile.alias ?? ''}" placeholder="${t('Agregar')}" maxlength="20"
                        autocapitalize="off" autocorrect="off">
               </label>
               <label class="pf-fila pf-fila-campo">
-                <span class="pf-fila-etiqueta">Nombre</span>
-                <input id="firstName" value="${profile.firstName ?? ''}" maxlength="80" placeholder="Agregar">
+                <span class="pf-fila-etiqueta">${t('Nombre')}</span>
+                <input id="firstName" value="${profile.firstName ?? ''}" maxlength="80" placeholder="${t('Agregar')}">
               </label>
               <label class="pf-fila pf-fila-campo">
-                <span class="pf-fila-etiqueta">Apellido</span>
-                <input id="lastName" value="${profile.lastName ?? ''}" maxlength="80" placeholder="Agregar">
+                <span class="pf-fila-etiqueta">${t('Apellido')}</span>
+                <input id="lastName" value="${profile.lastName ?? ''}" maxlength="80" placeholder="${t('Agregar')}">
               </label>
             </div>
-            <p class="pf-nota"><b class="pf-alias-pista" id="alias-hint"></b>El alias es único: letras, números, punto y guion bajo.</p>
+            <p class="pf-nota"><b class="pf-alias-pista" id="alias-hint"></b>${t('El alias es único: letras, números, punto y guion bajo.')}</p>
           </div>
 
           <div class="pf-grupo">
-            <p class="pf-etiqueta">Datos personales</p>
+            <p class="pf-etiqueta">${t('Datos personales')}</p>
             <div class="gps-vidrio pf-lista">
               <label class="pf-fila pf-fila-campo">
-                <span class="pf-fila-etiqueta">Nacimiento</span>
+                <span class="pf-fila-etiqueta">${t('Nacimiento')}</span>
                 <!-- Fecha nativa: el telefono pone su selector y manda AAAA-MM-DD. -->
                 <input id="birthDate" type="date" class="${profile.birthDate ? '' : 'pf-vacio'}"
                        value="${profile.birthDate ?? ''}" max="${new Date().toISOString().slice(0, 10)}">
               </label>
               <label class="pf-fila pf-fila-campo">
-                <span class="pf-fila-etiqueta">Nacionalidad</span>
+                <span class="pf-fila-etiqueta">${t('Nacionalidad')}</span>
                 <select id="nationality" class="${pais ? '' : 'pf-vacio'}">
-                  <option value="">Agregar</option>
+                  <option value="">${t('Agregar')}</option>
                   ${raw(PAISES.map((p) => `
-                    <option value="${p.code}" ${profile.nationality === p.code ? 'selected' : ''}>${bandera(p.code)} ${p.name}</option>`).join(''))}
+                    <option value="${p.code}" ${profile.nationality === p.code ? 'selected' : ''}>${bandera(p.code)} ${t(p.name)}</option>`).join(''))}
                 </select>
               </label>
             </div>
-            <p class="pf-nota">Sólo los ves vos. No salen en tu pase ni en tu enlace.</p>
+            <p class="pf-nota">${t('Sólo los ves vos. No salen en tu pase ni en tu enlace.')}</p>
           </div>
 
           <div class="pf-grupo">
-            <p class="pf-etiqueta">Cuenta</p>
+            <p class="pf-etiqueta">${t('Cuenta')}</p>
             <div class="gps-vidrio pf-lista">
               <div class="pf-fila">
-                <span class="pf-fila-etiqueta">Correo</span>
+                <span class="pf-fila-etiqueta">${t('Correo')}</span>
                 <span class="pf-fila-valor">${profile.email}</span>
-                ${raw(profile.emailConfirmed ? '<span class="pf-verificado" aria-label="Verificado">✓</span>' : '')}
+                ${raw(profile.emailConfirmed ? `<span class="pf-verificado" aria-label="${t('Verificado')}">✓</span>` : '')}
               </div>
               <button type="button" class="pf-fila" id="clave">
-                <span class="pf-fila-etiqueta">Contraseña</span>
-                <span class="pf-fila-valor pf-tenue">Cambiar</span>
+                <span class="pf-fila-etiqueta">${t('Contraseña')}</span>
+                <span class="pf-fila-valor pf-tenue">${t('Cambiar')}</span>
                 <i class="pf-chev"></i>
               </button>
-              <button type="button" class="pf-fila pf-fila-centro" id="signout">Cerrar sesión</button>
+              <button type="button" class="pf-fila pf-fila-centro" id="signout">${t('Cerrar sesión')}</button>
             </div>
           </div>
         </form>
@@ -446,10 +448,10 @@ export function profileView(host, { go, puede }) {
 
       '#signout': async () => {
         const salir = await askConfirm({
-          title: '¿Cerrás sesión?',
-          message: 'Tus viajes y kilómetros quedan guardados en tu cuenta.',
-          confirmLabel: 'Cerrar sesión',
-          cancelLabel: 'Quedarme',
+          title: t('¿Cerrás sesión?'),
+          message: t('Tus viajes y kilómetros quedan guardados en tu cuenta.'),
+          confirmLabel: t('Cerrar sesión'),
+          cancelLabel: t('Quedarme'),
           danger: true
         });
 
@@ -472,7 +474,7 @@ export function profileView(host, { go, puede }) {
 
         try {
           const result = await api.aliasAvailable(alias);
-          hint.textContent = result.available ? 'Disponible' : result.reason;
+          hint.textContent = result.available ? t('Disponible') : result.reason;
           hint.style.color = result.available ? 'var(--ok)' : 'var(--danger)';
         } catch {
           // Sin conexion no se bloquea: el servidor decide al guardar.
@@ -498,11 +500,11 @@ export function profileView(host, { go, puede }) {
           activeTruckId: q(host, '#activeTruck').value || null
         };
 
-        await withBusy(q(host, '#save'), 'Guardando', async () => {
+        await withBusy(q(host, '#save'), t('Guardando'), async () => {
           try {
             profile = await api.saveProfile(payload);
             setState({ profile });
-            toastOk('Perfil guardado.');
+            toastOk(t('Perfil guardado.'));
             draw();
           } catch (err) {
             error.textContent = err.message;
@@ -525,7 +527,7 @@ export function profileView(host, { go, puede }) {
     // El camión se elige con el selector nativo; la fila muestra el nombre y su miniatura 3D.
     q(host, '#activeTruck').addEventListener('change', (event) => {
       const elegido = trucks.find((t) => t.id === event.target.value);
-      q(host, '#camion-nombre').textContent = elegido?.name ?? 'Ninguno';
+      q(host, '#camion-nombre').textContent = elegido?.name ?? t('Ninguno');
       const mini = q(host, '.pf-mini');
       mini.style.setProperty('--c', elegido ? fotoDeCamion(elegido).color : '#5f7486');
       mini.innerHTML = elegido ? `<img src="${fotoDeCamion(elegido).imagen}" alt="">` : '';
@@ -536,7 +538,7 @@ export function profileView(host, { go, puede }) {
     q(host, '#clave').addEventListener('click', async () => {
       try {
         await api.forgotPassword(profile.email);
-        toastOk('Te mandamos un enlace a tu correo para cambiarla.');
+        toastOk(t('Te mandamos un enlace a tu correo para cambiarla.'));
       } catch (error) {
         toastError(error.message);
       }
@@ -553,11 +555,10 @@ export function profileView(host, { go, puede }) {
         <div class="scroll">
           <div class="empty">
             ${raw(icon('route', 40))}
-            <b>Todavía no hiciste ningún viaje</b>
-            <p class="hint">Cuando arranques uno desde el mapa, va a quedar acá con
-            sus kilómetros.</p>
+            <b>${t('Todavía no hiciste ningún viaje')}</b>
+            <p class="hint">${t('Cuando arranques uno desde el mapa, va a quedar acá con sus kilómetros.')}</p>
           </div>
-          <button class="btn btn-primary btn-block" id="to-map">Ir al mapa</button>
+          <button class="btn btn-primary btn-block" id="to-map">${t('Ir al mapa')}</button>
         </div>
       `;
     }
@@ -566,17 +567,16 @@ export function profileView(host, { go, puede }) {
       <div class="scroll">
         ${raw(trips.map(tripCard).join(''))}
         <p class="note-source" style="text-align:center">
-          Los kilómetros se acreditan al llegar, si pasó al menos la mitad del
-          tiempo estimado.
+          ${t('Los kilómetros se acreditan al llegar, si pasó al menos la mitad del tiempo estimado.')}
         </p>
       </div>
     `;
   }
 
   const STATUS = {
-    Completed: { label: 'Completado', pill: 'pill-ok' },
-    Cancelled: { label: 'Abandonado', pill: 'pill-danger' },
-    InProgress: { label: 'En curso', pill: 'pill-brand' }
+    Completed: { label: clave('Completado'), pill: 'pill-ok' },
+    Cancelled: { label: clave('Abandonado'), pill: 'pill-danger' },
+    InProgress: { label: clave('En curso'), pill: 'pill-brand' }
   };
 
   const tripCard = (trip) => {
@@ -586,18 +586,18 @@ export function profileView(host, { go, puede }) {
     return `
       <div class="card">
         <div class="row-between">
-          <span class="pill ${status.pill}">${status.label}</span>
+          <span class="pill ${status.pill}">${t(status.label)}</span>
           <span class="muted">${formatDate(trip.startedAt)}</span>
         </div>
 
         <div class="stack-sm">
           <div class="row">
             <span style="width:8px;height:8px;border-radius:50%;background:var(--origin);flex:none"></span>
-            <span class="grow truncate" style="font-size:14px">${escapeText(trip.originLabel ?? 'Punto en el mapa')}</span>
+            <span class="grow truncate" style="font-size:14px">${escapeText(trip.originLabel ?? t('Punto en el mapa'))}</span>
           </div>
           <div class="row">
             <span style="width:8px;height:8px;border-radius:50%;background:var(--destination);flex:none"></span>
-            <span class="grow truncate" style="font-size:14px">${escapeText(trip.destinationLabel ?? 'Punto en el mapa')}</span>
+            <span class="grow truncate" style="font-size:14px">${escapeText(trip.destinationLabel ?? t('Punto en el mapa'))}</span>
           </div>
         </div>
 
@@ -609,7 +609,7 @@ export function profileView(host, { go, puede }) {
         </div>
 
         ${!credited && trip.status === 'Completed'
-          ? '<p class="note-source">No sumó kilómetros: pasó menos de la mitad del tiempo estimado.</p>'
+          ? `<p class="note-source">${t('No sumó kilómetros: pasó menos de la mitad del tiempo estimado.')}</p>`
           : ''}
       </div>
     `;

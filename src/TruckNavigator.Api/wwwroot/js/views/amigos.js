@@ -19,6 +19,7 @@
  */
 
 import { api, isSignedIn } from '../api.js';
+import { t } from '../i18n.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { rutaA } from '../enrutar.js';
 import { mascota } from '../mascota.js';
@@ -112,12 +113,12 @@ export function amigosView(host, { go, puede, args = [], deps = {} }) {
     try {
       const perfil = await traerMiPerfil();
       if (!perfil?.alias || !perfil?.numeroDeSocio) {
-        d.avisar('Elegí tu alias en tu perfil para que te encuentren.');
+        d.avisar(t('Elegí tu alias en tu perfil para que te encuentren.'));
         return;
       }
       await hacer(perfil);
     } catch (error) {
-      d.avisar(error?.message || 'No se pudo traer tu perfil.');
+      d.avisar(error?.message || t('No se pudo traer tu perfil.'));
     }
   }
 
@@ -176,7 +177,7 @@ export function amigosView(host, { go, puede, args = [], deps = {} }) {
       await api.socialDescartar(alias);
     } catch (error) {
       sugerencias = [...sugerencias.slice(0, donde), sacada, ...sugerencias.slice(donde)];
-      d.avisar(error?.message || 'No se pudo descartar.');
+      d.avisar(error?.message || t('No se pudo descartar.'));
       dibujarAmigos();
     }
   }
@@ -191,7 +192,7 @@ export function amigosView(host, { go, puede, args = [], deps = {} }) {
     try {
       elegido = await d.elegirContacto();
     } catch (error) {
-      d.avisar(error?.message || 'No se pudo abrir la agenda.');
+      d.avisar(error?.message || t('No se pudo abrir la agenda.'));
       return;
     }
 
@@ -211,7 +212,7 @@ export function amigosView(host, { go, puede, args = [], deps = {} }) {
   };
 
   const invitarConOtraApp = () => conTuPerfil(async (perfil) => {
-    if ((await d.compartirTexto(mensaje(perfil))) === 'copiado') d.avisarOk('Copiamos el mensaje para que lo pegues');
+    if ((await d.compartirTexto(mensaje(perfil))) === 'copiado') d.avisarOk(t('Copiamos el mensaje para que lo pegues'));
   });
 
   /* --- Buscar --------------------------------------------------------------------------------- */

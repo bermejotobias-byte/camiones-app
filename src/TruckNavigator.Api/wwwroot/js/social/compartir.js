@@ -15,6 +15,7 @@
  */
 
 import { currentApiBase } from '../api.js';
+import { t } from '../i18n.js';
 import { abrirAfuera, compartirTexto, copiar } from '../platform.js';
 import { escapeHtml as e, toastError, toastOk } from '../ui.js';
 import { colorDelPase, iniciales } from './pase.js';
@@ -49,7 +50,7 @@ export function matrizQr(texto, { biblioteca = globalThis.qrcode } = {}) {
   if (typeof biblioteca !== 'function') return [];
 
   const qr = biblioteca(0, 'H');
-  qr.addData(String(texto ?? ''), 'Byte');
+  qr.addData(String(texto ?? ''), /* no-traducir */ 'Byte');
   qr.make();
 
   const n = qr.getModuleCount();
@@ -65,7 +66,7 @@ function qrSvg(matriz) {
   let d = '';
 
   matriz.forEach((fila, r) => fila.forEach((oscuro, c) => {
-    if (oscuro) d += `M${c} ${r}h1v1h-1z`;
+    if (oscuro) d += /* no-traducir */ `M${c} ${r}h1v1h-1z`;
   }));
 
   return `<svg class="so-qr-dibujo" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"></path></svg>`;
@@ -88,7 +89,7 @@ const DIBUJO = {
 };
 
 /** El título de la hoja: la tuya, o la de otro con su nombre (que es su alias). */
-const tituloDe = (perfil) => (perfil.esVos ? 'Compartir tu perfil' : `Compartir el perfil de ${perfil.nombreAMostrar}`);
+const tituloDe = (perfil) => (perfil.esVos ? t('Compartir tu perfil') : t('Compartir el perfil de {nombre}', { nombre: perfil.nombreAMostrar }));
 
 /**
  * La hoja de compartir (`Compartir.dc.html`): el QR con la inicial en el centro sobre su color,
@@ -109,7 +110,7 @@ export function hojaDeCompartir(perfil, { copiado = false, matriz = null } = {})
 
   return `
     <div class="so-hoja so-compartir" role="dialog" aria-modal="true" aria-label="${e(titulo)}">
-      <button type="button" class="so-hoja-fondo" data-accion="compartir-cerrar" aria-label="Cerrar"></button>
+      <button type="button" class="so-hoja-fondo" data-accion="compartir-cerrar" aria-label="${e(t('Cerrar'))}"></button>
       <div class="so-hoja-panel">
         <span class="so-hoja-asa"></span>
         <h3>${e(titulo)}</h3>
@@ -117,13 +118,13 @@ export function hojaDeCompartir(perfil, { copiado = false, matriz = null } = {})
           ${dibujo}
           <div class="so-qr-pie">
             <b>@${e(perfil.alias)}</b>
-            <span>Escaneá con la cámara para seguirlo en la app</span>
+            <span>${t('Escaneá con la cámara para seguirlo en la app')}</span>
           </div>
         </div>
         <div class="so-compartir-botones">
-          <button type="button" data-accion="compartir-copiar">${DIBUJO.enlace}<span>${copiado ? '¡Copiado!' : 'Copiar enlace'}</span></button>
+          <button type="button" data-accion="compartir-copiar">${DIBUJO.enlace}<span>${copiado ? t('¡Copiado!') : t('Copiar enlace')}</span></button>
           <button type="button" data-accion="compartir-whatsapp">${DIBUJO.whatsapp}<span>WhatsApp</span></button>
-          <button type="button" data-accion="compartir-mas">${DIBUJO.mas}<span>Más</span></button>
+          <button type="button" data-accion="compartir-mas">${DIBUJO.mas}<span>${t('Más')}</span></button>
         </div>
       </div>
     </div>`;
@@ -158,10 +159,10 @@ export function accionesDeCompartir(perfil, deps = {}) {
 
     async copiar() {
       if (await d.copiar(enlace)) {
-        d.avisarOk('Enlace copiado');
+        d.avisarOk(t('Enlace copiado'));
         return true;
       }
-      d.avisar('No se pudo copiar el enlace.');
+      d.avisar(t('No se pudo copiar el enlace.'));
       return false;
     },
 
@@ -169,9 +170,9 @@ export function accionesDeCompartir(perfil, deps = {}) {
 
     async mas() {
       try {
-        if ((await d.compartirTexto(mensaje)) === 'copiado') d.avisarOk('Copiamos el mensaje para que lo pegues');
+        if ((await d.compartirTexto(mensaje)) === 'copiado') d.avisarOk(t('Copiamos el mensaje para que lo pegues'));
       } catch (error) {
-        d.avisar(error?.message || 'No se pudo compartir.');
+        d.avisar(error?.message || t('No se pudo compartir.'));
       }
     }
   };

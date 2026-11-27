@@ -288,7 +288,8 @@ export function formatDate(iso) {
    precision que da un magnetometro de telefono tampoco seria honesto.
 ---------------------------------------------------------------------------- */
 
-const CARDINAL_SHORT = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+// Sólo el este cambia en portugués (`L`, de *leste*); los otros siete se escriben igual.
+const CARDINAL_SHORT = ['N', 'NE', clave('E'), 'SE', 'S', 'SO', 'O', 'NO'];
 const CARDINAL_LONG = [
   clave('norte'), clave('noreste'), clave('este'), clave('sudeste'),
   clave('sur'), clave('sudoeste'), clave('oeste'), clave('noroeste')
@@ -299,7 +300,7 @@ const cardinalIndex = (degrees) =>
 
 /** El punto cardinal abreviado de un rumbo: `NE`, `SO`. */
 export const cardinal = (degrees) =>
-  Number.isFinite(degrees) ? CARDINAL_SHORT[cardinalIndex(degrees)] : '—';
+  Number.isFinite(degrees) ? t(CARDINAL_SHORT[cardinalIndex(degrees)]) : '—';
 
 /** El punto cardinal escrito, para decirlo en una frase, en el idioma de la app. */
 export const cardinalName = (degrees) =>

@@ -8,6 +8,7 @@
  */
 
 import { api } from '../api.js';
+import { t } from '../i18n.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { rutaA } from '../enrutar.js';
 import { toastError, toastOk } from '../ui.js';
@@ -40,7 +41,7 @@ export function bloqueadosView(host, { go, puede, deps = {} }) {
     if (!vivo) return;
 
     if (estado === 'cargando') host.innerHTML = cargando();
-    else if (estado === 'sin-red') host.innerHTML = fallo('No se pudo traer la lista. Revisá la conexión.');
+    else if (estado === 'sin-red') host.innerHTML = fallo(t('No se pudo traer la lista. Revisá la conexión.'));
     else host.innerHTML = listaDeBloqueados(perfiles, { quitando });
   }
 
@@ -66,7 +67,7 @@ export function bloqueadosView(host, { go, puede, deps = {} }) {
     try {
       await api.desbloquear(alias);
       perfiles = perfiles.filter((p) => p.alias !== alias);
-      d.avisarOk(`Desbloqueaste a ${alias}.`);
+      d.avisarOk(t('Desbloqueaste a {alias}.', { alias }));
     } catch (error) {
       d.avisar(mensajeDeRechazo(error));
     } finally {

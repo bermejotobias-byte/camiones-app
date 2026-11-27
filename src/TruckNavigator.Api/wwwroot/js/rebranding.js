@@ -8,6 +8,8 @@
  * rojo y el verde siguen siendo de peligro y de lo que está bien.
  */
 
+import { t } from './i18n.js';
+
 /** Los cinco de los hologramas, por nombre: cian, magenta, aqua, violeta, índigo. */
 export const NEON = {
   cian: '#19d3ff',
@@ -19,12 +21,13 @@ export const NEON = {
 
 /**
  * Las tres ilustraciones de camión, una por tipo del catálogo, con el color de su cabina.
- * Son 3D de juguete sobre fondo transparente (docs/diseno/prototipo-rebranding/img/).
+ * Son 3D de juguete sobre fondo transparente (docs/diseno/prototipo-rebranding/img/). El nombre es un
+ * getter: se traduce al leerlo.
  */
 export const CAMIONES_3D = {
-  liviano: { imagen: 'img/rebranding/camion-liviano.webp', color: NEON.cian, nombre: 'Liviano' },
-  pesado: { imagen: 'img/rebranding/camion-pesado.webp', color: NEON.violeta, nombre: 'Pesado' },
-  semi: { imagen: 'img/rebranding/camion-semi.webp', color: NEON.indigo, nombre: 'Semirremolque' }
+  liviano: { imagen: 'img/rebranding/camion-liviano.webp', color: NEON.cian, get nombre() { return t('Liviano'); } },
+  pesado: { imagen: 'img/rebranding/camion-pesado.webp', color: NEON.violeta, get nombre() { return t('Pesado'); } },
+  semi: { imagen: 'img/rebranding/camion-semi.webp', color: NEON.indigo, get nombre() { return t('Semirremolque'); } }
 };
 
 /** Desde cuánto un rígido ya es pesado: el corte de la plantilla «Camion pesado» del catálogo es 18 t y 3 ejes. */

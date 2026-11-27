@@ -61,27 +61,9 @@ export const PENDIENTES = [
   'enrutar.js',
   'iconos.js',
   'juegos/tarjetas.js',
-  'logros.js',
-  'perfil-piezas.js',
-  'rebranding.js',
-  'social/compartir.js',
-  'social/pantallas.js',
-  'social/pase.js',
-  'social/seguir.js',
-  'social/whatsapp.js',
-  'store.js',
-  'views/amigos.js',
-  'views/bloqueados.js',
-  'views/camionero.js',
-  'views/carnet.js',
   'views/charla.js',
   'views/chat.js',
-  'views/fin-viaje.js',
-  'views/juegos.js',
-  'views/profile.js',
-  'views/reportes.js',
-  'views/seguidos.js',
-  'views/trucks.js'
+  'views/juegos.js'
 ];
 
 function archivos(dir = RAIZ) {

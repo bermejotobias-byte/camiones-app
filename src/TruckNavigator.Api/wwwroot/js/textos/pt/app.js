@@ -81,6 +81,8 @@ export default {
   'sudoeste': 'sudoeste',
   'oeste': 'oeste',
   'noroeste': 'noroeste',
+  // El rumbo abreviado de la brújula (Task 4): sólo el este cambia, L de leste.
+  'E': 'L',
   'Algo salio mal.': 'Algo deu errado.',
 
   // Lo que dice el mono (lo lee el lector de pantalla)

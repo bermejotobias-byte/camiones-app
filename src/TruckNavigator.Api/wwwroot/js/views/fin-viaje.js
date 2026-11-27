@@ -24,6 +24,7 @@
 
 import { state, setState, selectedTruck } from '../store.js';
 import { api } from '../api.js';
+import { t, localeIntl } from '../i18n.js';
 import { montarTarjetas } from '../mapa/tarjetas.js';
 import { mascota } from '../mascota.js';
 import { insignia, PISTAS } from '../logros.js';
@@ -71,8 +72,8 @@ export function finViajeView(host, { go }) {
 
         <div class="grow"></div>
 
-        <button class="btn btn-primary btn-duo btn-block brillo" id="crear">Crear mi cuenta</button>
-        <button class="btn btn-outline btn-duo btn-block" id="seguir">Seguir sin cuenta</button>
+        <button class="btn btn-primary btn-duo btn-block brillo" id="crear">${t('Crear mi cuenta')}</button>
+        <button class="btn btn-outline btn-duo btn-block" id="seguir">${t('Seguir sin cuenta')}</button>
       </div>
     `);
 
@@ -93,27 +94,27 @@ export function finViajeView(host, { go }) {
       <p class="fin-bajada muted">${raw(dice.bajada)}</p>
 
       <div class="fichas">
-        ${raw(ficha('Kilómetros', km, 'km', 'var(--cool-1)', 0))}
-        ${raw(ficha('Al volante', segundos, 'tiempo', 'var(--cool-3)', 1))}
-        ${raw(ficha('EXP ganada', exp, 'exp', 'var(--cool-4)', 2))}
+        ${raw(ficha(t('Kilómetros'), km, 'km', 'var(--cool-1)', 0))}
+        ${raw(ficha(t('Al volante'), segundos, 'tiempo', 'var(--cool-3)', 1))}
+        ${raw(ficha(t('EXP ganada'), exp, 'exp', 'var(--cool-4)', 2))}
       </div>
 
       ${raw(desbloqueados.length ? `
-        <p class="section-caps fin-seccion">Desbloqueaste</p>
+        <p class="section-caps fin-seccion">${t('Desbloqueaste')}</p>
         <div class="fin-logros">
-          ${desbloqueados.map((t, i) => `
+          ${desbloqueados.map((x, i) => `
             <div class="fin-logro" style="--demora:${700 + i * 120}ms">
-              ${insignia(t.trackCode, t.tier, t.goal, { tamanio: 56 })}
+              ${insignia(x.trackCode, x.tier, x.goal, { tamanio: 56 })}
               <div>
-                <b>${escapeHtml(PISTAS[t.trackCode]?.nombre ?? t.trackCode)}</b>
-                <span class="muted">Escalón ${t.tier} · ${Number(t.goal).toLocaleString('es-AR')}</span>
+                <b>${escapeHtml(PISTAS[x.trackCode]?.nombre ?? x.trackCode)}</b>
+                <span class="muted">${t('Escalón {escalon} · {meta}', { escalon: x.tier, meta: Number(x.goal).toLocaleString(localeIntl()) })}</span>
               </div>
             </div>`).join('')}
         </div>` : '')}
 
       ${raw(subioDeNivel ? `
         <div class="card fin-nivel">
-          <span class="section-caps">Nivel ${earned.levelBefore.number} → ${earned.levelAfter.number}</span>
+          <span class="section-caps">${t('Nivel {antes} → {despues}', { antes: earned.levelBefore.number, despues: earned.levelAfter.number })}</span>
           <b>${escapeHtml(earned.levelBefore.name)} → ${escapeHtml(earned.levelAfter.name)}</b>
         </div>` : '')}
 
@@ -121,7 +122,7 @@ export function finViajeView(host, { go }) {
 
       <div class="grow"></div>
 
-      <button class="btn btn-accent btn-duo btn-block fin-boton" id="seguir">Continuar</button>
+      <button class="btn btn-accent btn-duo btn-block fin-boton" id="seguir">${t('Continuar')}</button>
     </div>
   `);
 
@@ -147,9 +148,9 @@ const ficha = (etiqueta, valor, tipo, color, orden) => `
   </div>`;
 
 const formatear = (n, tipo) => {
-  if (tipo === 'km') return `${(Math.round(n * 10) / 10).toLocaleString('es-AR')} km`;
+  if (tipo === 'km') return `${(Math.round(n * 10) / 10).toLocaleString(localeIntl())} km`;
   if (tipo === 'tiempo') return formatDuration(Math.round(n));
-  return `+${Math.round(n).toLocaleString('es-AR')}`;
+  return `+${Math.round(n).toLocaleString(localeIntl())}`;
 };
 
 /**
@@ -219,8 +220,8 @@ export function textoDeCierre(cerrado) {
     const km = Math.round((cerrado.distanceMeters ?? 0) / 100) / 10;
 
     return {
-      titulo: `Hiciste ${km.toLocaleString('es-AR')} km`,
-      bajada: 'No se guardaron. Con una cuenta, cada viaje suma kilómetros, sube tu nivel y te deja reportar.',
+      titulo: t('Hiciste {km} km', { km: km.toLocaleString(localeIntl()) }),
+      bajada: t('No se guardaron. Con una cuenta, cada viaje suma kilómetros, sube tu nivel y te deja reportar.'),
       acciones: ['crear-cuenta', 'seguir'],
       festeja: false
     };
@@ -231,11 +232,11 @@ export function textoDeCierre(cerrado) {
 
   return {
     titulo: subio
-      ? `¡Subiste a ${escapeHtml(cerrado.earned.levelAfter.name)}!`
-      : acredito ? '¡Viaje completado!' : 'Llegaste',
+      ? t('¡Subiste a {nivel}!', { nivel: escapeHtml(cerrado.earned.levelAfter.name) })
+      : acredito ? t('¡Viaje completado!') : t('Llegaste'),
     bajada: acredito
-      ? `${escapeHtml(cerrado.originLabel ?? 'Origen')} → ${escapeHtml(cerrado.destinationLabel ?? 'Destino')}`
-      : 'No sumó kilómetros: pasó menos de la mitad del tiempo estimado. Igual llegaste.',
+      ? `${escapeHtml(cerrado.originLabel ?? t('Origen'))} → ${escapeHtml(cerrado.destinationLabel ?? t('Destino'))}`
+      : t('No sumó kilómetros: pasó menos de la mitad del tiempo estimado. Igual llegaste.'),
     acciones: ['seguir'],
     festeja: acredito
   };
