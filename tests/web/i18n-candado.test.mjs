@@ -204,6 +204,19 @@ test('llamadasDeTexto rechaza un literal metido en una expresión: nunca llega a
   assert.deepEqual(llamadasDeTexto("cond ? t('A') : t('B');").errores, []);
 });
 
+test('llamadasDeTexto arma la clave de tc como contexto|texto, con las mismas reglas que t', () => {
+  const { claves, errores } = llamadasDeTexto("tc('denunciar', 'Reportar'); tc('saludo', 'Hola, {alias}', { alias });");
+  assert.deepEqual(claves.map((c) => c.texto), ['denunciar|Reportar', 'saludo|Hola, {alias}']);
+  assert.deepEqual(errores, []);
+  for (const codigo of [
+    "tc(ctx, 'Reportar');",
+    "tc('denunciar', on ? 'A' : 'B');",
+    "tc('denunciar', `Hola ${x}`);",
+    "tc('denunciar', 'Hola ' + x);"
+  ]) assert.ok(llamadasDeTexto(codigo).errores.length >= 1, codigo);
+  assert.deepEqual(literalesSinTraducir("tc('denunciar', 'Reportar');"), []);
+});
+
 test('replace sólo excusa lo que busca, no lo que pone', () => {
   assert.deepEqual(literalesSinTraducir("s.replace('{x}', 'Texto visible');"), ['Texto visible']);
   assert.deepEqual(literalesSinTraducir("s.replaceAll('Gral.', 'General');"), ['General']);

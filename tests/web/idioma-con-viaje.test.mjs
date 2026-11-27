@@ -201,8 +201,7 @@ test('el GPS, la entrada, la cáscara, el perfil y lo social no comparan contra 
     'views/bloqueados.js', 'views/reportes.js', 'views/fin-viaje.js', 'logros.js', 'perfil-piezas.js', 'rebranding.js', 'store.js'];
   // Códigos que se escriben igual que una clave: `estadoDelPin` devuelve 'comunidad' (lugares.js),
   // y la hoja de capas tiene la nota "comunidad". Se comparan como código, nunca contra un t().
-  // 'Otro' es también el id del motivo de una denuncia que espera la API (MOTIVOS_DE_REPORTE): se compara el id.
-  const CODIGOS = new Set(['comunidad', 'Otro']);
+  const CODIGOS = new Set(['comunidad']);
   const claves = new Set(Object.keys(PT).filter((clave) => !CODIGOS.has(clave)));
   const hallados = [];
 

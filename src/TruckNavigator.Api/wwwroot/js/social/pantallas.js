@@ -12,7 +12,7 @@
  */
 
 import { escapeHtml as e } from '../ui.js';
-import { t, tn, clave, idioma, localeIntl } from '../i18n.js';
+import { t, tn, tc, clave, idioma, localeIntl } from '../i18n.js';
 import { NEON, teja } from '../rebranding.js';
 import { insignia, PISTAS } from '../logros.js';
 import { colorDelPase, iniciales, pase } from './pase.js';
@@ -427,11 +427,14 @@ export function listaDeBloqueados(perfiles, { quitando = new Set() } = {}) {
  * Los cuatro motivos de la spec §9, por el nombre que espera la API. El `id` es el código y no se
  * traduce; el `texto` es un getter que se traduce al leerlo.
  */
+/** El motivo que lleva texto: se compara contra este id, nunca contra el texto que se muestra. */
+export const MOTIVO_OTRO = /* no-traducir */ 'Otro';
+
 export const MOTIVOS_DE_REPORTE = [
   { id: /* no-traducir */ 'Ofensivo', get texto() { return t('Nombre o foto ofensivos'); } },
   { id: /* no-traducir */ 'Suplanta', get texto() { return t('Se hace pasar por otro'); } },
   { id: /* no-traducir */ 'Spam', get texto() { return t('Spam'); } },
-  { id: /* no-traducir */ 'Otro', get texto() { return t('Otro'); } }
+  { id: MOTIVO_OTRO, get texto() { return t('Otro'); } }
 ];
 
 export const LARGO_DEL_REPORTE = 280;
@@ -445,7 +448,7 @@ export function hojaDeReporte({ alias = '', elegido = null, texto = '', enviando
   const motivos = MOTIVOS_DE_REPORTE.map((m) => `
     <button type="button" class="so-motivo${elegido === m.id ? ' es-elegido' : ''}" data-accion="motivo" data-motivo="${m.id}" aria-pressed="${elegido === m.id}">${m.texto}</button>`).join('');
 
-  const campo = elegido === 'Otro' ? `
+  const campo = elegido === MOTIVO_OTRO ? `
     <textarea class="so-reporte-texto" id="so-reporte-texto" maxlength="${LARGO_DEL_REPORTE}" rows="3"
               placeholder="${e(t('Contanos qué pasa (opcional)'))}">${e(texto)}</textarea>` : '';
 
@@ -457,7 +460,7 @@ export function hojaDeReporte({ alias = '', elegido = null, texto = '', enviando
         <h3>${alias ? t('¿Por qué reportás a @{alias}?', { alias: e(alias) }) : t('¿Por qué reportás?')}</h3>
         <div class="so-motivos">${motivos}</div>
         ${campo}
-        <button type="button" class="so-btn so-celeste so-ancho" data-accion="enviar-reporte"${!elegido || enviando ? ' disabled' : ''}>${enviando ? t('Enviando…') : t('Reportar')}</button>
+        <button type="button" class="so-btn so-celeste so-ancho" data-accion="enviar-reporte"${!elegido || enviando ? ' disabled' : ''}>${enviando ? t('Enviando…') : tc('denunciar', 'Reportar')}</button>
         <button type="button" class="so-btn so-borde so-ancho" data-accion="cerrar-hoja">${t('Cancelar')}</button>
       </div>
     </div>`;
@@ -621,7 +624,7 @@ export function buscarAmigos({ consulta = '' } = {}) {
           <span class="so-oculto">${t('Buscar por nombre o usuario')}</span>
           <input class="so-input" id="so-buscar" type="search" value="${e(consulta)}" placeholder="${e(t('Nombre o @usuario'))}"
                  autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-          <button type="button" class="so-buscar-borrar" data-accion="borrar" aria-label="${e(t('Borrar'))}"${consulta ? '' : ' hidden'}>${trazo(14, 'M6 6l12 12M18 6L6 18', 3)}</button>
+          <button type="button" class="so-buscar-borrar" data-accion="borrar" aria-label="${e(tc('busqueda', 'Borrar'))}"${consulta ? '' : ' hidden'}>${trazo(14, 'M6 6l12 12M18 6L6 18', 3)}</button>
         </label>
       </div>
       <div class="so-buscar-cuerpo" data-cuerpo></div>

@@ -24,7 +24,7 @@ import { montarPase } from '../social/pase.js';
 import { crearSeguir } from '../social/seguir.js';
 import { abrirHojaDeCompartir } from '../social/compartir.js';
 import {
-  cargando, fallo, hojaDeReporte, logrosAjenos, perfilAjeno, LARGO_DEL_REPORTE
+  cargando, fallo, hojaDeReporte, logrosAjenos, perfilAjeno, LARGO_DEL_REPORTE, MOTIVO_OTRO
 } from '../social/pantallas.js';
 import {
   hojaDeDesafiar, hojaEnviado, vosYEl, botonDeDesafiar
@@ -399,7 +399,7 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
     dibujar();
 
     try {
-      const texto = hoja.elegido === 'Otro' ? hoja.texto.trim().slice(0, LARGO_DEL_REPORTE) : null;
+      const texto = hoja.elegido === MOTIVO_OTRO ? hoja.texto.trim().slice(0, LARGO_DEL_REPORTE) : null;
       await api.socialReportar(perfil.alias, hoja.elegido, texto);
       hoja = null;
       d.avisarOk(t('Listo, quedó reportado. Gracias por avisar.'));

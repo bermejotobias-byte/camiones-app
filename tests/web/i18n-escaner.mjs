@@ -12,10 +12,10 @@
  */
 
 /** Las llamadas cuyo literal es una clave del diccionario. */
-export const FUNCIONES_DE_TEXTO = new Set(['t', 'tn', 'clave']);
+export const FUNCIONES_DE_TEXTO = new Set(['t', 'tn', 'tc', 'clave']);
 
 /** Cuántos argumentos de cada una son claves. */
-const ARGUMENTOS_CLAVE = { t: 1, tn: 2, clave: 1 };
+const ARGUMENTOS_CLAVE = { t: 1, tn: 2, tc: 2, clave: 1 };
 
 /**
  * Métodos cuyos argumentos literales nunca se ven: selectores, eventos, claves de guardado,
@@ -92,6 +92,8 @@ export function escanear(codigo) {
       linea: lineaDe(inicio),
       llamada,
       argumento: tope?.tipo === '(' ? tope.arg : null,
+      // La llamada misma, para juntar los dos argumentos de `tc(contexto, texto)`.
+      marco: tope?.tipo === '(' ? tope : null,
       dentroDe: pila.filter((f) => f.tipo === '(' && f.callee).map((f) => f.callee),
       anterior: anterior.valor,
       empiezaArgumento: tope?.tipo === '(' && (anterior.valor === '(' || anterior.valor === ','),
@@ -312,7 +314,8 @@ function escape(codigo, i) {
 // --- las claves del diccionario --------------------------------------------------------------
 
 /**
- * Las claves que usa el código: el primer argumento de `t` y `clave`, los dos primeros de `tn`.
+ * Las claves que usa el código: el primer argumento de `t` y `clave`, los dos primeros de `tn`, y
+ * `contexto|texto` de `tc(contexto, texto)` (los dos tienen que ser literales solos).
  * Devuelve `{ claves: [{ texto, linea }], errores: [{ linea, motivo }] }`. Un argumento sin
  * literales (una variable) no es error: su texto tiene que estar marcado con `clave()` donde nace.
  * Un literal dentro de una expresión en ese argumento (`t(on ? 'A' : 'B')`) sí lo es.
@@ -320,6 +323,7 @@ function escape(codigo, i) {
 export function llamadasDeTexto(codigo) {
   const claves = [];
   const errores = [];
+  const contextos = new Map();
 
   for (const lit of escanear(codigo)) {
     if (!FUNCIONES_DE_TEXTO.has(lit.llamada) || lit.argumento >= ARGUMENTOS_CLAVE[lit.llamada]) continue;
@@ -332,6 +336,11 @@ export function llamadasDeTexto(codigo) {
       errores.push({ linea: lit.linea, motivo: `${lit.llamada}() con un literal metido en una expresión: la clave tiene que ser un literal solo, \`cond ? t('A') : t('B')\`. ${lit.crudo}` });
     } else if (!lit.entero) {
       errores.push({ linea: lit.linea, motivo: `${lit.llamada}() con un texto armado: la clave tiene que ser un literal solo. ${lit.crudo}` });
+    } else if (lit.llamada === 'tc' && lit.argumento === 0) {
+      contextos.set(lit.marco, lit.texto);
+    } else if (lit.llamada === 'tc') {
+      if (contextos.has(lit.marco)) claves.push({ texto: `${contextos.get(lit.marco)}|${lit.texto}`, linea: lit.linea });
+      else errores.push({ linea: lit.linea, motivo: `tc() con un contexto que no es un literal solo: la clave nunca coincide. ${lit.crudo}` });
     } else {
       claves.push({ texto: lit.texto, linea: lit.linea });
     }

@@ -146,6 +146,8 @@ export default {
   'Buscando lo que hay cerca…': 'Buscando o que há por perto…',
   'No se pudieron traer los reportes: {motivo}': 'Não foi possível carregar os alertas: {motivo}',
   'No pude traerlos. Fijate si tenés conexión.': 'Não consegui carregá-los. Verifique sua conexão.',
+  // Cerrar un reporte tuyo lo da por terminado: no es cerrar una ventana.
+  'aviso-propio|Cerrar': 'Encerrar',
 
   // El fin del viaje
   'Seguir sin cuenta': 'Continuar sem conta',
@@ -189,7 +191,7 @@ export default {
   'la fecha de nacimiento': 'a data de nascimento',
   'elegir tu camión': 'escolher seu caminhão',
   '{primeros} y {ultimo}': '{primeros} e {ultimo}',
-  'Te falta {lista}.': 'Falta {lista}.',
+  'Te falta {lista}.': 'Ainda falta: {lista}.',
 
   // El tipo de camión del dibujo
   'Liviano': 'Leve',

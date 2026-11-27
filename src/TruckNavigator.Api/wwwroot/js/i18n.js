@@ -75,6 +75,19 @@ export function t(texto, valores) {
 }
 
 /**
+ * Como `t`, para una palabra que en español sirve para dos cosas y en portugués no: `Reportar` es
+ * *Alertar* en el GPS y *Denunciar* en la hoja de denunciar a un camionero. En español sale `texto`
+ * tal cual; en portugués se busca la clave `'contexto|texto'`, y si no está sale el español (nunca la
+ * traducción de otro contexto). El candado arma la clave igual, con las mismas reglas que `t`.
+ */
+export function tc(contexto, texto, valores) {
+  const diccionario = idioma() === 'es' ? null : (diccionarioFijado ?? DICCIONARIOS[idioma()]);
+  const clave = `${contexto}|${texto}`;
+  const traducido = diccionario && Object.hasOwn(diccionario, clave) ? diccionario[clave] : texto;
+  return rellenar(traducido, valores);
+}
+
+/**
  * Singular o plural por `n === 1`. `n` entra solo en los valores; si quien llama manda su propio
  * `n` (ya formateado, `'1.260'`), gana ese.
  */

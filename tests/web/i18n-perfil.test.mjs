@@ -392,17 +392,77 @@ const ARCHIVOS = ['views/profile.js', 'views/carnet.js', 'views/trucks.js', 'vie
   'social/pantallas.js', 'social/pase.js', 'social/seguir.js', 'social/whatsapp.js', 'logros.js', 'perfil-piezas.js',
   'rebranding.js', 'store.js'];
 
+/**
+ * Una clase de regex que perdió su barra invertida al reescribir la línea: `/d+/` en vez de una cifra,
+ * `/s/g`, `[^d]`, `/w+/`, `/p{M}/u`. Busca d, s, w (y sus mayúsculas) o `p{` justo después de la barra
+ * que abre una regex (tras un signo, no tras un nombre: `a / d` es una división) o del corchete que abre
+ * una clase, seguidos de un cuantificador, del cierre de la clase o del cierre de la regex.
+ */
+const SIN_BARRA = /(?:(?<=[(,=:!&|?;{}[\]]\s*)\/|\[\^?)(?:[dswDSW](?=[+*?{\]]|\/[dgimsuy]*(?![\w.]))|p\{)/;
+
+test('el barrido de regex sin barra encuentra las formas rotas y no las sanas', () => {
+  const rotos = [
+    'const [paso, total] = chip?.valor?.match(/d+/g)?.map(Number) ?? [3, 4];', // la de condiciones.js (7aced7a)
+    "s.replace(/s/g, ' ')", "s.replace(/[^d]/g, '')", 'x.match(/w+/)', "y.replace(/p{M}/gu, '')", 'z.split(/s+/)'
+  ];
+  for (const roto of rotos) assert.match(roto, SIN_BARRA, roto);
+  const sanos = [
+    'chip.match(/\\d+/g)', "s.replace(/\\s+/g, ' ')", "s.replace(/[^0-9]/g, '')", 'x = a / d + 1;',
+    "const img = 'img/logros/kilometraje.webp';", "y.replace(/\\p{M}/gu, '')", "s.replace(/[^A-Z0-9]+/g, '<')"
+  ];
+  for (const sano of sanos) assert.doesNotMatch(sano, SIN_BARRA, sano);
+});
+
 test('ninguna regex de los archivos de esta área perdió la barra invertida', () => {
-  for (const archivo of ARCHIVOS) assert.doesNotMatch(leer(archivo), /\/(?:d|s|w|p\{)[+*{]/, archivo);
+  for (const archivo of ARCHIVOS) assert.doesNotMatch(leer(archivo), SIN_BARRA, archivo);
 });
 
 test('los números van con el locale del idioma, no con es-AR fijo', () => {
   for (const archivo of ARCHIVOS) assert.doesNotMatch(leer(archivo), /'es-AR'/, archivo);
 });
 
-test('la forma de lo que viaja de otro no cambia: el alias y su camión son datos', () => {
+test('la patente de otro no se dibuja aunque llegue, en los dos idiomas; la tuya sí', () => {
+  const otro = perfilDe({ esVos: false, camion: { ...perfilDe({ esVos: false }).camion, patente: 'AB 123 CD' } });
+  for (const codigo of ['es', 'pt']) {
+    fijarIdioma(codigo);
+    assert.doesNotMatch(pase(otro), /AB 123 CD/, codigo);
+    assert.doesNotMatch(S.perfilAjeno(otro), /AB 123 CD/, codigo);
+    // El contraste: con el mismo dato, el dueño sí la ve (si no, el test sería vacuo).
+    assert.match(pase({ ...otro, esVos: true }), /AB 123 CD/, codigo);
+  }
+});
+
+test('las claves con dos sentidos: denunciar y limpiar la búsqueda; y los ajustes de la revisión', () => {
   fijarIdioma('pt');
-  const otro = perfilDe({ esVos: false });
-  assert.equal(t(otro.alias), otro.alias);
-  assert.doesNotMatch(pase(otro), /AB 123 CD/);
+  assert.match(S.hojaDeReporte({ elegido: 'Spam' }), />Denunciar<\/button>/);
+  assert.match(S.buscarAmigos({ consulta: 'x' }), /aria-label="Limpar"/);
+  assert.equal(t('Reportar'), 'Alertar');
+  assert.equal(S.motivoDeSugerencia({ motivo: 'AmigosEnComun', amigosEnComun: 1 }), 'Seguido por 1 amigo seu');
+  assert.equal(S.motivoDeSugerencia({ motivo: 'AmigosEnComun', amigosEnComun: 3 }), 'Seguido por 3 amigos seus');
+  assert.equal(queFalta({ firstName: 'a', nationality: 'AR', birthDate: 'x' }), 'Ainda falta: escolher seu caminhão.');
+  assert.equal(t('Todavía no lo sigue nadie.'), 'Ninguém segue essa pessoa ainda.');
+  fijarIdioma('es');
+  assert.match(S.hojaDeReporte({ elegido: 'Spam' }), />Reportar<\/button>/);
+  assert.match(S.buscarAmigos({ consulta: 'x' }), /aria-label="Borrar"/);
+  assert.equal(S.motivoDeSugerencia({ motivo: 'AmigosEnComun', amigosEnComun: 1 }), 'La sigue 1 de tus amigos');
+});
+
+test('cerrar tu reporte en la lista dice Encerrar', async () => {
+  armarApi();
+  api.reports = async () => [{ id: 'r', type: 'CalleCerrada', createdAt: new Date().toISOString(), mine: true, latitude: 1, longitude: 1 }];
+  const antes = globalThis.sessionStorage;
+  globalThis.sessionStorage = {
+    getItem: (k) => (k === 'tn.ultima-posicion' ? JSON.stringify({ lat: -34.6, lng: -58.4 }) : null), setItem() {}, removeItem() {}
+  };
+  try {
+    for (const [codigo, texto] of [['pt', 'Encerrar'], ['es', 'Cerrar']]) {
+      fijarIdioma(codigo);
+      const host = new Nodo('div');
+      reportesView(host, { go() {}, puede: () => ({}) });
+      await vaciar();
+      assert.equal(host.querySelector('[data-cerrar]')?.textContent, texto, codigo);
+    }
+  } finally {
+    globalThis.sessionStorage = antes;
+  }
 });

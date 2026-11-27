@@ -21,14 +21,17 @@ globalThis.localStorage = {
 };
 
 const i18n = await import('../../src/TruckNavigator.Api/wwwroot/js/i18n.js');
-const { t, tn, idioma, fijarIdioma, localeIntl, cabeceraIdioma, clave } = i18n;
+const { t, tn, tc, idioma, fijarIdioma, localeIntl, cabeceraIdioma, clave } = i18n;
 const { prefs, savePrefs } = await import('../../src/TruckNavigator.Api/wwwroot/js/store.js');
 
 const PRUEBA = {
   'Faltan {n} km': 'Faltam {n} km',
   '{n} parada': '{n} parada',
   '{n} paradas': '{n} paradas',
-  'Hola, {alias}': 'Olá, {alias}'
+  'Hola, {alias}': 'Olá, {alias}',
+  'Reportar': 'Alertar',
+  'denunciar|Reportar': 'Denunciar',
+  'saludo|Hola, {alias}': 'Oi, {alias}'
 };
 
 test.afterEach(() => fijarIdioma(null));
@@ -90,6 +93,18 @@ test('tn elige por n === 1, y n entra solo en los valores', () => {
 test('tn deja que quien llama mande n ya formateado', () => {
   fijarIdioma('es');
   assert.equal(tn('{n} km', '{n} km', 1260, { n: '1.260' }), '1.260 km');
+});
+
+test('tc: en español el texto tal cual; en portugués la clave contexto|texto', () => {
+  fijarIdioma('es', PRUEBA);
+  assert.equal(tc('denunciar', 'Reportar'), 'Reportar');
+  assert.equal(tc('saludo', 'Hola, {alias}', { alias: 'ruso' }), 'Hola, ruso');
+  fijarIdioma('pt', PRUEBA);
+  assert.equal(tc('denunciar', 'Reportar'), 'Denunciar');
+  assert.equal(t('Reportar'), 'Alertar');
+  assert.equal(tc('saludo', 'Hola, {alias}', { alias: 'ruso' }), 'Oi, ruso');
+  // Sin la clave con contexto, el español: nunca la traducción de otro contexto.
+  assert.equal(tc('otro', 'Reportar'), 'Reportar');
 });
 
 test('el idioma sale de prefs.idioma, y cualquier otro código es español', () => {

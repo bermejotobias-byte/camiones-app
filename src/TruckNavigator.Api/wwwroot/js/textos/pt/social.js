@@ -60,7 +60,7 @@ export default {
   'Todavía no seguís a nadie.': 'Você ainda não segue ninguém.',
   'Todavía no sigue a nadie.': 'Ainda não segue ninguém.',
   'Todavía no te sigue nadie.': 'Ninguém segue você ainda.',
-  'Todavía no lo sigue nadie.': 'Ninguém segue ainda.',
+  'Todavía no lo sigue nadie.': 'Ninguém segue essa pessoa ainda.',
   'Cargando…': 'Carregando…',
   'Ver más': 'Ver mais',
   'SIGUIENDO': 'SEGUINDO',
@@ -77,10 +77,14 @@ export default {
   '¿Por qué reportás a @{alias}?': 'Por que você está denunciando @{alias}?',
   '¿Por qué reportás?': 'Por que você está denunciando?',
   'Enviando…': 'Enviando…',
+  // El botón de la hoja: en el GPS `Reportar` es *Alertar*; acá se denuncia a una persona.
+  'denunciar|Reportar': 'Denunciar',
+  // La cruz del campo de búsqueda: borra lo escrito, no apaga nada.
+  'busqueda|Borrar': 'Limpar',
 
   // Encontrá a tus amigos
-  'La sigue {n} de tus amigos': '{n} dos seus amigos segue',
-  'La siguen {n} de tus amigos': '{n} dos seus amigos seguem',
+  'La sigue {n} de tus amigos': 'Seguido por {n} amigo seu',
+  'La siguen {n} de tus amigos': 'Seguido por {n} amigos seus',
   'Cerca tuyo en el ranking de la trivia': 'Perto de você no ranking da trivia',
   'Cerca tuyo en el ranking de ¿Dónde estoy?': 'Perto de você no ranking do ¿Dónde estoy?',
   'Descartar sugerencia': 'Descartar sugestão',

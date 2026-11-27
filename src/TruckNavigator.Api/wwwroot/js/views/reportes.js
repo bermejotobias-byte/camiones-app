@@ -16,7 +16,7 @@ import { calcomania } from '../mapa/piezas.js';
 import { tipoDeReporte, etiquetaEdad, estadoDelPin } from '../mapa/reportes.js';
 import { mascota } from '../mascota.js';
 import { api } from '../api.js';
-import { t } from '../i18n.js';
+import { t, tc } from '../i18n.js';
 import { hojaDeCuenta } from '../cuenta.js';
 
 /**
@@ -134,7 +134,7 @@ export function reportesView(host, { go, puede }) {
         <span class="sub">${f.quien}</span>
       </div>
       <span class="pill ${f.dice.clase}">${f.dice.texto}</span>
-      ${f.sePuedeCerrar ? `<button class="enlace" data-cerrar="${f.id}">${t('Cerrar')}</button>` : ''}
+      ${f.sePuedeCerrar ? `<button class="enlace" data-cerrar="${f.id}">${tc('aviso-propio', 'Cerrar')}</button>` : ''}
     </div>`;
 
   function pintar() {
