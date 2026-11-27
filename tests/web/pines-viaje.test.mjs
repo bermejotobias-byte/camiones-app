@@ -2,6 +2,8 @@
 // lugar de los círculos con A y B. Se prueba el marcado; el anclaje lo pone map.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+// Un teléfono en español: sin idioma elegido, la web habla el del teléfono (i18n.js).
+import './telefono-es.mjs';
 import fs from 'node:fs';
 import { pinDeViaje, PUNTA_DEL_PIN } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/pines.js';
 

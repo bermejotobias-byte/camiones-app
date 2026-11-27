@@ -9,6 +9,8 @@
 import test from 'node:test';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+// Un teléfono en español: sin idioma elegido, la web habla el del teléfono (i18n.js).
+import './telefono-es.mjs';
 
 import {
   TIPOS, tipoDeReporte, etiquetaEdad, mismoSentido, estadoDelPin, featuresDeReportes, featuresParaAvisos,

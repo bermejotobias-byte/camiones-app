@@ -10,6 +10,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// Un teléfono en español: sin idioma elegido, la web habla el del teléfono (i18n.js).
+import { conTelefono } from './telefono-es.mjs';
 
 const guardado = new Map();
 globalThis.localStorage = {
@@ -41,6 +43,15 @@ test('sin idioma elegido es español', () => {
   assert.equal(prefs.idioma, null);
   assert.equal(idioma(), 'es');
   assert.equal(t('Faltan {n} km', { n: 3 }), 'Faltan 3 km');
+});
+
+test('sin idioma elegido manda el teléfono, fijado y no el de la máquina', () => {
+  assert.equal(prefs.idioma, null);
+  assert.equal(conTelefono('es-AR', () => idioma()), 'es');
+  assert.equal(conTelefono('pt-BR', () => idioma()), 'pt');
+  assert.equal(conTelefono(undefined, () => idioma()), 'es');
+  // Al terminar vuelve el teléfono en español de telefono-es.mjs.
+  assert.equal(globalThis.navigator.language, 'es-AR');
 });
 
 test('en portugués sale el valor del diccionario, con sus marcadores', () => {
