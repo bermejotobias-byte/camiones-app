@@ -1,3 +1,5 @@
+using TruckNavigator.Domain.Textos;
+
 namespace TruckNavigator.Domain.Users;
 
 /// <summary>Los dos lugares fijos del camionero: adonde vuelve y desde donde sale.</summary>
@@ -49,6 +51,9 @@ public static class SavedPlaceRules
     /// <summary>El mismo tope que el rotulo del destino de un viaje.</summary>
     public const int MaxLabelLength = 300;
 
+    /// <summary>El texto del largo, como plantilla para el traductor de la API.</summary>
+    public const string PlantillaNombreLargo = "El nombre no puede pasar de {n} caracteres.";
+
     public sealed record Result(bool IsValid, string? Label, string? Error);
 
     public static Result Validate(string? label, double latitude, double longitude)
@@ -62,7 +67,7 @@ public static class SavedPlaceRules
 
         if (clean.Length > MaxLabelLength)
         {
-            return new Result(false, null, $"El nombre no puede pasar de {MaxLabelLength} caracteres.");
+            return new Result(false, null, TextoConValores.De(PlantillaNombreLargo, ("n", MaxLabelLength.ToString())).ToString());
         }
 
         if (double.IsNaN(latitude) || double.IsNaN(longitude) || Math.Abs(latitude) > 90 || Math.Abs(longitude) > 180)

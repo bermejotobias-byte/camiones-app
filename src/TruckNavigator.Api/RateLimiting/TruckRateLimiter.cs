@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using TruckNavigator.Api.Idioma;
 
 namespace TruckNavigator.Api.RateLimiting;
 
@@ -109,8 +110,8 @@ public static class TruckRateLimiter
 
                 var problema = new ProblemDetails
                 {
-                    Title = "Muy seguido",
-                    Detail = Message(canasta, espera),
+                    Title = Traductor.Texto("Muy seguido"),
+                    Detail = Traductor.Texto(Message(canasta, espera)),
                     Status = StatusCodes.Status429TooManyRequests
                 };
 

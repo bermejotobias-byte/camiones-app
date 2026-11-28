@@ -48,6 +48,9 @@ public static class LevelScale
         (150_500, "Leyenda del asfalto", 10_000)
     ];
 
+    /// <summary>Los nombres de los niveles, en orden. El traductor de la API tiene uno por cada uno.</summary>
+    public static IReadOnlyList<string> Nombres { get; } = [.. Levels.Select(l => l.Name)];
+
     /// <summary>Metas que hay que completar para pasar de nivel.</summary>
     public const int GoalsPerLevel = 10;
 

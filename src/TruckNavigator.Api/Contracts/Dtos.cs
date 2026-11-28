@@ -14,6 +14,8 @@ using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Pois;
 using TruckNavigator.Infrastructure.Reports;
 
+using TruckNavigator.Api.Idioma;
+
 namespace TruckNavigator.Api.Contracts;
 
 public sealed record TruckProfileDto(
@@ -47,7 +49,9 @@ public sealed record TruckProfileDto(
 {
     public static TruckProfileDto From(TruckProfile truck) => new(
         truck.Id,
-        truck.Name,
+        // El nombre de una plantilla del catalogo es del servidor y va en el idioma del pedido; el de un
+        // camion propio lo escribio su dueño y no se toca.
+        truck.IsTemplate ? Traductor.Texto(truck.Name) : truck.Name,
         truck.GrossWeightKg,
         truck.HeightMeters,
         truck.WidthMeters,
