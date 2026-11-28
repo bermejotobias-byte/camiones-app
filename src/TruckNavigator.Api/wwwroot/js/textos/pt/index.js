@@ -15,10 +15,12 @@ import entrada from './entrada.js';
 import app from './app.js';
 import perfil from './perfil.js';
 import social from './social.js';
+import chat from './chat.js';
+import juegos from './juegos.js';
 
 export { GLOSARIO } from './glosario.js';
 
 /** Los diccionarios de cada área, por nombre de archivo. */
-export const AREAS = { gps, entrada, app, perfil, social };
+export const AREAS = { gps, entrada, app, perfil, social, chat, juegos };
 
 export default Object.assign({}, ...Object.values(AREAS));

@@ -10,15 +10,29 @@
  */
 
 import { escapeHtml as e } from '../ui.js';
+import { t } from '../i18n.js';
 
 /**
  * El metal de cada puesto del podio: el color con que se pinta el escudo, el de la copa cuando el
  * escudo es grande (blanco no se lee sobre un oro claro) y la luz del filo del cierre.
+ *
+ * `nombre` es el código del metal (en español, como siempre); lo que se lee —`titulo` en el pase,
+ * `adjetivo` en el globo de la insignia, `insignia` en el cierre de la semana— sale en el idioma de
+ * la app al dibujar.
  */
 export const METAL = {
-  1: { nombre: 'oro', color: '#ffe082', adjetivo: 'de oro', copa: '#7a4a08', halo: 'rgba(255,224,130,.6)' },
-  2: { nombre: 'plata', color: '#c9d6de', adjetivo: 'de plata', copa: '#4a6070', halo: 'rgba(215,230,240,.6)' },
-  3: { nombre: 'bronce', color: '#e8a36a', adjetivo: 'de bronce', copa: '#5c2a0a', halo: 'rgba(232,163,106,.6)' }
+  1: {
+    nombre: 'oro', color: '#ffe082', copa: '#7a4a08', halo: 'rgba(255,224,130,.6)',
+    get titulo() { return t('Oro'); }, get adjetivo() { return t('de oro'); }, get insignia() { return t('INSIGNIA DE ORO'); }
+  },
+  2: {
+    nombre: 'plata', color: '#c9d6de', copa: '#4a6070', halo: 'rgba(215,230,240,.6)',
+    get titulo() { return t('Plata'); }, get adjetivo() { return t('de plata'); }, get insignia() { return t('INSIGNIA DE PLATA'); }
+  },
+  3: {
+    nombre: 'bronce', color: '#e8a36a', copa: '#5c2a0a', halo: 'rgba(232,163,106,.6)',
+    get titulo() { return t('Bronce'); }, get adjetivo() { return t('de bronce'); }, get insignia() { return t('INSIGNIA DE BRONCE'); }
+  }
 };
 
 /** La copa del lienzo, en la grilla de 24, para pintarla con el color que pida cada dibujo. */
@@ -42,7 +56,7 @@ export function insigniaDeLiga(puesto, veces, { tamanio = 74 } = {}) {
   const color = veces > 0 ? metal.color : 'var(--ink-3)';
 
   return `
-    <div class="logro ${estado}" style="--tier:${color}" title="Insignia ${metal.adjetivo}">
+    <div class="logro ${estado}" style="--tier:${color}" title="${e(t('Insignia {metal}', { metal: metal.adjetivo }))}">
       <svg viewBox="0 0 24 24" width="${tamanio}" height="${tamanio}" shape-rendering="crispEdges" aria-hidden="true">
         <path d="M3 3h18v11l-9 8-9-8z" class="logro-borde"/>
         <path d="M4 4h16v9.5l-8 7-8-7z" class="logro-cuerpo"/>

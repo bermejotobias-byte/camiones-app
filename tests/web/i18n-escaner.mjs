@@ -14,6 +14,24 @@
 /** Las llamadas cuyo literal es una clave del diccionario. */
 export const FUNCIONES_DE_TEXTO = new Set(['t', 'tn', 'tc', 'clave']);
 
+/**
+ * Una clase de regex que perdió su barra invertida al reescribir la línea: `/d+/` en vez de una cifra,
+ * `/s/g`, `[^d]`, `/w+/`, `/p{M}/u`. Busca d, s, w (y sus mayúsculas) o `p{` justo después de la barra
+ * que abre una regex (tras un signo, no tras un nombre: `a / d` es una división) o del corchete que abre
+ * una clase, seguidos de un cuantificador, del cierre de la clase o del cierre de la regex. Nació en
+ * `i18n-perfil.test.mjs` (Task 4); desde la Task 5 lo usa el candado sobre toda la web.
+ */
+export const SIN_BARRA = /(?:(?<=[(,=:!&|?;{}[\]]\s*)\/|\[\^?)(?:[dswDSW](?=[+*?{\]]|\/[dgimsuy]*(?![\w.]))|p\{)/;
+
+/**
+ * Las comparaciones contra un literal (`x === 'Tu ubicación'`, `'HOY' !== y`): el literal de cada una.
+ * Una etiqueta que pasa por `t()` y se compara contra el español da siempre falso en portugués.
+ */
+export function literalesComparados(codigo) {
+  const comparaciones = /(?:===|!==|==|!=)\s*(['"`])((?:(?!\1).)+)\1|(['"`])((?:(?!\3).)+)\3\s*(?:===|!==|==|!=)/g;
+  return [...codigo.matchAll(comparaciones)].map((m) => m[2] ?? m[4]);
+}
+
 /** Cuántos argumentos de cada una son claves. */
 const ARGUMENTOS_CLAVE = { t: 1, tn: 2, tc: 2, clave: 1 };
 

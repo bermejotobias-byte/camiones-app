@@ -13,6 +13,7 @@ import { api } from '../api.js';
 import { rutaA } from '../enrutar.js';
 import { invitacionEnEspera } from './pantallas.js';
 import { mensajeDeRechazo } from './reglas.js';
+import { t } from '../i18n.js';
 
 export function crearInvitaciones({ go, avisar, avisarOk, alCambiar = () => {} }) {
   let recibidas = [];
@@ -50,7 +51,7 @@ export function crearInvitaciones({ go, avisar, avisarOk, alCambiar = () => {} }
       try {
         await api.chatAhoraNo(id);
         recibidas = recibidas.filter((i) => i.charlaId !== id);
-        avisarOk('Listo: no le llega nada');
+        avisarOk(t('Listo: no le llega nada'));
         alCambiar();
       } catch (error) {
         avisar(mensajeDeRechazo(error));

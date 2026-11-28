@@ -99,5 +99,9 @@ export default {
   'El mono con el joystick': 'O macaco com o joystick',
   'El mono con las cartas del truco': 'O macaco com as cartas do truco',
   'El mono duerme: viaje nocturno': 'O macaco dorme: viagem noturna',
-  'El mono trae la torta de tu cumpleanios': 'O macaco traz o bolo do seu aniversário'
+  'El mono trae la torta de tu cumpleanios': 'O macaco traz o bolo do seu aniversário',
+
+  // Lo que dice api.js cuando el servidor no contesta o contesta sin explicar (Task 5)
+  'No se pudo contactar al servidor. Fijate si tenes conexion.': 'Não foi possível falar com o servidor. Verifique sua conexão.',
+  'El servidor respondio {status}.': 'O servidor respondeu {status}.'
 };

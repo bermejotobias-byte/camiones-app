@@ -18,6 +18,7 @@ import './telefono-es.mjs';
 import fs from 'node:fs';
 
 import { Nodo } from './dom-falso.mjs';
+import { SIN_BARRA } from './i18n-escaner.mjs';
 
 globalThis.window ??= { HybridWebView: { SendRawMessage() {} } };
 globalThis.location ??= { hostname: '0.0.0.0', reload() {} };
@@ -103,7 +104,7 @@ const IGUALES = new Set([
   'Chat', 'Continuar', 'Perfil', 'Spam',
   // los nombres de los juegos quedan en español, como los juegos
   'Camioncito', 'Cruzá, Mono',
-  // los metales de la liga salen de competir/insignias.js, que traduce la tarea de competir (sigue en PENDIENTES)
+  // los metales de la liga (competir/insignias.js): desde la Task 5 se traducen y ya no salen iguales; quedan anotados de antes
   'Insignia de oro', 'Oro', 'Insignia de plata', 'Plata', 'Insignia de bronce', 'Bronce'
 ]);
 
@@ -398,7 +399,7 @@ const ARCHIVOS = ['views/profile.js', 'views/carnet.js', 'views/trucks.js', 'vie
  * que abre una regex (tras un signo, no tras un nombre: `a / d` es una división) o del corchete que abre
  * una clase, seguidos de un cuantificador, del cierre de la clase o del cierre de la regex.
  */
-const SIN_BARRA = /(?:(?<=[(,=:!&|?;{}[\]]\s*)\/|\[\^?)(?:[dswDSW](?=[+*?{\]]|\/[dgimsuy]*(?![\w.]))|p\{)/;
+// SIN_BARRA vive en i18n-escaner.mjs desde la Task 5: el candado lo pasa por toda la web.
 
 test('el barrido de regex sin barra encuentra las formas rotas y no las sanas', () => {
   const rotos = [

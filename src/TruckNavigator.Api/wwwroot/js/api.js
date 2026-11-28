@@ -6,7 +6,7 @@
  * errores del servidor a algo que se le pueda mostrar a una persona.
  */
 
-import { cabeceraIdioma } from './i18n.js';
+import { cabeceraIdioma, t } from './i18n.js';
 
 const STORAGE_KEY = 'tn.session';
 
@@ -100,8 +100,8 @@ export function signOut() {
 function describe(problem, status) {
   if (!problem) {
     return status === 0
-      ? 'No se pudo contactar al servidor. Fijate si tenes conexion.'
-      : `El servidor respondio ${status}.`;
+      ? t('No se pudo contactar al servidor. Fijate si tenes conexion.')
+      : t('El servidor respondio {status}.', { status });
   }
 
   if (problem.detail) return problem.detail;
@@ -111,7 +111,7 @@ function describe(problem, status) {
     if (first.length) return first.join(' ');
   }
 
-  return problem.title || `El servidor respondio ${status}.`;
+  return problem.title || t('El servidor respondio {status}.', { status });
 }
 
 /**
@@ -370,7 +370,7 @@ export const api = {
   // que se escribe llega sin opciones: se piden con triviaOpciones (15 segundos más).
   trivia: () => get('/api/juegos/trivia'),
   triviaEmpezar: (eleccion) => post('/api/juegos/trivia/partidas', {
-    dificultad: eleccion?.dificultad ?? 'Azar',
+    dificultad: eleccion?.dificultad ?? /* no-traducir */ 'Azar',
     categorias: eleccion?.categorias ?? []
   }),
   triviaSiguiente: (partidaId) => post(`/api/juegos/trivia/partidas/${partidaId}/siguiente`),

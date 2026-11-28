@@ -307,7 +307,7 @@ export function ligasDe(perfil) {
       return `
         <div class="so-logro so-liga">
           ${insigniaDeLiga(puesto, l.veces, { tamanio: 74 })}
-          <b>${METAL[puesto].nombre[0].toUpperCase()}${METAL[puesto].nombre.slice(1)}</b>
+          <b>${METAL[puesto].titulo}</b>
           <span>${l.veces ? veces(l.veces) : t('Todavía no')}</span>
         </div>`;
     }).join('');

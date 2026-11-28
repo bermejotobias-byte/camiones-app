@@ -6,10 +6,19 @@
  * Es puro: recibe los datos tal como llegan de la API, en camelCase, y la hora como número. Sirve a
  * las pantallas de Competir (competir/pantallas.js), al duelo (competir/duelo.js) y al aviso del
  * final de cada partida.
+ *
+ * **El idioma** (spec 2026-11-26-portugues, "Lo que NO entra"): lo que se juega —la liga, el ranking,
+ * los duelos y el aviso del final de la partida— queda en español, y va marcado con `no-traducir`. Lo
+ * que vive fuera de una partida se traduce: el puesto en la tarjeta de Juegos (`textoDeLaLiga`), el
+ * motivo de un desafío que no salió desde el perfil (`mensajeDeDesafio`), la regla de cada juego en la
+ * hoja de desafiar (`JUEGOS_PARA_DESAFIAR`) y lo que se comparte del cierre (`mensajeDelCierre`).
  */
+
+import { t, localeIntl } from '../i18n.js';
 
 const numero = (n) => Number(n ?? 0).toLocaleString('es-AR');
 
+/* no-traducir:desde */
 /** Los dos juegos que compiten, con su color del lienzo y los nombres que usa cada pantalla. */
 export const JUEGOS = {
   trivia: {
@@ -111,6 +120,8 @@ export function textoDelGlobo(globo, juegoCorto) {
   }
 }
 
+/* no-traducir:hasta */
+
 /** El puesto que tenés en la liga de la semana, o `null` si todavía no entraste (o no hay sesión). */
 export function puestoEnLiga(liga) {
   if (!liga?.entraste) return null;
@@ -119,11 +130,12 @@ export function puestoEnLiga(liga) {
 
 /** Lo que dice el enlace RANKING de la tarjeta de un juego en Juegos. */
 export function textoDeLaLiga(liga) {
-  if (!liga) return 'Mirá tu liga';
+  if (!liga) return t('Mirá tu liga');
   const puesto = puestoEnLiga(liga);
-  return puesto ? `Vas ${ordinal(puesto)} en tu liga` : 'Todavía no entraste a la liga';
+  return puesto ? t('Vas {puesto} en tu liga', { puesto: ordinal(puesto) }) : t('Todavía no entraste a la liga');
 }
 
+/* no-traducir:desde */
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 /** Qué mide cada período del ranking, con el mes y el año de Buenos Aires (UTC-3, sin horario de verano). */
@@ -162,21 +174,27 @@ export const CHIP_DE_RESULTADO = {
   empate: { texto: 'Empate', fondo: 'rgba(255,255,255,.08)', tinta: '#a8bcc7' }
 };
 
+/* no-traducir:hasta */
+
 /**
  * El texto de un desafío que el servidor no tomó (`motivo` del problema). `ya-hay-uno` no es un
  * fallo: la vista abre el duelo que ya está (`problem.existente`) y esto sólo explica por qué.
  */
 export function mensajeDeDesafio(error, alias = '') {
   switch (error?.problem?.motivo) {
-    case 'sin-alias': return 'Elegí tu alias en tu perfil para desafiar.';
-    case 'a-uno-mismo': return 'No te podés desafiar a vos mismo.';
-    case 'ya-hay-uno': return 'Ya tienen un duelo abierto en este juego.';
-    case 'tope': return 'Ya tenés 10 desafíos esperando respuesta. Esperá a que jueguen o cancelá alguno.';
-    case 'sin-fotos': return `Todavía no hay fotos nuevas para un duelo con ${alias || 'tu amigo'}.`;
-    case 'sin-camionero': return `No encontramos a ${alias ? `@${alias}` : 'ese camionero'}.`;
+    case 'sin-alias': return t('Elegí tu alias en tu perfil para desafiar.');
+    case 'a-uno-mismo': return t('No te podés desafiar a vos mismo.');
+    case 'ya-hay-uno': return t('Ya tienen un duelo abierto en este juego.');
+    case 'tope': return t('Ya tenés 10 desafíos esperando respuesta. Esperá a que jueguen o cancelá alguno.');
+    case 'sin-fotos': return alias
+      ? t('Todavía no hay fotos nuevas para un duelo con {alias}.', { alias })
+      : t('Todavía no hay fotos nuevas para un duelo con tu amigo.');
+    case 'sin-camionero': return alias
+      ? t('No encontramos a {alias}.', { alias: `@${alias}` })
+      : t('No encontramos a ese camionero.');
     default: return error?.status === 0
-      ? 'No se pudo mandar el desafío. Revisá la conexión.'
-      : 'No se pudo mandar el desafío. Probá de nuevo.';
+      ? t('No se pudo mandar el desafío. Revisá la conexión.')
+      : t('No se pudo mandar el desafío. Probá de nuevo.');
   }
 }
 
@@ -186,8 +204,15 @@ export function mensajeDeDesafio(error, alias = '') {
  * Mono tienen récord, no EXP: no se desafían (spec §3).
  */
 export const JUEGOS_PARA_DESAFIAR = [
-  { id: 'trivia', etiqueta: 'TRIVIA', nombre: 'Trivia del camionero', regla: 'Las mismas 10 preguntas para los dos', color: '#c9a8ff', base: '#a97bf0' },
-  { id: 'donde', etiqueta: 'GUESSR', nombre: '¿Dónde estoy?', regla: 'Las mismas 5 fotos para los dos', color: '#8fdcf7', base: '#2a6f94' }
+  {
+    // La etiqueta y el nombre son del juego (nombre propio, como el juego por dentro); la regla se traduce.
+    id: 'trivia', etiqueta: /* no-traducir */ 'TRIVIA', nombre: /* no-traducir */ 'Trivia del camionero', color: '#c9a8ff', base: '#a97bf0',
+    get regla() { return t('Las mismas 10 preguntas para los dos'); }
+  },
+  {
+    id: 'donde', etiqueta: /* no-traducir */ 'GUESSR', nombre: /* no-traducir */ '¿Dónde estoy?', color: '#8fdcf7', base: '#2a6f94',
+    get regla() { return t('Las mismas 5 fotos para los dos'); }
+  }
 ];
 
 /** El confeti del lienzo: dieciséis piezas fijas (nada al azar: se ve igual cada vez y se puede probar). */
@@ -198,6 +223,7 @@ export const CONFETI = Array.from({ length: 16 }, (_, i) => ({
   delay: (i % 7) * 0.4
 }));
 
+/* no-traducir:desde */
 /** Cómo termina un duelo desde tu lado: el título, la bajada y el color, para la pantalla del resultado. */
 export function titularDelResultado(duelo) {
   const vos = Number(duelo.vos?.exp ?? 0);
@@ -211,6 +237,8 @@ export function titularDelResultado(duelo) {
     default: return { titulo: '¡Empataron!', bajada: `Contra ${alias}, con ${vos.toLocaleString('es-AR')} EXP cada uno`, color: '#eaf1f5' };
   }
 }
+
+/* no-traducir:hasta */
 
 /**
  * Cuántos camioneros hacen falta en el grupo para que haya premio al cierre (Liga.MinimoParaPremio,
@@ -232,6 +260,9 @@ export function vecinosDeLiga(filas) {
  * (`/u/<n.º de socio>`, spec §13). No lleva el alias: el enlace ya es tu perfil.
  */
 export function mensajeDelCierre(cierre, enlace) {
-  const j = juegoDe(cierre.juego);
-  return `Quedé ${ordinal(cierre.puesto)} de ${numero(cierre.miembros)} en la liga de ${j.corto} de esta semana en la app de camioneros. Mi perfil: ${enlace}`;
+  const valores = { puesto: ordinal(cierre.puesto), miembros: Number(cierre.miembros ?? 0).toLocaleString(localeIntl()), enlace };
+  // Una frase por juego: en portugués el artículo va pegado al nombre ("da Trivia", "do ¿Dónde estoy?").
+  return juegoDe(cierre.juego).id === 'donde'
+    ? t('Quedé {puesto} de {miembros} en la liga de ¿Dónde estoy? de esta semana en la app de camioneros. Mi perfil: {enlace}', valores)
+    : t('Quedé {puesto} de {miembros} en la liga de la Trivia de esta semana en la app de camioneros. Mi perfil: {enlace}', valores);
 }

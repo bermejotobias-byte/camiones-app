@@ -10,8 +10,8 @@
 
 import { api } from '../api.js';
 import { rutaA } from '../enrutar.js';
-import { pantallaJuegos, tocar } from '../juegos/tarjetas.js';
-import { alternarCategoria, faltaTexto } from '../juegos/trivia/reglas.js';
+import { pantallaJuegos, tocar, faltaEnTarjeta } from '../juegos/tarjetas.js';
+import { alternarCategoria } from '../juegos/trivia/reglas.js';
 import { guardarEleccion, tomarAbrir } from '../juegos/trivia/eleccion.js';
 import { crearFondo } from '../juegos/demos/fondos.js';
 import { mostrarCierres } from '../competir/cierre.js';
@@ -30,7 +30,7 @@ export function juegosView(host, { go, puede }) {
   let donde;                      // el día de ¿DÓNDE ESTOY?: undefined mientras carga, null si falló
   let cargando = conCuenta;       // hasta que vuelve el estado de la trivia (bien o mal)
   let records = [];
-  let eleccion = { dificultad: 'Azar', categorias: [] };
+  let eleccion = { dificultad: /* no-traducir */ 'Azar', categorias: [] };
   let vivo = true;
   const fondos = [];
   let observador = null;
@@ -196,7 +196,7 @@ export function juegosView(host, { go, puede }) {
   /** El reloj de la rueda que vuelve, una vez por segundo. */
   const reloj = setInterval(() => {
     for (const nodo of host.querySelectorAll('[data-falta]')) {
-      nodo.textContent = faltaTexto(Date.parse(nodo.dataset.falta) - Date.now());
+      nodo.textContent = faltaEnTarjeta(Date.parse(nodo.dataset.falta) - Date.now());
     }
   }, 1000);
 

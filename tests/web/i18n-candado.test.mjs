@@ -9,10 +9,13 @@
  * - `t()` con una plantilla con `${}` es error: la clave nunca coincide (Review Focus 1);
  * - los `{marcadores}` de la clave y del valor son los mismos (Review Focus 5);
  * - dos áreas no traducen la misma clave, y los términos del glosario se traducen siempre igual;
- * - ningún literal con texto visible queda sin envolver (`literalesSinTraducir`), salvo en los
- *   archivos que todavía no se barrieron (`PENDIENTES`) o lo marcado con `/* no-traducir *\/`.
+ * - ningún literal con texto visible queda sin envolver (`literalesSinTraducir`), salvo lo marcado
+ *   con `/* no-traducir *\/`;
+ * - ningún literal que sea clave del diccionario está del otro lado de un `===` (en portugués la
+ *   comparación da siempre falso), y ninguna regex perdió su barra invertida (`SIN_BARRA`).
  *
- * Cada task de la traducción saca sus archivos de `PENDIENTES`; la última la deja vacía y la borra.
+ * Desde la Task 5 el candado está cerrado: barre toda la web menos la lista escrita de exceptuados.
+ * Un archivo nuevo entra solo, sin anotarlo en ningún lado.
  *
  * Correr con:  node --test tests/web/i18n-candado.test.mjs
  */
@@ -24,7 +27,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  literalesSinTraducir, detallesSinTraducir, llamadasDeTexto, marcadores, esTextoVisible
+  literalesSinTraducir, detallesSinTraducir, llamadasDeTexto, marcadores, esTextoVisible, SIN_BARRA, literalesComparados
 } from './i18n-escaner.mjs';
 
 export { literalesSinTraducir };
@@ -35,8 +38,10 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../s
  * Lo que queda en español aunque el idioma sea portugués: los juegos por dentro (Global
  * Constraints del plan). `juegos/tarjetas.js` sí entra: es la pantalla de Juegos. Las pantallas de
  * ranking, liga y duelos de `views/competir.js` son partidas de esos juegos y quedan enteras; lo de
- * `competir/pantallas.js` que vive fuera de una partida (el premio, el aviso) se traduce, y lo
- * demás va con `/* no-traducir *\/`.
+ * `competir/pantallas.js` y `competir/reglas.js` que vive fuera de una partida (el cierre con su
+ * premio, el puesto en la tarjeta) se traduce, y lo demás va con `/* no-traducir *\/`. Lo de los
+ * duelos que se ve en el perfil (DESAFIAR, *Vos y él*, *Te están esperando*) vive en
+ * `competir/desafiar.js`, que no está exceptuado.
  */
 export const EXCEPTUADOS = [
   /^juegos\/(?!tarjetas\.js$)/,
@@ -46,25 +51,6 @@ export const EXCEPTUADOS = [
 
 /** Los diccionarios no se barren: sus claves son español a propósito. */
 const NO_ES_CODIGO = /^textos\//;
-
-/** Los archivos que todavía no se barrieron. Cada task saca los suyos. */
-export const PENDIENTES = [
-  'api.js',
-  'chat/invitaciones.js',
-  'chat/pantallas.js',
-  'chat/permiso.js',
-  'chat/reglas.js',
-  'competir/cierre.js',
-  'competir/insignias.js',
-  'competir/pantallas.js',
-  'competir/reglas.js',
-  'enrutar.js',
-  'iconos.js',
-  'juegos/tarjetas.js',
-  'views/charla.js',
-  'views/chat.js',
-  'views/juegos.js'
-];
 
 function archivos(dir = RAIZ) {
   const salida = [];
@@ -236,12 +222,8 @@ test('esTextoVisible, en los dos sentidos', () => {
 
 // --- los archivos -------------------------------------------------------------------------------
 
-test('PENDIENTES nombra archivos que existen y que no están exceptuados', () => {
-  for (const rel of PENDIENTES) {
-    assert.ok(TODOS.includes(rel), `${rel} no existe: sacalo de PENDIENTES`);
-    assert.ok(!exceptuado(rel), `${rel} está exceptuado: no va en PENDIENTES`);
-  }
-  assert.equal(new Set(PENDIENTES).size, PENDIENTES.length, 'PENDIENTES repetidos');
+test('cada exceptuado nombra algún archivo que existe', () => {
+  for (const r of EXCEPTUADOS) assert.ok(TODOS.some((rel) => r.test(rel)), `${r} no exceptúa nada: sacalo`);
 });
 
 test('los juegos exceptuados existen y la pantalla de Juegos no está entre ellos', () => {
@@ -249,14 +231,40 @@ test('los juegos exceptuados existen y la pantalla de Juegos no está entre ello
     assert.ok(TODOS.includes(rel), rel);
     assert.ok(exceptuado(rel), rel);
   }
-  for (const rel of ['juegos/tarjetas.js', 'views/juegos.js', 'competir/pantallas.js', 'competir/cierre.js']) assert.ok(!exceptuado(rel), rel);
+  for (const rel of ['juegos/tarjetas.js', 'views/juegos.js', 'competir/pantallas.js', 'competir/cierre.js', 'competir/desafiar.js',
+    'competir/reglas.js', 'competir/insignias.js', 'views/chat.js', 'views/charla.js', 'api.js']) assert.ok(!exceptuado(rel), rel);
 });
 
-test('ningún archivo barrido tiene texto visible sin envolver', () => {
-  const barridos = CODIGO.filter((rel) => !exceptuado(rel) && !PENDIENTES.includes(rel));
-  assert.ok(barridos.includes('i18n.js'));
+/** Toda la web menos los juegos exceptuados y los diccionarios. */
+const BARRIDOS = CODIGO.filter((rel) => !exceptuado(rel));
+
+test('ningún archivo de la web tiene texto visible sin envolver', () => {
+  const barridos = BARRIDOS;
+  assert.ok(barridos.includes('i18n.js') && barridos.includes('views/charla.js') && barridos.includes('juegos/tarjetas.js'));
   const sueltos = barridos.flatMap((rel) => detallesSinTraducir(leer(rel)).map((d) => `${rel}:${d.linea}  ${d.texto}`));
   assert.deepEqual(sueltos, [], 'texto sin t(): envolvelo, o marcalo con /* no-traducir */ si no es texto que se ve');
+});
+
+test('ninguna regex de la web perdió la barra invertida', () => {
+  const rotos = BARRIDOS.filter((rel) => SIN_BARRA.test(leer(rel)));
+  assert.deepEqual(rotos, [], 'una clase de regex perdió su barra invertida al reescribir la línea');
+});
+
+/**
+ * Los códigos que se escriben igual que una clave del diccionario y se comparan como código: el
+ * `estadoDelPin` de lugares.js devuelve 'comunidad' (y la hoja de capas tiene la nota "comunidad").
+ */
+const CODIGOS_QUE_PARECEN_CLAVES = new Set(['comunidad']);
+
+test('ningún archivo de la web compara contra un texto que pasa por t()', () => {
+  const claves = new Set(Object.keys(PT).filter((c) => !CODIGOS_QUE_PARECEN_CLAVES.has(c)));
+  const hallados = BARRIDOS.flatMap((rel) => literalesComparados(leer(rel)).filter((x) => claves.has(x)).map((x) => `${rel}: ${x}`));
+  assert.deepEqual(hallados, [], 'se compara por un dato (un código, una marca), nunca contra un texto traducido');
+});
+
+test('literalesComparados ve los dos lados de la comparación', () => {
+  assert.deepEqual(literalesComparados("if (a === 'Tu ubicación' || 'HOY' !== b) {}"), ['Tu ubicación', 'HOY']);
+  assert.deepEqual(literalesComparados('if (a === b) {}'), []);
 });
 
 // --- el diccionario -----------------------------------------------------------------------------

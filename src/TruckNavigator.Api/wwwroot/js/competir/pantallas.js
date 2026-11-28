@@ -12,9 +12,14 @@
  * viaja (AD-60). El invitado ve la tarjeta de la liga y los rankings, y nada de lo que pide cuenta.
  *
  * Clases: `cp-*` bajo `.competir`, en la sección de Competir de app.css.
+ *
+ * **El idioma** (spec 2026-11-26-portugues, "Lo que NO entra"): la liga, el ranking, los duelos y el
+ * aviso del final de una partida son de jugar y quedan en español (`no-traducir`); el cierre de la
+ * semana, con su premio, se ve fuera de una partida y se traduce.
  */
 
 import { escapeHtml as e } from '../ui.js';
+import { t, clave, localeIntl } from '../i18n.js';
 import { mascota } from '../mascota.js';
 import { colorDelPase, iniciales } from '../social/pase.js';
 import { escudoDeLiga, METAL } from './insignias.js';
@@ -25,6 +30,7 @@ import {
 
 const numero = (n) => Number(n ?? 0).toLocaleString('es-AR');
 
+/* no-traducir:desde */
 /* --- los dibujos del lienzo ------------------------------------------------------------------- */
 
 const VOLVER = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>';
@@ -525,7 +531,14 @@ export function avisoDeLiga({ antes = null, despues = null, juego = 'trivia', fi
       </section>`;
 }
 
+/* no-traducir:hasta */
+
 /* --- el cierre de la semana (Cierre.dc.html) --------------------------------------------------- */
+
+/** El nombre de la liga de cada juego en el skin del cierre (`JUEGOS[id].liga`, en el idioma de la app). */
+const LIGA_DEL_JUEGO = { trivia: clave('Liga de la Trivia'), donde: clave('Liga de ¿Dónde estoy?') };
+
+const numeroDelCierre = (n) => Number(n ?? 0).toLocaleString(localeIntl());
 
 const SHARE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path></svg>';
 
@@ -545,33 +558,34 @@ export function pantallaCierre(cierre, { quieto = false } = {}) {
       <div class="cp-rayos cp-anima" aria-hidden="true"></div>
       <div class="cp-confeti cp-confeti-cierre cp-anima" aria-hidden="true">${CONFETI.map((c) => `<span style="left:${c.x}%;background:${c.color};animation:cp-caer ${c.dur}s linear ${c.delay}s infinite"></span>`).join('')}</div>`;
 
+  const liga = (LIGA_DEL_JUEGO[j.id] ? t(LIGA_DEL_JUEGO[j.id]) : j.liga).toLocaleUpperCase(localeIntl());
   const skin = cierre.skinNuevo
-    ? `<div class="cp-skin-tarjeta"><span class="cp-skin-interrogacion">?</span><span class="cp-skin-etiqueta">${j.liga.toLocaleUpperCase('es')}</span></div>
-          <span class="cp-chip cp-skin-chip">SKIN EXCLUSIVO</span>`
-    : `<div class="cp-skin-tarjeta es-repetido"><span class="cp-skin-interrogacion">?</span><span class="cp-skin-etiqueta">${j.liga.toLocaleUpperCase('es')}</span></div>
-          <span class="cp-chip cp-chip-gris cp-skin-chip">YA LO TENÉS</span>`;
+    ? `<div class="cp-skin-tarjeta"><span class="cp-skin-interrogacion">?</span><span class="cp-skin-etiqueta">${liga}</span></div>
+          <span class="cp-chip cp-skin-chip">${t('SKIN EXCLUSIVO')}</span>`
+    : `<div class="cp-skin-tarjeta es-repetido"><span class="cp-skin-interrogacion">?</span><span class="cp-skin-etiqueta">${liga}</span></div>
+          <span class="cp-chip cp-chip-gris cp-skin-chip">${t('YA LO TENÉS')}</span>`;
 
   return `
-    <div class="cp-cierre es-${j.id}" role="dialog" aria-modal="true" aria-label="El cierre de la semana">
+    <div class="cp-cierre es-${j.id}" role="dialog" aria-modal="true" aria-label="${t('El cierre de la semana')}">
       <div class="cp-cierre-luz"></div>${efectos}
       <div class="cp-cierre-titulo">
-        <span class="cp-etiqueta-juego">LIGA DE LA SEMANA · ${j.nombre}</span>
-        <h1 class="cp-anima">¡Quedaste ${ordinal(cierre.puesto)}!</h1>
-        <span>De ${numero(cierre.miembros)} camioneros, con ${numero(cierre.exp)} EXP</span>
+        <span class="cp-etiqueta-juego">${t('LIGA DE LA SEMANA · {juego}', { juego: j.nombre })}</span>
+        <h1 class="cp-anima">${t('¡Quedaste {puesto}!', { puesto: ordinal(cierre.puesto) })}</h1>
+        <span>${t('De {miembros} camioneros, con {exp} EXP', { miembros: numeroDelCierre(cierre.miembros), exp: numeroDelCierre(cierre.exp) })}</span>
       </div>
       <div class="cp-cierre-premios cp-anima">
         <div class="cp-cierre-lado">
           <div class="cp-cierre-insignia" style="filter:drop-shadow(0 0 20px ${metal.halo})">${escudoDeLiga(metal.color, 104, metal.copa, 0.55)}<b class="cp-cierre-puesto">${ordinal(cierre.puesto)}</b></div>
-          <span class="${clase} cp-cierre-chip">INSIGNIA DE ${metal.nombre.toUpperCase()}</span>
+          <span class="${clase} cp-cierre-chip">${metal.insignia}</span>
         </div>
         <div class="cp-cierre-lado">
           ${skin}
         </div>
       </div>
-      <p class="cp-cierre-nota">El skin se ve en el editor del avatar cuando esté. La insignia ya está en tu perfil.</p>
+      <p class="cp-cierre-nota">${t('El skin se ve en el editor del avatar cuando esté. La insignia ya está en tu perfil.')}</p>
       <div class="cp-cierre-botones">
-        <button type="button" class="cp-btn cp-naranja" data-accion="recibir-premio">Recibir premio</button>
-        <button type="button" class="cp-btn cp-borde cp-cierre-compartir" data-accion="compartir-cierre" aria-label="Compartir">${SHARE}</button>
+        <button type="button" class="cp-btn cp-naranja" data-accion="recibir-premio">${t('Recibir premio')}</button>
+        <button type="button" class="cp-btn cp-borde cp-cierre-compartir" data-accion="compartir-cierre" aria-label="${t('Compartir')}">${SHARE}</button>
       </div>
     </div>`;
 }

@@ -9,14 +9,22 @@
  * El día es el de Buenos Aires, como el de ¿DÓNDE ESTOY?: un mensaje de las 23:59 es de ayer
  * aunque en Greenwich ya sea mañana. La Argentina no cambia de hora desde 2009, así que el
  * corrimiento es fijo.
+ *
+ * Los textos salen en el idioma de la app (`t()` al dibujar; los catálogos con `clave()`). Lo que
+ * escribe la gente —el texto de un mensaje— no se traduce.
  */
+
+import { t, clave } from '../i18n.js';
 
 /** Buenos Aires, UTC−3 todo el año. */
 const CORRIMIENTO_MS = -3 * 60 * 60 * 1000;
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS = [clave('Dom'), clave('Lun'), clave('Mar'), clave('Mié'), clave('Jue'), clave('Vie'), clave('Sáb')];
+const MESES = [
+  clave('enero'), clave('febrero'), clave('marzo'), clave('abril'), clave('mayo'), clave('junio'),
+  clave('julio'), clave('agosto'), clave('septiembre'), clave('octubre'), clave('noviembre'), clave('diciembre')
+];
 
 const dos = (n) => String(n).padStart(2, '0');
 
@@ -65,8 +73,8 @@ export function horaCorta(at, ahoraMs = Date.now()) {
   const fecha = enBuenosAires(ms);
 
   if (dias <= 0) return `${dos(fecha.getUTCHours())}:${dos(fecha.getUTCMinutes())}`;
-  if (dias === 1) return 'Ayer';
-  if (dias < 7) return DIAS[fecha.getUTCDay()];
+  if (dias === 1) return t('Ayer');
+  if (dias < 7) return t(DIAS[fecha.getUTCDay()]);
   return `${dos(fecha.getUTCDate())}/${dos(fecha.getUTCMonth() + 1)}`;
 }
 
@@ -84,12 +92,13 @@ export function separadorDeDia(at, ahoraMs = Date.now()) {
   if (ms === null) return '';
 
   const dias = diaDe(ahoraMs) - diaDe(ms);
-  if (dias <= 0) return 'HOY';
-  if (dias === 1) return 'AYER';
+  if (dias <= 0) return t('HOY');
+  if (dias === 1) return t('AYER');
 
   const fecha = enBuenosAires(ms);
-  const anio = fecha.getUTCFullYear() === enBuenosAires(ahoraMs).getUTCFullYear() ? '' : ` de ${fecha.getUTCFullYear()}`;
-  return `${fecha.getUTCDate()} de ${MESES[fecha.getUTCMonth()]}${anio}`.toUpperCase();
+  const valores = { dia: fecha.getUTCDate(), mes: t(MESES[fecha.getUTCMonth()]), anio: fecha.getUTCFullYear() };
+  const esteAnio = fecha.getUTCFullYear() === enBuenosAires(ahoraMs).getUTCFullYear();
+  return (esteAnio ? t('{dia} de {mes}', valores) : t('{dia} de {mes} de {anio}', valores)).toUpperCase();
 }
 
 /* --- la fila de la bandeja ------------------------------------------------------------------------ */
@@ -106,12 +115,12 @@ export function vistaPrevia(ultimo) {
 
   const cuerpo = {
     texto: () => String(ultimo.texto ?? '').replace(/\s+/g, ' ').trim(),
-    audio: () => `Audio · ${duracion(ultimo.duracionMs)}`,
-    foto: () => 'Foto',
-    ubicacion: () => 'Ubicación'
+    audio: () => t('Audio · {duracion}', { duracion: duracion(ultimo.duracionMs) }),
+    foto: () => t('Foto'),
+    ubicacion: () => t('Ubicación')
   }[ultimo.tipo]?.() ?? '';
 
-  return ultimo.esTuyo ? `Vos: ${cuerpo}` : cuerpo;
+  return ultimo.esTuyo ? t('Vos: {cuerpo}', { cuerpo }) : cuerpo;
 }
 
 /** El número del globo: nada en cero, el número hasta 9 y "9+" desde 10. */
@@ -135,11 +144,11 @@ export function distancia(km) {
   if (km === null || km === undefined || !Number.isFinite(valor) || valor < 0) return '';
 
   const metros = Math.round((valor * 1000) / 10) * 10;
-  if (metros < 1000) return `a ${metros} m de vos`;
+  if (metros < 1000) return t('a {metros} m de vos', { metros });
 
   const kms = metros / 1000;
   const escrito = kms < 10 ? (Math.round(kms * 10) / 10).toString().replace('.', ',') : String(Math.round(kms));
-  return `a ${escrito} km de vos`;
+  return t('a {km} km de vos', { km: escrito });
 }
 
 /** Los kilómetros entre dos puntos `{ lat, lng }`, sobre la tierra. Null si falta uno. */
@@ -155,35 +164,40 @@ export function kmEntre(a, b) {
 
 /* --- los rechazos ------------------------------------------------------------------------------------ */
 
+// Las claves son los códigos que manda el servidor (`motivo`, `detalle`): quedan como códigos, y lo
+// que se lee se traduce al mostrarlo.
 const POR_MOTIVO = {
-  'sin-alias': 'Elegí tu alias en tu perfil para conversar.',
-  'sin-camionero': 'No hay ningún camionero con ese alias.',
-  'a-uno-mismo': 'No podés conversar con vos mismo.',
-  tope: 'Ya tenés 20 invitaciones sin contestar. Esperá a que te respondan.',
+  'sin-alias': clave('Elegí tu alias en tu perfil para conversar.'),
+  'sin-camionero': clave('No hay ningún camionero con ese alias.'),
+  'a-uno-mismo': clave('No podés conversar con vos mismo.'),
+  tope: clave('Ya tenés 20 invitaciones sin contestar. Esperá a que te respondan.'),
   // Un solo motivo para una invitación sin contestar y una con AHORA NO: el que invita no los distingue.
-  'ya-invitaste': 'Ya lo invitaste. Si no te contesta, podés volver a invitarlo pasados 7 días.',
-  'no-existe': 'Esa charla ya no está.',
-  'no-se-puede': 'No podés escribirle a alguien que bloqueaste.'
+  'ya-invitaste': clave('Ya lo invitaste. Si no te contesta, podés volver a invitarlo pasados 7 días.'),
+  'no-existe': clave('Esa charla ya no está.'),
+  'no-se-puede': clave('No podés escribirle a alguien que bloqueaste.')
 };
 
 const POR_DETALLE = {
-  vacio: 'El mensaje está vacío.',
-  largo: 'Es demasiado largo para mandarlo.',
-  corto: 'El audio es muy corto: mantené apretado el micrófono.',
-  fuera: 'Esa ubicación no se puede mandar.',
-  formato: 'Ese archivo no se puede mandar.',
-  pesado: 'El archivo pesa demasiado para mandarlo.'
+  vacio: clave('El mensaje está vacío.'),
+  largo: clave('Es demasiado largo para mandarlo.'),
+  corto: clave('El audio es muy corto: mantené apretado el micrófono.'),
+  fuera: clave('Esa ubicación no se puede mandar.'),
+  formato: clave('Ese archivo no se puede mandar.'),
+  pesado: clave('El archivo pesa demasiado para mandarlo.')
 };
 
 /** El texto de un rechazo del chat, por su `motivo` (y su `detalle` si es inválido). */
 export function mensajeDeRechazo(error) {
-  if (error?.status === 0) return 'No hay conexión. Fijate la señal y probá de nuevo.';
+  if (error?.status === 0) return t('No hay conexión. Fijate la señal y probá de nuevo.');
 
   const motivo = error?.problem?.motivo;
-  if (motivo === 'invalido') return POR_DETALLE[error.problem.detalle] ?? 'Ese mensaje no se puede mandar.';
-  if (POR_MOTIVO[motivo]) return POR_MOTIVO[motivo];
+  if (motivo === 'invalido') {
+    const detalle = POR_DETALLE[error.problem.detalle];
+    return detalle ? t(detalle) : t('Ese mensaje no se puede mandar.');
+  }
+  if (Object.hasOwn(POR_MOTIVO, motivo ?? '')) return t(POR_MOTIVO[motivo]);
 
-  return error?.message || 'Algo salió mal. Probá de nuevo.';
+  return error?.message || t('Algo salió mal. Probá de nuevo.');
 }
 
 /** El id que genera el teléfono para que un reintento no se guarde dos veces (spec §6). */
