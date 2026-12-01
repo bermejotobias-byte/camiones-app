@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TruckNavigator.Api.Chat;
+using TruckNavigator.Api.Idioma;
 using TruckNavigator.Api.Social;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
@@ -441,6 +442,46 @@ public sealed class ChatContractsTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// En portugues la vista del aviso se traduce por el TIPO del mensaje, no por lo que dice: lo que escribe
+    /// una persona no pasa por el diccionario aunque diga, letra por letra, lo mismo que la vista de una
+    /// ubicacion (idioma, 26/11/2026).
+    /// </summary>
+    [Fact]
+    public async Task En_portugues_el_aviso_traduce_la_ubicacion_de_verdad_y_no_un_texto_que_dice_lo_mismo()
+    {
+        var (ana, beto, charla) = await CharlaAbiertaAsync();
+
+        async Task<string?> Vista(string? idioma)
+        {
+            using var cliente = _servidor.Cliente(beto);
+            if (idioma is not null)
+            {
+                cliente.DefaultRequestHeaders.AcceptLanguage.ParseAdd(idioma);
+            }
+
+            using var json = await Leer(await cliente.GetAsync($"/api/chat/{charla}/aviso"));
+            return json.RootElement.GetProperty("vista").GetString();
+        }
+
+        using (var texto = await _servidor.Cliente(ana).PostAsJsonAsync($"/api/chat/{charla}/mensajes",
+                   new { idDelTelefono = Guid.NewGuid(), tipo = "texto", texto = "\U0001F4CD Ubicación" }))
+        {
+            Assert.Equal(HttpStatusCode.Created, texto.StatusCode);
+        }
+
+        Assert.Equal("\U0001F4CD Ubicación", await Vista("pt-BR"));
+
+        using (var ubicacion = await _servidor.Cliente(ana).PostAsJsonAsync($"/api/chat/{charla}/mensajes",
+                   new { idDelTelefono = Guid.NewGuid(), tipo = "ubicacion", latitud = -34.6, longitud = -58.4, precision = 12.5 }))
+        {
+            Assert.Equal(HttpStatusCode.Created, ubicacion.StatusCode);
+        }
+
+        Assert.Equal("\U0001F4CD Localização", await Vista("pt-BR"));
+        Assert.Equal("\U0001F4CD Ubicación", await Vista(null));
+    }
+
     [Fact]
     public async Task El_aviso_sin_nada_que_avisar_es_404()
     {
@@ -729,11 +770,14 @@ public sealed class ChatContractsTests : IAsyncLifetime
             builder.Services.AddSingleton<IAvisador, AvisadorDeLog>();
             builder.Services.AddScoped<ChatService>();
             builder.Services.AddProblemDetails();
+            // El idioma, como en Program.cs: sin Accept-Language todo sale como siempre.
+            builder.Services.AddIdioma();
             builder.Services.AddAuthentication(PorCabecera.Esquema)
                 .AddScheme<AuthenticationSchemeOptions, PorCabecera>(PorCabecera.Esquema, null);
             builder.Services.AddAuthorization();
 
             var app = builder.Build();
+            app.UseIdioma();
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapSocial();

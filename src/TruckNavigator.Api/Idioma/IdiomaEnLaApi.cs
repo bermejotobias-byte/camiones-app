@@ -6,7 +6,6 @@ using TruckNavigator.Infrastructure.Chat;
 using TruckNavigator.Infrastructure.Progression;
 using TruckNavigator.Infrastructure.Routing;
 using TruckNavigator.Infrastructure.Social;
-using ReglasDeChat = TruckNavigator.Domain.Chat.Chat;
 
 namespace TruckNavigator.Api.Idioma;
 
@@ -102,21 +101,10 @@ public static class IdiomaEnLaApi
             [typeof(CharlaVista)] = Todos(nameof(CharlaVista.NivelNombre)),
             [typeof(ConversacionVista)] = Todos(nameof(ConversacionVista.NivelNombre)),
 
-            // La vista previa del aviso del chat puede ser un mensaje escrito por alguien: solo se traducen
-            // las de audio, foto y ubicacion, que arma el servidor.
-            [typeof(AvisoDeCharla)] = new Dictionary<string, Func<string, string>>
-            {
-                [nameof(AvisoDeCharla.Vista)] = VistaDelAviso
-            }
+            // La vista previa del aviso del chat NO esta aca: puede ser un mensaje escrito por alguien, y lo que
+            // decide si se traduce es el tipo del mensaje, que no viaja. La traduce el endpoint del aviso
+            // (ChatEndpoints, EnElIdioma).
         };
-
-    private static string VistaDelAviso(string vista) =>
-        vista is ReglasDeChat.VistaDeFoto or ReglasDeChat.VistaDeUbicacion
-        || (vista.StartsWith(InicioDeAudio, StringComparison.Ordinal) && vista.EndsWith(')'))
-            ? Traductor.Texto(vista)
-            : vista;
-
-    private static readonly string InicioDeAudio = ReglasDeChat.PlantillaVistaDeAudio[..ReglasDeChat.PlantillaVistaDeAudio.IndexOf('{')];
 
     private static IReadOnlyDictionary<string, Func<string, string>> Todos(params string[] propiedades) =>
         propiedades.ToDictionary(p => p, _ => (Func<string, string>)(t => Traductor.Texto(t)));
