@@ -54,13 +54,16 @@ public class PoiDescripcionPtCandadoTests
     private static readonly string[] RestosDeEspanol =
     [
         "Gomeria", "Gomería", "Estación", "Estacion ", "UBICACION", "UBICACIÓN", "Aptitud", " sobre la ",
-        "Red de Transito", "Red de Tránsito", " esta en ", "Taller ", "recapados sobre"
+        "Red de Transito", "Red de Tránsito", " esta en ", "Taller ", "recapados sobre",
+        "colectora", "Sucursal ", "Concesionario", " cuadra", " camiones ", " camion "
     ];
 
+    // El número de fila va en el nombre: hay lugares que se repiten con los mismos datos (Neumen,
+    // Bridgestone) y xUnit saltea un caso repetido.
     public static IEnumerable<object[]> Lugares() =>
         from archivo in Archivos
-        from lugar in Leer(archivo)
-        select new object[] { archivo, lugar.Nombre, lugar.Es ?? "", lugar.Pt ?? "" };
+        from fila in Leer(archivo).Select((lugar, i) => (lugar, i))
+        select new object[] { archivo, $"{fila.lugar.Nombre} (#{fila.i})", fila.lugar.Es ?? "", fila.lugar.Pt ?? "" };
 
     [Fact]
     public void Hay_descripciones_que_revisar()
