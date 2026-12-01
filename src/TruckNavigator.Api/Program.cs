@@ -1228,7 +1228,7 @@ trips.MapPost("/", async (
 
         return Results.Created(
             $"/api/trips/{trip.Id}",
-            new StartedTripDto(TripDto.From(trip), RouteResponse.From(route, truck.Name, RouteEndpoints.Atribucion)));
+            new StartedTripDto(TripDto.From(trip), RouteResponse.From(route, truck.NombreVisible(), RouteEndpoints.Atribucion)));
     }
     catch (RoutingException ex)
     {
@@ -1306,7 +1306,7 @@ trips.MapGet("/active", async (
         // Sin ruta apta el viaje se devuelve igual: cerrarlo no necesita rutear.
         return Results.Ok(new ActiveTripDto(
             TripDto.From(trip),
-            route is null ? null : RouteResponse.From(route, truck.Name, RouteEndpoints.Atribucion),
+            route is null ? null : RouteResponse.From(route, truck.NombreVisible(), RouteEndpoints.Atribucion),
             reason));
     }
     catch (Exception ex) when (ex is RoutingException or HttpRequestException)

@@ -51,7 +51,7 @@ public sealed record TruckProfileDto(
         truck.Id,
         // El nombre de una plantilla del catalogo es del servidor y va en el idioma del pedido; el de un
         // camion propio lo escribio su dueño y no se toca.
-        truck.IsTemplate ? Traductor.Texto(truck.Name) : truck.Name,
+        truck.NombreVisible(),
         truck.GrossWeightKg,
         truck.HeightMeters,
         truck.WidthMeters,
@@ -530,7 +530,7 @@ public sealed record DriverProfileDto(
         profile.AvatarId,
         profile.Nationality,
         profile.ActiveTruckId,
-        activeTruck?.Name,
+        activeTruck?.NombreVisible(),
         activeTruck?.VehicleType,
         profile.BirthDate,
         user.Email,

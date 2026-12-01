@@ -256,7 +256,7 @@ public class TraductorTests
         Assert.Equal("até 1 segundo", Traductor.Traducir("hasta 1 segundo"));
         Assert.Equal("até 5 segundos", Traductor.Traducir("hasta 5 segundos"));
         Assert.Equal(
-            "Você está pedindo rápido demais. Espere até 5 segundos e tente de novo.",
+            "Muitas solicitações seguidas. Espere até 5 segundos e tente de novo.",
             Traductor.Traducir("Estas pidiendo muy seguido. Espera hasta 5 segundos y proba de nuevo."));
     }
 

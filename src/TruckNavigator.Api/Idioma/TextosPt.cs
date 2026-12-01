@@ -37,7 +37,7 @@ public static class TextosPt
         // ------------------------------------------------ restricciones y hallazgos de la ruta
 
         ["Fuera de la Red de Transito Pesado. La normativa admite circular por estos tramos solo para llegar al destino y regresar, por el recorrido mas corto desde o hacia la Red."] =
-            "Fora da Rede de Trânsito Pesado. A norma permite circular por estes trechos só para chegar ao destino e voltar, pelo caminho mais curto de ou para a Rede.",
+            "Fora da Rede de Trânsito Pesado. A norma permite circular por estes trechos só para chegar ao destino e voltar, pelo caminho mais curto a partir da Rede ou até ela.",
         ["Ley 2148 (Codigo de Transito y Transporte CABA), arts. 9.10.1 y 9.10.5, modificados por Ley 6.401/2020"] =
             "Ley 2148 (Código de Trânsito e Transporte de CABA), arts. 9.10.1 e 9.10.5, modificados pela Ley 6.401/2020",
         ["OpenStreetMap, etiqueta hgv=designated (transcripcion comunitaria de la Red de Transito Pesado)"] =
@@ -198,17 +198,17 @@ public static class TextosPt
         ["Demasiados intentos con esta cuenta o desde esta red. Espera {espera}."] =
             "Tentativas demais com esta conta ou a partir desta rede. Espere {espera}.",
         ["Muchas busquedas seguidas. Espera {espera} y proba de nuevo."] = "Muitas buscas seguidas. Espere {espera} e tente de novo.",
-        ["Estas pidiendo muy seguido. Espera {espera} y proba de nuevo."] = "Você está pedindo rápido demais. Espere {espera} e tente de novo.",
+        ["Estas pidiendo muy seguido. Espera {espera} y proba de nuevo."] = "Muitas solicitações seguidas. Espere {espera} e tente de novo.",
 
         // ------------------------------------------------ lo social
 
         ["Esa lista no existe"] = "Essa lista não existe",
-        ["La lista va siguiendo o seguidores."] = "A lista vai seguindo ou seguidores.",
+        ["La lista va siguiendo o seguidores."] = "A lista deve ser seguindo ou seguidores.",
         ["No te podes seguir a vos mismo"] = "Você não pode seguir a si mesmo",
         ["Llegaste al maximo"] = "Você chegou ao máximo",
         ["Llegaste al maximo de camioneros que se pueden seguir."] = "Você chegou ao máximo de caminhoneiros que dá para seguir.",
         ["Ese motivo no existe"] = "Esse motivo não existe",
-        ["El motivo va Ofensivo, Suplanta, Spam u Otro."] = "O motivo vai Ofensivo, Suplanta, Spam ou Otro.",
+        ["El motivo va Ofensivo, Suplanta, Spam u Otro."] = "O motivo deve ser Ofensivo, Suplanta, Spam ou Otro.",
         ["Ya lo reportaste"] = "Você já o denunciou",
         ["Ya reportaste a este camionero por ese motivo."] = "Você já denunciou este caminhoneiro por esse motivo.",
         ["No te podes reportar a vos mismo"] = "Você não pode denunciar a si mesmo",

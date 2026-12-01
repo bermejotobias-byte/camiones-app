@@ -346,6 +346,33 @@ public sealed class IdiomaApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public void El_nombre_de_una_plantilla_va_en_portugues_dentro_de_las_frases_y_en_el_perfil()
+    {
+        // El invitado rutea con las plantillas: una frase en portugués con "Camion pesado" adentro es
+        // español suelto. Un camión propio con el mismo nombre lo escribió su dueño y no se traduce.
+        var plantilla = new TruckProfile { Name = "Camion pesado", OwnerId = null };
+        var propio = new TruckProfile { Name = "Camion pesado", OwnerId = Guid.NewGuid() };
+        var motivo = new RestrictionFinding(
+            RestrictionKind.HgvProhibited, "Circulacion de camiones prohibida en este tramo.",
+            null, null, RestrictionSourceType.Osm, "OSM", RestrictionSourceType.Osm, "OSM");
+        var perfil = new TruckNavigator.Domain.Users.DriverProfile { Id = Guid.NewGuid() };
+        var usuario = new AppUser { Id = perfil.Id, Email = "uno@camiones.test" };
+
+        Assert.Contains("para Camion pesado:", TripRoutes.Unofferable(plantilla, motivo));
+        Assert.Equal("Camion pesado", DriverProfileDto.From(perfil, usuario, plantilla).ActiveTruckName);
+
+        using (Traductor.Fijar(enPortugues: true))
+        {
+            Assert.Contains("para Caminhão pesado:", Traductor.Traducir(TripRoutes.Unofferable(plantilla, motivo)));
+            Assert.Contains("para Camion pesado:", Traductor.Traducir(TripRoutes.Unofferable(propio, motivo)));
+            Assert.Equal("Caminhão pesado", DriverProfileDto.From(perfil, usuario, plantilla).ActiveTruckName);
+            Assert.Equal("Camion pesado", DriverProfileDto.From(perfil, usuario, propio).ActiveTruckName);
+            Assert.Equal("Caminhão pesado", plantilla.NombreVisible());
+            Assert.Equal("Camion pesado", propio.NombreVisible());
+        }
+    }
+
+    [Fact]
     public void La_pagina_publica_se_arma_en_el_idioma_del_navegador()
     {
         var perfil = new PerfilSocial(

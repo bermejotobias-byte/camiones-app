@@ -2,6 +2,7 @@ using TruckNavigator.Domain.Restrictions;
 using TruckNavigator.Domain.Routing;
 using TruckNavigator.Domain.Textos;
 using TruckNavigator.Domain.Trucks;
+using TruckNavigator.Api.Idioma;
 
 namespace TruckNavigator.Api.Routing;
 
@@ -64,5 +65,5 @@ public static class TripRoutes
     public static string Unofferable(TruckProfile truck, RestrictionFinding? motivo) =>
         motivo is null
             ? SinRuta
-            : TextoConValores.De(PlantillaTramoProhibido, ("camion", truck.Name), ("motivo", motivo.Description)).ToString();
+            : TextoConValores.De(PlantillaTramoProhibido, ("camion", truck.NombreVisible()), ("motivo", motivo.Description)).ToString();
 }

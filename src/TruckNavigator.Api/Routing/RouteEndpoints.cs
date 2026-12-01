@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using TruckNavigator.Api.Contracts;
+using TruckNavigator.Api.Idioma;
 using TruckNavigator.Domain.Routing;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Infrastructure.Persistence;
@@ -72,10 +73,10 @@ public static class RouteEndpoints
                 // esta instalada en el telefono sigue funcionando sin cambios: lee lo que
                 // siempre leyo e ignora el campo nuevo.
                 var alternativas = routes.Skip(1)
-                    .Select(r => RouteResponse.From(r, truck.Name, Atribucion))
+                    .Select(r => RouteResponse.From(r, truck.NombreVisible(), Atribucion))
                     .ToList();
 
-                return Results.Ok(RouteResponse.From(routes[0], truck.Name, Atribucion) with
+                return Results.Ok(RouteResponse.From(routes[0], truck.NombreVisible(), Atribucion) with
                 {
                     Alternatives = alternativas
                 });
@@ -131,7 +132,7 @@ public static class RouteEndpoints
                     request.DepartureTime ?? DateTimeOffset.Now,
                     ct);
 
-                return Results.Ok(DeliveryResponse.From(delivery, truck.Name, Atribucion));
+                return Results.Ok(DeliveryResponse.From(delivery, truck.NombreVisible(), Atribucion));
             }
             catch (RoutingException ex)
             {
