@@ -111,6 +111,12 @@ public static class IdiomaEnLaApi
 
     private static void TraducirCampos(JsonTypeInfo tipo)
     {
+        if (tipo.Kind == JsonTypeInfoKind.Object && tipo.Type == typeof(CamionDelPerfil))
+        {
+            TraducirNombreDePlantilla(tipo);
+            return;
+        }
+
         if (tipo.Kind != JsonTypeInfoKind.Object || !Campos.TryGetValue(tipo.Type, out var campos))
         {
             return;
@@ -130,6 +136,31 @@ public static class IdiomaEnLaApi
             {
                 var valor = leer(objeto);
                 return valor is string texto && Traductor.PedidoEnPortugues ? traducir(texto) : valor;
+            };
+        }
+    }
+
+    /// <summary>
+    /// El camion del pase: su nombre se traduce sólo si es el de una plantilla del catalogo
+    /// (<see cref="CamionDelPerfil.EsPlantilla"/>); el que escribio su dueño viaja como esta.
+    /// </summary>
+    private static void TraducirNombreDePlantilla(JsonTypeInfo tipo)
+    {
+        foreach (var propiedad in tipo.Properties)
+        {
+            var nombre = (propiedad.AttributeProvider as System.Reflection.MemberInfo)?.Name;
+
+            if (nombre != nameof(CamionDelPerfil.Nombre) || propiedad.Get is not { } leer)
+            {
+                continue;
+            }
+
+            propiedad.Get = objeto =>
+            {
+                var valor = leer(objeto);
+                return valor is string texto && objeto is CamionDelPerfil { EsPlantilla: true } && Traductor.PedidoEnPortugues
+                    ? Traductor.Texto(texto)
+                    : valor;
             };
         }
     }

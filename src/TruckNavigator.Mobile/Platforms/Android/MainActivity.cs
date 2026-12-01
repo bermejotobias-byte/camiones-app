@@ -47,6 +47,9 @@ public class MainActivity : MauiAppCompatActivity
     /// </summary>
     public static event Action? HayPedidoDeChat;
 
+    /// <summary>La app volvio a primer plano (por ejemplo, despues de instalar una voz en Ajustes).</summary>
+    public static event Action? AlVolverAPrimerPlano;
+
     public static PedidoDeChat? TomarPedidoDeChat()
     {
         lock (candado)
@@ -92,6 +95,7 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnResume();
         EnPrimerPlano = true;
+        AlVolverAPrimerPlano?.Invoke();
     }
 
     protected override void OnPause()

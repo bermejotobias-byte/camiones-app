@@ -61,9 +61,12 @@ public static class TripRoutes
         return (RouteOffer.Chosen(ofrecibles, routeIndex), null);
     }
 
-    /// <summary>Por que no hay ruta apta, en una frase para el usuario.</summary>
+    /// <summary>
+    /// Por que no hay ruta apta, en una frase para el usuario y ya en el idioma del pedido: reconocerla despues
+    /// por la plantilla cortaba en el primer ": ", y con un camion "Scania: R450" el motivo quedaba en español.
+    /// </summary>
     public static string Unofferable(TruckProfile truck, RestrictionFinding? motivo) =>
         motivo is null
             ? SinRuta
-            : TextoConValores.De(PlantillaTramoProhibido, ("camion", truck.NombreVisible()), ("motivo", motivo.Description)).ToString();
+            : Traductor.Texto(TextoConValores.De(PlantillaTramoProhibido, ("camion", truck.NombreVisible()), ("motivo", motivo.Description)));
 }

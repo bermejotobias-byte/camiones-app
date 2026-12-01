@@ -20,7 +20,15 @@ namespace TruckNavigator.Infrastructure.Social;
 /// los tres camiones 3D se dibuja en el dorso del pase (`tipoDeCamion` de la web, rebranding del
 /// 19/11/2026): describen el modelo, no a la persona, asi que viajan tambien en el pase de otro.
 /// </summary>
-public sealed record CamionDelPerfil(string Nombre, string? Patente, VehicleType VehicleType, int NumberOfAxles, int GrossWeightKg);
+public sealed record CamionDelPerfil(string Nombre, string? Patente, VehicleType VehicleType, int NumberOfAxles, int GrossWeightKg)
+{
+    /// <summary>
+    /// Si <see cref="Nombre"/> es el de una plantilla del catalogo, que la API traduce (AD-71). No viaja: el de
+    /// un camion propio lo escribio su dueño y queda como esta.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool EsPlantilla { get; init; }
+}
 
 /// <summary>
 /// El perfil de un camionero tal como lo ve quien lo mira (spec del 23/10/2026, §5).
@@ -404,6 +412,9 @@ public sealed class PerfilSocialReader(
             esVos && camion.Plate is { } patente ? LicensePlate.Display(patente) : null,
             camion.VehicleType,
             camion.NumberOfAxles,
-            camion.GrossWeightKg);
+            camion.GrossWeightKg)
+        {
+            EsPlantilla = marcaYModelo.Length == 0 && camion.IsTemplate,
+        };
     }
 }

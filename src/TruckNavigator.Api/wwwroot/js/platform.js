@@ -438,14 +438,39 @@ export function speak(text) {
 
   if (!('speechSynthesis' in window)) return;
 
+  const voces = window.speechSynthesis.getVoices?.() ?? [];
+  const { habla, voz } = vozDelNavegador(voces, idioma());
+  if (!habla) {
+    avisarSinVoz();
+    return;
+  }
+
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = localeIntl();
+  if (voz) utterance.voice = voz;
   utterance.rate = 1.05;
 
   // Una indicacion vieja que sigue sonando mientras aparece la siguiente es
   // peor que el silencio: se cancela lo anterior antes de hablar.
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
+}
+
+/**
+ * La voz del navegador, con la misma regla que la cáscara (`TextosDeCascara.VozParaHablar`): en español
+ * la de siempre (`voz: null`); en portugués una de Brasil, si no otro portugués (también `por-BRA`, como
+ * informan algunos motores), y si no hay ninguna, `habla: false`: nunca una voz española leyendo
+ * portugués. Con la lista vacía —Chrome la carga después— no se sabe, y se habla con el idioma puesto.
+ */
+export function vozDelNavegador(voces, codigo) {
+  if (codigo !== 'pt' || !voces?.length) return { habla: true, voz: null };
+
+  const partes = (v) => String(v?.lang ?? '').split(/[-_]/);
+  const portuguesas = voces.filter((v) => ['pt', 'por'].includes(partes(v)[0].toLowerCase()));
+  if (portuguesas.length === 0) return { habla: false, voz: null };
+
+  const deBrasil = portuguesas.find((v) => ['br', 'bra'].includes((partes(v)[1] ?? '').toLowerCase()));
+  return { habla: true, voz: deBrasil ?? portuguesas[0] };
 }
 
 /** Si el dispositivo puede hablar. */

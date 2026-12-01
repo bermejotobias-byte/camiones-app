@@ -43,7 +43,10 @@ public static class PaginaPublica
         var alias = "@" + perfil.Alias;
         var enlace = $"{baseUrl.TrimEnd('/')}/u/{perfil.NumeroDeSocio.TrimStart('0')}";
         var inicial = perfil.Alias.Length > 0 ? char.ToUpperInvariant(perfil.Alias[0]).ToString() : "?";
-        var camion = perfil.Camion?.Nombre is { Length: > 0 } nombre ? nombre : T("Sin camión");
+        // El nombre de una plantilla del catalogo se traduce; el que escribio su dueño, no (AD-71).
+        var camion = perfil.Camion?.Nombre is { Length: > 0 } nombre
+            ? (perfil.Camion.EsPlantilla ? T(nombre) : nombre)
+            : T("Sin camión");
 
         var html = new StringBuilder();
         Cabeza(

@@ -57,6 +57,8 @@ public partial class AppPage : ContentPage
         Platforms.Android.AvisosDeChat.ConLaAppAbierta += OnAvisoDeChat;
         MainActivity.HayPedidoDeChat -= OnPedidoDeChat;
         MainActivity.HayPedidoDeChat += OnPedidoDeChat;
+        MainActivity.AlVolverAPrimerPlano -= OnVolverAPrimerPlano;
+        MainActivity.AlVolverAPrimerPlano += OnVolverAPrimerPlano;
         _grabador.AlLlegarAlTope -= OnAudioAlTope;
         _grabador.AlLlegarAlTope += OnAudioAlTope;
 #endif
@@ -99,6 +101,7 @@ public partial class AppPage : ContentPage
 #if ANDROID
         Platforms.Android.AvisosDeChat.ConLaAppAbierta -= OnAvisoDeChat;
         MainActivity.HayPedidoDeChat -= OnPedidoDeChat;
+        MainActivity.AlVolverAPrimerPlano -= OnVolverAPrimerPlano;
         _grabador.AlLlegarAlTope -= OnAudioAlTope;
         _grabador.Cancelar("la pagina se fue");
 #endif
@@ -1628,6 +1631,18 @@ public partial class AppPage : ContentPage
     {
         _vozBuscada = false;
         _vozElegida = null;
+    }
+
+    /// <summary>
+    /// Al volver a primer plano se vuelve a mirar si no habia voz: quien siguio el aviso e instalo la voz en
+    /// portugues tiene que oirla sin cerrar la app. Una voz ya elegida se conserva.
+    /// </summary>
+    private void OnVolverAPrimerPlano()
+    {
+        if (_vozBuscada && _vozElegida is null)
+        {
+            OlvidarLaVoz();
+        }
     }
 
     /// <summary>

@@ -329,6 +329,29 @@ public sealed class IdiomaApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public void El_camion_del_pase_se_traduce_solo_si_es_una_plantilla()
+    {
+        var opciones = _app.Services.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        var plantilla = new CamionDelPerfil("Camion pesado", null, VehicleType.RigidTruck, 2, 16_000) { EsPlantilla = true };
+        var propio = new CamionDelPerfil("Camion pesado", null, VehicleType.RigidTruck, 2, 16_000);
+        PerfilSocial Pase(CamionDelPerfil camion) => new(
+            "tobias", "tobias", "00042", 2026, 3, "Fletero", 12_345, 900, 12, 0, camion,
+            0, 0, 0, false, false, false, false, [], [], []);
+
+        Assert.Contains("\"nombre\":\"Camion pesado\"", JsonSerializer.Serialize(plantilla, opciones));
+        Assert.DoesNotContain("esPlantilla", JsonSerializer.Serialize(plantilla, opciones));
+        Assert.Contains("Camion pesado", PaginaPublica.Armar(Pase(plantilla), "https://ejemplo.test"));
+
+        using (Traductor.Fijar(enPortugues: true))
+        {
+            Assert.Equal("Caminhão pesado", (string?)JsonNode.Parse(JsonSerializer.Serialize(plantilla, opciones))!["nombre"]);
+            Assert.Contains("\"nombre\":\"Camion pesado\"", JsonSerializer.Serialize(propio, opciones));
+            Assert.Contains("Caminh&#227;o pesado", PaginaPublica.Armar(Pase(plantilla), "https://ejemplo.test"));
+            Assert.Contains("Camion pesado", PaginaPublica.Armar(Pase(propio), "https://ejemplo.test"));
+        }
+    }
+
+    [Fact]
     public void Las_plantillas_del_catalogo_se_nombran_en_portugues_y_un_camion_propio_no()
     {
         Assert.All(TruckProfileSeed.Profiles, p => Assert.True(Traductor.TieneTraduccion(p.Name), p.Name));
@@ -369,6 +392,28 @@ public sealed class IdiomaApiTests : IAsyncLifetime
             Assert.Equal("Camion pesado", DriverProfileDto.From(perfil, usuario, propio).ActiveTruckName);
             Assert.Equal("Caminhão pesado", plantilla.NombreVisible());
             Assert.Equal("Camion pesado", propio.NombreVisible());
+        }
+    }
+
+    [Fact]
+    public void Un_camion_con_dos_puntos_en_el_nombre_no_deja_el_motivo_en_espanol()
+    {
+        // La frase se arma ya traducida: reconocerla despues por la plantilla cortaba en el primer ": ".
+        var propio = new TruckProfile { Name = "Scania: R450", OwnerId = Guid.NewGuid() };
+        var motivo = new RestrictionFinding(
+            RestrictionKind.HgvProhibited, "Circulacion de camiones prohibida en este tramo.",
+            null, null, RestrictionSourceType.Osm, "OSM", RestrictionSourceType.Osm, "OSM");
+
+        Assert.Equal(
+            "La unica ruta posible pasa por un tramo prohibido para Scania: R450: Circulacion de camiones prohibida en este tramo.",
+            TripRoutes.Unofferable(propio, motivo));
+
+        using (Traductor.Fijar(enPortugues: true))
+        {
+            var texto = Traductor.Traducir(TripRoutes.Unofferable(propio, motivo));
+            Assert.Equal(
+                "A única rota possível passa por um trecho proibido para Scania: R450: Circulação de caminhões proibida neste trecho.",
+                texto);
         }
     }
 

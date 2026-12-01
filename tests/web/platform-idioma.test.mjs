@@ -206,3 +206,21 @@ test('app_js_registra_el_aviso_de_la_voz_recien_despues_del_primer_montaje', asy
   assert.ok(registro > primerMontaje, 'el oyente se registra al cargar app.js: el toast saldría debajo del panel de "Conectando…"');
   assert.equal(codigo.indexOf('alFaltarLaVoz((', registro + 1), -1, 'un solo registro');
 });
+
+test('en el navegador, en portugués sin voz en portugués calla, como la cáscara', () => {
+  const es = { lang: 'es-AR', name: 'Español' };
+  const ptPt = { lang: 'pt-PT', name: 'Portugal' };
+  const ptBr = { lang: 'pt_BR', name: 'Brasil' };
+  const porBra = { lang: 'por-BRA', name: 'Samsung' };
+
+  // En español, la de siempre: no se elige voz.
+  assert.deepEqual(navegador.vozDelNavegador([es, ptBr], 'es'), { habla: true, voz: null });
+  // En portugués, la de Brasil, si no otro portugués; las de tres letras también cuentan.
+  assert.deepEqual(navegador.vozDelNavegador([es, ptPt, ptBr], 'pt'), { habla: true, voz: ptBr });
+  assert.deepEqual(navegador.vozDelNavegador([es, ptPt], 'pt'), { habla: true, voz: ptPt });
+  assert.deepEqual(navegador.vozDelNavegador([es, porBra], 'pt'), { habla: true, voz: porBra });
+  // Sin ninguna en portugués, calla: nunca una voz española leyendo portugués.
+  assert.deepEqual(navegador.vozDelNavegador([es], 'pt'), { habla: false, voz: null });
+  // Con la lista todavía sin cargar (Chrome la llena después) no se sabe: habla con el idioma puesto y no avisa.
+  assert.deepEqual(navegador.vozDelNavegador([], 'pt'), { habla: true, voz: null });
+});
