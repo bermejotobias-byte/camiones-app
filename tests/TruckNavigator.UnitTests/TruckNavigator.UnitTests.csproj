@@ -36,6 +36,9 @@
     <!-- La sesion de la cascara para los avisos del chat: renovar y reintentar (AD-62). -->
     <Compile Include="..\..\src\TruckNavigator.Mobile\Services\SesionDeCascara.cs"
              Link="Mobile\SesionDeCascara.cs" />
+    <!-- Los textos nativos de la cascara y la voz, en portugues (idioma, 26/11/2026). -->
+    <Compile Include="..\..\src\TruckNavigator.Mobile\Services\TextosDeCascara.cs"
+             Link="Mobile\TextosDeCascara.cs" />
     <!-- El traductor del servidor y su diccionario (idioma, 26/11/2026): C# puro, sin ASP.NET. -->
     <Compile Include="..\..\src\TruckNavigator.Api\Idioma\Traductor.cs"
              Link="Api\Traductor.cs" />

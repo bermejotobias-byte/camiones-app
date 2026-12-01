@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using TruckNavigator.Mobile.Services;
+using static TruckNavigator.Mobile.Services.IdiomaDeCascara;
 
 namespace TruckNavigator.Mobile.Pages;
 
@@ -47,6 +48,7 @@ public partial class AppPage : ContentPage
         base.OnAppearing();
 
         ServerEntry.Text = TruckNavigatorApi.BaseUrl;
+        PonerTextosNativos();
 
 #if ANDROID
         // El chat: los avisos con la app abierta, abrir una conversacion desde una notificacion y el
@@ -83,8 +85,8 @@ public partial class AppPage : ContentPage
         }
 
         ShowStartup(
-            "La aplicación no terminó de cargar." + Environment.NewLine + Environment.NewLine +
-            "Cerrala y volvé a abrirla. Si vuelve a pasar, revisá la dirección del servidor.",
+            T("La aplicación no terminó de cargar.") + Environment.NewLine + Environment.NewLine +
+            T("Cerrala y volvé a abrirla. Si vuelve a pasar, revisá la dirección del servidor."),
             showSetup: true);
     }
 
@@ -118,7 +120,7 @@ public partial class AppPage : ContentPage
     {
         // Se muestra a donde se esta intentando conectar. Sin eso, "Conectando…"
         // no le dice al usuario ni que direccion probar cuando falla.
-        ShowStartup($"Conectando con {TruckNavigatorApi.BaseUrl}…", showSetup: false);
+        ShowStartup(T("Conectando con {direccion}…", ("direccion", TruckNavigatorApi.BaseUrl)), showSetup: false);
 
         // Incondicional y lo primero de todo: es la unica linea que prueba que el
         // puente al log funciona, y de paso dice que URL se esta usando de
@@ -137,7 +139,7 @@ public partial class AppPage : ContentPage
         // El progreso se informa en pantalla porque una espera silenciosa de
         // veinte segundos no se distingue de una app colgada.
         var progreso = new Progress<int>(intento =>
-            ShowStartup(ConnectionRetry.Describe(intento, TruckNavigatorApi.BaseUrl), showSetup: false));
+            ShowStartup(Traducir(ConnectionRetry.Describe(intento, TruckNavigatorApi.BaseUrl)), showSetup: false));
 
         var check = await _api.ConnectAsync(progress: progreso);
 
@@ -153,8 +155,8 @@ public partial class AppPage : ContentPage
                 StringComparison.OrdinalIgnoreCase))
         {
             ShowStartup(
-                $"La dirección guardada no responde." + Environment.NewLine +
-                $"Probando con {TruckNavigatorApi.DefaultBaseUrl}…",
+                T("La dirección guardada no responde.") + Environment.NewLine +
+                T("Probando con {direccion}…", ("direccion", TruckNavigatorApi.DefaultBaseUrl)),
                 showSetup: false);
 
             // Un solo intento, y con la espera larga del segundo. Aca no se
@@ -177,8 +179,8 @@ public partial class AppPage : ContentPage
         if (!check.Reachable)
         {
             ShowStartup(
-                $"No se pudo contactar al servidor en {TruckNavigatorApi.BaseUrl}.\n\n" +
-                check.Problem,
+                T("No se pudo contactar al servidor en {direccion}.", ("direccion", TruckNavigatorApi.BaseUrl)) + "\n\n" +
+                Traducir(check.Problem),
                 showSetup: true);
 
             return;
@@ -192,6 +194,24 @@ public partial class AppPage : ContentPage
 
         // Si la app se abrio tocando una notificacion del chat, recien ahora la web puede ir ahi.
         await OpenChatRequestAsync();
+    }
+
+    /// <summary>
+    /// Los textos fijos del panel de conexion en el idioma guardado de la cascara. Al abrir la app todavia no
+    /// hablo la web: vale el que dejo la vez anterior (y sin ninguno, el español de siempre).
+    /// </summary>
+    private void PonerTextosNativos()
+    {
+        // Solo el cartel de fabrica (el del XAML): uno que ya dice otra cosa no se pisa.
+        if (StartupLabel.Text == "Conectando…")
+        {
+            StartupLabel.Text = T("Conectando…");
+        }
+
+        ServerLabel.Text = T("Dirección del servidor");
+        RetryButton.Text = T("Reintentar");
+        FactoryButton.Text = T("Usar la dirección de fábrica");
+        ServerHelp.Text = T("Podés escribir sólo la IP y el puerto, por ejemplo 192.168.1.5:5080. Revisá, en este orden: que el backend esté corriendo; que el teléfono esté en la misma red Wi-Fi que la computadora; y que la IP sea la de ahora — cambia cada vez que la computadora se reconecta.");
     }
 
     private void ShowStartup(string message, bool showSetup)
@@ -212,7 +232,7 @@ public partial class AppPage : ContentPage
             // No se guarda nada y se dice por que, sin salir de la pantalla. Antes
             // se guardaba cualquier texto: una direccion sin http:// quedaba
             // pegada y rompia todos los intentos siguientes.
-            ShowStartup(problem, showSetup: true);
+            ShowStartup(Traducir(problem), showSetup: true);
             return;
         }
 
@@ -319,6 +339,16 @@ public partial class AppPage : ContentPage
                 case "speak":
                     var phrase = root.TryGetProperty("text", out var said) ? said.GetString() : null;
                     MainThread.BeginInvokeOnMainThread(async () => await SpeakAsync(phrase));
+                    break;
+
+                // El idioma de la web (al montar y al cambiar): los textos nativos, la voz y el
+                // Accept-Language de los pedidos de la cascara. Contrato en platform.js, pasarIdioma.
+                case "idioma":
+                    var codigo = root.TryGetProperty("codigo", out var lengua) && lengua.ValueKind == JsonValueKind.String
+                        ? lengua.GetString()
+                        : null;
+
+                    MainThread.BeginInvokeOnMainThread(async () => await ReceiveLanguageAsync(codigo));
                     break;
 
                 case "vibrate":
@@ -587,7 +617,7 @@ public partial class AppPage : ContentPage
         if (!await EnsureLocationPermissionAsync())
         {
             await RunScriptAsync(
-                "window.TN_locationFailed('No diste permiso de ubicación. Revisalo en los ajustes.')");
+                $"window.TN_locationFailed({Json(T("No diste permiso de ubicación. Revisalo en los ajustes."))})");
 
             return;
         }
@@ -635,8 +665,7 @@ public partial class AppPage : ContentPage
         if (!served)
         {
             await RunScriptAsync(
-                "window.TN_locationFailed('No se pudo determinar tu ubicación. " +
-                "Si estás bajo techo, salí a cielo abierto o marcá el origen tocando el mapa.')");
+                $"window.TN_locationFailed({Json(T("No se pudo determinar tu ubicación. Si estás bajo techo, salí a cielo abierto o marcá el origen tocando el mapa."))})");
         }
     }
 
@@ -705,8 +734,7 @@ public partial class AppPage : ContentPage
             // —que es lo habitual al arrancar un viaje— el aviso se perdia en
             // silencio y la pantalla quedaba muerta sin motivo visible.
             await RunScriptAsync(
-                "window.TN_trackingFailed('Sin permiso de ubicación no se puede navegar. " +
-                "Habilitalo en los ajustes del teléfono.')");
+                $"window.TN_trackingFailed({Json(T("Sin permiso de ubicación no se puede navegar. Habilitalo en los ajustes del teléfono."))})");
 
             return;
         }
@@ -977,7 +1005,7 @@ public partial class AppPage : ContentPage
             envio.SetType("text/plain");
             envio.PutExtra(Android.Content.Intent.ExtraText, text);
 
-            var selector = Android.Content.Intent.CreateChooser(envio, "Compartir");
+            var selector = Android.Content.Intent.CreateChooser(envio, T("Compartir"));
 
             if (selector is null)
             {
@@ -1060,7 +1088,7 @@ public partial class AppPage : ContentPage
 
             if (activity is null)
             {
-                ContactFailed("La aplicación no está en pantalla.");
+                ContactFailed(T("La aplicación no está en pantalla."));
                 return;
             }
 
@@ -1117,7 +1145,7 @@ public partial class AppPage : ContentPage
             // Ningun telefono con agenda cae aca. Es el caso raro de verdad, y
             // merece una frase entendible en vez del nombre de una excepcion.
             MainActivity.ActivityResult -= OnPickContactResult;
-            ContactFailed("Este teléfono no tiene una aplicación de contactos.");
+            ContactFailed(T("Este teléfono no tiene una aplicación de contactos."));
         }
         catch (Exception ex)
         {
@@ -1125,10 +1153,10 @@ public partial class AppPage : ContentPage
             // recorte de Release reemplaza esos textos por claves de recurso y al
             // usuario le llegaria algo como "net_http_client_invalid_requesturi".
             MainActivity.ActivityResult -= OnPickContactResult;
-            ContactFailed($"No se pudo abrir la agenda ({ex.GetType().Name}).");
+            ContactFailed(T("No se pudo abrir la agenda ({tipo}).", ("tipo", ex.GetType().Name)));
         }
 #else
-        ContactFailed("La libreta de contactos sólo está disponible en Android.");
+        ContactFailed(T("La libreta de contactos sólo está disponible en Android."));
 #endif
     }
 
@@ -1172,7 +1200,7 @@ public partial class AppPage : ContentPage
 
             if (cursor is null || !cursor.MoveToFirst())
             {
-                ContactFailed("No se pudo leer el contacto.");
+                ContactFailed(T("No se pudo leer el contacto."));
                 return;
             }
 
@@ -1181,7 +1209,7 @@ public partial class AppPage : ContentPage
 
             if (string.IsNullOrWhiteSpace(phone))
             {
-                ContactFailed("Ese contacto no tiene un número de teléfono.");
+                ContactFailed(T("Ese contacto no tiene un número de teléfono."));
                 return;
             }
 
@@ -1194,7 +1222,7 @@ public partial class AppPage : ContentPage
         }
         catch (Exception ex)
         {
-            ContactFailed($"No se pudo leer el contacto ({ex.GetType().Name}).");
+            ContactFailed(T("No se pudo leer el contacto ({tipo}).", ("tipo", ex.GetType().Name)));
         }
     }
 #endif
@@ -1255,11 +1283,11 @@ public partial class AppPage : ContentPage
             {
                 case Platforms.Android.GrabadorDeAudio.ResultadoDeEmpezar.SinPermiso:
                     await RunScriptAsync(
-                        $"window.TN_audioCancelado({Json("No diste permiso para usar el micrófono. Revisalo en los ajustes.")})");
+                        $"window.TN_audioCancelado({Json(T("No diste permiso para usar el micrófono. Revisalo en los ajustes."))})");
                     break;
 
                 case Platforms.Android.GrabadorDeAudio.ResultadoDeEmpezar.Fallo:
-                    await RunScriptAsync($"window.TN_audioCancelado({Json("No se pudo grabar el audio.")})");
+                    await RunScriptAsync($"window.TN_audioCancelado({Json(T("No se pudo grabar el audio."))})");
                     break;
 
                 // Grabando no contesta todavia; Cortado ya contesto al pedido de terminar que lo corto.
@@ -1280,7 +1308,7 @@ public partial class AppPage : ContentPage
 #else
         if (on)
         {
-            await RunScriptAsync($"window.TN_audioCancelado({Json("Grabar audio sólo está disponible en Android.")})");
+            await RunScriptAsync($"window.TN_audioCancelado({Json(T("Grabar audio sólo está disponible en Android."))})");
         }
 #endif
     }
@@ -1326,7 +1354,7 @@ public partial class AppPage : ContentPage
 
         Note(resultado.Motivo is null ? "foto: cancelada, contestado" : "foto: no se pudo, contestado");
 #else
-        await RunScriptAsync($"window.TN_fotoCancelada({Json("Las fotos sólo están disponibles en Android.")})");
+        await RunScriptAsync($"window.TN_fotoCancelada({Json(T("Las fotos sólo están disponibles en Android."))})");
 #endif
     }
 
@@ -1504,13 +1532,64 @@ public partial class AppPage : ContentPage
     private static string Num(double? value) =>
         value.HasValue ? Num(value.Value) : "null";
 
-    private static async Task SpeakAsync(string? phrase)
+    /// <summary>
+    /// Guarda el idioma que manda la web (en <c>Preferences</c>: FCM despierta un proceso que pudo morir) y
+    /// pone en ese idioma lo nativo que ya esta a la vista: el panel de conexion, el nombre de los canales y
+    /// la notificacion del viaje. Una notificacion del chat ya mostrada queda como estaba hasta el proximo
+    /// mensaje, que la reemplaza. En portugues se mira enseguida si hay voz, para avisar antes de manejar.
+    /// </summary>
+    private async Task ReceiveLanguageAsync(string? codigo)
+    {
+        var cambio = IdiomaDeCascara.Guardar(codigo);
+        Note($"idioma: {IdiomaDeCascara.Actual}{(cambio ? " (cambio)" : string.Empty)}");
+
+        PonerTextosNativos();
+
+#if ANDROID
+        if (cambio)
+        {
+            try
+            {
+                var contexto = Android.App.Application.Context;
+                Platforms.Android.NotificacionesDeChat.CrearCanal(contexto);
+                Platforms.Android.NavigationForegroundService.AlCambiarElIdioma(contexto);
+            }
+            catch (Exception ex)
+            {
+                Note($"idioma: no se pudieron rehacer los canales ({ex.GetType().Name})", error: true);
+            }
+        }
+
+        if (IdiomaDeCascara.Actual == TextosDeCascara.Portugues)
+        {
+            await VozEnPortuguesAsync();
+        }
+#else
+        await Task.CompletedTask;
+#endif
+    }
+
+    private async Task SpeakAsync(string? phrase)
     {
         if (string.IsNullOrWhiteSpace(phrase))
         {
             return;
         }
 
+#if ANDROID
+        // En portugues habla una voz de portugues, o nadie: nunca la española leyendo portugues.
+        if (IdiomaDeCascara.Actual == TextosDeCascara.Portugues)
+        {
+            if (await VozEnPortuguesAsync() is { } voz && !voz.Motor.Hablar(phrase, voz.Nombre))
+            {
+                Note("voz: no se pudo hablar en portugues", error: true);
+            }
+
+            return;
+        }
+#endif
+
+        // En español, como siempre: la voz por defecto del telefono (VozElegida.DelSistema).
         try
         {
             // Se corta lo anterior: una indicacion vieja sonando encima de la
@@ -1522,6 +1601,44 @@ public partial class AppPage : ContentPage
             System.Diagnostics.Debug.WriteLine($"No se pudo hablar: {ex.Message}");
         }
     }
+
+#if ANDROID
+    /// <summary>Si ya se le dijo a la web, en este proceso, que no hay voz en portugues.</summary>
+    private bool _dijoSinVoz;
+
+    /// <summary>
+    /// La voz de portugues del telefono (<see cref="TextosDeCascara.VozParaHablar"/>), o nula: la cascara
+    /// calla y le dice a la web, una vez por proceso, que no hay (la web avisa una sola vez en total).
+    /// </summary>
+    private async Task<(Platforms.Android.VozNativa Motor, string Nombre)?> VozEnPortuguesAsync()
+    {
+        try
+        {
+            var motor = await Platforms.Android.VozNativa.ObtenerAsync(Android.App.Application.Context);
+            var voces = motor?.Voces() ?? [];
+            var elegida = TextosDeCascara.VozParaHablar(IdiomaDeCascara.Actual, voces);
+
+            if (motor is not null && elegida?.Nombre is { } nombre)
+            {
+                return (motor, nombre);
+            }
+
+            Note($"voz: sin voz en portugues entre {voces.Count} voces, se calla");
+        }
+        catch (Exception ex)
+        {
+            Note($"voz: no se pudo leer las voces ({ex.GetType().Name}), se calla", error: true);
+        }
+
+        if (!_dijoSinVoz)
+        {
+            _dijoSinVoz = true;
+            await RunScriptAsync("window.TN_sinVoz && window.TN_sinVoz()");
+        }
+
+        return null;
+    }
+#endif
 
     /// <summary>Serializa a literal de JavaScript, con las comillas escapadas.</summary>
     private static string Json(string? value) =>

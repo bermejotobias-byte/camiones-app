@@ -55,6 +55,30 @@ export const localeIntl = () => (idioma() === 'pt' ? 'pt-BR' : 'es-AR');
 /** Lo que va en `Accept-Language` a la API: el servidor contesta en ese idioma. */
 export const cabeceraIdioma = () => (idioma() === 'pt' ? 'pt-BR' : 'es-AR');
 
+const oyentesDelIdioma = new Set();
+
+/**
+ * Quien quiere enterarse cuando la persona cambia de idioma (Configuración → Idioma o la entrada): la
+ * cáscara Android (`pasarIdioma`, platform.js), que traduce sus notificaciones y su voz. Recibe el
+ * idioma activo. Devuelve con qué darse de baja.
+ */
+export function alCambiarElIdioma(oyente) {
+  oyentesDelIdioma.add(oyente);
+  return () => oyentesDelIdioma.delete(oyente);
+}
+
+/** Lo llama `cambiarIdioma` después de guardar. Un oyente que tira no le corta el aviso a los otros. */
+export function avisarCambioDeIdioma() {
+  const actual = idioma();
+  for (const oyente of oyentesDelIdioma) {
+    try {
+      oyente(actual);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+}
+
 /** `<html lang>` acompaña al idioma. Se llama al cargar este módulo y al fijar uno. */
 export function ponerIdiomaDelDocumento() {
   const raiz = globalThis.document?.documentElement;

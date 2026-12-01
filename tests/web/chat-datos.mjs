@@ -15,9 +15,12 @@ import { readFileSync } from 'node:fs';
 const raiz = new URL('../../', import.meta.url);
 const contratos = readFileSync(new URL('src/TruckNavigator.Infrastructure/Chat/ChatContratos.cs', raiz), 'utf8');
 
-/** Los campos de un record de C#, en camelCase y en orden. */
+/**
+ * Los campos de un record de C#, en camelCase y en orden. Sólo los del constructor: lo que va en el cuerpo
+ * (`{ … }`, como `TipoDelUltimo` de `AvisoDeCharla`, con `[JsonIgnore]`) no viaja.
+ */
 export function camposDe(record) {
-  const m = contratos.match(new RegExp(`record ${record}\\(([\\s\\S]*?)\\);`));
+  const m = contratos.match(new RegExp(`record ${record}\\(([\\s\\S]*?)\\)\\s*[;{]`));
   if (!m) throw new Error(`no está el record ${record} en ChatContratos.cs`);
   return m[1]
     .split(',')

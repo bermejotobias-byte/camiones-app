@@ -8,10 +8,10 @@
  */
 
 import { api, isSignedIn, signOut, setApiBase } from './api.js';
-import { initPlatform, call, pickContact, canPickContact } from './platform.js';
+import { initPlatform, call, pickContact, canPickContact, alFaltarLaVoz } from './platform.js';
 import { prefs, state, setState, subscribe, applyTheme, savePrefs, dejarBorrador } from './store.js';
 import {
-  html, raw, icon, wire, q, qa, render, toastError, toastOk,
+  html, raw, icon, wire, q, qa, render, toast, toastError, toastOk,
   askConfirm, withBusy, escapeHtml
 } from './ui.js';
 
@@ -226,6 +226,10 @@ window.addEventListener('hashchange', mount);
  *   conversacion con lo escrito en el casillero.
  */
 window.TN_avisoDeChat = (aviso) => avisoDeChat(aviso);
+
+// En portugues, sin voz en portugues la cascara calla: se dice una vez, con cómo instalarla, y se deja
+// leer con tiempo (platform.js, avisarSinVoz).
+alFaltarLaVoz((mensaje) => toast(mensaje, 'info', 14_000));
 window.TN_abrirCharla = (id, texto) => {
   if (!id) return;
   dejarBorrador(id, texto);

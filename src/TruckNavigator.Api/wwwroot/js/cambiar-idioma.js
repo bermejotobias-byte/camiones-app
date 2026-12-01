@@ -13,7 +13,7 @@
  * en memoria como estaba.
  */
 
-import { ponerIdiomaDelDocumento } from './i18n.js';
+import { avisarCambioDeIdioma, ponerIdiomaDelDocumento } from './i18n.js';
 
 /** El cambio que está en curso: con los puentes, pedir el viaje tarda segundos. */
 let enCurso = null;
@@ -37,6 +37,8 @@ async function cambiar(elegido, { anterior, guardar, retomarViaje, sigueAca, vol
   // Primero se guarda: el pedido del viaje sale con la cabecera del idioma nuevo.
   guardar(elegido);
   ponerIdiomaDelDocumento();
+  // La cáscara Android pone en el idioma nuevo sus notificaciones y su voz (platform.js, pasarIdioma).
+  avisarCambioDeIdioma();
 
   if (elegido !== anterior && retomarViaje) {
     try {

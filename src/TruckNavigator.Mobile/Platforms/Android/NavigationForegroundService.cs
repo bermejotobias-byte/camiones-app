@@ -7,6 +7,7 @@ using Android.Locations;
 using Android.OS;
 using Android.Runtime;
 using AndroidX.Core.App;
+using TruckNavigator.Mobile.Services;
 
 // MAUI trae su propio Location entre los using implicitos, asi que el de Android
 // se nombra explicito para que no quede ambiguo.
@@ -107,7 +108,8 @@ public sealed class NavigationForegroundService : Service, SystemLocationListene
 
         _destination = intent?.GetStringExtra(ExtraDestination);
 
-        CreateChannel();
+        CrearCanal(this);
+        actual = this;
         StartInForeground();
         StartListening();
 
@@ -136,7 +138,15 @@ public sealed class NavigationForegroundService : Service, SystemLocationListene
        actualiza esta notificacion, no se agrega otra.
     -------------------------------------------------------------------- */
 
-    private void CreateChannel()
+    /// <summary>El servicio vivo, para rehacer su notificacion si la web cambia de idioma en medio del viaje.</summary>
+    private static NavigationForegroundService? actual;
+
+    /// <summary>
+    /// Crea el canal, o le actualiza el nombre y la descripcion al idioma de la cascara: crear un canal que
+    /// ya existe con el MISMO id cambia esos dos (la doc de <c>createNotificationChannel</c> lo pide para un
+    /// cambio de idioma). La importancia no se toca y el id no cambia nunca.
+    /// </summary>
+    public static void CrearCanal(Context contexto)
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26))
         {
@@ -145,15 +155,15 @@ public sealed class NavigationForegroundService : Service, SystemLocationListene
 
         var channel = new NotificationChannel(
             ChannelId,
-            "Navegación",
+            IdiomaDeCascara.T("Navegación"),
             NotificationImportance.Low)
         {
-            Description = "Se muestra mientras hay un viaje en curso."
+            Description = IdiomaDeCascara.T("Se muestra mientras hay un viaje en curso.")
         };
 
         channel.SetShowBadge(false);
 
-        var manager = (NotificationManager?)GetSystemService(NotificationService);
+        var manager = (NotificationManager?)contexto.GetSystemService(NotificationService);
         manager?.CreateNotificationChannel(channel);
     }
 
@@ -186,16 +196,32 @@ public sealed class NavigationForegroundService : Service, SystemLocationListene
             PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
 
         return new NotificationCompat.Builder(this, ChannelId)
-            .SetContentTitle("Viaje en curso")
+            .SetContentTitle(IdiomaDeCascara.T("Viaje en curso"))
             .SetContentText(string.IsNullOrWhiteSpace(_destination)
-                ? "Navegando"
-                : $"Hacia {_destination}")
+                ? IdiomaDeCascara.T("Navegando")
+                : IdiomaDeCascara.T("Hacia {destino}", ("destino", _destination)))
             .SetSmallIcon(global::Android.Resource.Drawable.IcMenuDirections)
             .SetContentIntent(pending)
             .SetOngoing(true)
             .SetPriority(NotificationCompat.PriorityLow)
             .SetCategory(NotificationCompat.CategoryNavigation)
             .Build();
+    }
+
+    /// <summary>
+    /// La web cambio de idioma: el canal y, si hay viaje, la notificacion que ya esta a la vista se rehacen
+    /// en el idioma nuevo (mismo id: se reemplaza, no se agrega otra). El destino es el que mando la web al
+    /// arrancar, y queda como vino.
+    /// </summary>
+    public static void AlCambiarElIdioma(Context contexto)
+    {
+        CrearCanal(contexto);
+
+        if (actual is { } servicio && IsRunning)
+        {
+            var manager = (NotificationManager?)contexto.GetSystemService(NotificationService);
+            manager?.Notify(NotificationId, servicio.BuildNotification());
+        }
     }
 
     /* --------------------------------------------------------------------
@@ -399,6 +425,11 @@ public sealed class NavigationForegroundService : Service, SystemLocationListene
 
         _locationManager = null;
         IsRunning = false;
+
+        if (ReferenceEquals(actual, this))
+        {
+            actual = null;
+        }
 
         if (OperatingSystem.IsAndroidVersionAtLeast(24))
         {

@@ -505,5 +505,9 @@ export default {
   'No diste permiso para usar el micrófono. Revisalo en los ajustes.': 'Você não deu permissão para usar o microfone. Verifique nas configurações.',
   'No se pudo grabar el audio.': 'Não foi possível gravar o áudio.',
   'No se pudo leer la foto.': 'Não foi possível ler a foto.',
-  'El origen de la foto tiene que ser la cámara o la galería.': 'A origem da foto tem que ser a câmera ou a galeria.'
+  'El origen de la foto tiene que ser la cámara o la galería.': 'A origem da foto tem que ser a câmera ou a galeria.',
+
+  // La voz de la cáscara: en portugués, sin voz en portugués no habla (platform.js, avisarSinVoz).
+  'Tu teléfono no tiene la voz en portugués y la app no va a hablar: quedan el texto y la vibración. Para instalarla, buscá «Salida de texto a voz» en los ajustes del teléfono y bajá Portugués (Brasil).':
+    'Seu telefone não tem a voz em português e o app não vai falar: ficam o texto e a vibração. Para instalar, procure «Saída de texto para fala» nas configurações do telefone e baixe Português (Brasil).'
 };

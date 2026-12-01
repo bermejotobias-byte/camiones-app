@@ -18,7 +18,7 @@
  */
 
 import { alCambiarLaSesion, currentSession } from './api.js';
-import { localeIntl, t } from './i18n.js';
+import { alCambiarElIdioma, idioma, localeIntl, t } from './i18n.js';
 
 /**
  * Hosts virtuales que usan los WebView embebidos para servir los assets.
@@ -108,6 +108,10 @@ export async function initPlatform() {
   //
   // Pidiendola desde acá no hay carrera posible: cuando se pide, la pagina ya
   // esta.
+  //
+  // El idioma va ANTES: el cartel de "Conectando con…" que la cascara muestra
+  // al recibir 'ready' ya sale en el idioma de la web.
+  pasarIdioma();
   send({ action: 'ready' });
 
   // La sesion que ya estaba guardada: la cascara la necesita para registrar el telefono en los avisos
@@ -446,6 +450,81 @@ export function speak(text) {
 
 /** Si el dispositivo puede hablar. */
 export const canSpeak = () => isNative || 'speechSynthesis' in window;
+
+/* ---------------------------------------------------------------------------
+   El idioma de la cascara (spec 2026-11-26-portugues, "La cascara")
+
+     web -> cascara                     cascara -> web
+     {action:'idioma', codigo}          TN_sinVoz()  (en portugues no hay voz en portugues: calla)
+
+   La cascara guarda el codigo en Preferences y con el pone sus notificaciones,
+   su voz y el Accept-Language de sus pedidos. Sin idioma guardado (la app
+   instalada antes), español.
+--------------------------------------------------------------------------- */
+
+/**
+ * Le pasa el idioma a la cascara: al montar (`initPlatform`, antes de 'ready') y
+ * en cada cambio (`alCambiarElIdioma`, que avisa `cambiarIdioma`).
+ */
+export function pasarIdioma(codigo = idioma()) {
+  if (!isNative) return;
+  send({ action: 'idioma', codigo });
+}
+
+alCambiarElIdioma(pasarIdioma);
+
+const CLAVE_SIN_VOZ = 'tn.voz.sin-portugues.avisado';
+let oyenteSinVoz = null;
+let sinVozPendiente = false;
+
+/** El aviso de la voz, en el idioma activo. */
+export const textoSinVoz = () =>
+  t('Tu teléfono no tiene la voz en portugués y la app no va a hablar: quedan el texto y la vibración. Para instalarla, buscá «Salida de texto a voz» en los ajustes del teléfono y bajá Portugués (Brasil).');
+
+/**
+ * Quien muestra el aviso de la voz (app.js, con un toast). Si la cascara ya avisó
+ * antes de que se registrara —al montar, el idioma viaja antes que la pantalla—,
+ * se muestra ahora.
+ */
+export function alFaltarLaVoz(oyente) {
+  oyenteSinVoz = oyente;
+  if (oyente && sinVozPendiente) {
+    sinVozPendiente = false;
+    avisarSinVoz();
+  }
+}
+
+/**
+ * La cascara no tiene voz en portugues: se dice UNA vez en total, con cómo
+ * instalarla (queda anotado en `localStorage`). Sin `localStorage` usable se
+ * dice igual, una vez por sesion de la cascara. En español no se dice nada: ahí
+ * habla la voz de siempre. Devuelve si lo mostró.
+ */
+export function avisarSinVoz(almacen = globalThis.localStorage) {
+  if (idioma() !== 'pt') return false;
+
+  if (!oyenteSinVoz) {
+    sinVozPendiente = true;
+    return false;
+  }
+
+  try {
+    if (almacen?.getItem(CLAVE_SIN_VOZ)) return false;
+  } catch {
+    // Sin almacenamiento se avisa: mejor dos veces que ninguna.
+  }
+
+  try {
+    almacen?.setItem(CLAVE_SIN_VOZ, new Date().toISOString());
+  } catch {
+    // Idem.
+  }
+
+  oyenteSinVoz(textoSinVoz());
+  return true;
+}
+
+window.TN_sinVoz = () => avisarSinVoz();
 
 /* ---------------------------------------------------------------------------
    Vibracion

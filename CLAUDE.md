@@ -302,6 +302,14 @@ node --test "tests/web/*.test.mjs"             # 3692 tests: guiado, **pinear do
   `res/raw/chat.wav`, el mismo archivo de `Resources/Raw` enlazado como `AndroidResource`: un
   `MauiAsset` va a los assets, y `android.resource://` no llega ahí. **Un canal es inmutable**: cambiarle
   el sonido es crear otro con otro id.
+- **La cáscara habla el idioma que le pasa la web, y en portugués sin voz en portugués calla** (26/11/2026).
+  `platform.js` manda `{ action: 'idioma', codigo }` antes de `ready` y en cada `cambiarIdioma`; la cáscara lo guarda
+  en `Preferences` (`IdiomaDeCascara`, por FCM, como la marca del viaje) y sin nada guardado es español. Cada texto
+  nativo visible va por `T("…")` contra `Services/TextosDeCascara.cs` (C# puro, enlazado en los tests, con un candado
+  que barre Mobile). El aviso del chat se pide con `Accept-Language` y el servidor traduce su vista **por el tipo del
+  mensaje**, nunca por lo que dice. La voz en portugués va por el `TextToSpeech` de Android directo (`VozNativa`): el de
+  MAUI lista idiomas sin bajar y podía leer portugués con la voz española; en español sigue el de MAUI, como siempre.
+  Los canales se rehacen con el **mismo id** (cambiar nombre y descripción por idioma lo permite Android).
 - **`Xamarin.Firebase.Messaging` va en 125.0.1.2, no en la última**: la 125.1.x sube `Basement` y
   arrastra AndroidX (Fragment 1.9, Lifecycle 2.11) por encima de lo que fija MAUI. La 125.0.1.2 usa el
   mismo `Basement` 118.10.0.1 que ya estaba y no mueve ningún paquete existente (comparado con

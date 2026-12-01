@@ -221,8 +221,10 @@ test('al_arrancar_la_cascara_recibe_la_sesion_que_ya_estaba_guardada', () => enN
   w.TN_setConfig('http://servidor.test');
   await arranque;
 
-  assert.deepEqual(enviados[0], { action: 'ready' });
-  assert.equal(enviados[1].action, 'sesion', 'y a continuación la sesión, para que tenga el token sin esperar a un guardado');
+  // El idioma va antes de 'ready' (platform-idioma.test.mjs); después, 'ready' y la sesión.
+  assert.deepEqual(enviados[0], { action: 'idioma', codigo: 'es' });
+  assert.deepEqual(enviados[1], { action: 'ready' });
+  assert.equal(enviados[2].action, 'sesion', 'y a continuación la sesión, para que tenga el token sin esperar a un guardado');
 }));
 
 /* --- sonarChat y el permiso de avisos ---------------------------------------------------------------- */

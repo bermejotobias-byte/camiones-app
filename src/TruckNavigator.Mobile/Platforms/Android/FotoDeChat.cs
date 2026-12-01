@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Graphics;
 using Android.Provider;
+using static TruckNavigator.Mobile.Services.IdiomaDeCascara;
 using Path = System.IO.Path;
 
 namespace TruckNavigator.Mobile.Platforms.Android;
@@ -55,14 +56,14 @@ internal static class FotoDeChat
 
         if (!camara && origen != "galeria")
         {
-            return new Resultado(null, "El origen de la foto tiene que ser la cámara o la galería.");
+            return new Resultado(null, T("El origen de la foto tiene que ser la cámara o la galería."));
         }
 
         var activity = Platform.CurrentActivity;
 
         if (activity is null)
         {
-            return new Resultado(null, "La aplicación no está en pantalla.");
+            return new Resultado(null, T("La aplicación no está en pantalla."));
         }
 
         string? archivoDeLaCamara = null;
@@ -83,7 +84,7 @@ internal static class FotoDeChat
                 if (permiso != PermissionStatus.Granted)
                 {
                     CascaraDelChat.Nota("foto: sin permiso de la camara");
-                    return new Resultado(null, "No diste permiso para usar la cámara. Revisalo en los ajustes.");
+                    return new Resultado(null, T("No diste permiso para usar la cámara. Revisalo en los ajustes."));
                 }
 
                 archivoDeLaCamara = ArchivoTemporal(activity, "foto");
@@ -128,7 +129,7 @@ internal static class FotoDeChat
 
             if (origenDeLaFoto is null)
             {
-                return new Resultado(null, "No se pudo leer la foto.");
+                return new Resultado(null, T("No se pudo leer la foto."));
             }
 
             try
@@ -146,13 +147,13 @@ internal static class FotoDeChat
         {
             MainActivity.ActivityResult -= AlVolver;
             CascaraDelChat.Nota("foto: ninguna app la abre (ActivityNotFoundException)", error: true);
-            return new Resultado(null, camara ? "Este teléfono no tiene una aplicación de cámara." : "Este teléfono no tiene un selector de fotos.");
+            return new Resultado(null, camara ? T("Este teléfono no tiene una aplicación de cámara.") : T("Este teléfono no tiene un selector de fotos."));
         }
         catch (Exception ex)
         {
             MainActivity.ActivityResult -= AlVolver;
             CascaraDelChat.Nota($"foto: fallo ({ex.GetType().Name})", error: true);
-            return new Resultado(null, $"No se pudo leer la foto ({ex.GetType().Name}).");
+            return new Resultado(null, T("No se pudo leer la foto ({tipo}).", ("tipo", ex.GetType().Name)));
         }
         finally
         {
