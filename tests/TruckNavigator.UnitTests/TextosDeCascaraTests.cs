@@ -217,6 +217,16 @@ public class TextosDeCascaraTests
         Assert.Equal(new VozElegida(PtPt.Nombre, PtPt.Etiqueta), TextosDeCascara.VozParaHablar("pt", [EsAr, PtPt]));
     }
 
+    [Fact]
+    public void Acepta_las_etiquetas_de_tres_letras_de_algunos_motores()
+    {
+        // Algunos motores de fabricante informan el idioma en ISO 639-2: "por-BRA" es portugues de Brasil.
+        var porBra = new VozDisponible("por-BRA", "samsung-por-bra", true);
+        var porPrt = new VozDisponible("por-PRT", "samsung-por-prt", true);
+        Assert.Equal(new VozElegida(porBra.Nombre, porBra.Etiqueta), TextosDeCascara.VozParaHablar("pt", [EsAr, porPrt, porBra]));
+        Assert.Equal(new VozElegida(porPrt.Nombre, porPrt.Etiqueta), TextosDeCascara.VozParaHablar("pt", [new("spa-ARG", "samsung-spa", true), porPrt]));
+    }
+
     [Theory]
     [InlineData("es")]
     [InlineData(null)]

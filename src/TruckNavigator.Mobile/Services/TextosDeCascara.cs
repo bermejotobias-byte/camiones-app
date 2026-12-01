@@ -213,8 +213,12 @@ public static class TextosDeCascara
         var elegida = (voces ?? [])
             .Where(v => v.Instalada && !string.IsNullOrWhiteSpace(v.Nombre))
             .Select(v => (Voz: v, Partes: v.Etiqueta.Split('-', '_')))
-            .Where(x => string.Equals(x.Partes[0], "pt", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(x => x.Partes.Length > 1 && string.Equals(x.Partes[1], "BR", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            // Algunos motores de fabricante informan ISO 639-2 ("por-BRA") en lugar de "pt-BR".
+            .Where(x => x.Partes[0].Equals("pt", StringComparison.OrdinalIgnoreCase)
+                || x.Partes[0].Equals("por", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(x => x.Partes.Length > 1
+                && (x.Partes[1].Equals("BR", StringComparison.OrdinalIgnoreCase)
+                    || x.Partes[1].Equals("BRA", StringComparison.OrdinalIgnoreCase)) ? 0 : 1)
             .ThenBy(x => x.Voz.Nombre, StringComparer.Ordinal)
             .Select(x => x.Voz)
             .FirstOrDefault();
