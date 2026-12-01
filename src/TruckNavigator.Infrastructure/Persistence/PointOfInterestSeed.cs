@@ -82,6 +82,7 @@ public static class PointOfInterestSeed
         to.Website = from.Website;
         to.OpeningHours = from.OpeningHours;
         to.Description = from.Description;
+        to.DescriptionPt = from.DescriptionPt;
         to.Services = from.Services;
         to.SuitableForLightTruck = from.SuitableForLightTruck;
         to.SuitableForHeavyTruck = from.SuitableForHeavyTruck;

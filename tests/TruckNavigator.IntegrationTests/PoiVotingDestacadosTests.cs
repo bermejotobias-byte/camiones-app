@@ -311,9 +311,18 @@ public sealed class PoiVotingDestacadosTests : IAsyncLifetime
             UserName = "viejo@camiones.test", NormalizedUserName = "VIEJO@CAMIONES.TEST",
             EmailConfirmed = true, SecurityStamp = Guid.NewGuid().ToString()
         });
-        var poi = PoiContribution.Create(driver, "Gomería del Puerto", PoiCategory.TyreShop, -34.65, -58.36, null, null, When);
-        db.PointsOfInterest.Add(poi);
         await db.SaveChangesAsync();
+
+        // El lugar va por SQL y no con el modelo de hoy: el modelo tiene columnas posteriores a esta base
+        // (DescriptionPt, 01/12/2026) que el INSERT de EF nombraria.
+        var poi = PoiContribution.Create(driver, "Gomería del Puerto", PoiCategory.TyreShop, -34.65, -58.36, null, null, When);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO PointsOfInterest (Id, Name, Category, Latitude, Longitude, Services, Source, SourceRetrievedOn,
+                VerificationLevel, SuitabilityEvidenceKind, IsSampleData, ManagedByDataset, ContributedBy, ContributedAt)
+            VALUES ({poi.Id}, {poi.Name}, 'TyreShop', {poi.Latitude}, {poi.Longitude}, '[]', {poi.Source},
+                {poi.SourceRetrievedOn.ToString("yyyy-MM-dd")}, 'NotConfirmed', 'None', 0, 0, {driver}, {When.UtcTicks})
+            """);
 
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO PoiVotes (PoiId, DriverId, TruckClass, Verdict, CastAt, UpdatedAt) VALUES ({poi.Id}, {driver}, 'SemiTrailer', 'Suitable', {When.UtcTicks}, {When.UtcTicks})");

@@ -14,6 +14,7 @@
       "website": "https://www.ctcadministradora.com.ar/",
       "openingHours": "Lu-Vi 07:00-18:00",
       "description": "Primer centro de transferencia de cargas del pais: las unidades de gran porte descargan aca y la mercaderia sigue en vehiculos chicos, para que el camion no tenga que entrar a la Ciudad. NO es una playa de estacionamiento de uso publico: opera con las empresas de transporte radicadas en el predio.",
+      "descriptionPt": "Primeiro centro de transferência de cargas do país: os veículos de grande porte descarregam aqui e a mercadoria segue em veículos pequenos, para que o caminhão não precise entrar na Cidade. NÃO é um estacionamento de uso público: funciona com as transportadoras instaladas no local.",
       "services": [
         "Transferencia de cargas",
         "Crossdocking",
@@ -42,6 +43,7 @@
       "website": "https://auxiliosfulltruck.com.ar/",
       "openingHours": "24/7",
       "description": "Remolque y asistencia vial para vehiculos pesados. Base fuera de CABA (San Martin, GBA); cobertura declarada por el prestador: Buenos Aires. El marcador esta en la base, no en la zona de cobertura.",
+      "descriptionPt": "Reboque e assistência na estrada para veículos pesados. Base fora de CABA (San Martín, Grande Buenos Aires); cobertura declarada pelo prestador: Buenos Aires. O marcador está na base, não na área de cobertura.",
       "services": [
         "Remolque de pesados",
         "Asistencia vial",
@@ -69,6 +71,7 @@
       "website": "https://gruaselenganche.com.ar/",
       "openingHours": "24 horas",
       "description": "Grua con sistema de tenedor para camiones, flotas y utilitarios pesados. Cobertura declarada: Capital Federal y Gran Buenos Aires. UBICACION APROXIMADA: la fuente declara base operativa en Villa Lugano pero no publica domicilio, asi que el marcador esta en el centro del barrio. Telefono alternativo: 011 7012-4325.",
+      "descriptionPt": "Guincho com sistema de garfo para caminhões, frotas e utilitários pesados. Cobertura declarada: Capital Federal e Grande Buenos Aires. LOCALIZAÇÃO APROXIMADA: a fonte declara base operacional em Villa Lugano, mas não publica endereço; por isso o marcador está no centro do bairro. Telefone alternativo: 011 7012-4325.",
       "services": [
         "Remolque de camiones",
         "Sistema de tenedor",

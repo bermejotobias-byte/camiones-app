@@ -14,6 +14,7 @@
       "website": "https://www.aca.org.ar/",
       "openingHours": "Mo-Fr 10:00-17:30",
       "description": "Operador: Automovil Club Argentino",
+      "descriptionPt": "Operador: Automovil Club Argentino",
       "services": [
         "Gasoil",
         "Aire comprimido"
@@ -38,6 +39,7 @@
       "website": "https://www.ypf.com",
       "openingHours": "24/7",
       "description": "Operador: Automóvil Club Argentino",
+      "descriptionPt": "Operador: Automóvil Club Argentino",
       "services": [
         "Gasoil",
         "Aire comprimido"
@@ -62,6 +64,7 @@
       "website": "https://www.axionenergy.com/",
       "openingHours": "24/7",
       "description": "Operador: SERVICENTRO CABILDO - 158594",
+      "descriptionPt": "Operador: SERVICENTRO CABILDO - 158594",
       "services": [
         "Gasoil"
       ],
@@ -85,6 +88,7 @@
       "website": "https://www.axionenergy.com/",
       "openingHours": "24/7",
       "description": "Operador: SERVICENTRO LUIS VIALE - 158680",
+      "descriptionPt": "Operador: SERVICENTRO LUIS VIALE - 158680",
       "services": [
         "Gasoil",
         "Aire comprimido"
@@ -109,6 +113,7 @@
       "website": "https://find.shell.com/ar/fuel/AR_10038846-yapay-neasa-s-r-l",
       "openingHours": "24/7",
       "description": "Operador: YAPAY NEASA S.R.L.",
+      "descriptionPt": "Operador: YAPAY NEASA S.R.L.",
       "services": [
         "Gasoil"
       ],
@@ -132,6 +137,7 @@
       "website": "https://www.axionenergy.com/",
       "openingHours": "24/7",
       "description": "Operador: SERVICENTRO LAS HERAS - 158752",
+      "descriptionPt": "Operador: SERVICENTRO LAS HERAS - 158752",
       "services": [
         "Gasoil"
       ],
@@ -155,6 +161,7 @@
       "website": "https://www.axionenergy.com/",
       "openingHours": "24/7",
       "description": "Operador: SERVICENTRO ALVEAR - 158724",
+      "descriptionPt": "Operador: SERVICENTRO ALVEAR - 158724",
       "services": [
         "Gasoil",
         "Aire comprimido"
@@ -179,6 +186,7 @@
       "website": "https://find.shell.com/ar/fuel/AR_10038144-deheza-s-a",
       "openingHours": "24/7",
       "description": "Operador: DEHEZA SAICFEI",
+      "descriptionPt": "Operador: DEHEZA SAICFEI",
       "services": [
         "Gasoil",
         "Aire comprimido"
@@ -203,6 +211,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Operador: RERIFE SA",
+      "descriptionPt": "Operador: RERIFE SA",
       "services": [
         "Gasoil"
       ],
@@ -226,6 +235,7 @@
       "website": "https://www.ypf.com/",
       "openingHours": "24/7",
       "description": "Operador: ESTACION DE SERVICIO SAAVEDRA SRL",
+      "descriptionPt": "Operador: ESTACION DE SERVICIO SAAVEDRA SRL",
       "services": [
         "Gasoil"
       ],
@@ -249,6 +259,7 @@
       "website": "https://www.ypf.com/",
       "openingHours": "24/7",
       "description": "Operador: DORREGO 443 S.R.L.",
+      "descriptionPt": "Operador: DORREGO 443 S.R.L.",
       "services": [
         "Gasoil",
         "GNC",
@@ -274,6 +285,7 @@
       "website": "https://www.ypf.com/",
       "openingHours": "24/7",
       "description": "Operador: OPESSA",
+      "descriptionPt": "Operador: OPESSA",
       "services": [
         "Gasoil"
       ],
@@ -297,6 +309,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Operador: Service Naón SRL",
+      "descriptionPt": "Operador: Service Naón SRL",
       "services": [
         "Gasoil"
       ],
@@ -320,6 +333,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Operador: ACA FLORES",
+      "descriptionPt": "Operador: ACA FLORES",
       "services": [
         "Gasoil",
         "GNC"
@@ -344,6 +358,7 @@
       "website": null,
       "openingHours": "PH,Mo-Su 00:00-24:00",
       "description": "Operador: ACA BARRACAS",
+      "descriptionPt": "Operador: ACA BARRACAS",
       "services": [
         "Gasoil",
         "Aire comprimido"
@@ -368,6 +383,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Operador: SERVICENTRO DEL TEJAR - 158625",
+      "descriptionPt": "Operador: SERVICENTRO DEL TEJAR - 158625",
       "services": [
         "Gasoil",
         "Aire comprimido"
@@ -392,6 +408,7 @@
       "website": "https://www.autovisiones.com.ar/",
       "openingHours": "Mo-Fr 08:30-18:00",
       "description": "Operador: Autovisiones",
+      "descriptionPt": "Operador: Autovisiones",
       "services": [],
       "suitableForLightTruck": null,
       "suitableForHeavyTruck": null,
@@ -413,6 +430,7 @@
       "website": "https://www.alravw.com/",
       "openingHours": null,
       "description": "Operador: ALRA S.A.",
+      "descriptionPt": "Operador: ALRA S.A.",
       "services": [
         "Cubiertas"
       ],
@@ -499,6 +517,7 @@
       "website": "https://www.lubricentrojar.com.ar/",
       "openingHours": "Mo-Sa 08:00-13:00, 14:00-19:00",
       "description": "Operador: Lubricentro y Taller mecanico",
+      "descriptionPt": "Operador: Lubricentro y Taller mecanico",
       "services": [],
       "suitableForLightTruck": null,
       "suitableForHeavyTruck": null,
@@ -583,6 +602,7 @@
       "website": "https://www.autogenerali.com.ar/",
       "openingHours": null,
       "description": "Operador: Fiat",
+      "descriptionPt": "Operador: Fiat",
       "services": [],
       "suitableForLightTruck": null,
       "suitableForHeavyTruck": null,
@@ -753,6 +773,7 @@
       "website": null,
       "openingHours": null,
       "description": "Operador: Vicar",
+      "descriptionPt": "Operador: Vicar",
       "services": [
         "Cubiertas"
       ],
@@ -923,6 +944,7 @@
       "website": null,
       "openingHours": "Mo-Fr 08:00-18:00",
       "description": "Operador: Neumen",
+      "descriptionPt": "Operador: Neumen",
       "services": [
         "Cubiertas"
       ],
@@ -969,6 +991,7 @@
       "website": null,
       "openingHours": null,
       "description": "Operador: Michelin",
+      "descriptionPt": "Operador: Michelin",
       "services": [
         "Cubiertas"
       ],
@@ -1015,6 +1038,7 @@
       "website": null,
       "openingHours": null,
       "description": "Operador: Neumáticos Franklin S.R.L.",
+      "descriptionPt": "Operador: Neumáticos Franklin S.R.L.",
       "services": [
         "Cubiertas"
       ],
@@ -1061,6 +1085,7 @@
       "website": null,
       "openingHours": null,
       "description": "Operador: Pirelli",
+      "descriptionPt": "Operador: Pirelli",
       "services": [
         "Cubiertas"
       ],
@@ -1084,6 +1109,7 @@
       "website": null,
       "openingHours": null,
       "description": "Operador: Pirelli",
+      "descriptionPt": "Operador: Pirelli",
       "services": [
         "Cubiertas"
       ],
@@ -1199,6 +1225,7 @@
       "website": null,
       "openingHours": null,
       "description": "Operador: Goodyear",
+      "descriptionPt": "Operador: Goodyear",
       "services": [
         "Cubiertas"
       ],
