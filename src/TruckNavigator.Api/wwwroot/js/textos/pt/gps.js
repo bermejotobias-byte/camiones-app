@@ -91,7 +91,7 @@ export default {
   'Oculta {n} lugares sin dato': 'Oculta {n} lugares sem dados',
   '¿En qué te ayudo?': 'Como posso ajudar?',
   'Para tu camión': 'Para o seu caminhão',
-  'Radares, pasos a nivel y zonas: sólo en CABA.': 'Radares, passagens de nível e zonas: só em CABA.',
+  'Radares, pasos a nivel y zonas: sólo en CABA.': 'Radares, passagens de nível e áreas de risco: só em CABA.',
   'Lugares': 'Lugares',
   'Aportar un lugar': 'Adicionar um lugar',
 
