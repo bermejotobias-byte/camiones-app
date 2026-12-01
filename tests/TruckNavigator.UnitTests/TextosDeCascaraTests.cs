@@ -63,7 +63,9 @@ public class TextosDeCascaraTests
     [InlineData("PT_br")]
     public void En_portugues_sale_el_portugues_con_sus_valores(string idioma)
     {
-        Assert.Equal("Mensagem nova", TextosDeCascara.Texto(idioma, "Mensaje nuevo"));
+        Assert.Equal("Nova mensagem", TextosDeCascara.Texto(idioma, "Mensaje nuevo"));
+        Assert.Equal("Novo convite", TextosDeCascara.Texto(idioma, "Invitación nueva"));
+        Assert.Equal("Usar o endereço padrão", TextosDeCascara.Texto(idioma, "Usar la dirección de fábrica"));
         Assert.Equal("Para Rosario", TextosDeCascara.Texto(idioma, "Hacia {destino}", ("destino", "Rosario")));
         Assert.Equal("El Ruso · 3 mensagens novas",
             TextosDeCascara.Texto(idioma, "{alias} · {n} mensajes nuevos", ("alias", "El Ruso"), ("n", 3)));

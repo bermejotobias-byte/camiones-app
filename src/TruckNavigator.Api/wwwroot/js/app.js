@@ -226,10 +226,6 @@ window.addEventListener('hashchange', mount);
  *   conversacion con lo escrito en el casillero.
  */
 window.TN_avisoDeChat = (aviso) => avisoDeChat(aviso);
-
-// En portugues, sin voz en portugues la cascara calla: se dice una vez, con cómo instalarla, y se deja
-// leer con tiempo (platform.js, avisarSinVoz).
-alFaltarLaVoz((mensaje) => toast(mensaje, 'info', 14_000));
 window.TN_abrirCharla = (id, texto) => {
   if (!id) return;
   dejarBorrador(id, texto);
@@ -845,4 +841,10 @@ async function retomarViajeAbierto() {
 
   await boot();
   mount();
+
+  // En portugues, sin voz en portugues la cascara calla: se dice una vez, con cómo instalarla, y se deja
+  // leer con tiempo (platform.js, avisarSinVoz). Recién ahora: antes, el panel nativo de "Conectando…"
+  // tapa la web y el aviso de una sola vez se gastaría sin que nadie lo vea. Lo que la cáscara avisó
+  // antes quedó pendiente y sale acá.
+  alFaltarLaVoz((mensaje) => toast(mensaje, 'info', 14_000));
 })();

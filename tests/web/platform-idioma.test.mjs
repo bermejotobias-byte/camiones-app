@@ -108,7 +108,8 @@ test('sin_voz_en_portugues_se_avisa_una_sola_vez_con_como_instalarla', () => {
 
   assert.equal(avisos.length, 1);
   assert.match(avisos[0], /Português \(Brasil\)/);
-  assert.match(avisos[0], /Saída de texto para fala/);
+  // El nombre que encuentra el buscador de Ajustes en AOSP («Saída de conversão de texto em voz») y en Samsung.
+  assert.match(avisos[0], /conversão de texto em voz/);
   assert.equal(guardado.datos.size, 1);
   nativo.alFaltarLaVoz(null);
 });
@@ -161,4 +162,47 @@ test('sin_localStorage_que_ande_se_avisa_igual', () => {
   assert.equal(nativo.avisarSinVoz(roto), true);
   assert.equal(avisos.length, 1);
   nativo.alFaltarLaVoz(null);
+});
+
+/* --- el aviso de la voz no se gasta debajo del panel de "Conectando…" ------------------------------ */
+
+test('un_TN_sinVoz_antes_del_montaje_no_marca_nada_ni_muestra_hasta_montar_y_despues_una_vez', () => {
+  fijarIdioma('pt');
+  const guardado = almacen();
+  const original = globalThis.localStorage;
+  globalThis.localStorage = guardado;
+  const avisos = [];
+
+  try {
+    // La cáscara avisa mientras su panel nativo todavía tapa la web: nadie lo vería.
+    nativo.alFaltarLaVoz(null);
+    ventanaNativa.TN_sinVoz();
+    ventanaNativa.TN_sinVoz();
+    assert.equal(guardado.datos.size, 0, 'no se gasta el aviso de una sola vez');
+    assert.deepEqual(avisos, []);
+
+    // Montó la app (app.js registra al terminar el arranque): ahora sí, una vez.
+    nativo.alFaltarLaVoz((m) => avisos.push(m));
+    assert.equal(avisos.length, 1);
+    assert.equal(guardado.datos.size, 1);
+
+    ventanaNativa.TN_sinVoz();
+    assert.equal(avisos.length, 1);
+  } finally {
+    globalThis.localStorage = original;
+    nativo.alFaltarLaVoz(null);
+  }
+});
+
+test('app_js_registra_el_aviso_de_la_voz_recien_despues_del_primer_montaje', async () => {
+  const { readFileSync } = await import('node:fs');
+  const codigo = readFileSync(new URL(`${JS}/app.js`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+  const registro = codigo.indexOf('alFaltarLaVoz((');
+  const arranque = codigo.indexOf('const { apiBase, reason } = await initPlatform();');
+  const primerMontaje = codigo.indexOf('  await boot();\n  mount();', arranque);
+
+  assert.ok(registro > 0 && arranque > 0 && primerMontaje > 0, 'no se encontró el arranque o el registro');
+  assert.ok(registro > primerMontaje, 'el oyente se registra al cargar app.js: el toast saldría debajo del panel de "Conectando…"');
+  assert.equal(codigo.indexOf('alFaltarLaVoz((', registro + 1), -1, 'un solo registro');
 });

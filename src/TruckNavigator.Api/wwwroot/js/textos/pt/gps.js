@@ -509,5 +509,5 @@ export default {
 
   // La voz de la cáscara: en portugués, sin voz en portugués no habla (platform.js, avisarSinVoz).
   'Tu teléfono no tiene la voz en portugués y la app no va a hablar: quedan el texto y la vibración. Para instalarla, buscá «Salida de texto a voz» en los ajustes del teléfono y bajá Portugués (Brasil).':
-    'Seu telefone não tem a voz em português e o app não vai falar: ficam o texto e a vibração. Para instalar, procure «Saída de texto para fala» nas configurações do telefone e baixe Português (Brasil).'
+    'Seu telefone não tem a voz em português e o app não vai falar: ficam o texto e a vibração. Para instalar, procure «conversão de texto em voz» nas configurações do telefone e baixe Português (Brasil).'
 };

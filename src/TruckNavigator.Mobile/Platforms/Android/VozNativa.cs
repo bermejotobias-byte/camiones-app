@@ -82,17 +82,42 @@ internal sealed class VozNativa : Java.Lang.Object, AndroidTts.IOnInitListener
                 && !(v.Features?.Contains(AndroidTts.Engine.KeyFeatureNotInstalled) ?? false)))];
     }
 
-    /// <summary>Dice la frase con esa voz, cortando lo anterior. Falso si no pudo.</summary>
+    /// <summary>La voz ya fijada en el motor: no se vuelve a pedir la lista (IPC) en cada frase.</summary>
+    private Voice? fijada;
+
+    /// <summary>
+    /// Dice la frase con esa voz, cortando lo anterior. Falso si no pudo. La voz se busca y se fija una vez;
+    /// si fijarla o hablar falla, la proxima frase la vuelve a buscar. Puede tirar (es IPC con el motor, y
+    /// hay motores que tiran en <c>getVoices</c>): quien llama lo atrapa.
+    /// </summary>
     public bool Hablar(string frase, string nombreDeLaVoz)
     {
-        var voz = motor?.Voices?.FirstOrDefault(v => v.Name == nombreDeLaVoz);
-
-        if (motor is null || voz is null || motor.SetVoice(voz) != OperationResult.Success)
+        if (motor is null)
         {
             return false;
         }
 
+        if (fijada?.Name != nombreDeLaVoz)
+        {
+            fijada = null;
+            var voz = motor.Voices?.FirstOrDefault(v => v.Name == nombreDeLaVoz);
+
+            if (voz is null || motor.SetVoice(voz) != OperationResult.Success)
+            {
+                return false;
+            }
+
+            fijada = voz;
+        }
+
         // QUEUE_FLUSH: una indicacion vieja sonando encima de la nueva es peor que el silencio.
-        return motor.Speak(frase, QueueMode.Flush, null, "tn") == OperationResult.Success;
+        var dicho = motor.Speak(frase, QueueMode.Flush, null, "tn") == OperationResult.Success;
+
+        if (!dicho)
+        {
+            fijada = null;
+        }
+
+        return dicho;
     }
 }

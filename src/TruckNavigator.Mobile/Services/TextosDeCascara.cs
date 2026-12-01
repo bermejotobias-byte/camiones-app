@@ -67,8 +67,8 @@ public static class TextosDeCascara
         ["Chat"] = "Chat",
         ["Mensajes e invitaciones del chat. Durante un viaje no se muestran: sólo suena."] =
             "Mensagens e convites do chat. Durante uma viagem não aparecem: só tocam.",
-        ["Invitación nueva"] = "Convite novo",
-        ["Mensaje nuevo"] = "Mensagem nova",
+        ["Invitación nueva"] = "Novo convite",
+        ["Mensaje nuevo"] = "Nova mensagem",
         ["{alias} te invita a conversar"] = "{alias} convida você para conversar",
         ["Tocá para ver la invitación."] = "Toque para ver o convite.",
         ["{alias} · {n} mensajes nuevos"] = "{alias} · {n} mensagens novas",
@@ -91,7 +91,7 @@ public static class TextosDeCascara
         ["No se pudo contactar al servidor en {direccion}."] = "Não foi possível falar com o servidor em {direccion}.",
         ["Dirección del servidor"] = "Endereço do servidor",
         ["Reintentar"] = "Tentar de novo",
-        ["Usar la dirección de fábrica"] = "Usar o endereço de fábrica",
+        ["Usar la dirección de fábrica"] = "Usar o endereço padrão",
         ["Podés escribir sólo la IP y el puerto, por ejemplo 192.168.1.5:5080. Revisá, en este orden: que el backend esté corriendo; que el teléfono esté en la misma red Wi-Fi que la computadora; y que la IP sea la de ahora — cambia cada vez que la computadora se reconecta."] =
             "Você pode escrever só o IP e a porta, por exemplo 192.168.1.5:5080. Confira, nesta ordem: se o backend está rodando; se o telefone está na mesma rede Wi-Fi que o computador; e se o IP é o atual — ele muda cada vez que o computador se reconecta.",
 

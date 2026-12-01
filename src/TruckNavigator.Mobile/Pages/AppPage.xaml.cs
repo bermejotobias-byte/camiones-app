@@ -1548,6 +1548,8 @@ public partial class AppPage : ContentPage
 #if ANDROID
         if (cambio)
         {
+            OlvidarLaVoz();
+
             try
             {
                 var contexto = Android.App.Application.Context;
@@ -1580,9 +1582,21 @@ public partial class AppPage : ContentPage
         // En portugues habla una voz de portugues, o nadie: nunca la española leyendo portugues.
         if (IdiomaDeCascara.Actual == TextosDeCascara.Portugues)
         {
-            if (await VozEnPortuguesAsync() is { } voz && !voz.Motor.Hablar(phrase, voz.Nombre))
+            // Todo adentro del try: Voices, SetVoice y Speak son IPC con el motor, hay motores que tiran
+            // (getVoices con un NPE), y esto corre en una lambda async del hilo de UI: una excepcion
+            // suelta cierra la app. Si falla, la proxima frase vuelve a buscar la voz.
+            try
             {
-                Note("voz: no se pudo hablar en portugues", error: true);
+                if (await VozEnPortuguesAsync() is { } voz && !voz.Motor.Hablar(phrase, voz.Nombre))
+                {
+                    Note("voz: no se pudo hablar en portugues", error: true);
+                    OlvidarLaVoz();
+                }
+            }
+            catch (Exception ex)
+            {
+                Note($"voz: no se pudo hablar en portugues ({ex.GetType().Name})", error: true);
+                OlvidarLaVoz();
             }
 
             return;
@@ -1606,24 +1620,53 @@ public partial class AppPage : ContentPage
     /// <summary>Si ya se le dijo a la web, en este proceso, que no hay voz en portugues.</summary>
     private bool _dijoSinVoz;
 
+    /// <summary>Si ya se eligio la voz de portugues (o se vio que no hay), y cual.</summary>
+    private bool _vozBuscada;
+    private (Platforms.Android.VozNativa Motor, string Nombre)? _vozElegida;
+
+    private void OlvidarLaVoz()
+    {
+        _vozBuscada = false;
+        _vozElegida = null;
+    }
+
     /// <summary>
     /// La voz de portugues del telefono (<see cref="TextosDeCascara.VozParaHablar"/>), o nula: la cascara
     /// calla y le dice a la web, una vez por proceso, que no hay (la web avisa una sola vez en total).
     /// </summary>
     private async Task<(Platforms.Android.VozNativa Motor, string Nombre)?> VozEnPortuguesAsync()
     {
+        // La decision se recuerda: no se piden las voces (IPC, en el hilo de UI) en cada frase. Se olvida al
+        // cambiar de idioma o si hablar falla.
+        if (_vozBuscada)
+        {
+            return _vozElegida;
+        }
+
         try
         {
             var motor = await Platforms.Android.VozNativa.ObtenerAsync(Android.App.Application.Context);
-            var voces = motor?.Voces() ?? [];
-            var elegida = TextosDeCascara.VozParaHablar(IdiomaDeCascara.Actual, voces);
 
-            if (motor is not null && elegida?.Nombre is { } nombre)
+            if (motor is not null)
             {
-                return (motor, nombre);
-            }
+                var voces = motor.Voces();
+                var elegida = TextosDeCascara.VozParaHablar(IdiomaDeCascara.Actual, voces);
 
-            Note($"voz: sin voz en portugues entre {voces.Count} voces, se calla");
+                // Solo con el motor andando y la lista leida: si el motor no arranco, se vuelve a probar.
+                _vozBuscada = true;
+                _vozElegida = elegida?.Nombre is { } nombre ? (motor, nombre) : null;
+
+                if (_vozElegida is not null)
+                {
+                    return _vozElegida;
+                }
+
+                Note($"voz: sin voz en portugues entre {voces.Count} voces, se calla");
+            }
+            else
+            {
+                Note("voz: el motor de voz no arranco, se calla", error: true);
+            }
         }
         catch (Exception ex)
         {
