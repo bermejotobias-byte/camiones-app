@@ -275,7 +275,7 @@
 
   --safe-top:    env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --alto-zocalo: calc(64px + var(--safe-bottom));
+  --alto-zocalo: calc(50px + var(--safe-bottom));
 }
 
 /* ============================================================================
@@ -10083,35 +10083,113 @@ p.rb-fila { margin: 0; cursor: default; }
 
 /* ---- el zocalo y la hoja de MAS ------------------------------------------- */
 
-/* El zocalo vuelve a su tamaño de siempre (pedido del usuario del 19/11/2026): la barra de
-   borde a borde, 64 px mas el area segura, con los accesos de 52. Del rebranding se queda el
-   vidrio con su linea de luz arriba y el activo prendido en celeste. */
-#dock { background: var(--rb-noche); }
+/* El zocalo del 05/12/2026 (skill de diseño §28, prototipo en docs/diseno/prototipo-zocalo/): una
+   barra RECTA de borde a borde, 50 px mas el area segura, sin nombres. Cada seccion con su color a
+   pleno; la elegida sube a una bola de 38 que asoma 6 px sobre la barra, y la barra se le abre por
+   debajo (el hueco lo dibuja dock.js en el SVG de fondo, con el ancho real). Alrededor de la bola
+   gira SIEMPRE un cometa de neon en el color de la seccion: un degradé cónico continuo —sin
+   escalones— con la punta blanca adelante y la cola que se apaga antes de cerrar la vuelta. */
+#dock { background: transparent; }
 .dock-bar {
   position: relative;
-  background: var(--gps-vidrio);
-  border-top: 1px solid var(--gps-vidrio-filo);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  backdrop-filter: blur(16px) saturate(150%);
+  padding: 0;
+  background: none;
+  border-top: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  display: block;
 }
-.dock-bar::before {
-  content: "";
+.dock-bar::before { content: none; }
+.dock-fondo {
   position: absolute;
-  left: 28px;
-  right: 28px;
-  top: -1px;
-  height: 1.5px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--gps-accion) 26%, var(--gps-luz) 50%, var(--gps-accion) 74%, transparent);
-  filter: drop-shadow(0 0 4px var(--gps-accion));
-  opacity: .6;
 }
-.dock-item { border-width: 0; }
+.dock-fondo-barra { fill: #0f0f16; }
+.dock-fondo-filo { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 1; }
+
+.dock-bola {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  border-radius: 50%;
+  background: #0f0f16;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 1;
+}
+.dock-bola > svg { display: block; }
+.dock-bola.is-nueva > svg { animation: dock-aparece .35s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes dock-aparece { from { transform: scale(.5); opacity: 0; } }
+.dock-bar.sin-bola .dock-bola { display: none; }
+
+/* Un solo resplandor, corto y parejo, para todo el anillo */
+.dock-anillo {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 1.5px var(--c)) drop-shadow(0 0 3px color-mix(in srgb, var(--c) 70%, transparent));
+}
+.dock-giro { position: absolute; inset: 0; animation: dock-gira 2.6s linear infinite; }
+@keyframes dock-gira { to { transform: rotate(360deg); } }
+.dock-cola {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 18%, color-mix(in srgb, var(--c) 18%, transparent) 40%,
+    color-mix(in srgb, var(--c) 60%, transparent) 66%, var(--c) 86%, color-mix(in srgb, var(--c) 45%, #fff) 96%,
+    #fff 99.6%, transparent 99.6%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2px), #000 calc(100% - .6px), transparent 100%);
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2px), #000 calc(100% - .6px), transparent 100%);
+}
+/* La punta: un punto blanco encandilante sobre la linea, que gira con la cola */
+.dock-punta {
+  position: absolute;
+  left: 50%;
+  top: 1.6px;
+  width: 3.4px;
+  height: 3.4px;
+  margin: -1.7px 0 0 -1.7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 2px #fff, 0 0 4px var(--c);
+}
+
+/* Los cinco accesos: columnas iguales sobre la barra, arriba del area segura */
+.dock-items {
+  position: absolute;
+  inset: 0 0 var(--safe-bottom);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.dock-item,
 .dock-item.is-active {
-  background: rgba(50, 204, 254, .12);
-  box-shadow: 0 0 0 1.5px rgba(50, 204, 254, .55) inset, 0 0 18px -4px var(--gps-accion);
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-.dock-globo { border-color: #0f1820; }
+.dock-item svg { filter: none; transition: opacity .2s, transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+/* La elegida sube a la bola: su lugar en la barra queda vacio */
+.dock-item.is-active > svg { opacity: 0; transform: translateY(-10px) scale(.6); }
+.dock-item:active { transform: none; }
+.dock-item:active > svg { transform: scale(.88); }
+.dock-item:focus-visible { outline: none; }
+.dock-item:focus-visible > svg { outline: 2px solid rgba(255, 255, 255, .5); outline-offset: 4px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-giro { animation: none; }
+  .dock-bola.is-nueva > svg, .dock-item svg { animation: none; transition: none; }
+}
+.dock-globo { top: 6px; right: calc(50% - 22px); border-color: #0f0f16; }
 
 .dock-backdrop { background: rgba(2, 6, 12, .55); }
 .dock-sheet {

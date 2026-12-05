@@ -89,8 +89,9 @@ batería.
 
 ### Zócalo inferior — construido el 12/09/2026, de cinco desde el 26/10/2026
 
-> **Rediseño aprobado el 05/12/2026, todavía sin construir: ver §28** (barra recta sin nombres, un color por
-> sección, la bola que viaja y el anillo de neón). Lo que sigue describe el que está en el código.
+> **Rediseñado el 05/12/2026 y construido el mismo día: ver §28** (barra recta sin nombres, un color por
+> sección, la bola que viaja y el anillo de neón). Lo que sigue es la historia; los cinco accesos, la hoja de MÁS,
+> el globo de CHAT y dónde se marca cada uno siguen valiendo.
 
 > **Hoy son cinco: GPS · JUEGOS · PERFIL · CHAT · MÁS** (lo social, parte 3, AD-62).
 > PERFIL es una persona azul (`#5b9cf2` con sombra `#2a5fb0`) y CHAT un globo de
@@ -1628,7 +1629,8 @@ cada estado puede. Lo que sólo se ve en el teléfono: el reflejo (`-webkit-box-
 
 ## 28. El Perfil v4 y el zócalo con anillo de neón — aprobados el 05/12/2026
 
-**Aprobados como diseño, no construidos.** Mandan sobre lo que dicen el §14 (Perfil), el §27 (el pase y el zócalo
+**El zócalo está construido** (05/12/2026, `js/dock.js`); **el Perfil v4 no**, porque le faltan datos que la
+app no tiene (monedas, racha, la meta de la semana). Mandan sobre lo que dicen el §14 (Perfil), el §27 (el pase y el zócalo
 del rebranding) y el bloque del zócalo del §4 cuando choquen. El Perfil está en Figma (archivo
 `NMDMbSJgYT7N1QYyjDF9gC`, frame *Perfil v4*, al lado de *Perfil v3*) y exportado en
 `docs/diseno/prototipo-perfil-v3-v4/v4.png`; el zócalo, andando, en `docs/diseno/prototipo-zocalo/index.html`.
@@ -1661,7 +1663,9 @@ del rebranding) y el bloque del zócalo del §4 cuando choquen. El Perfil está 
   (prende, queda, apaga) y el filo cónico de 3 px que giraba en la versión flotante.
 - Con `prefers-reduced-motion`, el anillo queda quieto y la bola salta sin viajar.
 
-**Lo que choca con el código, y hay que resolver al construirlo**: `dock.js` y `dock.test.mjs` fijan el zócalo de
-64 px con nombres, el recuadro del activo y la prohibición de verde y rojo en sus dibujos (los cinco colores nuevos
-no los usan, pero el test y el §4 hablan del celeste y el azul de antes). La regla de colores reservados rige sólo
-en el GPS desde el 02/12/2026, y **el zócalo no se ve en el GPS**.
+**Cómo quedó en el código**: los dibujos y sus colores son `dibujoDelZocalo` y `COLOR_DEL_ACCESO` de `dock.js`
+(la hoja de MÁS sigue con los de `iconos.js`). La barra es un SVG de fondo que `dock.js` pinta con el ancho real
+(`formaDeLaBarra`, recta entera si no hay acceso elegido); la bola es un `span` encima, y el cometa, CSS puro
+(`.dock-anillo`, `.dock-giro`, `.dock-cola`, `.dock-punta`). La bola viaja con `requestAnimationFrame` y sale de
+donde estaba aunque el zócalo se redibuje entero (el globo de CHAT lo redibuja). `--alto-zocalo` es 50 más el área
+segura; la bola asoma 6 px sobre lo de arriba. `dock.test.mjs` fija los colores, las medidas, el cometa y la forma.
