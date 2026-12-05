@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil v3 y v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobrio, comparación lado a lado
+   IDEA: dos teléfonos sobre la mesa de diseño
+   PICTURE: las dos pantallas a tamaño de teléfono, con zoom al tocar
+   COLOUR and TYPE: el fondo oscuro de la app, Outfit
+   LAYOUT: dos columnas que se apilan en el teléfono */
+:root{color-scheme:dark;--bg:#07070b;--ink:#f2f3f7;--suave:#9aa0b4;--linea:#1d1e28}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+header{padding:28px max(5vw,16px) 8px;max-width:1240px;margin:0 auto}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:800}
+header p{margin:0;color:var(--suave);max-width:70ch}
+.mesa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,56px);max-width:1000px;margin:0 auto;padding:24px max(5vw,16px) 48px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}
+figcaption{font-weight:600;font-size:18px;display:flex;gap:10px;align-items:baseline}
+figcaption small{color:var(--suave);font-weight:500;font-size:14px}
+.tel{width:100%;max-width:390px;border-radius:28px;overflow:hidden;border:1px solid var(--linea);box-shadow:0 30px 60px rgba(0,0,0,.55);cursor:zoom-in;background:#0b0b10;padding:0}
+.tel img{display:block;width:100%;height:auto}
+.tel:focus-visible{outline:3px solid #00e5ff;outline-offset:4px}
+ul{margin:0;padding-left:18px;color:var(--suave);font-size:15px;max-width:390px}
+li{margin:3px 0}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;overflow:auto;z-index:9}
+.zoom.abierto{display:block}
+.zoom img{display:block;width:min(1170px,100%);margin:0 auto;cursor:zoom-out}
+.cerrar{position:fixed;top:12px;right:12px;width:44px;height:44px;border-radius:22px;border:0;background:#1d1e28;color:#fff;font:600 20px Outfit,sans-serif;cursor:pointer}
+@media(max-width:600px){.mesa{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Perfil v3 y v4</h1>
+  <p>Las dos versiones de Figma, lado a lado. Tocá una para verla a tamaño completo.</p>
+</header>
+<main class="mesa">
+  <figure>
+    <button class="tel" data-src="v3.png" aria-label="Ver Perfil v3 en grande"><img src="v3.png" alt="Perfil v3"></button>
+    <figcaption>Perfil v3 <small>la de referencia</small></figcaption>
+    <ul>
+      <li>Carnet con escudo de nivel y EXP en pixel</li>
+      <li>Números y etiquetas en letra pixel</li>
+      <li>Globo colgado del mono con el mate</li>
+    </ul>
+  </figure>
+  <figure>
+    <button class="tel" data-src="v4.png" aria-label="Ver Perfil v4 en grande"><img src="v4.png" alt="Perfil v4"></button>
+    <figcaption>Perfil v4 <small>la nueva</small></figcaption>
+    <ul>
+      <li>Pase corto en alto contraste, con la gema al final de la EXP</li>
+      <li>HUD de arriba y cartel de la liga como en v3, con su letra pixel</li>
+      <li>Meta de la semana con el título adentro en verde, la gema y el globo crema</li>
+      <li>El resumen y las cifras en Outfit</li>
+      <li>El zócalo recto sin nombres, con la bola y el anillo de neón (andando en <code>prototipo-zocalo/</code>)</li>
+    </ul>
+  </figure>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Pantalla en grande">
+  <button class="cerrar" id="cerrar" aria-label="Cerrar">✕</button>
+  <img id="zoomImg" alt="">
+</div>
+<script>
+{
+  const zoom=document.getElementById('zoom'), img=document.getElementById('zoomImg');
+  const cerrar=()=>{zoom.classList.remove('abierto')};
+  for (const b of document.querySelectorAll('.tel')) b.addEventListener('click',()=>{img.src=b.dataset.src;img.alt=b.getAttribute('aria-label');zoom.classList.add('abierto');zoom.scrollTop=0;document.getElementById('cerrar').focus()});
+  document.getElementById('cerrar').addEventListener('click',cerrar);
+  img.addEventListener('click',cerrar);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
+}
+</script>
+</body>
+</html>

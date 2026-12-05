@@ -89,6 +89,9 @@ batería.
 
 ### Zócalo inferior — construido el 12/09/2026, de cinco desde el 26/10/2026
 
+> **Rediseño aprobado el 05/12/2026, todavía sin construir: ver §28** (barra recta sin nombres, un color por
+> sección, la bola que viaja y el anillo de neón). Lo que sigue describe el que está en el código.
+
 > **Hoy son cinco: GPS · JUEGOS · PERFIL · CHAT · MÁS** (lo social, parte 3, AD-62).
 > PERFIL es una persona azul (`#5b9cf2` con sombra `#2a5fb0`) y CHAT un globo de
 > diálogo **celeste** (`#35b8e8` / `#1a6f9a`) con tres puntos blancos, a dos tonos
@@ -649,6 +652,8 @@ completarse — la escala parece ir de rojo a violeta a dorado a celeste, aunque
 último es inferencia, no lectura segura.
 
 ## 14. La pantalla de Perfil — construida el 10/09/2026
+
+> **El Perfil v4 está aprobado desde el 05/12/2026 y todavía no se construyó: ver §28.**
 
 > **La banda celeste con trama de esta pantalla NO está aprobada** (usuario,
 > 13/09/2026: *"todavía no fue aprobado"*). El prototipo del §16 la reemplaza
@@ -1620,3 +1625,43 @@ conservan. Bocetos aprobados: `docs/diseno/prototipo-rebranding/bocetos.html` (A
 
 **Lo que no se tocó**: los textos (salvo el título del acceso y del camión del invitado), el cableado y lo que
 cada estado puede. Lo que sólo se ve en el teléfono: el reflejo (`-webkit-box-reflect`) y el desenfoque del vidrio.
+
+## 28. El Perfil v4 y el zócalo con anillo de neón — aprobados el 05/12/2026
+
+**Aprobados como diseño, no construidos.** Mandan sobre lo que dicen el §14 (Perfil), el §27 (el pase y el zócalo
+del rebranding) y el bloque del zócalo del §4 cuando choquen. El Perfil está en Figma (archivo
+`NMDMbSJgYT7N1QYyjDF9gC`, frame *Perfil v4*, al lado de *Perfil v3*) y exportado en
+`docs/diseno/prototipo-perfil-v3-v4/v4.png`; el zócalo, andando, en `docs/diseno/prototipo-zocalo/index.html`.
+
+**El Perfil v4** — de v3 se quedó con lo que el usuario nombró; lo demás es nuevo:
+
+- **El pase corto en alto contraste**: socio, nombre, nivel. Paleta `#FFFFFF #FFEA00 #FF3D00 #00E5FF #111111
+  #000800`, textura de tarjeta plastificada (brillo y canto), el nombre en **Outfit**, la chapa NIVEL amarilla, la
+  EXP en tramos cian con **la gema violeta al final**. El nombre y el nivel en letra de afiche (Unbounded Black,
+  itálica Atari) fueron *"baratísimos"*, y **los números pixel no van en el pase**.
+- **El HUD de arriba con los números en letra pixel** (racha, gemas, monedas) y el título PERFIL espaciado.
+- **Meta de la semana**: el título adentro en verde, *Hacé 1.200 km* en Outfit, la barra verde con **1.080 / 1.200 KM
+  en pixel**, la gema, el mono con el mate y **el globo crema** con la cola.
+- **El resumen**: cada etiqueta del color de su ícono, el **+ en verde** en su chapa, las cifras grandes en Outfit.
+- **El cartel violeta de la liga con el amarillo adentro** (trofeo y VER).
+
+**El zócalo** — doce vueltas el 04 y 05/12; lo que quedó:
+
+- **Barra recta a todo el ancho, 50 px, sin nombres**: los nombres ocupaban lugar y no cuadraban. No flota, no
+  tiene puntas redondas, no es una cápsula de vidrio.
+- **Un color por sección, a pleno**, sobre los dibujos de siempre a dos tonos: GPS `#00D4F0`, Juegos `#B57BFF`,
+  Perfil `#FF8A2A`, Chat `#FF5FAE`, Más `#FFD93D`. Nada apagado: el gris en las no elegidas se rechazó.
+- **La elegida sube a una bola** de 38 px que asoma **sólo 6 px** sobre la barra (con 12 era demasiado); la barra se
+  le abre por debajo con 4 px de aire. Al cambiar de sección **la bola viaja** con entrada y salida suaves (420 ms
+  más 90 por casillero) y el hueco la sigue.
+- **El anillo de neón** (referencia: el pin de Pinterest 995295586405472714): un cometa del color de la sección que
+  **gira constante**, una vuelta cada 2,6 s, con **la punta blanca encandilante** y **la cola que se apaga antes de
+  cerrar la vuelta**. La cola es **un degradé cónico continuo**: capas de trazos de distinto largo dejaban escalones
+  a la vista. **Resplandor corto** (1,5 y 3 px). Rechazado: la pista de luz fija debajo, el halo que late
+  (prende, queda, apaga) y el filo cónico de 3 px que giraba en la versión flotante.
+- Con `prefers-reduced-motion`, el anillo queda quieto y la bola salta sin viajar.
+
+**Lo que choca con el código, y hay que resolver al construirlo**: `dock.js` y `dock.test.mjs` fijan el zócalo de
+64 px con nombres, el recuadro del activo y la prohibición de verde y rojo en sus dibujos (los cinco colores nuevos
+no los usan, pero el test y el §4 hablan del celeste y el azul de antes). La regla de colores reservados rige sólo
+en el GPS desde el 02/12/2026, y **el zócalo no se ve en el GPS**.
