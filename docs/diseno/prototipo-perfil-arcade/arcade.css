@@ -1,0 +1,168 @@
+/* ================= el perfil arcade, segunda vuelta: los motivos a un susurro, el espejo en cada pieza ================= */
+
+/* ---------- el fondo ---------- */
+.tel.arc { background: #04050d; }
+.arc-fondo { background: radial-gradient(120% 64% at 50% 0%, color-mix(in srgb, var(--tono) 16%, #0a0f2a) 0%, #070a1c 42%, #04050d 80%); }
+.arc-estrellas { position: absolute; left: 0; top: 0; width: 1.5px; height: 1.5px; z-index: 0; border-radius: 50%; }
+.arc-vineta { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(130% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.arc-globo-grande { position: absolute; left: 20px; top: 136px; z-index: 1; opacity: .32; }
+.arc-globo-chico { position: absolute; right: -40px; top: 250px; z-index: 1; opacity: .18; }
+/* la grilla: líneas de un píxel, del tono de la pantalla, que se apagan hacia el horizonte */
+.arc-piso { position: absolute; left: 0; right: 0; bottom: 64px; height: 230px; z-index: 1; overflow: hidden; pointer-events: none; perspective: 260px; perspective-origin: 50% 0;
+  -webkit-mask: linear-gradient(transparent, #000 60%); mask: linear-gradient(transparent, #000 60%); }
+.arc-piso::before { content: ""; position: absolute; left: 12%; right: 12%; top: 0; height: 1px; z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--tono), transparent); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--tono) 40%, transparent); opacity: .6; }
+/* el plano va inclinado y la grilla se desliza adentro con transform: el compositor la mueve sin repintar, y va lenta */
+.arc-piso-plano { position: absolute; left: -60%; right: -60%; top: 0; height: 230px; transform-origin: top; transform: rotateX(72deg); overflow: hidden; }
+.arc-piso-grilla { position: absolute; left: 0; right: 0; top: -32px; height: 262px; opacity: .11; will-change: transform;
+  background: repeating-linear-gradient(90deg, var(--tono) 0 1px, transparent 1px 32px), repeating-linear-gradient(0deg, var(--tono) 0 1px, transparent 1px 32px);
+  animation: arc-corre 9s linear infinite; }
+@keyframes arc-corre { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 32px, 0); } }
+@media (prefers-reduced-motion: reduce) { .arc-piso-grilla, .arc-cursor { animation: none; } }
+
+/* la sala del hangar: en los márgenes y la cabecera, apagada */
+.arc-sala { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; opacity: .5; pointer-events: none; }
+.arc-resplandor { position: absolute; left: 0; right: 0; bottom: 64px; height: 200px; z-index: 0; pointer-events: none;
+  background: linear-gradient(0deg, color-mix(in srgb, #2fd6c0 16%, transparent), transparent); }
+/* la cápsula: el gorila al centro, entre dos pantallas de tubo, con un halo como de vidrio de laboratorio */
+.arc-capsula { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 14px; margin-top: 4px; }
+.arc-capsula::before { content: ""; position: absolute; left: 50%; bottom: -6px; width: 150px; height: 120px; transform: translateX(-50%); z-index: -1;
+  background: radial-gradient(50% 50% at 50% 60%, color-mix(in srgb, var(--tono) 26%, transparent), transparent 70%); }
+.arc-monitor { width: 44px; height: auto; margin-bottom: 8px; opacity: .78; image-rendering: pixelated; }
+.arc-cursor { animation: arc-titila 1.6s steps(1) infinite; }
+@keyframes arc-titila { 50% { opacity: 0; } }
+.arc-globo-abajo { align-self: center; max-width: 260px; text-align: center; min-height: 0; margin-top: 2px; }
+.arc-globo-abajo::before { left: 50%; top: -5px; margin: 0 0 0 -4.5px; transform: rotate(135deg); }
+
+/* ---------- las letras: dos cromos y una etiqueta ---------- */
+.cr { display: inline-block; font-family: Inter, system-ui, sans-serif; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* el metal: luz arriba, la línea de horizonte a la mitad y el rebote abajo */
+.cr-calido { font-style: italic; font-weight: 900; letter-spacing: -.035em; padding-right: .08em;
+  background-image: linear-gradient(180deg, #fffaf0 0%, #ffe2b0 34%, #ffb36a 49%, #8a3418 50.5%, #d4602e 60%, #ffb06a 82%, #ffe7c4 100%);
+  filter: drop-shadow(0 1px 0 rgba(60,10,10,.9)) drop-shadow(0 6px 14px rgba(255,120,60,.18)); }
+.cr-frio { background-image: linear-gradient(180deg, #ffffff 0%, #e6f6ff 40%, #9fd6f5 49%, #34587a 50.5%, #6aa8d0 62%, #cdeeff 86%, #ffffff 100%);
+  filter: drop-shadow(0 1px 0 rgba(0,10,30,.85)); }
+.cr-oro { font-weight: 800; background-image: linear-gradient(180deg, #fffbea 0%, #ffe9b0 38%, #ffcf6a 49%, #7a5214 50.5%, #c99232 62%, #ffe4a0 86%, #fff6d8 100%);
+  filter: drop-shadow(0 1px 0 rgba(40,20,0,.85)); }
+.tec { font-family: 'Space Mono', monospace; font-weight: 700; font-size: 9.5px; letter-spacing: .24em; text-transform: uppercase; line-height: 1;
+  color: color-mix(in srgb, var(--t, var(--tono)) 62%, #ffffff); opacity: .9; }
+
+/* ---------- el vidrio con el espejo de su tono ---------- */
+.vidrio.arc-espejo { --acento: var(--t); border: .5px solid color-mix(in srgb, var(--t) 34%, rgba(255,255,255,.08));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--t) 11%, transparent) 0%, transparent 38%),
+    linear-gradient(0deg, color-mix(in srgb, var(--t) 6%, transparent) 0%, transparent 30%),
+    rgba(12, 16, 32, .66);
+  box-shadow: 0 18px 36px -20px rgba(0,0,0,.9), 0 0 0 .5px rgba(255,255,255,.04) inset, 0 0 24px -16px var(--t); }
+.vidrio.arc-espejo::before { left: 18%; right: 18%; height: 1px; filter: none; opacity: .85;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--t) 80%, #fff), transparent); }
+.vidrio.arc-espejo::after { background: linear-gradient(112deg, rgba(255,255,255,.075) 0%, rgba(255,255,255,.02) 26%, transparent 27%, transparent 62%, rgba(255,255,255,.025) 63%, transparent 74%); }
+
+/* ---------- la teja de los íconos: el glifo blanco sobre su color, con un canto de metal ---------- */
+.arc-teja { width: 32px; height: 32px; flex: none; border-radius: 9px; display: grid; place-items: center; position: relative;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 78%, #fff) 0%, var(--c) 48%, color-mix(in srgb, var(--c) 62%, #000) 100%);
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.35) inset, 0 1px 0 rgba(255,255,255,.45) inset, 0 4px 10px -4px color-mix(in srgb, var(--c) 70%, #000); }
+.arc-teja svg { width: 17px; height: 17px; fill: #fff; filter: drop-shadow(0 .5px .5px rgba(0,0,0,.35)); }
+
+/* ---------- 1 · arriba ---------- */
+.arc-p1 { gap: 12px; }
+.arc-p1 > *, .arc-p2 > *, .arc-p3 > * { position: relative; z-index: 2; }
+.arc-cab { display: flex; align-items: flex-start; justify-content: space-between; }
+.arc-redondo { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(12,16,32,.6); border: .5px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(16px); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset; }
+.arc-redondo svg { width: 17px; height: 17px; fill: var(--ink); opacity: .9; }
+.arc-alias { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 2px; }
+.arc-alias .tec { --t: var(--tono); }
+.arc-nombre { font-size: 36px; }
+.arc-sub { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.arc .pase-en-tel { transform: scale(.8); height: 346px; margin-top: -10px; }
+.arc .pase-pista { display: none; }
+.arc .pase-tarjeta { box-shadow: 0 0 0 .5px rgba(207,162,255,.6), 0 22px 40px -18px rgba(0,0,0,.9), 0 0 34px -14px rgba(185,140,255,.7) !important; }
+.arc-marcador { display: grid; grid-template-columns: 1fr .5px 1fr; align-items: center; padding: 12px 0 11px; margin-top: -4px; }
+.arc-marcador > i { align-self: stretch; background: linear-gradient(transparent, rgba(255,255,255,.14), transparent); }
+.arc-marcador > div { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.arc-cifra { font-size: 26px; }
+.arc-marcador small { font-size: 11px; color: var(--ink-3); }
+.arc-acciones { gap: 10px; }
+.arc-uno { height: 50px; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(180deg, #9be6ff 0%, #52c8f4 46%, #2aa6df 52%, #2fb4ea 100%);
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.45) inset, 0 1px 0 rgba(255,255,255,.6) inset, 0 10px 24px -10px rgba(50,204,254,.7); }
+.arc-uno svg { width: 18px; height: 18px; fill: #062030; }
+.arc-cuadro { width: 50px; height: 50px; flex: none; border-radius: 14px; display: grid; place-items: center; background: rgba(12,16,32,.6); border: .5px solid rgba(255,255,255,.16); }
+.arc-cuadro svg { width: 20px; height: 20px; fill: var(--accion); }
+
+/* ---------- 2 · resumen y logros ---------- */
+.arc-p2 { gap: 12px; padding-left: 22px; padding-right: 22px; }
+.arc-masc { display: flex; justify-content: center; align-items: center; gap: 8px; margin: -2px 0 -2px; }
+.masc canvas { display: block; image-rendering: pixelated; cursor: pointer; filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); }
+.arc-globo-dice { position: relative; max-width: 168px; padding: 10px 12px; border-radius: 14px; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--ink);
+  background: rgba(12,16,32,.72); border: .5px solid color-mix(in srgb, var(--tono) 40%, rgba(255,255,255,.1)); backdrop-filter: blur(16px); box-shadow: 0 12px 28px -16px rgba(0,0,0,.9); }
+.arc-globo-dice::before { content: ""; position: absolute; left: -5px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; transform: rotate(45deg); background: rgba(12,16,32,.9);
+  border-left: .5px solid color-mix(in srgb, var(--tono) 40%, rgba(255,255,255,.1)); border-bottom: .5px solid color-mix(in srgb, var(--tono) 40%, rgba(255,255,255,.1)); }
+[data-dice] { transition: opacity .2s; }
+[data-dice].cambia { opacity: 0; }
+.arc-sec { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.arc-sec .tec { --t: var(--tono); }
+.arc-filo { flex: 1; height: .5px; background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 50%, transparent), transparent); }
+.arc-marca { display: flex; align-items: center; gap: 2px; opacity: .55; }
+.arc-marca i { width: 5px; height: 3px; background: var(--tono); }
+.arc-marca i + i { width: 2px; }
+.arc-marca b { width: 3px; height: 3px; border-radius: 50%; background: var(--tono); margin-left: 2px; }
+.arc-sec a { font-size: 12px; font-weight: 600; color: var(--accion); }
+.arc-fichas { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.arc-ficha { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 18px; }
+.arc-ficha > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.arc-valor { font-size: 19px; }
+.arc-ficha small { font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
+.arc-vitrina { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 6px 14px; border-radius: 20px; }
+.arc-vitrina-piso { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; pointer-events: none; opacity: .14;
+  background: repeating-linear-gradient(90deg, #cfa2ff 0 .5px, transparent .5px 22px), repeating-linear-gradient(0deg, #cfa2ff 0 .5px, transparent .5px 12px);
+  -webkit-mask: linear-gradient(transparent, #000); mask: linear-gradient(transparent, #000); }
+.arc-logro { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+.arc-logro img { width: 74px; filter: drop-shadow(0 10px 10px rgba(0,0,0,.55)); -webkit-box-reflect: below -4px linear-gradient(transparent 70%, rgba(255,255,255,.16)); }
+.arc-logro small { font-size: 11px; line-height: 1.25; color: var(--ink-2); font-weight: 500; min-height: 28px; margin-top: 6px; }
+.arc-logro .arc-tramos { width: 60%; }
+.arc-tramos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
+.arc-tramos i { height: 3px; border-radius: 2px; background: rgba(255,255,255,.09); }
+.arc-tramos i.on { background: linear-gradient(90deg, color-mix(in srgb, var(--c, var(--t)) 70%, #fff), var(--c, var(--t))); box-shadow: 0 0 4px color-mix(in srgb, var(--c, var(--t)) 60%, transparent); }
+
+/* ---------- 3 · completar, nivel y metas ---------- */
+.arc-p3 { gap: 12px; }
+.arc-completar { display: flex; align-items: center; gap: 6px; padding: 10px 14px 10px 6px; }
+.arc-completar .masc { flex: none; }
+.arc-completar b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.arc-completar p { margin: 3px 0 10px; font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.arc-uno-chico { height: 38px; font-size: 15px; border-radius: 11px; }
+.arc-nivel { padding: 14px 14px 13px; }
+.arc-nivel-arriba { display: flex; align-items: center; gap: 14px; }
+.arc-anillo { position: relative; width: 96px; height: 96px; flex: none; }
+.arc-anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.arc-anillo .pista { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 6; }
+.arc-anillo .arco { fill: none; stroke: url(#anillo-oro); stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(255,200,110,.45)); }
+.arc-anillo-centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.arc-anillo-centro .tec { font-size: 8px; }
+.arc-nivel-num { font-size: 40px; }
+.arc-nivel-datos { display: flex; flex-direction: column; gap: 5px; }
+.arc-proximo { font-size: 21px; }
+.arc-nivel-cifra { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.arc-nivel-cifra strong { color: var(--ink); font-weight: 700; font-size: 14px; }
+.arc-nivel-falta { font-size: 12px; font-weight: 600; color: #ffd27a; }
+.arc-nivel-pie { margin-top: 12px; padding-top: 11px; border-top: .5px solid rgba(255,255,255,.08); }
+.arc-nivel-pie-cab { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); margin-bottom: 7px; }
+.arc-nivel-pie b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.arc-nivel-pie .arc-tramos i { height: 4px; }
+.arc-metas { padding: 2px 0; }
+.arc-meta { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+.arc-meta + .arc-meta { border-top: .5px solid rgba(255,255,255,.07); }
+.arc-meta-txt { flex: 1; min-width: 0; }
+.arc-meta-fila { display: flex; justify-content: space-between; align-items: baseline; }
+.arc-meta-fila b { font-size: 15px; font-weight: 600; }
+.arc-meta-fila span { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.arc-meta-fila strong { color: var(--ink); font-size: 13.5px; }
+.arc-meta-txt small { display: block; font-size: 12px; color: var(--ink-2); margin: 1px 0 7px; }
+
+/* el zócalo, con el filo en el tono de la pantalla */
+.arc .zocalo-barra { background: rgba(6,8,18,.86); border-top: .5px solid rgba(255,255,255,.1); }
+.arc .zocalo-barra::before { opacity: .35; }
+.arc-uno { width: auto; flex: 1; }
+.arc-globo-grande { opacity: .26; }

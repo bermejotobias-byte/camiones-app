@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Perfil, sobre metal de camión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: diseño de prueba de la dirección del 04/12: sobrio y cálido como Duolingo, camionero argentino; el pixel art es sólo el mono.
+IDEA: el Perfil terminado sobre chapa de camión: un pase de verdad colgado de su cinta, tarjetas hundibles, el gorila que asoma con el mate.
+PICTURE: el teléfono abre el perfil en secuencia (pase, nivel, resumen, logros) y queda vivo: el pase se hamaca, el mono parpadea y toma mate.
+COLOUR and TYPE: chapa gris fría apagada; tarjetas blancas con canto inferior; celeste, índigo y violeta de la app; Nunito, y Space Mono sólo en el número de socio y la patente.
+LAYOUT: teléfono a la izquierda; a la derecha el metal, el sonido y lo que se prueba (en el celular, apilados).
+*/
+:root{color-scheme:dark;--ink:#eef2f7;--mute:#a9b2c0;--cel:#35b8e8;--celo:#1f86b3;--cel-t:#1b8dbf;--ind:#5b6cf0;--indo:#3a46b8;--vio:#a97bf0;--vioo:#7148c2;--tinta:#1d2430;--gris:#6b7686;--filo:#e2e7ee;--canto:#cfd6e0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#22262d;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.in{max-width:1120px;margin:0 auto}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.05;margin:0 0 10px;font-weight:900;text-wrap:balance}
+.band>.in>p{margin:0 0 10px;max-width:64ch;color:var(--mute)}
+button{font:inherit;color:inherit}
+.lado{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:22px;align-items:start}
+@media(max-width:820px){.lado{grid-template-columns:1fr}.lado>.tel-caja{justify-self:center;width:100%;max-width:380px}}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* ---------- el teléfono ---------- */
+.tel{position:relative;aspect-ratio:9/19;border-radius:38px;overflow:hidden;border:3px solid #3a404b;box-shadow:0 24px 60px rgba(0,0,0,.5);isolation:isolate;background:#3b4048}
+.metal{position:absolute;inset:-12px;z-index:0}
+.metal svg{position:absolute;inset:0;width:100%;height:100%}
+.velo{position:absolute;inset:0;z-index:1;pointer-events:none}
+.scroll{position:absolute;inset:0 0 64px;z-index:2;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:0 14px 26px}
+.scroll::-webkit-scrollbar{display:none}
+
+.cab{display:flex;align-items:center;gap:10px;padding:18px 2px 4px}
+.cab b{font-size:24px;font-weight:900;color:#fff;letter-spacing:-.01em;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.cab .ico{margin-left:auto;display:flex;gap:8px}
+.ibtn{width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);display:grid;place-items:center;border:1px solid rgba(255,255,255,.16);cursor:pointer}
+.ibtn:active{transform:translateY(1px)}
+
+/* entrada en secuencia: cada bloque sube de a uno */
+.sube{opacity:0;transform:translateY(14px)}
+.sube.ve{animation:sube .42s cubic-bezier(.2,.9,.3,1.15) forwards}
+@keyframes sube{to{opacity:1;transform:none}}
+
+/* ---------- el pase, colgado de su cinta ---------- */
+.pase-zona{position:relative;padding-top:42px;perspective:900px}
+.cinta{position:absolute;left:50%;top:-24px;width:30px;height:78px;transform:translateX(-50%);border-radius:0 0 5px 5px;
+ background:linear-gradient(90deg,rgba(0,0,0,.18),transparent 20%,transparent 80%,rgba(0,0,0,.18)),repeating-linear-gradient(180deg,#2f80ee 0 14px,#2a72d8 14px 16px);box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.cinta::after{content:"TBF";position:absolute;left:50%;top:24px;transform:translateX(-50%) rotate(90deg);font:900 9px Nunito;letter-spacing:.2em;color:rgba(255,255,255,.75)}
+.mosqueton{position:absolute;left:50%;top:44px;width:40px;height:16px;transform:translateX(-50%);border-radius:9px;background:linear-gradient(#f2f5f8,#a3acb8 60%,#c9d0d9);box-shadow:0 2px 3px rgba(0,0,0,.4),inset 0 -2px 0 rgba(0,0,0,.15);z-index:3}
+.hamaca{perspective:900px;transform-origin:50% -46px;animation:hamaca 5.5s ease-in-out infinite}
+@keyframes hamaca{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(.9deg)}}
+.pase{position:relative;height:262px;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.1,.2,1);cursor:pointer}
+.pase.vuelta{transform:rotateY(180deg)}
+.cara-p{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;color:var(--tinta);border-radius:22px;overflow:hidden;
+ border:2px solid var(--filo);border-bottom:5px solid var(--canto);box-shadow:0 18px 34px rgba(0,0,0,.28)}
+.dorso{transform:rotateY(180deg)}
+.franja{height:46px;display:flex;align-items:center;gap:8px;padding:0 14px;background:linear-gradient(100deg,#2b7fd6,#35b8e8 70%,#5fcaf0);color:#fff;position:relative}
+.franja::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.08) 0 2px,transparent 2px 9px)}
+.franja .marca{font:900 17px Nunito;letter-spacing:.06em;background:#fff;color:#2b7fd6;border-radius:7px;padding:0 6px;line-height:22px;position:relative;z-index:1}
+.franja small{margin-left:auto;font-size:10.5px;font-weight:900;letter-spacing:.16em;opacity:.92;position:relative;z-index:1}
+.franja .agujero{margin-left:auto;width:34px;height:8px;border-radius:5px;background:rgba(0,0,0,.25);position:relative;z-index:1}
+.pase-cuerpo{display:flex;gap:14px;padding:14px 14px 0}
+.foto{flex:none;width:104px;height:112px;border-radius:16px;overflow:hidden;position:relative;background:linear-gradient(#d4f1fd,#a4dcf5);border:2px solid #bfe3f4}
+.foto::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,transparent 1px 6px)}
+.foto canvas{position:absolute;left:-14px;top:0;width:129px;height:130px}
+.quien{padding-top:2px}
+.quien .alias{margin:0;font-size:25px;line-height:1.05;font-weight:900;letter-spacing:-.01em}
+.campo{margin-top:7px}
+.campo small{display:block;font-size:10px;font-weight:900;letter-spacing:.14em;color:#8a94a4}
+.campo b{font:700 15px 'Space Mono',monospace;letter-spacing:.06em;color:#2b3442}
+.chip-n{display:inline-flex;align-items:center;gap:6px;margin-top:9px;background:#f1ebfe;color:var(--vioo);border-radius:10px;padding:3px 10px 3px 4px;font-weight:900;font-size:13px}
+.chip-n i{width:20px;height:20px;border-radius:7px;background:var(--vio);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px}
+.cifras{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid #eef1f5}
+.cifras button{background:none;border:0;padding:9px 0 10px;cursor:pointer;text-align:center}
+.cifras button+button{border-left:2px solid #eef1f5}
+.cifras b{display:block;font-size:19px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.cifras small{font-size:11.5px;font-weight:800;color:#7d8797}
+/* el dorso: tu camión */
+.dorso .franja{background:linear-gradient(100deg,#3a46b8,#5b6cf0 70%,#7d8af5)}
+.camion-zona{height:98px;margin:10px 14px 0;border-radius:14px;background:linear-gradient(#eef3fb,#dfe7f3);position:relative;overflow:hidden}
+.camion-zona::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:#c9d3e1}
+.camion-zona svg{position:absolute;left:50%;bottom:6px;transform:translateX(-50%) scale(.86);transform-origin:50% 100%;z-index:1}
+.ficha-camion{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:10px 14px 0}
+.ficha-camion b{display:block;font-size:14px;font-weight:900;line-height:1.15}
+.ficha-camion small{font-size:10px;font-weight:900;letter-spacing:.12em;color:#8a94a4}
+.patente{display:inline-block;font:700 13px 'Space Mono',monospace;letter-spacing:.08em;border:2px solid #2b3442;border-radius:6px;padding:0 6px;background:#fff;margin-top:2px}
+.pista{position:absolute;right:14px;bottom:8px;font-size:11px;font-weight:800;color:#9aa3b0}
+
+/* ---------- botones con canto ---------- */
+.fila-btn{display:flex;gap:10px;margin-top:14px}
+.b{border:0;border-radius:16px;min-height:50px;padding:0 16px;font-weight:900;font-size:15px;letter-spacing:.06em;cursor:pointer;transition:transform .06s,box-shadow .06s}
+.b:active{transform:translateY(3px)}
+.b-uno{background:var(--cel);color:#fff;box-shadow:0 4px 0 var(--celo)}
+.b-uno:active{box-shadow:0 1px 0 var(--celo)}
+.b-dos{background:#fff;color:var(--cel-t);box-shadow:0 4px 0 var(--canto);border:2px solid var(--filo)}
+.b-dos:active{box-shadow:0 1px 0 var(--canto)}
+.b-ancho{flex:1}
+.b-cuadro{width:50px;padding:0;display:grid;place-items:center}
+
+/* ---------- secciones ---------- */
+.etq{font-size:12.5px;font-weight:900;letter-spacing:.15em;color:#e1e5eb;margin:24px 4px 9px;display:flex;justify-content:space-between;align-items:center;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.etq button{background:none;border:0;padding:0;color:#bfe9ff;font-weight:900;font-size:12.5px;letter-spacing:.1em;cursor:pointer}
+.tj{position:relative;background:#fff;color:var(--tinta);border-radius:22px;border:2px solid var(--filo);border-bottom:5px solid var(--canto);overflow:hidden}
+
+/* nivel, con el gorila asomando desde la esquina */
+.nivel-caja{position:relative;margin-top:50px}
+.nivel{padding:16px 16px 16px;min-height:186px}
+.nivel .rot{font-size:11.5px;font-weight:900;letter-spacing:.13em;color:#8a94a4}
+.nivel h3{margin:1px 0 0;font-size:25px;font-weight:900;line-height:1.1;letter-spacing:-.01em}
+.nivel .sub{font-size:14px;font-weight:800;color:var(--gris);margin-right:118px}
+.cromo{position:relative;height:26px;border-radius:999px;background:#e4e9f0;margin:14px 104px 0 0;overflow:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.05)}
+.cromo i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(#c6ecff,#6fcdf3 38%,#35b8e8 52%,#2a9fd1 70%,#86d6f6);width:0;transition:width 1.1s cubic-bezier(.3,.8,.3,1)}
+.cromo i::after{content:"";position:absolute;left:10px;right:10px;top:5px;height:4px;border-radius:9px;background:rgba(255,255,255,.55)}
+.cromo span{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:13px;color:#2b3442;font-variant-numeric:tabular-nums}
+.tramos{display:flex;gap:4px;margin:10px 104px 0 0}
+.tramos i{flex:1;height:8px;border-radius:4px;background:#e4e9f0;transition:background .2s}
+.tramos i.ya{background:var(--vio)}
+.tramos i.ahora{background:linear-gradient(90deg,var(--vio) 50%,#e4e9f0 50%)}
+.proximo{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;font-weight:800;color:var(--gris)}
+.proximo b{color:var(--tinta)}
+.esquina{position:absolute;right:-34px;bottom:-40px;transform-origin:70% 100%;transform:translateY(95%) rotate(-14deg)}
+.esquina.dentro{animation:asoma .4s steps(4,end) forwards}
+@keyframes asoma{to{transform:translateY(0) rotate(-14deg)}}
+.globito{position:absolute;right:10px;top:-44px;background:#fff;color:var(--tinta);border-radius:15px;padding:7px 12px;font-weight:900;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.22);opacity:0;transform:translateY(5px);transition:opacity .2s,transform .2s;white-space:nowrap}
+.globito::after{content:"";position:absolute;right:52px;bottom:-9px;border-left:10px solid transparent;border-top:10px solid #fff;transform:skewX(-20deg)}
+.globito.ve{opacity:1;transform:none}
+
+/* resumen 2 x 2 */
+.resumen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dato{display:flex;gap:10px;align-items:center;padding:12px;border-radius:18px}
+.dato .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+.dato b{display:block;font-size:19px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.dato small{font-size:12px;font-weight:800;color:#7d8797;line-height:1.2;display:block}
+
+/* logros */
+.logros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:14px 8px 12px}
+.ins{text-align:center;font-size:11.5px;font-weight:900;color:#5b6575;background:none;border:0;padding:0;cursor:pointer}
+.ins svg{width:54px;height:62px;display:block;margin:0 auto 5px;transition:transform .15s}
+.ins:active svg{transform:scale(.92)}
+.ins.no{color:#a2aab6}
+
+/* zócalo */
+.zocalo{position:absolute;left:0;right:0;bottom:0;height:64px;z-index:4;display:grid;grid-template-columns:repeat(5,1fr);place-items:center;background:rgba(24,28,35,.94);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.1)}
+.zocalo span{width:50px;height:44px;border-radius:13px;display:grid;place-items:center}
+.zocalo span.si{border:2.5px solid rgba(53,184,232,.6);background:rgba(53,184,232,.14)}
+
+/* el aviso chico de abajo (al tocar un logro o una cifra) */
+.toast{position:absolute;left:16px;right:16px;bottom:76px;z-index:5;background:#fff;color:var(--tinta);border-radius:16px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.ve{opacity:1;transform:none}
+
+/* ---------- el costado ---------- */
+.costado h2{margin:0 0 8px;font-size:20px;font-weight:900}
+.metales{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.metal-op{display:flex;align-items:center;gap:10px;background:#2b3038;border:2px solid #39404b;border-radius:14px;padding:6px 12px 6px 6px;cursor:pointer;font-weight:800}
+.metal-op[aria-pressed=true]{border-color:var(--cel);background:#283543}
+.metal-op .mini{width:38px;height:38px;border-radius:9px;overflow:hidden;position:relative}
+.metal-op .mini svg{position:absolute;inset:0;width:100%;height:100%}
+.desliz{display:flex;align-items:center;gap:12px;margin:4px 0 14px;font-weight:800;color:#d9dee6;font-size:15px}
+.desliz input{flex:1;accent-color:var(--cel)}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.acciones .b{min-height:46px}
+.b-osc{background:transparent;color:var(--ink);border:2px solid #4a5160}
+.pruebas{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.pruebas li{background:#2b3038;border:1px solid #39404b;border-radius:16px;padding:12px 14px}
+.pruebas b{color:#fff;font-size:15.5px}
+.pruebas span{display:block;color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- los metales, dibujados una vez -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <filter id="grano" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="r"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .22"/></feComponentTransfer><feBlend in2="SourceGraphic" mode="overlay"/></filter>
+  <filter id="cepillo" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".004 .9" numOctaves="2" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 .55  0 0 0 0 .58  0 0 0 0 .63  0 0 0 .9 0"/></filter>
+  <filter id="suave"><feGaussianBlur stdDeviation=".7"/></filter>
+  <g id="lagrima"><rect x="-8" y="-2.4" width="16" height="4.8" rx="2.4" fill="#5d636c"/><rect x="-8" y="-2.4" width="16" height="3" rx="1.5" fill="#a9b0ba"/></g>
+  <pattern id="semilla" width="34" height="34" patternUnits="userSpaceOnUse">
+   <rect width="34" height="34" fill="#7c838d"/>
+   <use href="#lagrima" transform="translate(9 9) rotate(45)"/><use href="#lagrima" transform="translate(26 26) rotate(45)"/>
+   <use href="#lagrima" transform="translate(26 9) rotate(-45)"/><use href="#lagrima" transform="translate(9 26) rotate(-45)"/>
+  </pattern>
+  <pattern id="canal" width="28" height="200" patternUnits="userSpaceOnUse">
+   <rect width="28" height="200" fill="#737a84"/><rect width="10" height="200" fill="#8a919b"/><rect x="10" width="3" height="200" fill="#a6adb7"/><rect x="13" width="9" height="200" fill="#656c76"/><rect x="22" width="2" height="200" fill="#575d66"/>
+  </pattern>
+  <pattern id="remaches" width="28" height="200" patternUnits="userSpaceOnUse">
+   <rect y="96" width="28" height="10" fill="#5f6670"/><rect y="96" width="28" height="2" fill="#9ba2ac"/><circle cx="14" cy="101" r="3.2" fill="#4c525a"/><circle cx="13.3" cy="100.2" r="2.2" fill="#c3c9d1"/>
+  </pattern>
+  <linearGradient id="brillo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+  <!-- el escudo de los logros -->
+  <path id="escudo" d="M27 3 50 11v20c0 15-10 24-23 29C14 55 4 46 4 31V11Z"/>
+ </defs>
+</svg>
+<template id="m-semilla"><svg preserveAspectRatio="none"><g filter="url(#suave)"><rect width="100%" height="100%" fill="url(#semilla)" filter="url(#grano)"/></g><rect width="100%" height="100%" fill="url(#brillo)"/></svg></template>
+<template id="m-cepillado"><svg preserveAspectRatio="none"><rect width="100%" height="100%" fill="#8b929c"/><rect width="100%" height="100%" filter="url(#cepillo)"/><rect width="100%" height="100%" fill="url(#brillo)"/></svg></template>
+<template id="m-remachada"><svg preserveAspectRatio="none"><g filter="url(#suave)"><rect width="100%" height="100%" fill="url(#canal)" filter="url(#grano)"/><rect width="100%" height="100%" fill="url(#remaches)"/></g><rect width="100%" height="100%" fill="url(#brillo)"/></svg></template>
+
+<section class="band"><div class="in">
+<h1>El Perfil, sobre metal de camión</h1>
+<p>El esqueleto aprobado, ya diseñado para probar la dirección: chapa de camión apagada de fondo, tarjetas blancas con su canto como en Duolingo, un pase de verdad colgado de su cinta, y el pixel art sólo en el mono. Se abre en secuencia y queda vivo. Tocá el pase, las cifras y los logros.</p>
+
+<div class="lado">
+ <div class="tel-caja">
+  <div class="tel" id="tel">
+   <div class="metal" id="metal"></div><div class="velo" id="velo"></div>
+   <div class="scroll" id="scroll">
+    <div class="cab sube" data-o="0"><b>Perfil</b><div class="ico">
+     <button class="ibtn" aria-label="Compartir tu perfil" data-t="Tu enlace: tbf.ar/u/1248"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M18 16a3 3 0 0 0-2.2 1l-7-4a3 3 0 0 0 0-2l7-4A3 3 0 1 0 15 5l-7 4a3 3 0 1 0 0 6l7 4A3 3 0 1 0 18 16Z"/></svg></button>
+     <button class="ibtn" aria-label="Configuración" data-t="Configuración"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.6a7 7 0 0 0 1.7-1l2.4 1 2-3.4ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
+    </div></div>
+
+    <div class="pase-zona sube" data-o="1"><div class="cinta"></div><div class="mosqueton"></div>
+     <div class="hamaca"><div class="pase" id="pase" role="button" tabindex="0" aria-label="Tu pase: tocá para darlo vuelta">
+      <div class="cara-p">
+       <div class="franja"><span class="marca">TBF</span><small>PASE DE CAMIONERO</small></div>
+       <div class="pase-cuerpo">
+        <div class="foto"><canvas id="busto" width="129" height="130"></canvas></div>
+        <div class="quien">
+         <h2 class="alias">ElTano</h2>
+         <div class="campo"><small>SOCIO</small><b><span style="font-family:Nunito;font-weight:900">N.º </span>001.248</b></div>
+         <div class="chip-n"><i>2</i>Repartidor</div>
+        </div>
+       </div>
+       <div class="cifras">
+        <button data-t="Seguís a 12 camioneros"><b data-n="12">0</b><small>Siguiendo</small></button>
+        <button data-t="Te siguen 18 camioneros"><b data-n="18">0</b><small>Seguidores</small></button>
+        <button data-t="7 amigos: se siguen los dos"><b data-n="7">0</b><small>Amigos</small></button>
+       </div>
+      </div>
+      <div class="cara-p dorso">
+       <div class="franja"><span class="marca" style="color:#3a46b8">TBF</span><small>MI CAMIÓN</small></div>
+       <div class="camion-zona">
+        <svg width="220" height="92" viewBox="0 0 220 92" aria-hidden="true">
+         <rect x="6" y="6" width="132" height="62" rx="5" fill="#f4f6fa" stroke="#2b3442" stroke-width="3"/>
+         <rect x="6" y="6" width="132" height="10" fill="#5b6cf0"/>
+         <g stroke="#cdd5e1" stroke-width="2"><path d="M30 18v48M54 18v48M78 18v48M102 18v48M126 18v48"/></g>
+         <path d="M142 24h34c8 0 12 4 15 10l9 16v18h-58Z" fill="#35b8e8" stroke="#2b3442" stroke-width="3" stroke-linejoin="round"/>
+         <path d="M150 30h22c4 0 7 2 9 6l6 10h-37Z" fill="#d9f3ff" stroke="#2b3442" stroke-width="2.5" stroke-linejoin="round"/>
+         <rect x="194" y="56" width="10" height="6" rx="2" fill="#ffd68a" stroke="#2b3442" stroke-width="2"/>
+         <rect x="4" y="66" width="200" height="6" rx="2" fill="#3c4553"/>
+         <g fill="#2b3442"><circle cx="36" cy="74" r="12"/><circle cx="62" cy="74" r="12"/><circle cx="172" cy="74" r="12"/></g>
+         <g fill="#c3cad5"><circle cx="36" cy="74" r="5"/><circle cx="62" cy="74" r="5"/><circle cx="172" cy="74" r="5"/></g>
+        </svg>
+       </div>
+       <div class="ficha-camion">
+        <div><small>TIPO</small><b>Mediano con caja</b></div>
+        <div><small>EJES</small><b>3</b></div>
+        <div><small>PESO</small><b>16 t</b></div>
+       </div>
+       <div style="padding:8px 14px 0"><small style="font-size:10px;font-weight:900;letter-spacing:.12em;color:#8a94a4;display:block">PATENTE · sólo la ves vos</small><span class="patente">AE 482 KT</span></div>
+       <span class="pista">tocá para volver</span>
+      </div>
+     </div></div>
+    </div>
+
+    <div class="fila-btn sube" data-o="2">
+     <button class="b b-dos b-ancho" data-t="Buscá por alias o invitá desde tus contactos">AGREGAR AMIGOS</button>
+     <button class="b b-dos b-cuadro" aria-label="Mostrar mi QR" data-t="Tu QR, para que te sigan en la parada"><svg width="22" height="22" viewBox="0 0 24 24" fill="#1b8dbf"><path d="M3 3h8v8H3Zm2 2v4h4V5Zm8-2h8v8h-8Zm2 2v4h4V5ZM3 13h8v8H3Zm2 2v4h4v-4Zm8-2h3v3h-3Zm5 0h3v3h-3Zm-5 5h3v3h-3Zm5 0h3v3h-3Zm-2.5-2.5h3v3h-3Z"/></svg></button>
+    </div>
+
+    <div class="nivel-caja sube" data-o="3">
+     <div class="globito" id="globito">¿Un mate? Faltan 18 km</div>
+     <div class="tj nivel">
+      <div class="rot">NIVEL 2 · META 4 DE 10</div>
+      <h3>Repartidor</h3>
+      <div class="sub">600 km por meta</div>
+      <div class="cromo"><i id="barra"></i><span id="barra-txt">0 / 600 km</span></div>
+      <div class="tramos" id="tramos"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="proximo">Después: <b>Fletero</b></div>
+      <div class="esquina" id="esquina"><canvas id="mate" width="89" height="88" style="width:178px;height:176px"></canvas></div>
+     </div>
+    </div>
+
+    <div class="etq sube" data-o="4"><span>RESUMEN</span></div>
+    <div class="resumen sube" data-o="4">
+     <div class="tj dato"><span class="ic" style="background:#e3f5fd"><svg width="20" height="20" viewBox="0 0 24 24" fill="#1b8dbf"><path d="M12 2 4 20l8-4 8 4Z"/></svg></span><div><b data-n="2382">0</b><small>km en ruta</small></div></div>
+     <div class="tj dato"><span class="ic" style="background:#e9ebfd"><svg width="22" height="22" viewBox="0 0 24 24" fill="#3a46b8"><path d="M2 6h12v9H2Zm12 3h4l3 3.5V15h-7ZM6 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm12 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></svg></span><div><b data-n="64">0</b><small>viajes</small></div></div>
+     <div class="tj dato"><span class="ic" style="background:#f1ebfe"><svg width="20" height="20" viewBox="0 0 24 24" fill="#7148c2"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span><div><b data-n="23">0</b><small>lugares votados</small></div></div>
+     <div class="tj dato"><span class="ic" style="background:#fdf1e4"><svg width="20" height="20" viewBox="0 0 24 24" fill="#c86a17"><path d="M12 3 1 21h22Zm-1 6h2v6h-2Zm0 8h2v2h-2Z"/></svg></span><div><b data-n="9">0</b><small>reportes</small></div></div>
+    </div>
+
+    <div class="etq sube" data-o="5"><span>LOGROS</span><button data-t="Los 18 logros, con lo que falta para cada uno">VER TODOS ›</button></div>
+    <div class="tj logros sube" data-o="5">
+     <button class="ins" data-t="2.500 km en la ruta · Kilómetros, escalón 3"><svg viewBox="0 0 54 62"><use href="#escudo" fill="#a97bf0" stroke="#4d2f99" stroke-width="3"/><path d="M27 10 44 16v15c0 11-7 18-17 22" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="3"/><circle cx="27" cy="29" r="12" fill="#86d6f6" stroke="#1a6f9a" stroke-width="2.5"/><path d="M27 21 21 36l6-3 6 3Z" fill="#fff"/></svg>2.500 km</button>
+     <button class="ins" data-t="50 viajes terminados"><svg viewBox="0 0 54 62"><use href="#escudo" fill="#5b6cf0" stroke="#2a3290" stroke-width="3"/><path d="M27 10 44 16v15c0 11-7 18-17 22" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3"/><text x="27" y="35" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="15" fill="#fff">50</text></svg>Viajes</button>
+     <button class="ins" data-t="Votaste 20 lugares"><svg viewBox="0 0 54 62"><use href="#escudo" fill="#35b8e8" stroke="#1a6f9a" stroke-width="3"/><path d="M27 10 44 16v15c0 11-7 18-17 22" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="3"/><path d="M20 30h4v9h-4Zm6 9V28l4-7c2 0 3 1 3 3l-1 4h5c2 0 3 2 2 4l-2 6c0 1-1 1-2 1Z" fill="#fff"/></svg>Votante</button>
+     <button class="ins no" data-t="Te faltan 16 reportes validados para este"><svg viewBox="0 0 54 62"><use href="#escudo" fill="#e1e5eb" stroke="#c3c9d2" stroke-width="3"/><text x="27" y="36" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="15" fill="#a2aab6">25</text></svg>Reportes</button>
+    </div>
+
+    <div class="sube" data-o="6" style="margin-top:22px"><button class="b b-dos" style="width:100%" data-t="Tus 64 viajes, con sus kilómetros">VER MIS VIAJES</button></div>
+   </div>
+
+   <div class="toast" id="toast"></div>
+   <nav class="zocalo" aria-hidden="true">
+    <span><svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 2 4 20l8-4 8 4Z" fill="#1a6f9a" transform="translate(1.5 1.5)"/><path d="M12 2 4 20l8-4 8 4Z" fill="#35b8e8"/></svg></span>
+    <span><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="19" height="11" rx="5.5" fill="#5a3aa8"/><rect x="2" y="7" width="19" height="11" rx="5.5" fill="#a97bf0"/><rect x="6" y="11.5" width="5" height="2" fill="#fff"/><rect x="7.5" y="10" width="2" height="5" fill="#fff"/><circle cx="16" cy="12.5" r="1.6" fill="#fff"/></svg></span>
+    <span class="si"><svg width="28" height="28" viewBox="0 0 24 24"><g transform="translate(1.5 1.5)" fill="#2a5fb0"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21a9 7 0 0 1 18 0Z"/></g><g fill="#5b9cf2"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21a9 7 0 0 1 18 0Z"/></g></svg></span>
+    <span><svg width="28" height="28" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2Z" fill="#1a6f9a" transform="translate(1.5 1.5)"/><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2Z" fill="#35b8e8"/><circle cx="8.5" cy="10.5" r="1.4" fill="#fff"/><circle cx="12.5" cy="10.5" r="1.4" fill="#fff"/><circle cx="16.5" cy="10.5" r="1.4" fill="#fff"/></svg></span>
+    <span><svg width="28" height="28" viewBox="0 0 24 24"><g fill="#2f3a8f" transform="translate(1.5 1.5)"><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2.6"/></g><g fill="#6670e8"><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2.6"/></g></svg></span>
+   </nav>
+  </div>
+ </div>
+
+ <div class="costado">
+  <h2>El metal</h2>
+  <div class="metales" id="metales">
+   <button class="metal-op" data-m="semilla" aria-pressed="true"><span class="mini" data-mini="semilla"></span>Chapa semillada</button>
+   <button class="metal-op" data-m="cepillado" aria-pressed="false"><span class="mini" data-mini="cepillado"></span>Aluminio cepillado</button>
+   <button class="metal-op" data-m="remachada" aria-pressed="false"><span class="mini" data-mini="remachada"></span>Caja remachada</button>
+  </div>
+  <label class="desliz">Cuánto se ve <input type="range" id="cuanto" min="0" max="100" value="55"></label>
+  <div class="acciones"><button class="b b-uno" id="repetir">ABRIR EL PERFIL DE NUEVO</button><button class="b b-osc" id="sonido" aria-pressed="false">Sonido: apagado</button></div>
+  <h2>Lo que se prueba</h2>
+  <ul class="pruebas">
+   <li><b>Las tarjetas con canto</b><span>Blancas, con un filo gris y un canto abajo más grueso, como los botones: se leen tocables y se despegan del metal sin sombras pesadas.</span></li>
+   <li><b>El pase es un objeto</b><span>Cuelga de su cinta y se hamaca apenas. La franja celeste, el número de socio en letra de máquina, y al tocarlo se da vuelta y muestra tu camión. La patente sólo la ve el dueño.</span></li>
+   <li><b>Tu mono, vivo pero quieto</b><span>En el pase parpadea y, si lo tocás, se pone contento. En el nivel asoma una vez desde la esquina con el mate y se queda tomando. No hay más monos en la pantalla.</span></li>
+   <li><b>Se abre en secuencia</b><span>Cada bloque sube de a uno, las cifras cuentan desde cero, la barra se llena y la meta en curso queda a medias. Con movimiento reducido, todo aparece quieto.</span></li>
+   <li><b>Sonido y vibración</b><span>Un tic al aparecer cada bloque, un golpe suave al dar vuelta el pase y al tocar. Sólo con el sonido prendido.</span></li>
+  </ul>
+ </div>
+</div>
+</div></section>
+
+<script type="module">
+import { MUECAS as G } from './gorila-sf2.js';
+import M from './gorila-mate.js';
+{
+const $ = id => document.getElementById(id);
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------------------------------------------------------------- sonido y vibración (con permiso)
+let ac = null, sonar = false;
+const tono = (f0, f1, dur, vol = .05, tipo = 'triangle', t0 = 0) => { if (!sonar || !ac) return; try { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
+  o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02); } catch {} };
+const vibrar = p => { if (!sonar) return; try { navigator.vibrate?.(p); } catch {} };
+$('sonido').addEventListener('click', e => { try { ac = ac || new AudioContext(); ac.resume(); } catch {} sonar = !sonar;
+  e.currentTarget.textContent = 'Sonido: ' + (sonar ? 'prendido' : 'apagado'); e.currentTarget.setAttribute('aria-pressed', sonar); tono(520, 720, .08); });
+
+// ---------------------------------------------------------------- el metal
+const poner = (host, m) => { host.innerHTML = ''; host.appendChild($('m-' + m).content.cloneNode(true)); };
+document.querySelectorAll('[data-mini]').forEach(e => poner(e, e.dataset.mini));
+const elegir = m => { poner($('metal'), m); document.querySelectorAll('.metal-op').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); };
+document.querySelectorAll('.metal-op').forEach(b => b.addEventListener('click', () => elegir(b.dataset.m)));
+elegir('semilla');
+const velo = () => { const k = 1 - $('cuanto').value / 100;
+  $('velo').style.background = `radial-gradient(70% 34% at 28% 0%,rgba(255,255,255,.18),transparent 70%),radial-gradient(90% 60% at 50% 115%,rgba(10,14,20,.6),transparent 70%),linear-gradient(rgba(34,39,47,${.15 + k * .6}),rgba(34,39,47,${.3 + k * .6}))`; };
+$('cuanto').addEventListener('input', velo); velo();
+
+// ---------------------------------------------------------------- el aviso chico
+let tToast; const toast = txt => { const t = $('toast'); t.textContent = txt; t.classList.add('ve'); clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove('ve'), 1900); };
+document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); toast(b.dataset.t); tono(700, 900, .05); vibrar(10); }));
+
+// ---------------------------------------------------------------- los sprites
+const decod = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+const img = (d, f) => { const o = new ImageData(d.W, d.H); for (let i = 0; i < f.length; i++) { if (f[i] === 255) continue; const c = d.paleta[f[i]]; o.data.set([c[0], c[1], c[2], 255], i * 4); } return o; };
+const GI = G.frames.map(f => img(G, decod(f)));
+// el busto del pase: parpadea; al tocar la foto, contento (con su anticipación)
+const busto = (() => { const x = $('busto').getContext('2d'); let cara = 0, hasta = 0, ant = 0, tAnt = -1e9, parp = 0, prox = 2200; const t0 = performance.now();
+  const lazo = ahora => { requestAnimationFrame(lazo); try { const t = ahora - t0;
+    if (hasta && t > hasta) { cara = 0; hasta = 0; }
+    if (t > prox) { parp = t; prox = t + 2500 + Math.random() * 3500; }
+    let n = cara; if (t - tAnt < 170) n = ant; else if (cara === 0 && t - parp < 120) n = 3;
+    x.putImageData(GI[n], 0, 0); } catch (e) { console.error(e); } };
+  requestAnimationFrame(lazo);
+  return { mueca(c, a) { const t = performance.now() - t0; cara = c; ant = a; tAnt = quieto ? -1e9 : t; hasta = t + 1800; } }; })();
+
+const MI = M.frames.map(f => img(M, decod(f))), MT = [900, 420, 520, 280, 650, 480, 560, 900, 1300], VAPOR = { 2: [22, 52], 6: [46, 38] };
+let vivo = null;
+function mate() { const x = $('mate').getContext('2d'); let i = 0, desde = performance.now(), on = true;
+  const pinta = (n, t) => { x.clearRect(0, 0, M.W, M.H); x.putImageData(MI[n], 0, 0); const v = VAPOR[n];
+    if (v) { const s = Math.floor(t / 130) % 4; x.fillStyle = 'rgba(255,255,255,.85)'; for (const [dx, dy] of [[0, 0], [2, -2], [-1, -4], [1, -6]].slice(0, s + 1)) x.fillRect(v[0] + dx, v[1] + dy - s * 2, 2, 2); } };
+  if (quieto) { pinta(8, 0); return { parar() {} }; }
+  const lazo = ahora => { if (!on) return; requestAnimationFrame(lazo); try { if (ahora - desde >= MT[i]) { i = (i + 1) % 9; desde = ahora; } pinta(i, ahora - desde); } catch (e) { console.error(e); } };
+  requestAnimationFrame(lazo); return { parar() { on = false; } }; }
+
+// ---------------------------------------------------------------- el pase: se da vuelta
+const pase = $('pase');
+const darVuelta = () => { pase.classList.toggle('vuelta'); tono(300, 520, .12, .05); vibrar(15); };
+pase.addEventListener('click', e => { if (e.target.closest('#busto')) { busto.mueca(4, 13); tono(660, 990, .1); vibrar([0, 20, 50, 20]); return; } darVuelta(); });
+pase.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); darVuelta(); } });
+
+// ---------------------------------------------------------------- abrir el perfil en secuencia
+const fmt = v => Math.round(v).toLocaleString('es-AR');
+const contar = (el, hasta, ms) => { const t0 = performance.now(); const lazo = a => { const k = quieto ? 1 : Math.min(1, (a - t0) / ms); el.textContent = fmt(hasta * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(lazo); }; requestAnimationFrame(lazo); };
+let tt = [];
+const luego = (ms, f) => tt.push(setTimeout(f, quieto ? 0 : ms));
+function abrir() {
+  tt.forEach(clearTimeout); tt = []; vivo?.parar(); $('scroll').scrollTop = 0; pase.classList.remove('vuelta');
+  document.querySelectorAll('.sube').forEach(e => e.classList.remove('ve'));
+  document.querySelectorAll('[data-n]').forEach(e => e.textContent = '0');
+  const e = $('esquina'), g = $('globito'), b = $('barra'); e.className = 'esquina'; g.classList.remove('ve');
+  b.style.transition = 'none'; b.style.width = '0'; $('barra-txt').textContent = '0 / 600 km'; void e.offsetWidth; b.style.transition = '';
+  document.querySelectorAll('#tramos i').forEach(i => i.className = '');
+  $('mate').getContext('2d').putImageData(MI[0], 0, 0);
+  const orden = [...new Set([...document.querySelectorAll('.sube')].map(s => +s.dataset.o))].sort((a, b) => a - b);
+  orden.forEach((o, k) => luego(120 + k * 130, () => { document.querySelectorAll(`.sube[data-o="${o}"]`).forEach(s => { s.classList.add('ve'); s.querySelectorAll('[data-n]').forEach(n => contar(n, +n.dataset.n, 700)); }); tono(900 + k * 60, 1000 + k * 60, .04, .03, 'square'); }));
+  // el nivel: la barra se llena, las metas hechas se prenden de a una y la de ahora queda a medias
+  luego(700, () => { b.style.width = (582 / 600 * 100) + '%'; contarTexto(); });
+  [...document.querySelectorAll('#tramos i')].slice(0, 4).forEach((i, k) => luego(760 + k * 110, () => { i.className = k < 3 ? 'ya' : 'ahora'; }));
+  luego(1500, () => { e.classList.add('dentro'); tono(300, 600, .14, .05); vibrar(15); });
+  luego(1950, () => { g.classList.add('ve'); vivo = mate(); });
+}
+const contarTexto = () => { const t0 = performance.now(); const lazo = a => { const k = quieto ? 1 : Math.min(1, (a - t0) / 1100); $('barra-txt').textContent = fmt(582 * (1 - (1 - k) ** 3)) + ' / 600 km'; if (k < 1) requestAnimationFrame(lazo); }; requestAnimationFrame(lazo); };
+$('repetir').addEventListener('click', abrir);
+abrir();
+}
+</script>
+</body>
+</html>

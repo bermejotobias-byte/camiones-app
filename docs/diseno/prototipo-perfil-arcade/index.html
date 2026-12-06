@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil arcade</title>
+
+<style>
+@font-face { font-family: 'Space Mono'; src: url('fonts/space-mono-400-latin.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Space Mono'; src: url('fonts/space-mono-700-latin.woff2') format('woff2'); font-weight: 700; }
+
+@font-face { font-family: 'Inter'; src: url('fonts/InterVariable.woff2') format('woff2'); font-weight: 100 900; }
+
+:root {
+  /* los del GPS sobrio */
+  --accion: #32ccfe; --luz: #8fdcf7; --ink: #eef6fb; --ink-2: #9fb3c3; --ink-3: #5f7486;
+  --vidrio: rgba(16, 25, 32, .62); --filo: rgba(255,255,255,.14); --tenue: rgba(255,255,255,.065);
+  /* los de los hologramas de los lugares (holograma-reglas.js) */
+  --cian: #19d3ff; --magenta: #ff2bd6; --aqua: #14ffd2; --violeta: #b45cff; --indigo: #5c7cff;
+  /* semánticos: sólo para lo que significan */
+  --peligro: #ff2d55; --ok: #30d158;
+  --noche: #050b14;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #02060c; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+header.lienzo { max-width: 1600px; margin: 0 auto; padding: 32px 24px 8px; }
+header.lienzo h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.02em; }
+header.lienzo p { margin: 0; color: var(--ink-2); max-width: 900px; line-height: 1.5; font-size: 14px; }
+.conceptos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.conceptos span { font-size: 12px; padding: 6px 12px; border-radius: 99px; background: var(--tenue); border: 1px solid var(--filo); color: var(--ink-2); }
+.conceptos b { color: var(--ink); font-weight: 600; }
+.paleta { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.paleta i { display: inline-flex; align-items: center; gap: 6px; font-style: normal; font-size: 12px; color: var(--ink-2); }
+.paleta i::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+
+.grilla { max-width: 1600px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 40px 28px; }
+figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+figcaption { font-size: 13px; color: var(--ink-2); text-align: center; max-width: 340px; line-height: 1.45; }
+figcaption b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+
+/* ---------- el teléfono ---------- */
+.tel { position: relative; width: 360px; height: 780px; border-radius: 40px; overflow: hidden; background: var(--noche);
+  box-shadow: 0 0 0 10px #10151c, 0 0 0 11px #2a323d, 0 40px 80px -30px #000; isolation: isolate; }
+.tel .estado { position: absolute; top: 0; left: 0; right: 0; height: 30px; display: flex; justify-content: space-between; padding: 8px 22px 0; font-size: 12px; font-weight: 600; z-index: 5; color: #dfe9f1; }
+.pantalla { position: absolute; inset: 30px 0 0; display: flex; flex-direction: column; padding: 14px 16px 16px; gap: 14px; z-index: 2; }
+
+/* el fondo: la noche con la Red de neón atrás, apenas */
+.fondo { position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(120% 70% at 50% 0%, #0d2440 0%, #071322 45%, var(--noche) 80%); }
+.fondo svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: var(--op, .8); }
+.fondo .via { fill: none; stroke: #1aa6f5; stroke-width: 2.2; filter: url(#glow); }
+.fondo .via.fina { stroke: #24476b; stroke-width: 1; filter: none; }
+.fondo .via.centro { stroke: #bfeaff; stroke-width: .8; filter: none; }
+/* el piso espejado */
+.piso { position: absolute; left: -10%; right: -10%; bottom: 0; height: 42%; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(25,211,255,.06) 30%, rgba(5,11,20,.9));
+  -webkit-mask: linear-gradient(transparent, #000 25%); }
+.piso::before { content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, rgba(25,211,255,.09) 0 1px, transparent 1px 44px),
+              repeating-linear-gradient(0deg, rgba(25,211,255,.07) 0 1px, transparent 1px 30px);
+  transform: perspective(260px) rotateX(58deg); transform-origin: top; }
+
+/* ---------- las piezas ---------- */
+/* vidrio: la hoja del GPS, con la línea de luz arriba y un brillo diagonal (el espejado) */
+.vidrio { position: relative; border-radius: 22px; background: var(--vidrio); border: 1px solid var(--filo);
+  backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 20px 40px -18px rgba(0,0,0,.85), inset 0 1px 0 var(--filo); overflow: hidden; }
+.vidrio::before { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--acento, var(--accion)) 26%, var(--luz) 50%, var(--acento, var(--accion)) 74%, transparent);
+  filter: drop-shadow(0 0 4px var(--acento, var(--accion))); }
+.vidrio::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.03) 22%, transparent 23%, transparent 60%, rgba(255,255,255,.04) 61%, transparent 75%); }
+
+/* cromo: el título con el degradé vertical del metal, frío */
+.cromo { background: linear-gradient(180deg, #ffffff 0%, #d7ecf8 42%, #6d8aa4 50%, #a9c6dc 62%, #f2fbff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 10px rgba(25,211,255,.25)); }
+.reflejo { -webkit-box-reflect: below 2px linear-gradient(transparent 52%, rgba(255,255,255,.22)); }
+
+.marca { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+.titulo { font-size: 34px; line-height: 1.02; font-weight: 800; letter-spacing: -.03em; margin: 0; }
+.bajada { font-size: 15px; line-height: 1.45; color: var(--ink-2); margin: 0; }
+.etiqueta { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
+
+.btn-uno { flex: none; height: 58px; border: 0; border-radius: 14px; width: 100%; font: 600 18px Inter; color: #062030;
+  background: linear-gradient(180deg, #52c8f4, #24a8e2); box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset, 0 10px 30px -8px rgba(50,204,254,.65);
+  position: relative; overflow: hidden; }
+.btn-uno::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 50%; background: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0)); }
+.btn-dos { height: 52px; border-radius: 14px; width: 100%; font: 600 16px Inter; color: var(--ink); background: var(--tenue); border: 1px solid var(--filo); }
+.link { background: none; border: 0; color: var(--accion); font: 600 15px Inter; padding: 6px; }
+
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.campo label { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.campo .input { height: 52px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid var(--filo); display: flex; align-items: center; padding: 0 14px; font-size: 16px; color: var(--ink); gap: 10px; }
+.campo .input.foco { border-color: var(--accion); box-shadow: 0 0 0 3px rgba(50,204,254,.18), 0 0 18px -4px var(--accion); }
+.campo .input .ph { color: var(--ink-3); }
+
+/* la teja de ícono: el color del holograma, con el aro y el glifo */
+.teja { width: 42px; height: 42px; flex: none; border-radius: 13px; display: grid; place-items: center; position: relative;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--c) 55%, #fff 0%) 0%, color-mix(in srgb, var(--c) 30%, #000) 70%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 70%, #fff) inset, 0 0 18px -2px var(--c); }
+.teja::after { content: ""; position: absolute; inset: 1px; border-radius: 12px; background: linear-gradient(160deg, rgba(255,255,255,.35), transparent 45%); }
+.teja svg { width: 22px; height: 22px; fill: #fff; position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+.teja.chica { width: 34px; height: 34px; border-radius: 11px; }
+.teja.chica svg { width: 18px; height: 18px; }
+
+.fila { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.fila + .fila { border-top: 1px solid rgba(255,255,255,.08); }
+.fila .txt { flex: 1; min-width: 0; }
+.fila .txt b { display: block; font-size: 16px; font-weight: 600; }
+.fila .txt small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.chev { width: 9px; height: 9px; border-right: 2px solid var(--ink-3); border-top: 2px solid var(--ink-3); transform: rotate(45deg); flex: none; }
+
+.cabecera { display: flex; align-items: center; gap: 12px; }
+.volver { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--vidrio); border: 1px solid var(--filo); backdrop-filter: blur(16px); }
+.volver::before { content: ""; width: 10px; height: 10px; border-left: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: rotate(45deg); margin-left: 4px; }
+.cabecera h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+
+.puntos { display: flex; gap: 6px; justify-content: center; }
+.puntos i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); }
+.puntos i.on { width: 22px; background: var(--accion); box-shadow: 0 0 10px var(--accion); }
+
+/* el zócalo de vidrio, flotando */
+.zocalo { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 64px; z-index: 4; border-radius: 22px;
+  display: flex; justify-content: space-around; align-items: center; }
+.zocalo .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; }
+.zocalo .ic.on { background: rgba(50,204,254,.12); box-shadow: 0 0 0 1.5px rgba(50,204,254,.55) inset, 0 0 18px -4px var(--accion); }
+.zocalo svg { width: 28px; height: 28px; }
+
+.foto { display: block; margin-left: auto; margin-right: auto; filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)); }
+.foto.reflejo { -webkit-box-reflect: below -6px linear-gradient(transparent 66%, rgba(255,255,255,.3)); }
+.mini { width: 64px; height: 50px; flex: none; object-fit: contain; padding: 4px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #16324d, #070f1a); box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 0 16px -6px var(--c); }
+.mono { display: block; margin: 0 auto; filter: drop-shadow(0 18px 24px rgba(0,0,0,.6)); }
+.chip { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 7px 12px 7px 8px; border-radius: 99px; background: var(--tenue); border: 1px solid var(--filo); }
+.chip i { width: 18px; height: 18px; border-radius: 6px; background: var(--c); box-shadow: 0 0 10px var(--c); }
+
+.globo { position: relative; background: var(--vidrio); border: 1px solid var(--filo); border-radius: 18px; padding: 10px 14px; font-size: 15px; font-weight: 600; backdrop-filter: blur(14px); }
+.globo::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; background: #121c25; border-right: 1px solid var(--filo); border-bottom: 1px solid var(--filo); transform: translateX(-50%) rotate(45deg); }
+
+/* camiones */
+.camion-card { padding: 16px; text-align: center; --acento: var(--c); }
+.camion-card .nombre { font-size: 20px; font-weight: 700; margin-top: 10px; }
+.medidas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.medidas div { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 8px 2px; }
+.medidas b { display: block; font-size: 15px; font-weight: 700; }
+.medidas small { font-size: 10px; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; }
+.carrusel { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.carrusel .lado { width: 34px; height: 140px; border-radius: 16px; opacity: .5; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.carrusel .lado img { flex: none; width: 120px; opacity: .8; }
+.carrusel .camion-card { min-width: 0; }
+
+/* S.O.S. */
+.sos { position: relative; height: 150px; border-radius: 28px; border: 0; width: 100%; color: #fff; font: 800 40px Inter; letter-spacing: -.02em;
+  background: radial-gradient(120% 120% at 30% 10%, #ff6680 0%, #ff2d55 38%, #8d0a24 100%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset, 0 0 0 6px rgba(255,45,85,.14), 0 0 60px -6px rgba(255,45,85,.8); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.sos::after { content: ""; position: absolute; left: -20%; right: -20%; top: 0; height: 48%; background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,0)); border-radius: 0 0 50% 50%; }
+.sos small { font: 600 14px Inter; letter-spacing: .18em; opacity: .9; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #fff; flex: none;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 80%, #fff), color-mix(in srgb, var(--c) 45%, #000)); box-shadow: 0 0 14px -2px var(--c); }
+.llamar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(48,209,88,.14); border: 1px solid rgba(48,209,88,.5); }
+.llamar svg { width: 20px; height: 20px; fill: var(--ok); }
+
+.idioma .fila.on { background: rgba(50,204,254,.08); box-shadow: inset 3px 0 0 var(--accion); }
+.codigo { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; font-size: 14px; letter-spacing: .04em;
+  color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); text-shadow: 0 0 10px var(--c); }
+.tilde { width: 24px; height: 24px; border-radius: 50%; background: var(--accion); display: grid; place-items: center; box-shadow: 0 0 12px var(--accion); }
+.tilde::before { content: ""; width: 9px; height: 5px; border-left: 2.5px solid #062030; border-bottom: 2.5px solid #062030; transform: rotate(-45deg) translate(1px,-1px); }
+
+.cond p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.cond .fila { align-items: flex-start; }
+
+.hoja { position: absolute; left: 12px; right: 12px; bottom: 88px; z-index: 4; padding: 6px 0; }
+.velo { position: absolute; inset: 0; z-index: 3; background: rgba(2,6,12,.55); }
+.agarre { width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); margin: 6px auto 4px; }
+.pronto { font-size: 10px; font-weight: 700; letter-spacing: .1em; padding: 3px 7px; border-radius: 6px; color: var(--ink-2); border: 1px solid var(--filo); }
+.activo { font-size: 10px; font-weight: 700; letter-spacing: .1em; padding: 4px 8px; border-radius: 6px; color: #062030; background: var(--accion); box-shadow: 0 0 12px -2px var(--accion); }
+
+:root { --ui: 'Nunito', system-ui, sans-serif; }
+
+/* ===== el pase de hoy, copiado de app.css ===== */
+.pase {
+  --pase-mono: 'Space Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 54px;
+  color: #eaf1f5;
+  font-family: var(--ui);
+  line-height: 1.35;
+}
+
+.pase-cinta {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  margin-left: -15px;
+  width: 30px;
+  height: 68px;
+  background: repeating-linear-gradient(180deg, var(--pase-cinta1, #35b8e8) 0 14px, var(--pase-cinta2, #1a6f9a) 14px 28px);
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, .22), inset -2px 0 0 rgba(0, 0, 0, .25);
+}
+
+.pase-colgado {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 0;
+  animation: pase-hamaca 6s ease-in-out infinite;
+}
+
+/* El mosqueton y, colgando de el, la argolla que agarra el pase. */
+.pase-mosqueton {
+  width: 44px;
+  height: 20px;
+  margin-bottom: 6px;
+  border-radius: 6px 6px 10px 10px;
+  background: linear-gradient(180deg, #eef4f8, #8ea4b3 60%, #5d7381);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 2px 4px rgba(0, 0, 0, .5);
+}
+
+.pase-mosqueton::after {
+  content: "";
+  display: block;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin: 18px auto 0;
+  border-radius: 50%;
+  border: 3px solid #b5c6d1;
+}
+
+/* La tarjeta que gira: el boton es el blanco del toque, el giro va adentro. */
+.pase-tarjeta {
+  position: relative;
+  display: block;
+  width: 252px;
+  height: 338px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  perspective: 1300px;
+}
+
+.pase-giro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform .7s cubic-bezier(.2, .8, .2, 1);
+}
+
+.pase-giro > .pase-cara { grid-area: 1 / 1; }
+
+.pase.es-dorso .pase-giro { transform: rotateY(180deg); }
+
+.pase-cara {
+  position: relative;
+  box-sizing: border-box;
+  width: 252px;
+  height: 338px;
+  border-radius: 20px;
+  overflow: hidden;
+  text-align: left;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.pase-frente {
+  background:
+    repeating-radial-gradient(circle at 50% 38%, rgba(255, 255, 255, .05) 0 1px, transparent 1px 8px),
+    var(--pase-fondo, linear-gradient(170deg, #1f6fa6 0%, #123f63 70%, #0b2638 100%));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .45),
+    inset 0 0 0 1px rgba(255, 255, 255, .14),
+    0 0 0 1px rgba(0, 0, 0, .4),
+    0 24px 44px -18px rgba(0, 0, 0, .95),
+    0 0 46px -12px var(--pase-halo, rgba(53, 184, 232, .7));
+}
+
+/* El destello holografico: una pasada larga cada cuatro segundos y medio. */
+.pase-frente::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(143, 220, 247, .22) 40%, rgba(201, 168, 255, .22) 50%, rgba(255, 224, 130, .18) 60%, transparent 75%);
+  transform: translateX(-120%);
+  animation: pase-pasada 4.5s ease-in-out infinite;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.pase-dorso {
+  transform: rotateY(180deg);
+  background:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 6px),
+    var(--pase-fondo-dorso, linear-gradient(170deg, #163f66 0%, #0c2a40 100%));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .35),
+    inset 0 0 0 1px rgba(255, 255, 255, .10),
+    0 24px 44px -18px rgba(0, 0, 0, .95);
+}
+
+.pase-ranura {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  margin-left: -22px;
+  width: 44px;
+  height: 9px;
+  border-radius: 5px;
+  background: #0d1418;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .2);
+}
+
+.pase-titulo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30px;
+  margin: 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .26em;
+  color: rgba(255, 255, 255, .88);
+}
+
+.pase-foto {
+  position: absolute;
+  left: 50%;
+  top: 54px;
+  margin-left: -62px;
+  box-sizing: border-box;
+  width: 124px;
+  height: 124px;
+  border-radius: 26px;
+  border: 3px solid rgba(255, 255, 255, .9);
+  background: var(--pase-foto, linear-gradient(160deg, #35b8e8, #5b9cf2));
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .85), 0 0 34px -6px var(--pase-halo, rgba(53, 184, 232, .7));
+}
+
+.pase-inicial {
+  font-size: 48px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -.04em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .25);
+}
+
+.pase-datos {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 188px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.pase-nombre {
+  font-size: 21px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* La chapa de nivel, en oro. */
+.pase-nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 12px 3px 4px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #2b1405;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, .28) 20%, rgba(0, 0, 0, .22) 46%, rgba(255, 255, 255, .42) 64%, rgba(255, 255, 255, .06) 82%, rgba(0, 0, 0, .34) 100%),
+    linear-gradient(90deg, #e8781f 0%, #f7a53c 32%, #ffe082 58%, #f2b93a 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), 0 0 0 1px rgba(0, 0, 0, .4), 0 0 22px -2px rgba(255, 200, 80, .85);
+}
+
+.pase-nivel-numero {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(43, 20, 5, .55);
+  color: #ffe082;
+  font-size: 12px;
+  text-shadow: none;
+}
+
+.pase-usuario {
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(234, 241, 245, .75);
+}
+
+.pase-pie {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(4, 14, 20, .45);
+  border-top: 1px solid rgba(255, 255, 255, .14);
+}
+
+/* El codigo de barras: un dibujo, no un codigo legible (pase.js lo dice). */
+.pase-barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 26px;
+}
+
+.pase-barra {
+  display: block;
+  height: 26px;
+  background: rgba(255, 255, 255, .92);
+}
+
+.pase-barra.es-hueco { background: transparent; }
+
+.pase-numero {
+  margin-left: auto;
+  font-family: var(--pase-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.pase-mono { font-family: var(--pase-mono); letter-spacing: .1em; }
+
+.pase-dorso-cifras {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 34px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pase-dorso-cifra {
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .09);
+  border: 1px solid rgba(255, 255, 255, .16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.pase-dorso-cifra b { font-size: 21px; font-weight: 900; color: #ffffff; }
+.pase-dorso-cifra span { font-size: 8.5px; font-weight: 900; letter-spacing: .12em; color: rgba(234, 241, 245, .65); }
+
+.pase-dorso-filas {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 182px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pase-dorso-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+
+.pase-dorso-fila dt {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: rgba(234, 241, 245, .62);
+}
+
+.pase-dorso-fila dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+/* La linea tipo pasaporte: decorativa, con los datos reales del titular. */
+.pase-mrz {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--pase-mono);
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  line-height: 1.5;
+  white-space: pre;
+  color: rgba(255, 255, 255, .85);
+}
+
+.pase-pista {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #6f8794;
+}
+
+.pase-pista-dorso { display: none; }
+.pase.es-dorso .pase-pista-frente { display: none; }
+.pase.es-dorso .pase-pista-dorso { display: inline; }
+
+/* Sin alias no hay perfil social: el pase lo pide. */
+.pase-sin-alias .pase-datos { gap: 10px; }
+
+.pase-falta {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.pase-elegir {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 4px solid #1a6f9a;
+  border-radius: 12px;
+  background: #35b8e8;
+  color: #04222f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+@keyframes pase-hamaca { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+@keyframes pase-pasada { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* Quieto: la pagina publica, y la app con "reducir movimiento". Toca y cambia de cara sin girar. */
+.pase-quieto .pase-colgado,
+.pase-quieto .pase-frente::after { animation: none; }
+.pase-quieto .pase-frente::after { display: none; }
+.pase-quieto .pase-giro { transition: none; }
+
+.pase-colgado, .pase-frente::after { animation: none !important; }
+.pase-frente::after { display: none; }
+
+/* ===== lo nuevo ===== */
+.tel .pantalla { overflow: hidden; }
+.tel .pantalla.sin-gap { gap: 12px; }
+.corte { position: absolute; left: 0; right: 0; top: 30px; height: 18px; z-index: 6; background: linear-gradient(var(--noche), transparent); }
+
+/* el zócalo, de vuelta a su tamaño: barra de borde a borde, 64 px, con la línea de luz arriba */
+.zocalo-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; z-index: 6; display: flex; justify-content: space-around; align-items: center; padding: 0 6px;
+  background: rgba(10,18,26,.82); border-top: 1px solid var(--filo); backdrop-filter: blur(16px) saturate(150%); }
+.zocalo-barra::before { content: ""; position: absolute; left: 28px; right: 28px; top: -1px; height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--accion) 26%, var(--luz) 50%, var(--accion) 74%, transparent); filter: drop-shadow(0 0 4px var(--accion)); opacity: .6; }
+.zocalo-barra .ic { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; }
+.zocalo-barra .ic.on { background: rgba(50,204,254,.12); box-shadow: 0 0 0 1.5px rgba(50,204,254,.55) inset, 0 0 18px -4px var(--accion); }
+.zocalo-barra svg { width: 30px; height: 30px; }
+
+/* cabecera del perfil */
+.cab-perfil { display: flex; align-items: center; gap: 10px; }
+.cab-perfil h2 { flex: 1; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.redondo { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--vidrio); border: 1px solid var(--filo); backdrop-filter: blur(16px); }
+.redondo svg { width: 20px; height: 20px; fill: var(--ink); }
+.pase-en-tel { margin: -6px auto -4px; transform: scale(.92); transform-origin: top center; height: 418px; }
+
+.social { display: grid; grid-template-columns: 1fr 1px 1fr; align-items: center; padding: 10px 0; }
+.social i { height: 34px; background: var(--filo); }
+.social div { text-align: center; }
+.social b { display: block; font-size: 22px; font-weight: 800; }
+.social small { font-size: 12px; color: var(--ink-2); }
+.fila-btn { display: flex; gap: 10px; }
+.fila-btn .btn-dos { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--accion); }
+.fila-btn .btn-dos svg { width: 20px; height: 20px; fill: var(--accion); }
+.cuadro { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--tenue); border: 1px solid var(--filo); }
+.cuadro svg { width: 22px; height: 22px; fill: var(--ink); }
+
+.titulo-sec { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+.titulo-sec a { font-size: 12px; font-weight: 700; color: var(--accion); letter-spacing: .06em; }
+
+/* el resumen: cuatro vidrios con su teja de color */
+.resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.res { padding: 12px; display: flex; align-items: center; gap: 10px; --acento: var(--c); }
+.res small { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); font-weight: 700; }
+.res b { display: block; font-size: 19px; font-weight: 800; margin-top: 1px; }
+
+/* logros en vitrina, con el reflejo */
+.logros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 8px 10px; }
+.logro { text-align: center; }
+.logro img { width: 84px; height: 84px; display: block; margin: 0 auto; filter: drop-shadow(0 8px 12px rgba(0,0,0,.6));
+  -webkit-box-reflect: below -2px linear-gradient(transparent 70%, rgba(255,255,255,.25)); }
+.logro small { display: block; margin-top: 14px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); line-height: 1.25; }
+.logro .barrita { height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); margin: 6px 10px 0; overflow: hidden; }
+.logro .barrita i { display: block; height: 100%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+
+.amigos-vacio { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.amigos-vacio .caras { display: flex; }
+.amigos-vacio .caras span { width: 34px; height: 34px; border-radius: 50%; margin-left: -8px; border: 2px solid #0b1520; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 80%, #fff), color-mix(in srgb, var(--c) 40%, #000)); }
+.amigos-vacio .caras span:first-child { margin-left: 0; }
+.amigos-vacio p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.35; flex: 1; }
+
+/* completá tu perfil */
+.completar { display: flex; gap: 10px; align-items: center; padding: 14px; --acento: var(--aqua); }
+.completar img { width: 92px; flex: none; margin: -8px -4px -14px -6px; filter: drop-shadow(0 8px 12px rgba(0,0,0,.6)); }
+.completar b { display: block; font-size: 17px; font-weight: 700; }
+.completar p { margin: 3px 0 10px; font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.completar .btn-uno { height: 42px; font-size: 15px; }
+
+/* el nivel, con la barra de cromo */
+.nivel { padding: 14px; --acento: var(--violeta); }
+.nivel-cab { display: flex; align-items: center; gap: 10px; }
+.nivel-cab .num { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #d7ecf8 42%, #6d8aa4 50%, #a9c6dc 62%, #f2fbff 100%); color: #10202e; box-shadow: 0 0 16px -2px rgba(180,92,255,.7); }
+.nivel-cab b { display: block; font-size: 17px; font-weight: 700; }
+.nivel-cab small { font-size: 12.5px; color: var(--ink-2); }
+.cromo-pie { display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.cromo-pie b { color: var(--ink); }
+.cromo-barra { position: relative; height: 18px; border-radius: 9px; margin-top: 6px; background: rgba(0,0,0,.35); border: 1px solid var(--filo); overflow: hidden; }
+.cromo-barra i { position: absolute; inset: 0 auto 0 0; border-radius: 11px;
+  background: linear-gradient(180deg, #ffffff 0%, #d7ecf8 30%, #7d98b2 52%, #b8d3e8 68%, #f2fbff 100%); box-shadow: 0 0 14px rgba(143,220,247,.6); }
+.cromo-barra span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--ink); text-shadow: 0 1px 2px #000; }
+
+/* metas */
+.metas { padding: 4px 0; }
+.meta { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.meta + .meta { border-top: 1px solid rgba(255,255,255,.08); }
+.meta .txt { flex: 1; min-width: 0; }
+.meta .txt b { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+.meta .txt b em { font-style: normal; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.barra-neon { position: relative; height: 16px; border-radius: 8px; margin-top: 6px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08); overflow: hidden; }
+.barra-neon i { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c)); box-shadow: 0 0 10px var(--c); }
+.barra-neon span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+
+/* datos de la cuenta */
+.form { padding: 14px; display: flex; flex-direction: column; gap: 12px; --acento: var(--indigo); }
+.form .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form .campo .input { height: 46px; font-size: 15px; }
+.exhibir { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.exhibir div { border-radius: 14px; padding: 8px 4px 6px; text-align: center; background: rgba(0,0,0,.28); border: 1px solid var(--filo); }
+.exhibir div.on { border-color: var(--accion); box-shadow: 0 0 0 3px rgba(50,204,254,.16), 0 0 18px -4px var(--accion); }
+.exhibir img { height: 38px; width: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+.exhibir small { display: block; font-size: 11px; font-weight: 600; margin-top: 4px; color: var(--ink-2); }
+.exhibir div.on small { color: var(--ink); }
+.caras-avatar { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.caras-avatar span { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; font-size: 17px; background: rgba(0,0,0,.28); border: 1px solid var(--filo); }
+.caras-avatar span.on { border-color: var(--accion); box-shadow: 0 0 12px -2px var(--accion); }
+.cuenta-pie { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); padding: 0 4px; }
+.verif { color: var(--ok); font-weight: 600; }
+
+/* nivel: el anillo y los diez tramos */
+.nv { padding: 16px; --acento: var(--violeta); }
+.nv-arriba { position: relative; display: flex; align-items: center; gap: 16px; }
+.anillo { width: 104px; height: 104px; flex: none; transform: rotate(-90deg); }
+.anillo .pista { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 8; }
+.anillo .arco { fill: none; stroke: url(#anillo-g); stroke-width: 8; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(25,211,255,.6)); }
+.anillo-centro { position: absolute; left: 0; top: 0; width: 104px; height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.anillo-centro small { font-size: 9px; letter-spacing: .18em; color: var(--ink-3); font-weight: 700; }
+.anillo-centro b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+.anillo-centro span { font-size: 11px; color: var(--ink-2); font-weight: 600; margin-top: 2px; }
+.nv-datos small { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
+.nv-datos > b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin-top: 1px; }
+.nv-cifra { margin-top: 8px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.nv-cifra strong { color: var(--ink); font-weight: 700; font-size: 15px; }
+.nv-falta { margin-top: 2px; font-size: 12.5px; color: var(--accion); font-weight: 600; }
+.nv-tramos { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+.nv-tramos-cab { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+.nv-tramos-cab b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.tramos { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 8px; }
+.tramos i { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); }
+.tramos i.on { background: linear-gradient(90deg, #19d3ff, #8fdcf7); box-shadow: 0 0 6px rgba(25,211,255,.6); }
+
+/* metas: filas limpias */
+.metas2 { padding: 2px 0; }
+.m2 { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+.m2 + .m2 { border-top: 1px solid rgba(255,255,255,.07); }
+.m2-txt { flex: 1; min-width: 0; }
+.m2-fila { display: flex; justify-content: space-between; align-items: baseline; }
+.m2-fila b { font-size: 15px; font-weight: 600; }
+.m2-fila span { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.m2-fila strong { color: var(--ink); font-size: 14px; font-weight: 700; }
+.m2-txt small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 1px; }
+.m2-barra { height: 4px; border-radius: 2px; margin-top: 7px; background: rgba(255,255,255,.08); overflow: hidden; }
+.m2-barra i { display: block; height: 100%; border-radius: 2px; background: var(--c); box-shadow: 0 0 6px var(--c); }
+
+/* ajustes: grupos con etiqueta y valor */
+.ajustes-cab { display: flex; align-items: center; justify-content: space-between; }
+.ajustes-cab h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.guardar { font-size: 14px; font-weight: 700; color: #062030; padding: 7px 14px; border-radius: 99px; background: linear-gradient(180deg, #52c8f4, #24a8e2); box-shadow: 0 0 14px -4px var(--accion); }
+.tel .pantalla:has(.grupo) { gap: 12px; }
+.grupo { display: flex; flex-direction: column; gap: 6px; }
+.grupo .etiqueta { padding-left: 4px; }
+.lista { border-radius: 16px; }
+.aj { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 14px; font-size: 15px; }
+.aj + .aj { border-top: 1px solid rgba(255,255,255,.07); }
+.aj-et { flex: 1; color: var(--ink-2); }
+.aj-val { color: var(--ink); font-weight: 500; }
+.aj-val.tenue { color: var(--ink-2); }
+.aj-agregar { color: var(--accion); font-weight: 600; }
+.aj-txt { flex: 1; min-width: 0; }
+.aj-txt small { display: block; font-size: 11.5px; color: var(--ink-2); }
+.aj-txt b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aj-mini { width: 52px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center; background: radial-gradient(circle at 50% 60%, rgba(180,92,255,.35), rgba(0,0,0,.3) 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.aj-mini img { width: 46px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.6)); }
+.aj-cara { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 20px; margin: 0 7px; background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.aj-edita { box-shadow: inset 3px 0 0 var(--accion); background: rgba(50,204,254,.06); }
+.cursor { display: inline-block; width: 2px; height: 17px; margin-left: 1px; vertical-align: -3px; background: var(--accion); }
+.aj-ok { font-size: 12px; font-weight: 600; color: var(--ok); }
+.aj-verif { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #04210f; background: var(--ok); }
+.aj-centro { justify-content: center; color: var(--ink); font-weight: 600; }
+.aj-nota { margin: 0; padding: 0 4px; font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+
+/* ===== el dorso nuevo ===== */
+.caras-pase { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; --pase-cinta1:#8a86f2;--pase-cinta2:#6d46c4;--pase-fondo:linear-gradient(170deg,#4a3b9c 0%,#2a1f5c 70%,#1b1440 100%);--pase-fondo-dorso:linear-gradient(170deg,#3c3080 0%,#231a4d 100%);--pase-foto:linear-gradient(160deg,#c9a8ff,#8a86f2);--pase-halo:rgba(169,123,240,.75) ; font-family: var(--ui); color: #eaf1f5; line-height: 1.35;
+  --pase-mono: 'Space Mono', ui-monospace, monospace; }
+.caras-pase .pase-cara { flex: none; }
+.caras-pase .pase-dorso { transform: none; }
+.cara-con-pie { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cara-con-pie small { font-size: 12px; color: var(--ink-2); }
+
+.pd-vitrina { position: absolute; left: 12px; right: 12px; top: 30px; height: 142px; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(60% 55% at 50% 72%, color-mix(in srgb, var(--c) 42%, transparent), transparent 72%), linear-gradient(180deg, rgba(3,10,18,.45), rgba(3,10,18,.88));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.28), 0 0 22px -8px var(--c); }
+.pd-vitrina::before { content: ""; position: absolute; left: -30%; right: -30%; bottom: 0; height: 46%;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--c) 30%, transparent) 0 1px, transparent 1px 22px),
+              repeating-linear-gradient(0deg, color-mix(in srgb, var(--c) 22%, transparent) 0 1px, transparent 1px 14px);
+  transform: perspective(120px) rotateX(55deg); transform-origin: top; -webkit-mask: linear-gradient(transparent, #000 35%); }
+.pd-vitrina::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.02) 26%, transparent 27%); }
+.pd-foto { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); filter: drop-shadow(0 8px 10px rgba(0,0,0,.7));
+  -webkit-box-reflect: below -6px linear-gradient(transparent 62%, rgba(255,255,255,.3)); }
+.pd-sombra { filter: brightness(0) opacity(.45); -webkit-box-reflect: none; bottom: 46px; }
+.pd-tipo { position: absolute; left: 8px; top: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 5px; border-radius: 99px;
+  font-size: 8.5px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.18); }
+.pd-tipo i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.pd-falta { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 11px; font-weight: 800; color: rgba(234,241,245,.8); line-height: 1.3; }
+.pd-camion { position: absolute; left: 14px; right: 14px; top: 180px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pd-camion b { font-size: 14px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-camion span { font-size: 10px; font-weight: 700; color: rgba(234,241,245,.8); flex: none; }
+.pd-cifras { position: absolute; left: 14px; right: 14px; top: 206px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.pd-cifras div { padding: 6px 0 5px; border-radius: 10px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); text-align: center; }
+.pd-cifras b { display: block; font-size: 16px; font-weight: 900; line-height: 1.1; }
+.pd-cifras span { display: block; font-size: 6.5px; font-weight: 900; letter-spacing: .1em; color: rgba(234,241,245,.65); }
+.pd-km { position: absolute; left: 14px; right: 14px; top: 256px; display: flex; justify-content: space-between; align-items: baseline; }
+.pd-km span { font-size: 8.5px; font-weight: 900; letter-spacing: .16em; color: rgba(234,241,245,.62); }
+.pd-km b { font-size: 13px; font-weight: 800; }
+
+/* ===== juegos ===== */
+.jg-cab { position: relative; height: 196px; margin: -14px -16px 0; padding: 18px 16px 0; overflow: hidden; }
+.jg-cab .piso { height: 60%; }
+.jg-cab .marca { color: #b9a4ff; letter-spacing: .24em; font-size: 11px; font-weight: 800; }
+.jg-cab h1 { margin: 2px 0 12px; font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.jg-cab .globo-v { position: relative; width: 178px; padding: 10px 13px; border-radius: 16px; font-size: 14px; font-weight: 600; line-height: 1.3; z-index: 2; --acento: var(--violeta); }
+.jg-logro { position: absolute; right: -6px; top: 4px; width: 182px; z-index: 2; filter: drop-shadow(0 16px 18px rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(25,150,255,.35));
+  -webkit-box-reflect: below -18px linear-gradient(transparent 74%, rgba(255,255,255,.22)); }
+.tarjetas { display: flex; flex-direction: column; gap: 12px; }
+.tj { position: relative; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 12px 24px -14px #000, 0 0 22px -10px var(--c); }
+.tj img { display: block; width: 100%; height: 80px; object-fit: cover; }
+.tj::before { content: ""; position: absolute; left: 22px; right: 22px; top: 0; height: 1.5px; z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--c) 26%, #fff 50%, var(--c) 74%, transparent); filter: drop-shadow(0 0 4px var(--c)); opacity: .85; }
+.tj::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
+  background: linear-gradient(115deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.02) 24%, transparent 25%); }
+.tel img.captura { position: absolute; inset: 0; width: 100%; height: auto; z-index: 1; }
+.marca-hoy { position: absolute; left: 14px; top: 40px; z-index: 7; font-size: 11px; font-weight: 800; letter-spacing: .16em; padding: 4px 9px; border-radius: 8px; background: rgba(0,0,0,.6); color: var(--ink-2); border: 1px solid var(--filo); }
+
+.nota { max-width: 1600px; margin: 0 auto; padding: 0 24px 40px; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+.nota h3 { color: var(--ink); font-size: 16px; margin: 0 0 6px; }
+.nota ul { margin: 6px 0 0; padding-left: 18px; }
+h2.seccion { max-width: 1600px; margin: 18px auto 0; padding: 0 24px; font-size: 20px; letter-spacing: -.01em; }
+
+/* ================= el perfil arcade, segunda vuelta: los motivos a un susurro, el espejo en cada pieza ================= */
+
+/* ---------- el fondo ---------- */
+.tel.arc { background: #04050d; }
+.arc-fondo { background: radial-gradient(120% 64% at 50% 0%, color-mix(in srgb, var(--tono) 16%, #0a0f2a) 0%, #070a1c 42%, #04050d 80%); }
+.arc-estrellas { position: absolute; left: 0; top: 0; width: 1.5px; height: 1.5px; z-index: 0; border-radius: 50%; }
+.arc-vineta { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(130% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.arc-globo-grande { position: absolute; left: 20px; top: 136px; z-index: 1; opacity: .32; }
+.arc-globo-chico { position: absolute; right: -40px; top: 250px; z-index: 1; opacity: .18; }
+/* la grilla: líneas de un píxel, del tono de la pantalla, que se apagan hacia el horizonte */
+.arc-piso { position: absolute; left: 0; right: 0; bottom: 64px; height: 230px; z-index: 1; overflow: hidden; pointer-events: none; perspective: 260px; perspective-origin: 50% 0;
+  -webkit-mask: linear-gradient(transparent, #000 60%); mask: linear-gradient(transparent, #000 60%); }
+.arc-piso::before { content: ""; position: absolute; left: 12%; right: 12%; top: 0; height: 1px; z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--tono), transparent); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--tono) 40%, transparent); opacity: .6; }
+/* el plano va inclinado y la grilla se desliza adentro con transform: el compositor la mueve sin repintar, y va lenta */
+.arc-piso-plano { position: absolute; left: -60%; right: -60%; top: 0; height: 230px; transform-origin: top; transform: rotateX(72deg); overflow: hidden; }
+.arc-piso-grilla { position: absolute; left: 0; right: 0; top: -32px; height: 262px; opacity: .11; will-change: transform;
+  background: repeating-linear-gradient(90deg, var(--tono) 0 1px, transparent 1px 32px), repeating-linear-gradient(0deg, var(--tono) 0 1px, transparent 1px 32px);
+  animation: arc-corre 9s linear infinite; }
+@keyframes arc-corre { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 32px, 0); } }
+@media (prefers-reduced-motion: reduce) { .arc-piso-grilla, .arc-cursor { animation: none; } }
+
+/* la sala del hangar: en los márgenes y la cabecera, apagada */
+.arc-sala { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; opacity: .5; pointer-events: none; }
+.arc-resplandor { position: absolute; left: 0; right: 0; bottom: 64px; height: 200px; z-index: 0; pointer-events: none;
+  background: linear-gradient(0deg, color-mix(in srgb, #2fd6c0 16%, transparent), transparent); }
+/* la cápsula: el gorila al centro, entre dos pantallas de tubo, con un halo como de vidrio de laboratorio */
+.arc-capsula { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 14px; margin-top: 4px; }
+.arc-capsula::before { content: ""; position: absolute; left: 50%; bottom: -6px; width: 150px; height: 120px; transform: translateX(-50%); z-index: -1;
+  background: radial-gradient(50% 50% at 50% 60%, color-mix(in srgb, var(--tono) 26%, transparent), transparent 70%); }
+.arc-monitor { width: 44px; height: auto; margin-bottom: 8px; opacity: .78; image-rendering: pixelated; }
+.arc-cursor { animation: arc-titila 1.6s steps(1) infinite; }
+@keyframes arc-titila { 50% { opacity: 0; } }
+.arc-globo-abajo { align-self: center; max-width: 260px; text-align: center; min-height: 0; margin-top: 2px; }
+.arc-globo-abajo::before { left: 50%; top: -5px; margin: 0 0 0 -4.5px; transform: rotate(135deg); }
+
+/* ---------- las letras: dos cromos y una etiqueta ---------- */
+.cr { display: inline-block; font-family: Inter, system-ui, sans-serif; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* el metal: luz arriba, la línea de horizonte a la mitad y el rebote abajo */
+.cr-calido { font-style: italic; font-weight: 900; letter-spacing: -.035em; padding-right: .08em;
+  background-image: linear-gradient(180deg, #fffaf0 0%, #ffe2b0 34%, #ffb36a 49%, #8a3418 50.5%, #d4602e 60%, #ffb06a 82%, #ffe7c4 100%);
+  filter: drop-shadow(0 1px 0 rgba(60,10,10,.9)) drop-shadow(0 6px 14px rgba(255,120,60,.18)); }
+.cr-frio { background-image: linear-gradient(180deg, #ffffff 0%, #e6f6ff 40%, #9fd6f5 49%, #34587a 50.5%, #6aa8d0 62%, #cdeeff 86%, #ffffff 100%);
+  filter: drop-shadow(0 1px 0 rgba(0,10,30,.85)); }
+.cr-oro { font-weight: 800; background-image: linear-gradient(180deg, #fffbea 0%, #ffe9b0 38%, #ffcf6a 49%, #7a5214 50.5%, #c99232 62%, #ffe4a0 86%, #fff6d8 100%);
+  filter: drop-shadow(0 1px 0 rgba(40,20,0,.85)); }
+.tec { font-family: 'Space Mono', monospace; font-weight: 700; font-size: 9.5px; letter-spacing: .24em; text-transform: uppercase; line-height: 1;
+  color: color-mix(in srgb, var(--t, var(--tono)) 62%, #ffffff); opacity: .9; }
+
+/* ---------- el vidrio con el espejo de su tono ---------- */
+.vidrio.arc-espejo { --acento: var(--t); border: .5px solid color-mix(in srgb, var(--t) 34%, rgba(255,255,255,.08));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--t) 11%, transparent) 0%, transparent 38%),
+    linear-gradient(0deg, color-mix(in srgb, var(--t) 6%, transparent) 0%, transparent 30%),
+    rgba(12, 16, 32, .66);
+  box-shadow: 0 18px 36px -20px rgba(0,0,0,.9), 0 0 0 .5px rgba(255,255,255,.04) inset, 0 0 24px -16px var(--t); }
+.vidrio.arc-espejo::before { left: 18%; right: 18%; height: 1px; filter: none; opacity: .85;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--t) 80%, #fff), transparent); }
+.vidrio.arc-espejo::after { background: linear-gradient(112deg, rgba(255,255,255,.075) 0%, rgba(255,255,255,.02) 26%, transparent 27%, transparent 62%, rgba(255,255,255,.025) 63%, transparent 74%); }
+
+/* ---------- la teja de los íconos: el glifo blanco sobre su color, con un canto de metal ---------- */
+.arc-teja { width: 32px; height: 32px; flex: none; border-radius: 9px; display: grid; place-items: center; position: relative;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 78%, #fff) 0%, var(--c) 48%, color-mix(in srgb, var(--c) 62%, #000) 100%);
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.35) inset, 0 1px 0 rgba(255,255,255,.45) inset, 0 4px 10px -4px color-mix(in srgb, var(--c) 70%, #000); }
+.arc-teja svg { width: 17px; height: 17px; fill: #fff; filter: drop-shadow(0 .5px .5px rgba(0,0,0,.35)); }
+
+/* ---------- 1 · arriba ---------- */
+.arc-p1 { gap: 12px; }
+.arc-p1 > *, .arc-p2 > *, .arc-p3 > * { position: relative; z-index: 2; }
+.arc-cab { display: flex; align-items: flex-start; justify-content: space-between; }
+.arc-redondo { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(12,16,32,.6); border: .5px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(16px); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset; }
+.arc-redondo svg { width: 17px; height: 17px; fill: var(--ink); opacity: .9; }
+.arc-alias { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 2px; }
+.arc-alias .tec { --t: var(--tono); }
+.arc-nombre { font-size: 36px; }
+.arc-sub { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.arc .pase-en-tel { transform: scale(.8); height: 346px; margin-top: -10px; }
+.arc .pase-pista { display: none; }
+.arc .pase-tarjeta { box-shadow: 0 0 0 .5px rgba(207,162,255,.6), 0 22px 40px -18px rgba(0,0,0,.9), 0 0 34px -14px rgba(185,140,255,.7) !important; }
+.arc-marcador { display: grid; grid-template-columns: 1fr .5px 1fr; align-items: center; padding: 12px 0 11px; margin-top: -4px; }
+.arc-marcador > i { align-self: stretch; background: linear-gradient(transparent, rgba(255,255,255,.14), transparent); }
+.arc-marcador > div { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.arc-cifra { font-size: 26px; }
+.arc-marcador small { font-size: 11px; color: var(--ink-3); }
+.arc-acciones { gap: 10px; }
+.arc-uno { height: 50px; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(180deg, #9be6ff 0%, #52c8f4 46%, #2aa6df 52%, #2fb4ea 100%);
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.45) inset, 0 1px 0 rgba(255,255,255,.6) inset, 0 10px 24px -10px rgba(50,204,254,.7); }
+.arc-uno svg { width: 18px; height: 18px; fill: #062030; }
+.arc-cuadro { width: 50px; height: 50px; flex: none; border-radius: 14px; display: grid; place-items: center; background: rgba(12,16,32,.6); border: .5px solid rgba(255,255,255,.16); }
+.arc-cuadro svg { width: 20px; height: 20px; fill: var(--accion); }
+
+/* ---------- 2 · resumen y logros ---------- */
+.arc-p2 { gap: 12px; padding-left: 22px; padding-right: 22px; }
+.arc-masc { display: flex; justify-content: center; align-items: center; gap: 8px; margin: -2px 0 -2px; }
+.masc canvas { display: block; image-rendering: pixelated; cursor: pointer; filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); }
+.arc-globo-dice { position: relative; max-width: 168px; padding: 10px 12px; border-radius: 14px; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--ink);
+  background: rgba(12,16,32,.72); border: .5px solid color-mix(in srgb, var(--tono) 40%, rgba(255,255,255,.1)); backdrop-filter: blur(16px); box-shadow: 0 12px 28px -16px rgba(0,0,0,.9); }
+.arc-globo-dice::before { content: ""; position: absolute; left: -5px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; transform: rotate(45deg); background: rgba(12,16,32,.9);
+  border-left: .5px solid color-mix(in srgb, var(--tono) 40%, rgba(255,255,255,.1)); border-bottom: .5px solid color-mix(in srgb, var(--tono) 40%, rgba(255,255,255,.1)); }
+[data-dice] { transition: opacity .2s; }
+[data-dice].cambia { opacity: 0; }
+.arc-sec { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.arc-sec .tec { --t: var(--tono); }
+.arc-filo { flex: 1; height: .5px; background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 50%, transparent), transparent); }
+.arc-marca { display: flex; align-items: center; gap: 2px; opacity: .55; }
+.arc-marca i { width: 5px; height: 3px; background: var(--tono); }
+.arc-marca i + i { width: 2px; }
+.arc-marca b { width: 3px; height: 3px; border-radius: 50%; background: var(--tono); margin-left: 2px; }
+.arc-sec a { font-size: 12px; font-weight: 600; color: var(--accion); }
+.arc-fichas { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.arc-ficha { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 18px; }
+.arc-ficha > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.arc-valor { font-size: 19px; }
+.arc-ficha small { font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
+.arc-vitrina { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 6px 14px; border-radius: 20px; }
+.arc-vitrina-piso { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; pointer-events: none; opacity: .14;
+  background: repeating-linear-gradient(90deg, #cfa2ff 0 .5px, transparent .5px 22px), repeating-linear-gradient(0deg, #cfa2ff 0 .5px, transparent .5px 12px);
+  -webkit-mask: linear-gradient(transparent, #000); mask: linear-gradient(transparent, #000); }
+.arc-logro { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+.arc-logro img { width: 74px; filter: drop-shadow(0 10px 10px rgba(0,0,0,.55)); -webkit-box-reflect: below -4px linear-gradient(transparent 70%, rgba(255,255,255,.16)); }
+.arc-logro small { font-size: 11px; line-height: 1.25; color: var(--ink-2); font-weight: 500; min-height: 28px; margin-top: 6px; }
+.arc-logro .arc-tramos { width: 60%; }
+.arc-tramos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
+.arc-tramos i { height: 3px; border-radius: 2px; background: rgba(255,255,255,.09); }
+.arc-tramos i.on { background: linear-gradient(90deg, color-mix(in srgb, var(--c, var(--t)) 70%, #fff), var(--c, var(--t))); box-shadow: 0 0 4px color-mix(in srgb, var(--c, var(--t)) 60%, transparent); }
+
+/* ---------- 3 · completar, nivel y metas ---------- */
+.arc-p3 { gap: 12px; }
+.arc-completar { display: flex; align-items: center; gap: 6px; padding: 10px 14px 10px 6px; }
+.arc-completar .masc { flex: none; }
+.arc-completar b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.arc-completar p { margin: 3px 0 10px; font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.arc-uno-chico { height: 38px; font-size: 15px; border-radius: 11px; }
+.arc-nivel { padding: 14px 14px 13px; }
+.arc-nivel-arriba { display: flex; align-items: center; gap: 14px; }
+.arc-anillo { position: relative; width: 96px; height: 96px; flex: none; }
+.arc-anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.arc-anillo .pista { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 6; }
+.arc-anillo .arco { fill: none; stroke: url(#anillo-oro); stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(255,200,110,.45)); }
+.arc-anillo-centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.arc-anillo-centro .tec { font-size: 8px; }
+.arc-nivel-num { font-size: 40px; }
+.arc-nivel-datos { display: flex; flex-direction: column; gap: 5px; }
+.arc-proximo { font-size: 21px; }
+.arc-nivel-cifra { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.arc-nivel-cifra strong { color: var(--ink); font-weight: 700; font-size: 14px; }
+.arc-nivel-falta { font-size: 12px; font-weight: 600; color: #ffd27a; }
+.arc-nivel-pie { margin-top: 12px; padding-top: 11px; border-top: .5px solid rgba(255,255,255,.08); }
+.arc-nivel-pie-cab { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); margin-bottom: 7px; }
+.arc-nivel-pie b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.arc-nivel-pie .arc-tramos i { height: 4px; }
+.arc-metas { padding: 2px 0; }
+.arc-meta { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+.arc-meta + .arc-meta { border-top: .5px solid rgba(255,255,255,.07); }
+.arc-meta-txt { flex: 1; min-width: 0; }
+.arc-meta-fila { display: flex; justify-content: space-between; align-items: baseline; }
+.arc-meta-fila b { font-size: 15px; font-weight: 600; }
+.arc-meta-fila span { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.arc-meta-fila strong { color: var(--ink); font-size: 13.5px; }
+.arc-meta-txt small { display: block; font-size: 12px; color: var(--ink-2); margin: 1px 0 7px; }
+
+/* el zócalo, con el filo en el tono de la pantalla */
+.arc .zocalo-barra { background: rgba(6,8,18,.86); border-top: .5px solid rgba(255,255,255,.1); }
+.arc .zocalo-barra::before { opacity: .35; }
+.arc-uno { width: auto; flex: 1; }
+.arc-globo-grande { opacity: .26; }
+
+/* ================= las letras de los ejemplos, aplicadas: lo propio de letras.html ================= */
+.lt { display: block; max-width: 100%; height: auto; }
+.lt[data-pixel] { image-rendering: pixelated; }
+.lt-fuente { display: block; margin: 2px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accion); }
+
+/* A · la pantalla de título: la palabra centrada arriba de la tarjeta, con su etiqueta */
+.lt-titulo-cab { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 0 12px; margin-bottom: 12px;
+  border-bottom: .5px solid rgba(255,255,255,.08); }
+.lt-titulo-cab .lt { filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
+.lt-titulo .tec { --t: #ffb36a; }
+.lt-pulsa { margin-top: 4px; font-size: 11px; color: var(--ink-3); }
+
+/* B · las pegatinas: NIVEL calcado arriba del anillo, un poco inclinado; REPARTIDOR a escala 2 y las metas a 1,5 (tres píxeles parejos en el teléfono) */
+.lt-anillo-pegado { position: relative; display: flex; flex-direction: column; align-items: center; }
+.lt-sobre { position: relative; z-index: 2; margin-bottom: -10px; transform: rotate(-4deg); filter: drop-shadow(0 3px 0 rgba(0,0,0,.45)); }
+.lt-pegado .arc-nivel-datos .lt { margin: 1px 0 2px; }
+.lt-pegado .tec { --t: #9fb2ff; }
+.arc-meta-fila b .lt { margin: 1px 0 1px -1px; }
+
+/* C · el cartel: la palabra encima del filo de arriba de la tarjeta, con sus destellos */
+.lt-cartel { margin-top: 26px; padding-top: 0; overflow: visible; }
+.lt-cartel::before, .lt-cartel::after { border-radius: inherit; }
+.lt-cartel-letra { position: relative; width: max-content; max-width: 100%; margin: -30px auto 0; }
+.lt-cartel-letra .lt { filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
+.lt-cartel-sub { display: flex; justify-content: center; margin: 4px 0 12px; }
+.lt-cartel .tec { --t: #9fc4ff; }
+.lt-destello { position: absolute; width: var(--t); height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); pointer-events: none;
+  background: radial-gradient(circle, #fff 0 8%, transparent 9%), linear-gradient(90deg, transparent 46%, rgba(255,255,255,.95) 50%, transparent 54%), linear-gradient(0deg, transparent 46%, rgba(255,255,255,.95) 50%, transparent 54%);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
+  animation: lt-respira 4.2s ease-in-out infinite; opacity: 0; }
+@keyframes lt-respira { 0%, 100% { opacity: 0; transform: scale(.5) rotate(0deg); } 45%, 55% { opacity: .95; transform: scale(1) rotate(20deg); } }
+@media (prefers-reduced-motion: reduce) { .lt-destello { animation: none; opacity: .7; } }
+
+/* D · los encabezados: la palabra en lugar de la etiqueta, y cada meta en su tarjeta */
+.lt-enc { display: flex; align-items: center; gap: 10px; margin-top: 24px; }
+.lt-enc .arc-filo { background: linear-gradient(90deg, color-mix(in srgb, #ff6ae0 50%, transparent), transparent); }
+.lt-metas-sueltas { display: flex; flex-direction: column; gap: 9px; }
+.lt-meta-suelta { padding: 11px 14px 12px; border-radius: 18px; }
+.lt-meta-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.lt-meta-cab span { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.lt-meta-cab strong { color: var(--ink); font-size: 14px; }
+.lt-meta-pie { display: flex; align-items: center; gap: 12px; }
+.lt-meta-pie > div { flex: 1; min-width: 0; }
+.lt-meta-pie small { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 7px; }
+.arc-p3 .arc-nivel-datos .lt-espacio { margin: 2px 0 3px; }
+
+/* E · el marcador: el nombre en cromo pixel arriba de la cifra */
+.lt-ficha { flex-direction: column; align-items: flex-start; gap: 7px; padding: 13px 12px 12px; }
+.lt-ficha .lt { filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+/* ================= la tercera vuelta: lo propio de index.html ================= */
+
+/* 1 · la foto del pase es la cara del mono: el busto se recorta en la caja de siempre, centrado por la cara */
+.arc-foto-mono { overflow: hidden; place-items: end center; background: radial-gradient(70% 70% at 50% 40%, #e6dcff, #8a86f2); }
+.arc-foto-mono .masc { line-height: 0; margin-bottom: -6px; cursor: pointer; }
+.arc-foto-mono canvas { image-rendering: pixelated; }
+/* el nivel en Metroid: el número de siempre y la palabra como pixel, sin la chapa dorada de texto */
+.arc-pase-nivel { display: inline-flex; align-items: center; gap: 8px; }
+.arc-pase-nivel .lt { filter: drop-shadow(0 2px 0 rgba(0,0,0,.45)); }
+
+/* 2 · la utilería del taller del gorila */
+.arc-utileria { width: 62px; height: auto; margin-bottom: 4px; image-rendering: pixelated; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+.arc-canal { animation: arc-titila 2.4s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .arc-canal { animation: none; } }
+
+/* el cromo irrumpe: la vitrina deja de ser la grilla y la grilla pasa a su fila */
+.arc-vitrina.lt-cartel { display: block; padding: 0 6px 14px; }
+.arc-vitrina-fila { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding-top: 8px; }
+.arc-vitrina:not(.lt-cartel) .arc-vitrina-fila { display: contents; }
+.arc-irrumpe { margin: -26px auto 4px; }
+.arc-metas.lt-cartel { padding: 0 0 2px; }
+
+/* 3 · REPARTIDOR en Metroid entra a lo ancho de los datos */
+.arc-p3 .arc-nivel-datos .lt-metroid { margin: 2px 0 4px; }
+.arc-pase-nivel .pase-nivel-numero { color: #2b1405; background: linear-gradient(180deg, #fff3cf, #ffd27a 48%, #c98a2c 52%, #ffe2a0); box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 12px -2px rgba(255,200,80,.8); }
+/* ================= las barras de HUD: lo único que se suma a la tercera vuelta =================
+   Marco de metal, fondo negro y segmentos gruesos con su brillo arriba, como las barras de vida de un juego. */
+.tel.arc .arc-tramos { gap: 2px; padding: 2px; border-radius: 3px; background: #05060c;
+  box-shadow: 0 0 0 1px #3c4560, 0 0 0 2px #0c0f1c, inset 0 1px 0 rgba(0,0,0,.8); }
+.tel.arc .arc-tramos i { height: 7px; border-radius: 1px; background: rgba(255,255,255,.055); box-shadow: inset 0 -1px 0 rgba(0,0,0,.4); }
+.tel.arc .arc-tramos i.on { --b: var(--c, var(--t));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--b) 45%, #fff) 0 28%, var(--b) 28% 72%, color-mix(in srgb, var(--b) 62%, #000) 72%);
+  box-shadow: 0 0 6px -1px color-mix(in srgb, var(--b) 70%, transparent); }
+.tel.arc .arc-logro .arc-tramos i { height: 5px; }
+.tel.arc .arc-nivel-pie .arc-tramos i { height: 9px; }
+.tel.arc .arc-meta-txt small { margin-bottom: 8px; }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <!-- la Red de fondo, inventada: avenidas en diagonal, como se ven desde arriba -->
+    <g id="red">
+      <path class="via fina" d="M-20 120 L400 60 M-20 260 L400 210 M-20 420 L400 380 M-20 600 L400 560 M60 -20 L120 820 M200 -20 L240 820 M320 -20 L330 820"/>
+      <path class="via" d="M-30 520 C 80 470, 160 420, 220 300 S 330 120, 420 80"/>
+      <path class="via centro" d="M-30 520 C 80 470, 160 420, 220 300 S 330 120, 420 80"/>
+      <path class="via" d="M-30 180 C 90 230, 200 260, 300 360 S 380 560, 420 700" style="stroke:#7a5cff"/>
+      <path class="via" d="M150 -20 C 170 140, 140 300, 180 460 S 260 700, 250 820" style="stroke:#1aa6f5;opacity:.6"/>
+      <circle cx="220" cy="300" r="5" fill="#19d3ff" filter="url(#glow)"/>
+      <circle cx="300" cy="360" r="4" fill="#ff2bd6" filter="url(#glow)"/>
+      <circle cx="96" cy="455" r="4" fill="#14ffd2" filter="url(#glow)"/>
+      <circle cx="175" cy="150" r="3.5" fill="#b45cff" filter="url(#glow)"/>
+    </g>
+    <!-- glifos -->
+    <symbol id="g-ruta" viewBox="0 0 24 24"><path d="M12 2 4 21l8-4 8 4z"/></symbol>
+    <symbol id="g-puente" viewBox="0 0 24 24"><path d="M2 8h20v3h-1.5a5 5 0 0 0-5 5V20h-3v-4a2.5 2.5 0 0 0-5 0v4h-3v-4a5 5 0 0 0-5-5H2z"/></symbol>
+    <symbol id="g-estrella" viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></symbol>
+    <symbol id="g-ley" viewBox="0 0 24 24"><path d="M11 3h2v3h6l-3 7a3.5 3.5 0 0 0 7 0l-3-7h-1V5h-6v15h4v2H7v-2h4V5H5v1H4l-3 7a3.5 3.5 0 0 0 7 0L5 6h6z"/></symbol>
+    <symbol id="g-mapa" viewBox="0 0 24 24"><path d="M9 3 3 5v16l6-2 6 2 6-2V3l-6 2zm0 2.2 6 2v11.6l-6-2z"/></symbol>
+    <symbol id="g-gente" viewBox="0 0 24 24"><path d="M8 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm8.5 0a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM1 20c0-3.9 3.1-7 7-7s7 3.1 7 7zm15.3 0c0-2.4-.9-4.6-2.4-6.2A6 6 0 0 1 23 19v1z"/></symbol>
+    <symbol id="g-candado" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 1 1 12 0v2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h8V8a4 4 0 1 0-8 0z"/></symbol>
+    <symbol id="g-chat" viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="g-tel" viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></symbol>
+    <symbol id="g-agenda" viewBox="0 0 24 24"><path d="M5 2h13a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5V2zm7 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-5 11h10c0-2.8-2.2-4-5-4s-5 1.2-5 4zM3 5h3v2H3zm0 4h3v2H3zm0 4h3v2H3z"/></symbol>
+    <symbol id="g-camion" viewBox="0 0 24 24"><path d="M1 5h13v10h1V8h4l4 4.5V17h-2a2.5 2.5 0 0 1-5 0H9a2.5 2.5 0 0 1-5 0H1zm16 5v3h4l-2.6-3z"/></symbol>
+    <symbol id="g-carnet" viewBox="0 0 24 24"><path d="M2 5h20v14H2zm3 3v6h6V8zm8 1v2h6V9zm0 4v2h4v-2z"/></symbol>
+    <symbol id="g-engranaje" viewBox="0 0 24 24"><path d="m19.4 13 2-1.5-2-3.5-2.4.8a7 7 0 0 0-1.7-1L14.8 5h-4l-.5 2.8a7 7 0 0 0-1.7 1L6.2 8l-2 3.5 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.5 2.4-.8a7 7 0 0 0 1.7 1l.5 2.8h4l.5-2.8a7 7 0 0 0 1.7-1l2.4.8 2-3.5-2-1.5a7 7 0 0 0 0-2zM12 17a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" transform="translate(0 -2)"/></symbol>
+    <symbol id="g-persona" viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm-9 10c0-5 4-8 9-8s9 3 9 8z"/></symbol>
+    <symbol id="g-resumen" viewBox="0 0 24 24"><path d="M3 21V11h4v10zm7 0V3h4v18zm7 0v-7h4v7z"/></symbol>
+    <symbol id="g-cono" viewBox="0 0 24 24"><path d="M10 2h4l1.4 5H8.6zM8 9h8l1.3 5H6.7zM6.2 16h11.6l1.2 4H22v2H2v-2h3z"/></symbol>
+    <symbol id="g-salvavidas" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM9.2 3.4 10 6.6a5.6 5.6 0 0 1 4 0l.8-3.2a9 9 0 0 0-5.6 0zm0 17.2a9 9 0 0 0 5.6 0L14 17.4a5.6 5.6 0 0 1-4 0zM3.4 9.2a9 9 0 0 0 0 5.6l3.2-.8a5.6 5.6 0 0 1 0-4zm17.2 0-3.2.8a5.6 5.6 0 0 1 0 4l3.2.8a9 9 0 0 0 0-5.6z"/></symbol>
+    <symbol id="g-mail" viewBox="0 0 24 24"><path d="M2 5h20v14H2zm2 2v.5l8 5 8-5V7z"/></symbol>
+    <symbol id="g-ojo" viewBox="0 0 24 24"><path d="M12 5c5 0 9 4 10 7-1 3-5 7-10 7S3 15 2 12c1-3 5-7 10-7zm0 3.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></symbol>
+    <!-- el camión de perfil, para la tarjeta -->
+    <symbol id="camion-lado" viewBox="0 0 240 110">
+      <defs>
+        <linearGradient id="cromo-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#cfe6f5"/><stop offset=".52" stop-color="#5b7790"/><stop offset="1" stop-color="#e6f5ff"/></linearGradient>
+      
+    <symbol id="g-compartir" viewBox="0 0 24 24"><path d="M12 2l5 5h-3.5v8h-3V7H7zM4 13h3v6h10v-6h3v9H4z"/></symbol>
+    <symbol id="g-mira" viewBox="0 0 24 24"><path d="M11 2h2v3.1A7 7 0 0 1 18.9 11H22v2h-3.1A7 7 0 0 1 13 18.9V22h-2v-3.1A7 7 0 0 1 5.1 13H2v-2h3.1A7 7 0 0 1 11 5.1zm1 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></symbol>
+    <symbol id="g-sumar" viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm-7 9c0-3.9 3.1-7 7-7s7 3.1 7 7zm16-11V6h2v3h3v2h-3v3h-2v-3h-3V9z"/></symbol>
+    <symbol id="g-qr" viewBox="0 0 24 24"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></symbol>
+    <symbol id="g-medalla" viewBox="0 0 24 24"><path d="M7 2h10l-3 7h-4zm5 8a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm0 2.5-1.2 2.4-2.6.4 1.9 1.8-.5 2.6 2.4-1.2 2.4 1.2-.5-2.6 1.9-1.8-2.6-.4z"/></symbol>
+    <symbol id="g-velocimetro" viewBox="0 0 24 24"><path d="M12 4a10 10 0 0 1 10 10c0 2.2-.7 4.2-1.9 5.8H3.9A9.9 9.9 0 0 1 2 14 10 10 0 0 1 12 4zm4.6 4.4-5.7 4.7a1.6 1.6 0 1 0 2.2 2.2z"/></symbol>
+    <symbol id="g-rayo" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+    <symbol id="g-bandera" viewBox="0 0 24 24"><path d="M5 2h2v20H5zm3 1h12l-3 5 3 5H8z"/></symbol>
+  </defs>
+      <rect x="8" y="10" width="150" height="66" rx="6" fill="currentColor" opacity=".9"/>
+      <rect x="8" y="10" width="150" height="20" rx="6" fill="#fff" opacity=".18"/>
+      <path d="M162 30h38l26 26v20h-64z" fill="currentColor"/>
+      <path d="M170 36h26l18 18h-44z" fill="#9fe3ff" opacity=".75"/>
+      <rect x="160" y="76" width="72" height="8" rx="3" fill="url(#cromo-v)"/>
+      <rect x="4" y="76" width="156" height="6" rx="3" fill="url(#cromo-v)"/>
+      <g fill="#0a1220" stroke="url(#cromo-v)" stroke-width="5"><circle cx="40" cy="88" r="14"/><circle cx="74" cy="88" r="14"/><circle cx="196" cy="88" r="14"/></g>
+      <g fill="url(#cromo-v)"><circle cx="40" cy="88" r="5"/><circle cx="74" cy="88" r="5"/><circle cx="196" cy="88" r="5"/></g>
+    </symbol>
+    <!-- el zócalo -->
+    <symbol id="z-gps" viewBox="0 0 30 30"><path d="M17 4 6 27l9-5 9 5z" fill="#1a6f9a"/><path d="M15 2 4 25l9-5 9 5z" fill="#35b8e8"/></symbol>
+    <symbol id="z-juegos" viewBox="0 0 30 30"><path d="M9 9h14a7 7 0 0 1 0 14c-2 0-3-1-4-2h-6c-1 1-2 2-4 2A7 7 0 0 1 9 9z" fill="#5b3aa8" transform="translate(2 2)"/><path d="M8 8h14a7 7 0 0 1 0 14c-2 0-3-1-4-2h-6c-1 1-2 2-4 2A7 7 0 0 1 8 8z" fill="#a97bf0"/><path d="M9 14h6M12 11v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="21" cy="13" r="1.6" fill="#fff"/><circle cx="24" cy="16" r="1.6" fill="#fff"/></symbol>
+    <symbol id="z-perfil" viewBox="0 0 30 30"><g transform="translate(2 2)" fill="#2a5fb0"><circle cx="14" cy="9" r="6"/><path d="M3 27c0-6 5-10 11-10s11 4 11 10z"/></g><g fill="#5b9cf2"><circle cx="14" cy="9" r="6"/><path d="M3 27c0-6 5-10 11-10s11 4 11 10z"/></g></symbol>
+    <symbol id="z-chat" viewBox="0 0 30 30"><path d="M5 5h19a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13l-6 5v-5H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="#1a6f9a" transform="translate(2 2)"/><path d="M5 5h19a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13l-6 5v-5H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="#35b8e8"/><g fill="#fff"><circle cx="9.5" cy="13.5" r="1.7"/><circle cx="14.5" cy="13.5" r="1.7"/><circle cx="19.5" cy="13.5" r="1.7"/></g></symbol>
+    <symbol id="z-mas" viewBox="0 0 30 30"><circle cx="16" cy="16" r="13" fill="#3a3f9e"/><circle cx="14" cy="14" r="13" fill="#7c80f0"/><g fill="#fff"><circle cx="8.5" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><circle cx="19.5" cy="14" r="2"/></g></symbol>
+  </defs>
+</svg>
+
+
+<header class="lienzo">
+  <h1>El perfil arcade, tercera vuelta con barras de HUD</h1>
+  <p>La tercera vuelta tal como estaba: Metroid en el carnet y en el próximo nivel, la pegatina del +1UP para NIVEL, el cromo pixel en las fichas del resumen y el cromo que irrumpe una sola vez en el medio de cada pantalla. Lo único nuevo son las barras: de HUD, con marco de metal y segmentos gruesos, como las barras de vida de un juego.</p>
+  
+</header>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="arc-tubo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3dff8a" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs></svg>
+<main class="grilla">
+  <figure>
+    <div class="tel arc" style="--tono:#b98cff;--tono2:#ff9a5a">
+      <div class="fondo arc-fondo"></div><div class="arc-estrellas" data-estrellas="22"></div><svg class="arc-sala" viewBox="0 0 360 780" preserveAspectRatio="none" shape-rendering="crispEdges"><rect x="0" y="40" width="360" height="3" fill="#0d1f52"/><rect x="0" y="40" width="360" height="1" fill="#2b55b8"/><rect x="0" y="58" width="360" height="3" fill="#0d1f52"/><rect x="0" y="58" width="360" height="1" fill="#2b55b8"/><path d="M0 43 L15 58 L30 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="-1" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M30 43 L45 58 L60 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="29" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M60 43 L75 58 L90 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="59" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M90 43 L105 58 L120 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="89" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M120 43 L135 58 L150 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="119" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M150 43 L165 58 L180 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="149" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M180 43 L195 58 L210 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="179" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M210 43 L225 58 L240 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="209" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M240 43 L255 58 L270 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="239" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M270 43 L285 58 L300 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="269" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M300 43 L315 58 L330 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="299" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M330 43 L345 58 L360 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="329" y="39" width="3" height="3" fill="#4d7fe6"/><rect x="3" y="61" width="6" height="660" fill="#0d1f52"/><rect x="4" y="61" width="1" height="660" fill="#2b55b8"/><rect x="1" y="130" width="10" height="5" fill="#152c6e"/><rect x="1" y="130" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="132" width="2" height="1" fill="#5effe0"/><rect x="1" y="270" width="10" height="5" fill="#152c6e"/><rect x="1" y="270" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="272" width="2" height="1" fill="#5effe0"/><rect x="1" y="410" width="10" height="5" fill="#152c6e"/><rect x="1" y="410" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="412" width="2" height="1" fill="#5effe0"/><rect x="1" y="550" width="10" height="5" fill="#152c6e"/><rect x="1" y="550" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="552" width="2" height="1" fill="#5effe0"/><rect x="1" y="690" width="10" height="5" fill="#152c6e"/><rect x="1" y="690" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="692" width="2" height="1" fill="#5effe0"/><rect x="351" y="61" width="6" height="660" fill="#0d1f52"/><rect x="352" y="61" width="1" height="660" fill="#2b55b8"/><rect x="349" y="130" width="10" height="5" fill="#152c6e"/><rect x="349" y="130" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="132" width="2" height="1" fill="#5effe0"/><rect x="349" y="270" width="10" height="5" fill="#152c6e"/><rect x="349" y="270" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="272" width="2" height="1" fill="#5effe0"/><rect x="349" y="410" width="10" height="5" fill="#152c6e"/><rect x="349" y="410" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="412" width="2" height="1" fill="#5effe0"/><rect x="349" y="550" width="10" height="5" fill="#152c6e"/><rect x="349" y="550" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="552" width="2" height="1" fill="#5effe0"/><rect x="349" y="690" width="10" height="5" fill="#152c6e"/><rect x="349" y="690" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="692" width="2" height="1" fill="#5effe0"/></svg><div class="arc-resplandor"></div><canvas class="arc-globo-grande" data-globo="rgba(255,92,92,.9)" data-tam="320" data-vel=".45"></canvas><div class="arc-piso"><div class="arc-piso-plano"><div class="arc-piso-grilla"></div></div></div><div class="arc-vineta"></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pantalla arc-p1">
+        <div class="arc-cab">
+          <span class="arc-redondo"><svg viewBox="0 0 24 24"><use href="#g-compartir"/></svg></span>
+          <div class="arc-alias"><span class="tec">Pase de camionero · N.º 0012</span><span class="cr cr-calido arc-nombre">tobiass</span><span class="arc-sub">Novato · desde 2026</span></div>
+          <span class="arc-redondo"><svg viewBox="0 0 24 24"><use href="#g-mira"/></svg></span>
+        </div>
+        <div class="pase-en-tel">
+    <div class="pase" style="--pase-cinta1:#8a86f2;--pase-cinta2:#6d46c4;--pase-fondo:linear-gradient(170deg,#4a3b9c 0%,#2a1f5c 70%,#1b1440 100%);--pase-fondo-dorso:linear-gradient(170deg,#3c3080 0%,#231a4d 100%);--pase-foto:linear-gradient(160deg,#c9a8ff,#8a86f2);--pase-halo:rgba(169,123,240,.75)">
+      <div class="pase-cinta"></div>
+      <div class="pase-colgado">
+        <div class="pase-mosqueton"></div>
+        <button type="button" class="pase-tarjeta" aria-label="Dar vuelta el pase">
+          <div class="pase-giro">
+            <div class="pase-cara pase-frente">
+              <div class="pase-ranura"></div>
+              <p class="pase-titulo">PASE DE CAMIONERO</p>
+              <div class="pase-foto arc-foto-mono"><div class="masc" data-masc="avatar"><canvas></canvas></div></div>
+              <div class="pase-datos">
+                <b class="pase-nombre">Tobías Bermejo</b>
+                <span class="arc-pase-nivel"><span class="pase-nivel-numero">1</span><img class="lt lt-metroid " src="img/letras/metroid/novato.png" width="154" height="39" alt="Novato" data-pixel></span>
+                <span class="pase-usuario">@tobiass · desde 2026</span>
+              </div>
+              <div class="pase-pie">
+                <span class="pase-barras" aria-hidden="true"><i class="pase-barra" style="width:2px"></i><i class="pase-barra es-hueco" style="width:2px"></i><i class="pase-barra" style="width:2px"></i><i class="pase-barra es-hueco" style="width:1px"></i><i class="pase-barra" style="width:3px"></i><i class="pase-barra es-hueco" style="width:3px"></i><i class="pase-barra" style="width:3px"></i><i class="pase-barra es-hueco" style="width:1px"></i><i class="pase-barra" style="width:3px"></i><i class="pase-barra es-hueco" style="width:2px"></i><i class="pase-barra" style="width:2px"></i><i class="pase-barra es-hueco" style="width:2px"></i><i class="pase-barra" style="width:2px"></i><i class="pase-barra es-hueco" style="width:1px"></i><i class="pase-barra" style="width:2px"></i><i class="pase-barra es-hueco" style="width:2px"></i><i class="pase-barra" style="width:3px"></i><i class="pase-barra es-hueco" style="width:2px"></i><i class="pase-barra" style="width:1px"></i><i class="pase-barra es-hueco" style="width:2px"></i><i class="pase-barra" style="width:3px"></i><i class="pase-barra es-hueco" style="width:2px"></i><i class="pase-barra" style="width:3px"></i><i class="pase-barra es-hueco" style="width:1px"></i><i class="pase-barra" style="width:3px"></i><i class="pase-barra es-hueco" style="width:3px"></i><i class="pase-barra" style="width:2px"></i><i class="pase-barra es-hueco" style="width:2px"></i><i class="pase-barra" style="width:1px"></i><i class="pase-barra es-hueco" style="width:1px"></i><i class="pase-barra" style="width:1px"></i><i class="pase-barra es-hueco" style="width:1px"></i><i class="pase-barra" style="width:1px"></i><i class="pase-barra es-hueco" style="width:3px"></i></span>
+                <span class="pase-numero">N.º 0012</span>
+              </div>
+            </div>
+            <div class="pase-cara pase-dorso">
+              <div class="pase-ranura"></div>
+              <div class="pase-dorso-cifras"><div class="pase-dorso-cifra"><b>3</b><span>SIGUE</span></div><div class="pase-dorso-cifra"><b>5</b><span>SEGUIDORES</span></div><div class="pase-dorso-cifra"><b>7</b><span>VIAJES</span></div><div class="pase-dorso-cifra"><b>6</b><span>LOGROS</span></div></div>
+              <dl class="pase-dorso-filas">
+                <div class="pase-dorso-fila"><dt>Camión</dt><dd>Mercedes Atego 1726</dd></div>
+                <div class="pase-dorso-fila"><dt>Patente</dt><dd class="pase-mono">AB 123 CD</dd></div>
+                <div class="pase-dorso-fila"><dt>Kilómetros</dt><dd>1.260</dd></div>
+              </dl>
+              <p class="pase-mrz" aria-hidden="true">ARG&lt;&lt;TOBIASS&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
+0012&lt;&lt;NOVATO&lt;&lt;2026&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</p>
+            </div>
+          </div>
+        </button>
+      </div>
+      <p class="pase-pista"><span class="pase-pista-frente">Tocá el pase para darlo vuelta</span><span class="pase-pista-dorso">Tocalo otra vez para ver el frente</span></p>
+    </div></div>
+        
+        <div class="vidrio arc-espejo arc-marcador" style="--t:#8fdcf7">
+          <div><span class="tec">Siguiendo</span><span class="cr cr-frio arc-cifra">3</span><small>+1 esta semana</small></div><i></i>
+          <div><span class="tec">Seguidores</span><span class="cr cr-frio arc-cifra">5</span><small>+2 esta semana</small></div>
+        </div>
+        <div class="fila-btn arc-acciones"><button class="btn-uno arc-uno"><svg viewBox="0 0 24 24"><use href="#g-sumar"/></svg>Agregar amigos</button><span class="arc-cuadro"><svg viewBox="0 0 24 24"><use href="#g-qr"/></svg></span></div>
+      </div>
+      <div class="zocalo-barra"><span class="ic "><svg><use href="#z-gps"/></svg></span><span class="ic "><svg><use href="#z-juegos"/></svg></span><span class="ic on"><svg><use href="#z-perfil"/></svg></span><span class="ic "><svg><use href="#z-chat"/></svg></span><span class="ic "><svg><use href="#z-mas"/></svg></span></div>
+    </div>
+    <figcaption><b>1 · El carnet</b>La foto del pase es la cara del mono, que cada tanto hace una mueca; tocala para que haga otra. El nivel del pase va con la letra de Metroid, al lado de su número.</figcaption>
+  </figure>
+  <figure>
+    <div class="tel arc" style="--tono:#6fa8ff">
+      <div class="fondo arc-fondo"></div><div class="arc-estrellas" data-estrellas="22"></div><svg class="arc-sala" viewBox="0 0 360 780" preserveAspectRatio="none" shape-rendering="crispEdges"><rect x="0" y="40" width="360" height="3" fill="#0d1f52"/><rect x="0" y="40" width="360" height="1" fill="#2b55b8"/><rect x="0" y="58" width="360" height="3" fill="#0d1f52"/><rect x="0" y="58" width="360" height="1" fill="#2b55b8"/><path d="M0 43 L15 58 L30 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="-1" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M30 43 L45 58 L60 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="29" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M60 43 L75 58 L90 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="59" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M90 43 L105 58 L120 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="89" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M120 43 L135 58 L150 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="119" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M150 43 L165 58 L180 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="149" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M180 43 L195 58 L210 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="179" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M210 43 L225 58 L240 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="209" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M240 43 L255 58 L270 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="239" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M270 43 L285 58 L300 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="269" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M300 43 L315 58 L330 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="299" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M330 43 L345 58 L360 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="329" y="39" width="3" height="3" fill="#4d7fe6"/><rect x="3" y="61" width="6" height="660" fill="#0d1f52"/><rect x="4" y="61" width="1" height="660" fill="#2b55b8"/><rect x="1" y="130" width="10" height="5" fill="#152c6e"/><rect x="1" y="130" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="132" width="2" height="1" fill="#5effe0"/><rect x="1" y="270" width="10" height="5" fill="#152c6e"/><rect x="1" y="270" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="272" width="2" height="1" fill="#5effe0"/><rect x="1" y="410" width="10" height="5" fill="#152c6e"/><rect x="1" y="410" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="412" width="2" height="1" fill="#5effe0"/><rect x="1" y="550" width="10" height="5" fill="#152c6e"/><rect x="1" y="550" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="552" width="2" height="1" fill="#5effe0"/><rect x="1" y="690" width="10" height="5" fill="#152c6e"/><rect x="1" y="690" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="692" width="2" height="1" fill="#5effe0"/><rect x="351" y="61" width="6" height="660" fill="#0d1f52"/><rect x="352" y="61" width="1" height="660" fill="#2b55b8"/><rect x="349" y="130" width="10" height="5" fill="#152c6e"/><rect x="349" y="130" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="132" width="2" height="1" fill="#5effe0"/><rect x="349" y="270" width="10" height="5" fill="#152c6e"/><rect x="349" y="270" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="272" width="2" height="1" fill="#5effe0"/><rect x="349" y="410" width="10" height="5" fill="#152c6e"/><rect x="349" y="410" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="412" width="2" height="1" fill="#5effe0"/><rect x="349" y="550" width="10" height="5" fill="#152c6e"/><rect x="349" y="550" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="552" width="2" height="1" fill="#5effe0"/><rect x="349" y="690" width="10" height="5" fill="#152c6e"/><rect x="349" y="690" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="692" width="2" height="1" fill="#5effe0"/></svg><div class="arc-resplandor"></div><div class="arc-piso"><div class="arc-piso-plano"><div class="arc-piso-grilla"></div></div></div><div class="arc-vineta"></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div><div class="corte"></div>
+      <div class="pantalla arc-p2">
+        <div class="arc-capsula"><svg class="arc-utileria" viewBox="0 0 44 46" shape-rendering="crispEdges" aria-hidden="true">
+  <rect x="0" y="33" width="44" height="3" fill="#6b4426"/><rect x="0" y="33" width="44" height="1" fill="#a0683a"/><rect x="4" y="36" width="3" height="8" fill="#4a2e18"/><rect x="37" y="36" width="3" height="8" fill="#4a2e18"/>
+  <rect x="3" y="17" width="32" height="16" rx="2" fill="#1f2433"/><rect x="3" y="17" width="32" height="1" fill="#5a6582"/>
+  <rect x="6" y="21" width="15" height="8" fill="#0f3d24"/><g class="arc-canal" fill="#8dffb0"><rect x="8" y="22" width="1" height="6"/><rect x="11" y="22" width="4" height="1"/><rect x="14" y="22" width="1" height="6"/><rect x="11" y="22" width="1" height="3"/><rect x="11" y="24" width="4" height="1"/><rect x="11" y="27" width="4" height="1"/></g>
+  <rect x="24" y="22" width="4" height="4" fill="#9aa3b5"/><rect x="24" y="22" width="4" height="1" fill="#d5dbe6"/><rect x="30" y="22" width="3" height="3" fill="#9aa3b5"/><rect x="24" y="28" width="9" height="1" fill="#3a4258"/>
+  <rect x="14" y="5" width="1" height="12" fill="#5a6582"/><rect x="13" y="4" width="3" height="2" fill="#c9d1e0"/>
+  <rect x="35" y="22" width="2" height="1" fill="#3a4258"/><rect x="37" y="22" width="1" height="5" fill="#3a4258"/><rect x="35" y="26" width="7" height="6" rx="2" fill="#2a3044"/><rect x="35" y="26" width="7" height="1" fill="#5a6582"/></svg><div class="masc" data-masc="gorila"><canvas></canvas></div><svg class="arc-utileria" viewBox="0 0 44 46" shape-rendering="crispEdges" aria-hidden="true">
+  <rect x="1" y="36" width="30" height="9" rx="4" fill="#16181f"/><rect x="4" y="36" width="24" height="1" fill="#4a5163"/><rect x="5" y="38" width="1" height="5" fill="#2b2f3b"/><rect x="9" y="38" width="1" height="5" fill="#2b2f3b"/><rect x="13" y="38" width="1" height="5" fill="#2b2f3b"/><rect x="17" y="38" width="1" height="5" fill="#2b2f3b"/><rect x="21" y="38" width="1" height="5" fill="#2b2f3b"/><rect x="25" y="38" width="1" height="5" fill="#2b2f3b"/><rect x="3" y="27" width="30" height="9" rx="4" fill="#16181f"/><rect x="6" y="27" width="24" height="1" fill="#4a5163"/><rect x="7" y="29" width="1" height="5" fill="#2b2f3b"/><rect x="11" y="29" width="1" height="5" fill="#2b2f3b"/><rect x="15" y="29" width="1" height="5" fill="#2b2f3b"/><rect x="19" y="29" width="1" height="5" fill="#2b2f3b"/><rect x="23" y="29" width="1" height="5" fill="#2b2f3b"/><rect x="27" y="29" width="1" height="5" fill="#2b2f3b"/>
+  <circle cx="30" cy="31" r="13" fill="#16181f"/><circle cx="30" cy="31" r="13" fill="none" stroke="#2b2f3b" stroke-width="1.5" stroke-dasharray="2 2"/>
+  <circle cx="30" cy="31" r="7" fill="#7d869c"/><circle cx="30" cy="31" r="5" fill="#a9b2c6"/><circle cx="30" cy="31" r="2" fill="#4a5163"/>
+  <rect x="29.5" y="26.5" width="1" height="1" fill="#3a4152"/><rect x="33.5" y="30.5" width="1" height="1" fill="#3a4152"/><rect x="29.5" y="34.5" width="1" height="1" fill="#3a4152"/><rect x="25.5" y="30.5" width="1" height="1" fill="#3a4152"/>
+  <rect x="25" y="25" width="5" height="1" fill="#e6ebf5" opacity=".6"/></svg></div>
+        <div class="arc-globo-dice arc-globo-abajo" data-dice="gorila">Llevás 1.260 km. Te faltan 1.240 para Repartidor.</div>
+        <div class="arc-sec"><span class="tec">Resumen</span><span class="arc-filo"></span><span class="arc-marca"><i></i><i></i><b></b></span></div>
+        <div class="arc-fichas">
+          <div class="vidrio arc-espejo arc-ficha lt-ficha" style="--t:#ff6ae0"><img class="lt lt-cromopixel " src="img/letras/cromopixel/nivel.png" width="56" height="17" alt="Nivel"><span class="cr cr-frio arc-valor">Novato</span><small>1 de 7</small></div>
+          <div class="vidrio arc-espejo arc-ficha lt-ficha" style="--t:#5fd8ff"><img class="lt lt-cromopixel " src="img/letras/cromopixel/kilometros.png" width="118" height="18" alt="Kilómetros"><span class="cr cr-frio arc-valor">1.260</span><small>+120 esta semana</small></div>
+          <div class="vidrio arc-espejo arc-ficha lt-ficha" style="--t:#4ff0cf"><img class="lt lt-cromopixel " src="img/letras/cromopixel/viajes.png" width="68" height="17" alt="Viajes"><span class="cr cr-frio arc-valor">7</span><small>el último, ayer</small></div>
+          <div class="vidrio arc-espejo arc-ficha lt-ficha" style="--t:#7f9bff"><img class="lt lt-cromopixel " src="img/letras/cromopixel/repartos.png" width="95" height="16" alt="Repartos"><span class="cr cr-frio arc-valor">3</span><small>el último, el martes</small></div>
+        </div>
+        
+        <div class="vidrio arc-espejo arc-vitrina lt-cartel" style="--t:#b98cff"><div class="lt-cartel-letra arc-irrumpe"><img class="lt lt-cromo " src="img/letras/cromo/logros.png" width="197" height="52" alt="Logros"><i class="lt-destello" style="left:6%;top:14%;--t:12px;animation-delay:0s"></i><i class="lt-destello" style="left:60%;top:4%;--t:9px;animation-delay:1.5s"></i><i class="lt-destello" style="left:95%;top:64%;--t:11px;animation-delay:2.8s"></i></div><div class="arc-vitrina-fila"><div class="arc-vitrina-piso"></div>
+          <div class="arc-logro" style="--c:#5fd8ff"><img src="img/kilometraje.webp" alt=""><small>Rey del Asfalto</small><div class="arc-tramos"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+          <div class="arc-logro" style="--c:#b98cff"><img src="img/nocturnos.webp" alt=""><small>Repartidor Nocturno</small><div class="arc-tramos"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+          <div class="arc-logro" style="--c:#ff6ae0"><img src="img/reportes.webp" alt=""><small>Reportador Estrella</small><div class="arc-tramos"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div></div>
+        </div></div>
+      </div>
+      <div class="zocalo-barra"><span class="ic "><svg><use href="#z-gps"/></svg></span><span class="ic "><svg><use href="#z-juegos"/></svg></span><span class="ic on"><svg><use href="#z-perfil"/></svg></span><span class="ic "><svg><use href="#z-chat"/></svg></span><span class="ic "><svg><use href="#z-mas"/></svg></span></div>
+    </div>
+    <figcaption><b>2 · El resumen del marcador</b>El gorila en su taller, con la radio CB y las cubiertas. Cada ficha lleva su nombre en cromo pixel arriba de la cifra, y LOGROS irrumpe en cromo sobre la vitrina. Las barras de los logros son de HUD.</figcaption>
+  </figure>
+  <figure>
+    <div class="tel arc" style="--tono:#ffd27a">
+      <div class="fondo arc-fondo"></div><div class="arc-estrellas" data-estrellas="22"></div><svg class="arc-sala" viewBox="0 0 360 780" preserveAspectRatio="none" shape-rendering="crispEdges"><rect x="0" y="40" width="360" height="3" fill="#0d1f52"/><rect x="0" y="40" width="360" height="1" fill="#2b55b8"/><rect x="0" y="58" width="360" height="3" fill="#0d1f52"/><rect x="0" y="58" width="360" height="1" fill="#2b55b8"/><path d="M0 43 L15 58 L30 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="-1" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M30 43 L45 58 L60 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="29" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M60 43 L75 58 L90 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="59" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M90 43 L105 58 L120 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="89" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M120 43 L135 58 L150 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="119" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M150 43 L165 58 L180 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="149" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M180 43 L195 58 L210 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="179" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M210 43 L225 58 L240 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="209" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M240 43 L255 58 L270 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="239" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M270 43 L285 58 L300 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="269" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M300 43 L315 58 L330 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="299" y="39" width="3" height="3" fill="#4d7fe6"/><path d="M330 43 L345 58 L360 43" stroke="#0d1f52" stroke-width="2" fill="none"/><rect x="329" y="39" width="3" height="3" fill="#4d7fe6"/><rect x="3" y="61" width="6" height="660" fill="#0d1f52"/><rect x="4" y="61" width="1" height="660" fill="#2b55b8"/><rect x="1" y="130" width="10" height="5" fill="#152c6e"/><rect x="1" y="130" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="132" width="2" height="1" fill="#5effe0"/><rect x="1" y="270" width="10" height="5" fill="#152c6e"/><rect x="1" y="270" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="272" width="2" height="1" fill="#5effe0"/><rect x="1" y="410" width="10" height="5" fill="#152c6e"/><rect x="1" y="410" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="412" width="2" height="1" fill="#5effe0"/><rect x="1" y="550" width="10" height="5" fill="#152c6e"/><rect x="1" y="550" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="552" width="2" height="1" fill="#5effe0"/><rect x="1" y="690" width="10" height="5" fill="#152c6e"/><rect x="1" y="690" width="10" height="1" fill="#4d7fe6"/><rect x="5" y="692" width="2" height="1" fill="#5effe0"/><rect x="351" y="61" width="6" height="660" fill="#0d1f52"/><rect x="352" y="61" width="1" height="660" fill="#2b55b8"/><rect x="349" y="130" width="10" height="5" fill="#152c6e"/><rect x="349" y="130" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="132" width="2" height="1" fill="#5effe0"/><rect x="349" y="270" width="10" height="5" fill="#152c6e"/><rect x="349" y="270" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="272" width="2" height="1" fill="#5effe0"/><rect x="349" y="410" width="10" height="5" fill="#152c6e"/><rect x="349" y="410" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="412" width="2" height="1" fill="#5effe0"/><rect x="349" y="550" width="10" height="5" fill="#152c6e"/><rect x="349" y="550" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="552" width="2" height="1" fill="#5effe0"/><rect x="349" y="690" width="10" height="5" fill="#152c6e"/><rect x="349" y="690" width="10" height="1" fill="#4d7fe6"/><rect x="353" y="692" width="2" height="1" fill="#5effe0"/></svg><div class="arc-resplandor"></div><canvas class="arc-globo-chico" data-globo="rgba(80,230,150,.9)" data-tam="150" data-vel="-.6"></canvas><div class="arc-piso"><div class="arc-piso-plano"><div class="arc-piso-grilla"></div></div></div><div class="arc-vineta"></div>
+      <div class="estado"><span>9:41</span><span>●●● ▮</span></div><div class="corte"></div>
+      <div class="pantalla arc-p3">
+        <div class="vidrio arc-espejo arc-completar" style="--t:#4ff0cf"><div class="masc" data-masc="mono"><canvas></canvas></div><div><b>¡Completá tu perfil!</b><p data-dice="mono">Te falta la fecha de nacimiento y la nacionalidad.</p><button class="btn-uno arc-uno arc-uno-chico">Continuar</button></div></div>
+        <div class="vidrio arc-espejo arc-nivel lt-pegado" style="--t:#ffd27a">
+          <div class="arc-nivel-arriba">
+            <div class="lt-anillo-pegado"><img class="lt lt-1up lt-sobre" src="img/letras/1up/nivel.png" width="106" height="26" alt="Nivel" data-pixel><div class="arc-anillo"><svg viewBox="0 0 100 100"><defs><linearGradient id="anillo-oro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".48" stop-color="#ffd27a"/><stop offset=".52" stop-color="#9a6a2a"/><stop offset="1" stop-color="#ffe2a0"/></linearGradient></defs>
+              <circle cx="50" cy="50" r="44" class="pista"/><circle cx="50" cy="50" r="44" class="arco" stroke-dasharray="138 277"/></svg>
+              <div class="arc-anillo-centro"><span class="cr cr-calido arc-nivel-num">1</span></div></div></div>
+            <div class="arc-nivel-datos"><span class="tec">Próximo nivel</span><img class="lt lt-metroid " src="img/letras/metroid/repartidor.png" width="172" height="32" alt="Repartidor" data-pixel><div class="arc-nivel-cifra"><strong>1.260</strong> / 2.500 km</div><div class="arc-nivel-falta">Faltan 1.240 km</div></div>
+          </div>
+          <div class="arc-nivel-pie"><div class="arc-nivel-pie-cab"><span>Metas del nivel</span><b>5 de 10</b></div><div class="arc-tramos"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+        </div>
+        
+        <div class="vidrio arc-espejo arc-metas lt-cartel" style="--t:#5fd8ff"><div class="lt-cartel-letra arc-irrumpe"><img class="lt lt-cromo " src="img/letras/cromo/metas.png" width="165" height="53" alt="Metas"><i class="lt-destello" style="left:6%;top:14%;--t:12px;animation-delay:0s"></i><i class="lt-destello" style="left:60%;top:4%;--t:9px;animation-delay:1.5s"></i><i class="lt-destello" style="left:95%;top:64%;--t:11px;animation-delay:2.8s"></i></div>
+          <div class="arc-meta" style="--c:#5fd8ff"><span class="arc-teja" style="--c:#5fd8ff"><svg viewBox="0 0 24 24"><use href="#g-velocimetro"/></svg></span><div class="arc-meta-txt"><div class="arc-meta-fila"><b>Kilómetros</b><span><strong>100</strong> / 250</span></div><small>Meta 6 · 250 km</small><div class="arc-tramos"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div></div>
+          <div class="arc-meta" style="--c:#4ff0cf"><span class="arc-teja" style="--c:#4ff0cf"><svg viewBox="0 0 24 24"><use href="#g-bandera"/></svg></span><div class="arc-meta-txt"><div class="arc-meta-fila"><b>Viajes</b><span><strong>7</strong> / 10</span></div><small>10 viajes cerrados</small><div class="arc-tramos"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div></div>
+          <div class="arc-meta" style="--c:#7f9bff"><span class="arc-teja" style="--c:#7f9bff"><svg viewBox="0 0 24 24"><use href="#g-mapa"/></svg></span><div class="arc-meta-txt"><div class="arc-meta-fila"><b>Repartos</b><span><strong>1</strong> / 5</span></div><small>5 repartos de 3 paradas</small><div class="arc-tramos"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div></div>
+        </div>
+      </div>
+      <div class="zocalo-barra"><span class="ic "><svg><use href="#z-gps"/></svg></span><span class="ic "><svg><use href="#z-juegos"/></svg></span><span class="ic on"><svg><use href="#z-perfil"/></svg></span><span class="ic "><svg><use href="#z-chat"/></svg></span><span class="ic "><svg><use href="#z-mas"/></svg></span></div>
+    </div>
+    <figcaption><b>3 · Completar, nivel y metas</b>NIVEL vuela sobre el anillo como una pegatina y REPARTIDOR va en Metroid. METAS irrumpe en cromo. La barra del nivel y las de las metas son barras de vida de HUD: marco de metal y segmentos con su brillo arriba.</figcaption>
+  </figure>
+</main>
+<script type="module">
+// El perfil arcade: los globos de alambre,
+// las estrellas, el degradé pixelado y las mascotas con el motor aprobado.
+const [MON, GOR, MOT] = await Promise.all(['./js/mono-sf2.js', './js/gorila-sf2.js', './js/motor-v9.js'].map(u => import(u)));
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+
+// ---------------------------------------------------------------- globos de alambre
+const globos = [...document.querySelectorAll('canvas[data-globo]')].map(cv => {
+  const n = +cv.dataset.tam, dpr = Math.min(2, devicePixelRatio || 1); cv.width = n * dpr; cv.height = n * dpr; cv.style.width = cv.style.height = n + 'px';
+  return { cv, x: cv.getContext('2d'), n, dpr, color: cv.dataset.globo, relleno: cv.dataset.relleno, vel: +cv.dataset.vel || 1 };
+});
+function globo(g, t) {
+  const { x, n, dpr, color } = g, R = n * 0.46, c = n / 2, incl = 0.42, gir = t * 0.00018 * g.vel;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, n, n);
+  if (g.relleno) { const gr = x.createRadialGradient(c - R * .3, c - R * .35, R * .1, c, c, R); gr.addColorStop(0, g.relleno); gr.addColorStop(1, '#2a0408'); x.fillStyle = gr; x.beginPath(); x.arc(c, c, R, 0, Math.PI * 2); x.fill(); } x.lineWidth = 0.7; x.strokeStyle = color; x.shadowColor = color;
+  const proy = (la, lo) => { const cl = Math.cos(la), X = cl * Math.sin(lo), Y = Math.sin(la), Z = cl * Math.cos(lo);
+    const y2 = Y * Math.cos(incl) - Z * Math.sin(incl), z2 = Y * Math.sin(incl) + Z * Math.cos(incl); return [c + X * R, c - y2 * R, z2]; };
+  const trazo = (puntos) => { for (const delante of [false, true]) { x.globalAlpha = delante ? 1 : 0.12; x.shadowBlur = delante ? 3 : 0; x.beginPath(); let abierto = false;
+    for (const [px, py, pz] of puntos) { if ((pz >= 0) === delante) { abierto ? x.lineTo(px, py) : x.moveTo(px, py); abierto = true; } else abierto = false; } x.stroke(); } };
+  for (let la = -75; la <= 75; la += 15) { const p = []; for (let lo = 0; lo <= 360; lo += 6) p.push(proy(la * Math.PI / 180, lo * Math.PI / 180)); trazo(p); }
+  for (let lo = 0; lo < 180; lo += 15) { const p = []; for (let la = -90; la <= 270; la += 6) p.push(proy(la * Math.PI / 180, lo * Math.PI / 180 + gir)); trazo(p); }
+  x.globalAlpha = 1; x.shadowBlur = 8; x.lineWidth = 1; x.beginPath(); x.arc(c, c, R, 0, Math.PI * 2); x.stroke();
+}
+
+// ---------------------------------------------------------------- estrellas de pixel y degradé pixelado (Bayer 4x4)
+for (const el of document.querySelectorAll('[data-estrellas]')) {
+  const n = +el.dataset.estrellas, cols = ['rgba(200,230,255,.55)', 'rgba(207,162,255,.45)', 'rgba(255,255,255,.7)', 'rgba(127,230,255,.4)'];
+  el.style.boxShadow = Array.from({ length: n }, () => `${Math.round(Math.random() * 360)}px ${Math.round(Math.random() * 520)}px 0 ${cols[Math.floor(Math.random() * 4)]}`).join(',');
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+for (const el of document.querySelectorAll('[data-dither]')) {
+  const [color, alto] = el.dataset.dither.split(','), h = +alto / 3, w = 120, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const x = cv.getContext('2d'); x.fillStyle = color;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if ((j / h) * 16 > BAYER[(j % 4) * 4 + (i % 4)]) x.fillRect(i, j, 1, 1);
+  el.style.backgroundImage = `url(${cv.toDataURL()})`; el.style.backgroundSize = `${w * 3}px ${h * 3}px`;
+}
+
+// ---------------------------------------------------------------- mascotas
+const { decodificar, Busto, pintar } = MOT;
+const b64 = s => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+const ANTES = { 5: 14, 6: 15, 7: 16, 8: 17, 9: 18 };
+const SERES = {
+  mono: { hoja: MON.MUECAS, op: { parpadeoConCuadro: false, anteojos: true, densidad: 26, margen: 2, cabeza: [[28,0],[92,0],[98,25],[104,38],[108,40],[108,66],[96,66],[92,78],[84,85],[72,89],[52,89],[44,84],[40,78],[36,66],[20,66],[17,40],[28,36],[30,25]] }, toque: [5, 9],
+    frases: [['Te falta la fecha de nacimiento y la nacionalidad.', 1], ['Son dos datos y listo. Sólo los ves vos.', 9], ['¡Con eso tu pase queda completo!', 5]] },
+  gorila: { hoja: GOR.MUECAS, op: { cabeza: [[38,0],[92,0],[94,28],[103,30],[103,58],[96,66],[90,72],[82,80],[76,84],[52,84],[44,78],[36,70],[28,62],[24,30],[36,28]] }, toque: [9, 5],
+    frases: [['Llevás 1.260 km. Te faltan 1.240 para Repartidor.', 1], ['¡Cinco metas de diez! Vamos por la sexta.', 5], ['La de Nocturnos está floja. ¿Un viaje de noche?', 9]] },
+};
+// el avatar del carnet: la cara del mono, sin globo ni voz, que cambia de mueca cada tanto
+SERES.avatar = { ...SERES.mono, muecas: [5, 9, 6, 7, 8] };
+const vivos = [];
+for (const raiz of document.querySelectorAll('[data-masc]')) {
+  const id = raiz.dataset.masc, S = SERES[id], h = decodificar(S.hoja, b64), cv = raiz.querySelector('canvas');
+  cv.width = h.W; cv.height = h.H; cv.style.width = h.W + 'px'; cv.style.height = h.H + 'px';
+  const ser = new Busto(h, { ...S.op, quieto: true, vaiven: true, antes: ANTES }), globo = raiz.closest('.tel')?.querySelector(`[data-dice="${id}"]`); // el globo de su teléfono
+  const v = { ser, h, ctx: cv.getContext('2d'), img: null, i: 0, prox: 1800 + Math.random() * 2000, espera: S.muecas ? [3800, 1500] : [7000, 4000] }; v.img = v.ctx.createImageData(h.W, h.H);
+  if (S.muecas) v.decir = k => ser.poner(S.muecas[k % S.muecas.length], 2200);
+  else v.decir = k => { const [txt, cara] = S.frases[k % S.frases.length];
+    if (globo) { globo.classList.add('cambia'); setTimeout(() => { globo.textContent = txt; globo.classList.remove('cambia'); }, 180); }
+    if (cara !== 1) ser.poner(cara, 1800); setTimeout(() => ser.hablar(txt), cara !== 1 ? 900 : 200); };
+  const toque = S.muecas || S.toque;
+  cv.addEventListener('click', () => { ser.poner(toque[Math.floor(Math.random() * toque.length)]); v.prox = ser.t + 4000; });
+  vivos.push(v);
+}
+
+let antes = performance.now();
+function cuadro(ahora) {
+  requestAnimationFrame(cuadro);
+  const dt = Math.max(0, Math.min(250, ahora - antes)); antes = ahora;
+  for (const g of globos) try { globo(g, quieto ? 0 : ahora); } catch (e) { console.error(e); }
+  for (const v of vivos) try { v.ser.paso(dt);
+    if (v.ser.t > v.prox) { v.decir(v.i++); v.prox = v.ser.t + v.espera[0] + Math.random() * v.espera[1]; }
+    pintar(v.h, v.ser.dibujar(), v.img, 0); v.ctx.putImageData(v.img, 0, 0); } catch (e) { console.error(e); }
+}
+requestAnimationFrame(cuadro);
+
+</script>
+</body>
+</html>
