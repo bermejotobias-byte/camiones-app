@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Metas de la trivia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8fdcf7}a:hover{color:#bdeeff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0d1418; color: #eaf1f5; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="position: relative; height: 190px; flex: none; background: radial-gradient(70% 80% at 80% 30%, rgba(169,123,240,.55), transparent 65%), linear-gradient(180deg, #1c1736, #0d1418); display: flex; flex-direction: column; padding: 14px 16px 0; box-sizing: border-box">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <a href="Main.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; color: #eaf1f5; text-decoration: none">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+      </a>
+      <h1 style="margin: 0; font-size: 22px; font-weight: 900">Metas de la trivia</h1>
+    </div>
+    <div style="flex: 1; display: flex; align-items: flex-end; justify-content: space-between">
+      <p style="margin: 0 0 22px; font-size: 15px; font-weight: 800; color: #d9c4ff; max-width: 210px; line-height: 1.3">Son aparte de las del GPS. Cada escalón paga 100 de EXP.</p>
+      <img src="/_blob/3e96daacc83bf400ada91be30d336ef3" alt="" style="width: 130px; height: 130px; object-fit: contain; transform: translateY(10px)">
+    </div>
+  </div>
+
+  <div style="flex: 1; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <sc-for list="{{ metas }}" as="m" hint-placeholder-count="4">
+      <div style="background: #151f26; border: 1px solid #24333c; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span style="font-size: 11px; font-weight: 800; letter-spacing: .1em; color: #6f8794">{{ m.etiqueta }}</span>
+          <span style="font-size: 11px; font-weight: 900; letter-spacing: .06em; color: #c9a8ff">{{ m.escalon }}</span>
+        </div>
+        <div style="font-size: 16px; font-weight: 900">{{ m.titulo }}</div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div style="flex: 1; position: relative; height: 20px; border-radius: 99px; background: #27373f; overflow: hidden">
+            <div style="{{ m.barra }}"></div>
+            <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,.6)">{{ m.cuenta }}</span>
+          </div>
+          <span style="padding: 4px 9px; border-radius: 99px; background: #241a3a; color: #c9a8ff; font-size: 12px; font-weight: 900; white-space: nowrap">+100 EXP</span>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const metas = [
+      { etiqueta: 'RESPUESTAS CORRECTAS', escalon: 'ESCALÓN 4 DE 10', titulo: 'Acertá 100 preguntas', hecho: 74, total: 100 },
+      { etiqueta: 'PARTIDAS', escalon: 'ESCALÓN 3 DE 10', titulo: 'Jugá 15 partidas', hecho: 12, total: 15 },
+      { etiqueta: 'RACHAS', escalon: 'ESCALÓN 1 DE 10', titulo: 'Acertá 10 seguidas, 3 veces', hecho: 1, total: 3 },
+      { etiqueta: 'TODAS LAS CATEGORÍAS', escalon: 'ESCALÓN 1 DE 5', titulo: 'Acertá 10 de cada categoría', hecho: 6, total: 10 }
+    ].map((m) => ({ ...m, cuenta: m.hecho + ' / ' + m.total, barra: 'width: ' + Math.round(m.hecho / m.total * 100) + '%; height: 100%; background: linear-gradient(180deg, #d9c4ff, #a97bf0 55%, #6d46c4)' }));
+    return { metas };
+  }
+}
+</script>
+</body>
+</html>

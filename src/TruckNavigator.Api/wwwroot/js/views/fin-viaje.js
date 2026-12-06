@@ -22,10 +22,12 @@
  * y se vuelve al mapa.
  */
 
-import { state, setState } from '../store.js';
+import { state, setState, selectedTruck } from '../store.js';
+import { api } from '../api.js';
+import { montarTarjetas } from '../mapa/tarjetas.js';
 import { mascota } from '../mascota.js';
 import { insignia, PISTAS } from '../logros.js';
-import { html, raw, wire, qa, render, escapeHtml, formatDuration } from '../ui.js';
+import { html, raw, wire, qa, render, escapeHtml, formatDuration, toast, toastError } from '../ui.js';
 
 const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -39,8 +41,11 @@ export function finViajeView(host, { go }) {
     return;
   }
 
+  // Los lugares donde se paro (spec valorar-lugares §6): llegan con el cierre y se consumen igual.
+  const paradas = state.paradasParaValorar ?? [];
+
   // Se consume: volver atras no tiene que volver a festejar el mismo viaje.
-  setState({ cerrado: null });
+  setState({ cerrado: null, paradasParaValorar: [] });
 
   const earned = cerrado.earned ?? null;
   const desbloqueados = earned?.completedTiers ?? [];
@@ -112,6 +117,8 @@ export function finViajeView(host, { go }) {
           <b>${escapeHtml(earned.levelBefore.name)} → ${escapeHtml(earned.levelAfter.name)}</b>
         </div>` : '')}
 
+      ${raw(paradas.length ? '<div class="fin-paradas" id="fin-paradas"></div>' : '')}
+
       <div class="grow"></div>
 
       <button class="btn btn-accent btn-duo btn-block fin-boton" id="seguir">Continuar</button>
@@ -119,6 +126,11 @@ export function finViajeView(host, { go }) {
   `);
 
   wire(host, { '#seguir': () => go('mapa') });
+
+  // Una tarjeta por lugar donde paraste: un toque en la mano guarda. Aca no hay LISTO.
+  if (paradas.length) {
+    montarTarjetas(host.querySelector('#fin-paradas'), paradas, { api, camion: selectedTruck, toast, toastError });
+  }
 
   animarCifras(host);
 }

@@ -6,13 +6,27 @@ de ese lado.
 
 | Pieza | Tamaño | Memoria |
 |---|---|---|
-| GraphHopper + grafo del AMBA | 46 MB (jar) + 42 MB (grafo) | 533 MB medidos |
+| GraphHopper + grafo del rectángulo de servicio | 46 MB (jar) + 110 MB (grafo) | 674 MB medidos con un procesador |
 | API + SQLite | pocos MB | ~100 MB |
 
-Antes el grafo cubría Argentina entera: 337 MB y 1.073 MB de memoria. El recorte
-al AMBA (`routing/crop-amba.ps1`) lo bajó a 42 MB y 533 MB **sin cambiar ninguna
-ruta** — Retiro → Mataderos con semirremolque sigue dando 28.182 m, 33,0 min y
-91,8 % sobre la Red. Con eso entra en la VM más barata que haya.
+El país entero son 337 MB de grafo y 1.073 MB de memoria. El recorte
+(`routing/crop-servicio.ps1`, 152 MB de `.pbf` contra 408 MB) va del AMBA a
+Misiones, y medido el 04/11/2026 con los topes de la imagen (`-Xmx1g`, un solo
+procesador, en un i5-11400H) da:
+
+| Pedido por la API, con alternativas | Tiempo |
+|---|---|
+| Bernardo de Irigoyen → General Paz, 1.263 km | 7,1 a 8,6 s (6 pedidos) |
+| Posadas → General Paz, 987 km | 6,6 s |
+| Paso de los Libres → General Paz, 663 km | 4,4 s |
+| Retiro → Mataderos, en CABA | 0,3 s |
+
+La importación tarda 19 s en esa máquina y entra en `-Xmx3g`. **Dos procesadores no
+aceleran un pedido** (9,2 a 10,6 s contra 9,5 a 11,3 s, medido con el factor de
+exploración de fábrica) y suben la memoria a 1.100 MB: un pedido corre en un hilo. Lo que
+cuesta en un viaje largo son las alternativas (2,8 s sin ellas), y por eso los viajes que
+salen de CABA piden `max_exploration_factor` 1,07 (AD-64). **Falta medirlo en la VM de
+verdad**: un vCPU barato puede ser más lento que este; el tope del pedido es de 60 s.
 
 > El recorte usa el **mismo rectángulo** con el que el geocoder acota sus
 > resultados. Mantener esa coincidencia garantiza que todo lo que el buscador
@@ -109,11 +123,11 @@ dos imágenes en GHCR.
 
 Antes de la primera corrida hay que dejarle dos cosas:
 
-- **`amba.pmtiles` como asset de un release con el tag `mapa-base-amba`.** Son
-  54 MB, no se versionan y no se generan en CI. Sin ese archivo la API no sirve
+- **`servicio.pmtiles` como asset de un release con el tag `mapa-base-servicio`.** Son
+  601 MB a zoom 15, que también entran en la imagen de la API; no se versionan y no se generan en CI. Sin ese archivo la API no sirve
   `/tiles` y el mapa cae al raster de OSM **en silencio**, así que el workflow
   corta si no lo encuentra.
-- **`routing/config-truck.yml` commiteado apuntando a `amba-latest.osm.pbf`.** En
+- **`routing/config-truck.yml` commiteado apuntando a `servicio-latest.osm.pbf`.** En
   el árbol de trabajo local apunta al país entero, porque hace falta para levantar
   GraphHopper sin el recorte en disco. El workflow verifica esto y falla claro si
   el cambio local se coló en un commit.
@@ -168,7 +182,7 @@ embebidos en cada arranque, y respeta lo que haya cargado el usuario. Ver
 
 | Qué | Cómo |
 |---|---|
-| Red vial (OSM) | Volver a bajar el extract, correr `crop-amba.ps1 -Rebuild` y reconstruir la imagen |
+| Red vial (OSM) | Volver a bajar el extract, correr `crop-servicio.ps1 -Rebuild` y reconstruir la imagen |
 | Puntos de interés | `./data/fetch-caba-pois.ps1` y redeploy de la API |
 | Perfiles de camión | Se cargan desde la app, no requieren deploy |
 
@@ -192,8 +206,8 @@ embebidos en cada arranque, y respeta lo que haya cargado el usuario. Ver
 
 ## Límite de tasa
 
-Viene **prendido** en `Production` y apagado en `Development`. Son seis canastas
-—cuentas, búsqueda, ruteo, reparto, escritura y lectura— con su propio número, y
+Viene **prendido** en `Production` y apagado en `Development`. Son siete canastas
+—cuentas, búsqueda, ruteo, reparto, escritura, trivia (60 escrituras por minuto) y lectura— con su propio número, y
 se cuentan contra el camionero cuando hay sesión o contra la dirección cuando no.
 El porqué de cada número está en **AD-50**; el de lectura salió de medir la app
 arrastrando el mapa, no de una corazonada.
@@ -256,3 +270,60 @@ El enlace de verificación se arma con el host desde el que llega el pedido, as�
 que detrás del túnel o del proxy tiene que llegar el `Host` original —el
 `Caddyfile` del repositorio ya reenvía las cabeceras necesarias—. Si el mail llega
 con un enlace a `localhost`, el problema está ahí.
+
+## Firebase: los avisos del chat
+
+Las notificaciones del chat (AD-62) van por **Firebase Cloud Messaging**. El
+proyecto de Firebase lo crea el usuario con su cuenta —Claude no puede crear
+cuentas— y de ahí salen **dos credenciales, y ninguna va al repositorio**
+(el `.gitignore` tiene una red por si alguna se copia por error):
+
+| Credencial | Qué es | Dónde va |
+|---|---|---|
+| `google-services.json` | El cliente: identifica a la app Android ante Firebase | `%LOCALAPPDATA%\TruckNavigator\google-services.json`, junto a la clave de firma |
+| La cuenta de servicio (`…-firebase-adminsdk-….json`) | El servidor: con ella la API manda los avisos | En la máquina del servidor, fuera del repo, por `Firebase__CredencialesPath` |
+
+**Registrar la app en Firebase**: paquete `ar.com.trucknavigator.caba`, con la
+huella SHA-256 que imprime `build-apk.ps1` al terminar (la de la clave de
+firma estable, AD-35).
+
+### El cliente, en el APK
+
+El csproj de Mobile incluye `google-services.json` **sólo si existe** en
+`%LOCALAPPDATA%\TruckNavigator\`. Sin él el APK compila y la app anda igual,
+**sin avisos**: no hay token, y `adb logcat -s Cascara` dice
+`avisos: sin firebase`. `build-apk.ps1` avisa al compilar si falta. No hace
+falta tocar nada más: con el archivo en su lugar, el próximo
+`.\build-apk.ps1` lo mete.
+
+### El servidor
+
+Sin credenciales **no se manda nada y el aviso va al log** de la API, como el
+mail en desarrollo (AD-17). En `Production` **el arranque corta** si falta
+`Firebase:CredencialesPath`, como con el SMTP: sin la cuenta de servicio el
+teléfono nunca se entera de un mensaje con la app cerrada, y nadie lo descubre
+hasta que alguien no contesta.
+
+```bash
+Firebase__CredencialesPath=/secretos/firebase.json
+```
+
+En el `docker-compose.yml` del deploy eso es **un archivo montado de sólo
+lectura** y la variable en `deploy/.env`. Por ejemplo, con la cuenta de servicio
+copiada a `deploy/firebase.json` (ignorado por git):
+
+```yaml
+  api:
+    volumes:
+      - api-data:/data
+      - ./firebase.json:/secretos/firebase.json:ro
+```
+
+> **Ojo al actualizar un servidor que ya anda**: la API de esta versión **no
+> arranca en Production** hasta que tenga la cuenta de servicio. El
+> `docker-compose.yml` del repo todavía no monta el archivo: hay que sumarlo al
+> desplegar, después de crear el proyecto de Firebase.
+
+Un token que FCM da por inválido (la app desinstalada) se borra solo de la
+base. Los avisos llevan **sólo ids** —la charla, el número del mensaje y el
+tipo—: el texto, el alias o una ubicación nunca pasan por Google.

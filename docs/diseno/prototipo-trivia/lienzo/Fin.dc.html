@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Fin de la partida</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes rueda-girar{to{transform:rotate(360deg)}}
+@keyframes rueda-temblar{0%,100%{transform:translateX(0) scaleY(1)}20%{transform:translateX(-1.2px) scaleY(.97)}40%{transform:translateX(1.2px) scaleY(.94)}60%{transform:translateX(-.8px) scaleY(.92)}80%{transform:translateX(.6px) scaleY(.92)}}
+@keyframes rueda-soplo{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(3px,-3px)}}
+@keyframes rueda-latir{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion: reduce){.rueda-anim *{animation:none!important}}
+a{color:#8fdcf7}a:hover{color:#bdeeff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0b1116; color: #eaf1f5; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative">
+
+  <div style="position: absolute; inset: 0 0 auto 0; height: 380px; background: radial-gradient(55% 50% at 50% 38%, rgba(245,192,74,.30), transparent 70%), linear-gradient(180deg, #1b1430, #0b1116)"></div>
+  <svg width="390" height="380" viewBox="0 0 390 380" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+    <g transform="translate(195 170)" opacity=".22">
+      <path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(30)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(60)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(90)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(120)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(150)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(180)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(210)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(240)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(270)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(300)"></path><path d="M0 0L-30 -260L30 -260Z" fill="#f5c04a" transform="rotate(330)"></path>
+    </g>
+    <rect x="40" y="60" width="8" height="4" rx="1" fill="#35b8e8" transform="rotate(25 44 62)"></rect><rect x="320" y="80" width="8" height="4" rx="1" fill="#a97bf0" transform="rotate(-30 324 82)"></rect><rect x="70" y="190" width="6" height="3" rx="1" fill="#f5c04a" transform="rotate(60 73 191)"></rect><rect x="300" y="210" width="7" height="4" rx="1" fill="#8fdcf7" transform="rotate(15 303 212)"></rect><rect x="100" y="40" width="5" height="3" rx="1" fill="#ffffff" transform="rotate(-50 102 41)"></rect><rect x="270" y="30" width="6" height="3" rx="1" fill="#f5843a" transform="rotate(40 273 31)"></rect><rect x="350" y="150" width="6" height="4" rx="1" fill="#c9a8ff" transform="rotate(70 353 152)"></rect><rect x="25" y="130" width="7" height="3" rx="1" fill="#ffb078" transform="rotate(-20 28 131)"></rect>
+  </svg>
+
+  <div style="position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 26px">
+    <div style="display: flex; align-items: flex-end; gap: 6px">
+      <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="transform: translateY(-2px) rotate(-12deg)"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="#f5c04a" stroke="#a8501c" stroke-width="1.2" stroke-linejoin="round"></path></svg>
+      <svg width="54" height="54" viewBox="0 0 24 24" aria-hidden="true" style="transform: translateY(-14px)"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="#f5c04a" stroke="#a8501c" stroke-width="1.2" stroke-linejoin="round"></path></svg>
+      <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="transform: translateY(-2px) rotate(12deg)"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="#26313a" stroke="#3a4750" stroke-width="1.2" stroke-linejoin="round"></path></svg>
+    </div>
+    <img src="/_blob/7dec28f1a7f21001afb1d01516aa2355" alt="El mono festejando" style="width: 176px; height: 176px; object-fit: contain; margin-top: -10px; filter: drop-shadow(0 14px 22px rgba(0,0,0,.5))">
+    <div style="position: relative; margin-top: -18px; padding: 8px 34px 10px; background: linear-gradient(180deg, #ffb078, #f5843a 55%, #d9631d); border-bottom: 4px solid #8f3f10; border-radius: 10px; box-shadow: 0 10px 24px -8px rgba(245,132,58,.8)">
+      <span style="font-size: 26px; font-weight: 900; letter-spacing: .04em; color: #2b1404">¡QUÉ PARTIDA!</span>
+    </div>
+    <span style="margin-top: 8px; font-size: 13px; font-weight: 800; color: #a8bcc7">15 de 20 bien · dos estrellas de tres</span>
+  </div>
+
+  <div style="position: relative; flex: 1; min-height: 0; padding: 14px 18px 20px; display: flex; flex-direction: column; gap: 12px">
+
+    <div style="padding: 12px 14px; border-radius: 18px; background: linear-gradient(180deg, rgba(169,123,240,.18), rgba(169,123,240,.06)); border: 1px solid rgba(169,123,240,.45); display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <span style="font-size: 30px; font-weight: 900; color: #ffffff; text-shadow: 0 0 18px rgba(169,123,240,.9)">+30 <span style="font-size: 16px; color: #c9a8ff">EXP</span></span>
+        <span style="font-size: 12px; font-weight: 800; color: #c9a8ff">EXP de la semana: 935 → 965</span>
+      </div>
+      <div style="position: relative; height: 16px; border-radius: 99px; background: #1e1830; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.5)">
+        <div style="position: absolute; inset: 0 auto 0 0; width: 72%; background: linear-gradient(180deg, #f0e6ff 0%, #c9a8ff 30%, #a97bf0 60%, #6d46c4 100%)"></div>
+        <div style="position: absolute; top: 0; bottom: 0; left: 64%; width: 8%; background: linear-gradient(180deg, #ffffff, #e6d8ff); opacity: .9"></div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div style="position: relative; padding: 12px; border-radius: 16px; background: #131b21; border: 1px solid #222e36; display: flex; align-items: center; gap: 10px">
+        <svg width="40" height="46" viewBox="0 0 40 46" aria-hidden="true"><path d="M12 0h6l-4 14H8zM22 0h6l4 14h-6z" fill="#5552d6"></path><circle cx="20" cy="28" r="15" fill="#f5c04a" stroke="#a8501c" stroke-width="2"></circle><circle cx="20" cy="28" r="10" fill="none" stroke="#fff3c2" stroke-width="1.5" opacity=".7"></circle><text x="20" y="33" text-anchor="middle" font-family="Nunito, sans-serif" font-size="14" font-weight="900" fill="#5a2c0a">9</text></svg>
+        <span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 900">Racha de 9</b><span style="font-size: 11px; font-weight: 900; letter-spacing: .06em; color: #f5c04a">¡RÉCORD NUEVO!</span></span>
+      </div>
+      <div style="padding: 12px; border-radius: 16px; background: #131b21; border: 1px solid #222e36; display: flex; align-items: center; gap: 10px">
+        <div style="display: flex; align-items: flex-end; gap: 4px; height: 44px; width: 54px"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px"><div style="width: 100%; height: 24px; display: flex; flex-direction: column; border-radius: 5px 5px 0 0; overflow: hidden"><span style="height: 4px; background: #c9d5dc"></span><span style="flex: 1; background: #9fb0bb; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #22303a">2</span></div></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px"><div style="width: 100%; height: 38px; display: flex; flex-direction: column; border-radius: 5px 5px 0 0; overflow: hidden"><span style="height: 4px; background: #f7d06a"></span><span style="flex: 1; background: #e8b23a; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #5a3a06">1</span></div></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px"><span style="width: 8px; height: 8px; border-radius: 99px; background: #35b8e8; box-shadow: 0 0 0 2px #0b1116"></span><div style="width: 100%; height: 16px; display: flex; flex-direction: column; border-radius: 5px 5px 0 0; overflow: hidden"><span style="height: 4px; background: #dca070"></span><span style="flex: 1; background: #c27c45; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #3d2210">3</span></div></div></div>
+        <span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 900">Subiste al 3.º</b><span style="font-size: 11px; font-weight: 900; letter-spacing: .06em; color: #43c98b">▲ 2 PUESTOS</span></span>
+      </div>
+    </div>
+
+    <div style="padding: 12px 14px; border-radius: 16px; background: #131b21; border: 1px solid #222e36; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 14px; font-weight: 900">Respuestas correctas</span>
+        <span style="padding: 2px 8px; border-radius: 99px; background: #241a3a; color: #c9a8ff; font-size: 11px; font-weight: 900">+100 EXP AL LLEGAR</span>
+      </div>
+      <div style="position: relative; height: 18px; border-radius: 99px; background: #27373f; overflow: hidden">
+        <div style="position: absolute; inset: 0 auto 0 0; width: 89%; background: linear-gradient(180deg, #d4f3ff, #8fdcf7 30%, #35b8e8 65%, #1f86ad)"></div>
+        <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,.6)">89 / 100 · te faltan 11</span>
+      </div>
+    </div>
+
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+      <a href="RankingTrivia.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 58px; border-radius: 18px; background: linear-gradient(180deg, #7fd6f7 0%, #35b8e8 48%, #2aa3d3 100%); color: #04222f; border-bottom: 5px solid #176e91; font-size: 16px; font-weight: 900; letter-spacing: .12em; text-decoration: none; box-shadow: 0 10px 30px -10px rgba(53,184,232,.75), inset 0 1px 0 rgba(255,255,255,.55)">VER EL RANKING</a>
+      <a href="SinRuedas.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 16px; border: 2px solid #222e36; color: #a8bcc7; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-decoration: none">
+        <svg class="rueda-anim" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#050607" transform="translate(0 2)"></path><path d="M16 3a13 13 0 0 1 13 13c0 5.4-1.1 8.6-2.6 10.8-.8 1.2-2 1.9-3.4 1.9H9c-1.4 0-2.6-.7-3.4-1.9C4.1 24.6 3 21.4 3 16A13 13 0 0 1 16 3z" fill="#1c1f23"></path><circle cx="16" cy="19.6" r="6.6" fill="#4b545c"></circle><circle cx="16" cy="18.4" r="6.6" fill="#8d979f"></circle><circle cx="16" cy="18.4" r="2" fill="#5a636b"></circle><path d="M24.6 4.2l-3 4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"></path><circle cx="25" cy="3.7" r="1.6" fill="#ffffff"></circle><circle cx="16" cy="16" r="14.6" fill="none" stroke="#27373f" stroke-width="2.2"></circle><circle cx="16" cy="16" r="14.6" fill="none" stroke="#35b8e8" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="69.1 91.7" transform="rotate(-90 16 16)" style="animation:rueda-latir 1.8s ease-in-out infinite"></circle></svg>
+        PRÓXIMA RUEDA EN 2 H 10 MIN
+      </a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

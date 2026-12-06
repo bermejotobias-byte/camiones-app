@@ -53,6 +53,19 @@ export function isSignedIn() {
   return Boolean(session?.accessToken);
 }
 
+/**
+ * Quien quiere enterarse de cada cambio de sesion: la cascara Android (platform.js, `pasarSesion`),
+ * que con el token registra el telefono para los avisos del chat y los baja al salir. Es un oyente
+ * y no un import para que este archivo siga sin depender de nada: platform.js toca `window` al
+ * cargarse, y las pruebas que usan la API sin navegador no tienen uno.
+ */
+const oyentesDeSesion = new Set();
+
+export function alCambiarLaSesion(oyente) {
+  oyentesDeSesion.add(oyente);
+  return () => oyentesDeSesion.delete(oyente);
+}
+
 function saveSession(next) {
   session = next;
 
@@ -60,6 +73,11 @@ function saveSession(next) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } else {
     localStorage.removeItem(STORAGE_KEY);
+  }
+
+  // En cada guardado (entrar, renovar) y al salir (null). Un oyente que falla no rompe la sesion.
+  for (const oyente of oyentesDeSesion) {
+    try { oyente(next); } catch (error) { console.error('sesion: un oyente fallo', error); }
   }
 }
 
@@ -94,10 +112,18 @@ function describe(problem, status) {
   return problem.title || `El servidor respondio ${status}.`;
 }
 
-async function request(method, path, { body, auth = true, retryOn401 = true } = {}) {
+/**
+ * Un pedido a la API, con la sesion y la renovacion por 401.
+ *
+ * `form` manda un FormData (multipart: el audio y la foto del chat) sin
+ * Content-Type, que el navegador arma con su borde. `blob` devuelve el cuerpo
+ * como Blob (los archivos del chat: una <img src> no lleva el Authorization,
+ * asi que se piden aca y se muestran con URL.createObjectURL).
+ */
+async function request(method, path, { body, form, blob = false, auth = true, retryOn401 = true } = {}) {
   const headers = {};
 
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && form === undefined) headers['Content-Type'] = 'application/json';
   if (auth && session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
 
   let response;
@@ -106,7 +132,7 @@ async function request(method, path, { body, auth = true, retryOn401 = true } = 
     response = await fetch(apiBase + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body)
+      body: form ?? (body === undefined ? undefined : JSON.stringify(body))
     });
   } catch (cause) {
     throw new ApiError(describe(null, 0), 0, null);
@@ -116,13 +142,15 @@ async function request(method, path, { body, auth = true, retryOn401 = true } = 
   // un refresh que tambien da 401 entre en un bucle.
   if (response.status === 401 && auth && retryOn401 && session?.refreshToken) {
     if (await refresh()) {
-      return request(method, path, { body, auth, retryOn401: false });
+      return request(method, path, { body, form, blob, auth, retryOn401: false });
     }
 
     signOut();
   }
 
   if (response.status === 204) return null;
+
+  if (blob && response.ok) return response.blob();
 
   const text = await response.text();
   const payload = text ? safeJson(text) : null;
@@ -169,6 +197,11 @@ const query = (params) => {
 
   return search ? `?${search}` : '';
 };
+
+const PERIODOS_DE_RANKING = ['dia', 'semana', 'mes', 'anio'];
+
+/** Cualquier cosa que no sea ¿DÓNDE ESTOY? es la Trivia, que es la ruta de fábrica. */
+const juegoDeCompetir = (juego) => (juego === 'donde' ? 'donde' : 'trivia');
 
 // --- superficie de la API ---------------------------------------------------
 
@@ -223,7 +256,7 @@ export const api = {
   deleteTruck: (id) => del(`/api/trucks/${id}`),
 
   // lugares
-  searchPlaces: (text) => request('GET', `/api/places${query({ q: text, limit: 6 })}`, { auth: false }),
+  searchPlaces: (text, cerca) => request('GET', `/api/places${query({ q: text, limit: 6, lat: cerca?.lat, lng: cerca?.lng })}`, { auth: false }),
   reverseGeocode: (lat, lng) =>
     request('GET', `/api/places/reverse${query({ lat, lng })}`, { auth: false }),
 
@@ -243,9 +276,18 @@ export const api = {
 
   // El voto lleva el camion: de el sale el tipo que se guarda. Votar de nuevo
   // cambia el voto; `earned` viene null cuando ese lugar ya habia pagado.
-  votePoi: (id, truckId, verdict) =>
-    request('PUT', `/api/pois/${id}/vote`, { body: { truckId, verdict } }),
+  //
+  // `destacados` son los iconos de experiencia que se destacan (valorar un lugar,
+  // 29/10/2026). Ausente CONSERVA los que ya tenia el voto —la app instalada no los
+  // manda y no tiene que borrarselos a nadie—; una lista vacia los borra; un codigo
+  // que no es del tipo de lugar es un 400. Retirar el voto se los lleva.
+  votePoi: (id, truckId, verdict, destacados) =>
+    request('PUT', `/api/pois/${id}/vote`, { body: destacados === undefined ? { truckId, verdict } : { truckId, verdict, destacados } }),
   retirePoiVote: (id) => del(`/api/pois/${id}/vote`),
+
+  // Un lugar por su id, con lo mismo que la lista (votos de camiones como el elegido y
+  // el voto propio). Despues de retirar un voto el servidor no devuelve la ficha.
+  poi: (id, truckId) => request('GET', `/api/pois/${id}${query({ truckId })}`),
 
   // reportes de la comunidad (spec del 19/09/2026)
   //
@@ -318,5 +360,136 @@ export const api = {
 
   // Cruza, Mono: el telefono informa filas, cajas y duracion; los puntos y el record
   // los calcula el servidor.
-  cruzaPartida: (filas, cajas, duracionMs) => post('/api/juegos/cruza/partidas', { filas, cajas, duracionMs })
+  cruzaPartida: (filas, cajas, duracionMs) => post('/api/juegos/cruza/partidas', { filas, cajas, duracionMs }),
+
+  // La Trivia del camionero: el servidor elige, mide el tiempo, decide y paga. La
+  // correcta sólo llega en la respuesta a triviaResponder / triviaEscribir. Una pregunta
+  // que se escribe llega sin opciones: se piden con triviaOpciones (15 segundos más).
+  trivia: () => get('/api/juegos/trivia'),
+  triviaEmpezar: (eleccion) => post('/api/juegos/trivia/partidas', {
+    dificultad: eleccion?.dificultad ?? 'Azar',
+    categorias: eleccion?.categorias ?? []
+  }),
+  triviaSiguiente: (partidaId) => post(`/api/juegos/trivia/partidas/${partidaId}/siguiente`),
+  triviaResponder: (respuestaId, elegida) => post(`/api/juegos/trivia/respuestas/${respuestaId}`, { elegida }),
+  triviaEscribir: (respuestaId, texto) => post(`/api/juegos/trivia/respuestas/${respuestaId}`, { texto }),
+  triviaOpciones: (respuestaId) => post(`/api/juegos/trivia/respuestas/${respuestaId}/opciones`),
+  triviaPista: (respuestaId, numero) => post(`/api/juegos/trivia/respuestas/${respuestaId}/pistas/${numero}`),
+  triviaTerminar: (partidaId) => post(`/api/juegos/trivia/partidas/${partidaId}/fin`),
+
+  // ¿DÓNDE ESTOY?: el servidor da las fotos de hoy en orden, pega el pin a la ruta, decide y
+  // paga. Antes de contestar no viaja la ruta ni el lugar. `dia` es el de la foto (aaaa-mm-dd,
+  // el mismo que trajo dondeFoto): una foto de ayer contestada pasada la medianoche se rechaza.
+  dondeEstado: () => get('/api/juegos/donde'),
+  dondeFoto: (orden) => get(`/api/juegos/donde/fotos/${orden}`),
+  dondeContestar: (orden, dia, lat, lon) => post(`/api/juegos/donde/fotos/${orden}/respuesta`, { dia, lat, lon }),
+  dondeResultado: (orden, dia) => get(`/api/juegos/donde/fotos/${orden}/resultado?dia=${encodeURIComponent(dia)}`),
+  dondeRanking: (periodo = 'hoy') => get(`/api/juegos/donde/ranking?periodo=${periodo === 'semana' ? 'semana' : 'hoy'}`),
+
+  // Competir (spec 2026-10-24-lo-social-parte-2 §11). Los rankings y la tarjeta de la liga se
+  // leen sin sesion (con token, traen tu fila y tu puesto). `juego` es 'trivia' o 'donde';
+  // `periodo`, 'dia', 'semana', 'mes' o 'anio'. Los enums viajan como texto en camelCase.
+  ranking: (juego, periodo = 'semana') =>
+    get(`/api/juegos/${juegoDeCompetir(juego)}/ranking${query({ periodo: PERIODOS_DE_RANKING.includes(periodo) ? periodo : 'semana' })}`),
+  liga: (juego) => get(`/api/juegos/${juegoDeCompetir(juego)}/liga`),
+
+  // Los premios de la semana que todavia no viste (el primero, a la pantalla del cierre) y marcarlo visto.
+  cierres: () => get('/api/juegos/ligas/cierres'),
+  cierreVisto: (grupoId) => post(`/api/juegos/ligas/cierres/${encodeURIComponent(grupoId)}/visto`),
+
+  // Los duelos. Todos piden sesion: la web pregunta `puede()` antes (el invitado no tiene 401).
+  // Los rechazos traen `motivo` en el problema (`problem.motivo`; `ya-hay-uno` trae `existente`).
+  duelos: () => get('/api/duelos'),
+  duelo: (id) => get(`/api/duelos/${encodeURIComponent(id)}`),
+  dueloDetalle: (id) => get(`/api/duelos/${encodeURIComponent(id)}/detalle`),
+  desafiar: (alias, juego) => post('/api/duelos', { alias, juego: juegoDeCompetir(juego) }),
+  rechazarDuelo: (id) => post(`/api/duelos/${encodeURIComponent(id)}/rechazar`),
+  cancelarDuelo: (id) => post(`/api/duelos/${encodeURIComponent(id)}/cancelar`),
+
+  // El duelo de la Trivia: la misma pregunta que una partida, sin pistas y sin ruedas. 204 si ya
+  // contestaste las diez.
+  dueloSiguiente: (id) => post(`/api/duelos/${encodeURIComponent(id)}/siguiente`),
+  dueloResponder: (preguntaId, elegida) => post(`/api/duelos/respuestas/${preguntaId}`, { elegida }),
+  dueloEscribir: (preguntaId, texto) => post(`/api/duelos/respuestas/${preguntaId}`, { texto }),
+  dueloOpciones: (preguntaId) => post(`/api/duelos/respuestas/${preguntaId}/opciones`),
+
+  // El duelo de ¿DÓNDE ESTOY?: la foto n+1 es 404 hasta contestar la n. La imagen vive en la url
+  // que trae la foto (`imagen`), que lleva el id del duelo y el orden.
+  dueloFoto: (id, orden) => get(`/api/duelos/${encodeURIComponent(id)}/fotos/${orden}`),
+  dueloContestar: (id, orden, lat, lon) => post(`/api/duelos/${encodeURIComponent(id)}/fotos/${orden}/respuesta`, { lat, lon }),
+  dueloResultado: (id, orden) => get(`/api/duelos/${encodeURIComponent(id)}/fotos/${orden}/resultado`),
+
+  // Vos y él: tu EXP y la suya en los dos juegos y el historial de duelos. 404 si no son amigos.
+  vosYEl: (alias) => get(`/api/social/perfiles/${encodeURIComponent(alias)}/vos-y-el`),
+
+  // Lo social (spec 2026-10-23-lo-social-parte-1, §11). Leer no pide sesion pero va CON token si
+  // lo hay: asi tu alias te devuelve tu version del perfil, y el de otro trae "lo seguis" y "te
+  // sigue". Lo de otro camionero nunca trae su nombre completo ni su patente. Los rechazos traen
+  // un `codigo` estable en el problema (`tope`, `repetido`, `a-uno-mismo`, `motivo`).
+  socialPerfil: (alias) => get(`/api/social/perfiles/${encodeURIComponent(alias)}`),
+
+  // `lado` es 'siguiendo' o 'seguidores'; `pagina` arranca en 0, de a 30, con `hayMas`.
+  socialLista: (alias, lado, pagina = 0) =>
+    get(`/api/social/perfiles/${encodeURIComponent(alias)}/${lado === 'seguidores' ? 'seguidores' : 'siguiendo'}${query({ pagina })}`),
+
+  // La fila Amigos de tu perfil: los que seguis y los que te siguen, hasta 12.
+  socialAmigos: () => get('/api/social/amigos'),
+
+  // Seguir y dejar: 204. Seguir a quien ya seguis tambien es 204; el tope es un 409 `tope`.
+  socialSeguir: (alias) => put(`/api/social/seguir/${encodeURIComponent(alias)}`),
+  socialDejar: (alias) => del(`/api/social/seguir/${encodeURIComponent(alias)}`),
+
+  socialBuscar: (texto) => get(`/api/social/buscar${query({ q: texto })}`),
+
+  // Cada sugerencia trae `perfil`, `motivo` por su nombre ("TeSigue") y `amigosEnComun`.
+  socialSugerencias: () => get('/api/social/sugerencias'),
+  socialDescartar: (alias) => del(`/api/social/sugerencias/${encodeURIComponent(alias)}`),
+
+  // El motivo va por su nombre: Ofensivo, Suplanta, Spam u Otro. Dos veces el mismo es 409 `repetido`.
+  socialReportar: (alias, motivo, texto) =>
+    post(`/api/social/perfiles/${encodeURIComponent(alias)}/reporte`, { motivo, texto: texto || null }),
+
+  // Bloquear (lo social, parte 3, §10): la lista (filas como las de Siguiendo), bloquear y
+  // desbloquear. Bloquear a quien ya bloqueaste y desbloquear a quien no, 204 igual.
+  bloqueados: () => get('/api/social/bloqueados'),
+  bloquear: (alias) => put(`/api/social/bloqueados/${encodeURIComponent(alias)}`),
+  desbloquear: (alias) => del(`/api/social/bloqueados/${encodeURIComponent(alias)}`),
+
+  // El chat de a dos (spec 2026-10-26-lo-social-parte-3-chat §13). Todo pide sesion: la web
+  // pregunta `puede()` antes (el invitado no tiene 401). Los rechazos traen `motivo` (y `detalle`
+  // si el mensaje es invalido) en el problema; chat/reglas.js les pone palabras.
+  chat: () => get('/api/chat'),
+  chatNoLeidos: () => get('/api/chat/no-leidos'),
+  chatInvitar: (alias, saludo) => post('/api/chat/invitaciones', { alias, saludo: saludo || null }),
+  chatAceptar: (id) => post(`/api/chat/invitaciones/${encodeURIComponent(id)}/aceptar`),
+  chatAhoraNo: (id) => post(`/api/chat/invitaciones/${encodeURIComponent(id)}/ahora-no`),
+
+  // Sin nada, los ultimos 50; con `desde`, lo posterior a ese numero; con `antes`, los 50 anteriores.
+  chatConversacion: (id, { desde, antes } = {}) => get(`/api/chat/${encodeURIComponent(id)}${query({ desde, antes })}`),
+
+  // Texto `{ idDelTelefono, tipo: 'texto', texto }` o ubicacion `{ idDelTelefono, tipo: 'ubicacion',
+  // latitud, longitud, precision, etiqueta }`. El mismo idDelTelefono no se guarda dos veces.
+  chatMandar: (id, mensaje) => post(`/api/chat/${encodeURIComponent(id)}/mensajes`, mensaje),
+
+  // El audio y la foto, en multipart, con la sesion y el reintento por 401 de siempre.
+  chatMandarArchivo(id, { idDelTelefono, tipo, duracionMs, blob }) {
+    const form = new FormData();
+    form.append('idDelTelefono', idDelTelefono);
+    form.append('tipo', tipo);
+    if (duracionMs !== undefined && duracionMs !== null) form.append('duracionMs', String(Math.round(duracionMs)));
+    form.append('archivo', blob, tipo === 'foto' ? 'foto.jpg' : 'audio');
+    return request('POST', `/api/chat/${encodeURIComponent(id)}/mensajes`, { form });
+  },
+
+  // Sin `hasta`, todo lo del otro.
+  chatLeido: (id, hasta) =>
+    request('POST', `/api/chat/${encodeURIComponent(id)}/leido`, { body: hasta === undefined || hasta === null ? {} : { hasta } }),
+
+  // La url de un audio o una foto (el `archivo` de un mensaje ya es la ruta). No sirve para una
+  // <img src>: no lleva la sesion. Se baja con chatArchivo y se muestra con URL.createObjectURL.
+  chatArchivoUrl: (id, archivo) => currentApiBase()
+    + (String(archivo ?? '').startsWith('/') ? archivo : `/api/chat/${encodeURIComponent(id)}/archivos/${encodeURIComponent(archivo)}`),
+  chatArchivo: (id, archivo) => request('GET',
+    (String(archivo ?? '').startsWith('/') ? archivo : `/api/chat/${encodeURIComponent(id)}/archivos/${encodeURIComponent(archivo)}`),
+    { blob: true })
 };

@@ -37,7 +37,7 @@
  */
 
 /** De donde sale el archivo de tiles. Lo sirve la API fuera de wwwroot. */
-export const BASEMAP_URL = 'tiles/amba.pmtiles';
+export const BASEMAP_URL = 'tiles/servicio.pmtiles';
 
 const token = (name) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Lo que el FileProvider del chat comparte: solo la carpeta "chat" de la cache,
+    donde la app de camara escribe la foto que se acaba de sacar. Nada mas de la
+    app queda al alcance de otra.
+-->
+<paths>
+    <cache-path name="chat" path="chat/" />
+</paths>

@@ -62,7 +62,8 @@ test('el canto rodea al cuerpo por 3 px; el reflejo y el brillo son una fracció
   const reflejo = paradas(capa('red-reflejo').paint['line-width']);
   const brillo = paradas(capa('red-brillo').paint['line-width']);
 
-  assert.deepEqual(cuerpo, { 13: 6, 15: 10, 17: 22, 19: 48 });
+  // De la ciudad para adentro. De lejos tiene sus paradas propias: ver el test de zoom 7.
+  assert.deepEqual(cuerpo, { 7: 2, 10: 3.5, 13: 6, 15: 10, 17: 22, 19: 48 });
   for (const z of [13, 15, 17, 19]) {
     assert.equal(canto[z], cuerpo[z] + 3);
     assert.ok(Math.abs(reflejo[z] - cuerpo[z] * 0.55) < 1e-9);
@@ -257,4 +258,23 @@ test('con movimiento reducido el brillo queda quieto en su punto medio', () => {
 
   assert.equal(e.intervalos.size, 0);
   assert.deepEqual(e.aplicados, [BRILLO_REPOSO]);
+});
+
+test('de lejos la Red es una línea, no un caño: medido sobre Corrientes a zoom 7', () => {
+  // Las paradas de una interpolación: [zoom, ancho, zoom, ancho...]
+  const enZoom = (capa, z) => {
+    const p = capa.paint['line-width'].slice(3);
+    for (let i = 0; i < p.length; i += 2) if (p[i] === z) return p[i + 1];
+    return undefined;
+  };
+  const capas = Object.fromEntries(lineasDeLaRed(COLORES).map((c) => [c.id, c]));
+
+  assert.ok(enZoom(capas['red-canto'], 7) <= 3.5);
+  assert.ok(enZoom(capas['red-linea'], 7) < enZoom(capas['red-canto'], 7));
+  assert.ok(enZoom(capas['red-canto'], 10) < enZoom(capas['red-canto'], 13));
+
+  // De cerca, la de siempre.
+  assert.equal(enZoom(capas['red-linea'], 13), 6);
+  assert.equal(enZoom(capas['red-canto'], 13), 9);
+  assert.equal(enZoom(capas['red-linea'], 19), 48);
 });

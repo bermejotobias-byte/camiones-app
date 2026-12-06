@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TruckNavigator.Domain.Competir;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Trips;
 using TruckNavigator.Infrastructure.Persistence;
@@ -86,7 +87,7 @@ public sealed class ProgressionRecorder(AppDbContext db)
 
         return new TripEarnings(
             tripExperience,
-            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            TierExperience(outcome),
             outcome.CompletedTiers,
             levelBefore,
             levelAfter);
@@ -146,7 +147,7 @@ public sealed class ProgressionRecorder(AppDbContext db)
 
         return new ContributionEarnings(
             amount,
-            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            TierExperience(outcome),
             outcome.CompletedTiers);
     }
 
@@ -187,7 +188,7 @@ public sealed class ProgressionRecorder(AppDbContext db)
 
         return new ContributionEarnings(
             ExperienceScale.ReportValidated,
-            outcome.CompletedTiers.Count * ExperienceScale.PerTier,
+            TierExperience(outcome),
             outcome.CompletedTiers);
     }
 
@@ -237,6 +238,172 @@ public sealed class ProgressionRecorder(AppDbContext db)
         return new ContributionEarnings(ExperienceScale.ReportVote, 0, []);
     }
 
+    /// <summary>
+    /// Asienta una respuesta correcta de la trivia y avanza sus pistas, una vez por respuesta.
+    /// Devuelve <c>null</c> si esa respuesta ya estaba asentada.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>No paga EXP general</b> (ajuste del 16/10/2026): la EXP de la trivia es propia de la
+    /// trivia, vive en la fila de la respuesta (<c>TriviaRespuesta.Exp</c>) y la decide
+    /// <c>TriviaPartidas</c>. El asiento va en cero y existe por su clave: el indice unico del
+    /// libro impide que la misma respuesta avance las pistas dos veces. Los escalones que
+    /// complete desbloquean su recompensa con cero de EXP (<see cref="ExperienceScale.ForTier"/>).
+    /// Lo que la trivia acredito al libro antes del ajuste queda: el libro no resta.
+    /// </para>
+    /// <para>
+    /// <b>Sin tope diario</b>, por decision del usuario del 07/10/2026. Lo que decide si la
+    /// respuesta esta bien y si llego a 10 seguidas es <c>TriviaPartidas</c>.
+    /// </para>
+    /// <para>
+    /// <paramref name="categoriasCompletas"/> es cuantas categorias del banco de hoy tienen 10
+    /// correctas. La pista avanza hasta ese numero y nunca baja: un escalon ganado no se pierde
+    /// si el banco cambia, y el indice unico del libro no se pisa.
+    /// </para>
+    /// </remarks>
+    public async Task<ContributionEarnings?> RecordTriviaCorrectAsync(
+        Guid driverId,
+        Guid respuestaId,
+        bool rachaDeDiez,
+        int categoriasCompletas,
+        DateTimeOffset when,
+        CancellationToken ct = default)
+    {
+        var sourceKey = $"trivia:{respuestaId}";
+
+        if (await AlreadyCreditedAsync(driverId, LedgerReason.TriviaCorrect, sourceKey, ct))
+        {
+            return null;
+        }
+
+        var rows = await db.TrackProgress
+            .Where(t => t.DriverId == driverId)
+            .ToDictionaryAsync(t => t.TrackCode, ct);
+
+        var countsBefore = rows.ToDictionary(row => row.Key, row => row.Value.Count);
+        var increments = new Dictionary<string, long> { [TrackCatalog.TriviaCorrect] = 1 };
+
+        if (rachaDeDiez)
+        {
+            increments[TrackCatalog.TriviaStreaks] = 1;
+        }
+
+        var categoriasAntes = countsBefore.GetValueOrDefault(TrackCatalog.TriviaCategories);
+
+        if (categoriasCompletas > categoriasAntes)
+        {
+            increments[TrackCatalog.TriviaCategories] = categoriasCompletas - categoriasAntes;
+        }
+
+        db.LedgerEntries.Add(Entry(driverId, when, LedgerReason.TriviaCorrect, 0, sourceKey));
+
+        var outcome = Apply(driverId, when, countsBefore, increments, rows);
+
+        await db.SaveChangesAsync(ct);
+
+        return new ContributionEarnings(
+            0,
+            TierExperience(outcome),
+            outcome.CompletedTiers);
+    }
+
+    /// <summary>
+    /// Cuenta una partida de trivia terminada. No paga EXP: avanza la pista de partidas, y sus
+    /// escalones desbloquean su recompensa con cero de EXP (16/10/2026).
+    /// </summary>
+    /// <remarks>
+    /// No hay asiento propio, asi que la guardia contra contar dos veces no esta aca: es
+    /// <c>TriviaPartida.TerminadaAt</c>, que se escribe una sola vez y en este mismo
+    /// guardado.
+    /// </remarks>
+    public async Task<ContributionEarnings> RecordTriviaGameAsync(
+        Guid driverId,
+        DateTimeOffset when,
+        CancellationToken ct = default)
+    {
+        var rows = await db.TrackProgress
+            .Where(t => t.DriverId == driverId)
+            .ToDictionaryAsync(t => t.TrackCode, ct);
+
+        var countsBefore = rows.ToDictionary(row => row.Key, row => row.Value.Count);
+        var increments = new Dictionary<string, long> { [TrackCatalog.TriviaGames] = 1 };
+
+        var outcome = Apply(driverId, when, countsBefore, increments, rows);
+
+        await db.SaveChangesAsync(ct);
+
+        return new ContributionEarnings(
+            0,
+            TierExperience(outcome),
+            outcome.CompletedTiers);
+    }
+
+    /// <summary>
+    /// Asienta un podio de la liga semanal (lo social, parte 2, 24/10/2026): suma a la pista de podios
+    /// del juego y, si fue el primero, a la de lider, y desbloquea el skin del puesto si no lo tenia.
+    /// Devuelve <c>null</c> si ese grupo ya estaba asentado para el camionero.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>No paga EXP</b>, como la trivia: el asiento va en cero y existe por su clave
+    /// (<c>liga:{grupo}</c>), asi calcular el cierre dos veces no cuenta el podio dos veces. Los escalones
+    /// de las pistas de la liga desbloquean su recompensa con cero de EXP
+    /// (<see cref="ExperienceScale.ForTier"/>).
+    /// </para>
+    /// <para>
+    /// La insignia se gana cada vez (es el resultado de la liga, que cuenta las veces); el skin
+    /// (<see cref="Liga.Skin"/>) se gana una sola: la clave del reward es (camionero, codigo).
+    /// </para>
+    /// </remarks>
+    public async Task<ContributionEarnings?> RecordLigaPodioAsync(
+        Guid driverId,
+        JuegoDeCompetir juego,
+        Guid grupoId,
+        int puesto,
+        DateTimeOffset when,
+        CancellationToken ct = default)
+    {
+        var skin = Liga.Skin(juego, puesto);
+        var sourceKey = $"liga:{grupoId}";
+
+        if (await AlreadyCreditedAsync(driverId, LedgerReason.LigaPodio, sourceKey, ct))
+        {
+            return null;
+        }
+
+        var rows = await db.TrackProgress
+            .Where(t => t.DriverId == driverId)
+            .ToDictionaryAsync(t => t.TrackCode, ct);
+
+        var countsBefore = rows.ToDictionary(row => row.Key, row => row.Value.Count);
+        var (podios, lider) = juego == JuegoDeCompetir.Trivia
+            ? (TrackCatalog.LigaTriviaPodios, TrackCatalog.LigaTriviaLider)
+            : (TrackCatalog.LigaDondePodios, TrackCatalog.LigaDondeLider);
+
+        var increments = new Dictionary<string, long> { [podios] = 1 };
+
+        if (puesto == 1)
+        {
+            increments[lider] = 1;
+        }
+
+        db.LedgerEntries.Add(Entry(driverId, when, LedgerReason.LigaPodio, 0, sourceKey));
+
+        var outcome = Apply(driverId, when, countsBefore, increments, rows);
+
+        if (!await db.Rewards.AnyAsync(r => r.DriverId == driverId && r.RewardCode == skin, ct))
+        {
+            db.Rewards.Add(new DriverReward { DriverId = driverId, RewardCode = skin, UnlockedAt = when });
+        }
+
+        await db.SaveChangesAsync(ct);
+
+        return new ContributionEarnings(
+            0,
+            TierExperience(outcome),
+            outcome.CompletedTiers);
+    }
+
     /// <summary>Huso de Buenos Aires, fijo: Argentina no aplica horario de verano.</summary>
     private static readonly TimeSpan LocalOffset = TimeSpan.FromHours(-3);
 
@@ -265,7 +432,7 @@ public sealed class ProgressionRecorder(AppDbContext db)
                 driverId,
                 when,
                 LedgerReason.TierCompleted,
-                ExperienceScale.PerTier,
+                ExperienceScale.ForTier(tier.TrackCode),
                 $"{tier.TrackCode}:{tier.Tier}"));
 
             // El desbloqueo va en la misma operacion que el escalon: si fueran dos
@@ -294,6 +461,10 @@ public sealed class ProgressionRecorder(AppDbContext db)
 
         return outcome;
     }
+
+    /// <summary>Lo que pagaron los escalones completados: los de la trivia no pagan (16/10/2026).</summary>
+    private static int TierExperience(ProgressionOutcome outcome) =>
+        outcome.CompletedTiers.Sum(tier => ExperienceScale.ForTier(tier.TrackCode));
 
     private Task<double> TotalCreditedMetersAsync(Guid driverId, CancellationToken ct) =>
         db.Trips

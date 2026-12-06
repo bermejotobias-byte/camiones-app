@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Genera el mapa base vectorial del AMBA en formato PMTiles.
+    Genera el mapa base vectorial del rectangulo de servicio en formato PMTiles.
 
 .DESCRIPTION
     Extrae la region del build diario del planeta que publica Protomaps y deja
-    routing/amba.pmtiles, que la API sirve bajo /tiles.
+    routing/servicio.pmtiles, que la API sirve bajo /tiles.
 
     Reemplaza a los tiles raster de OpenStreetMap y resuelve tres cosas de una
     vez: el mapa minimalista, el modo dia y noche del fondo, y la limitacion L-4
@@ -14,8 +14,8 @@
     Por que un extract y no generar los tiles con Planetiler desde el .pbf que ya
     tenemos: Planetiler necesita ademas descargar Natural Earth y los poligonos
     de agua, casi 900 MB, y unos 4 GB de memoria para procesar. El extract baja
-    SOLO los rangos de bytes de la region —56 MB en unos veinte segundos— porque
-    PMTiles es direccionable por rango. Para una ciudad no hay comparacion.
+    SOLO los rangos de bytes de la region —601 MB a zoom 15— porque PMTiles es
+    direccionable por rango.
 
     El archivo NO se versiona: pesa decenas de megas y se regenera con este
     script, igual que el extract de OSM y el grafo de GraphHopper.
@@ -43,7 +43,7 @@
 param(
     [string] $Build,
     [int] $MaxZoom = 15,
-    [string] $Bounds = '-59.30,-35.20,-57.90,-34.00',
+    [string] $Bounds = '-61,-35.2,-53.5,-25.4',
     [string] $Output
 )
 
@@ -56,7 +56,7 @@ $toolsDirectory = Join-Path $root 'routing\tools'
 $pmtiles = Join-Path $toolsDirectory 'pmtiles.exe'
 
 if (-not $Output) {
-    $Output = Join-Path $root 'routing\amba.pmtiles'
+    $Output = Join-Path $root 'routing\servicio.pmtiles'
 }
 
 # ------------------------------------------------------------ herramienta

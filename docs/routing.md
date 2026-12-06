@@ -69,6 +69,11 @@ Notas de lectura:
   `max_height < 4.2` significa "el gálibo del tramo es menor que la altura del
   camión, por lo tanto no pasa".
 - La última regla sólo se agrega si el vehículo supera las 12 t (ver AD-03).
+- Es el modelo de un viaje con **todos sus puntos en CABA**. Con alguno afuera, esa
+  regla se parte en dos (AD-64): `in_caba && hgv != DESIGNATED` a 0,03 y, afuera,
+  `!in_caba && road_class` que no sea `MOTORWAY`, `TRUNK`, `PRIMARY` ni `SECONDARY`
+  a 0,3, con el límite de la Ciudad como área `caba` del pedido. El límite vive en
+  `LimiteDeCaba` y lo genera `data/generar-limite-caba.mjs`.
 - Los números se formatean con `CultureInfo.InvariantCulture`. En una máquina con
   locale es-AR una coma decimal partiría la expresión y GraphHopper la
   rechazaría.
@@ -100,6 +105,22 @@ todos, el gálibo a los que no pasan por debajo. Sin bloqueos el JSON es byte a
 byte el de siempre. Medido contra GraphHopper 11: un cuadrado de once metros
 sobre la ruta alcanza para que el motor cambie de cuadra, sin tocar el grafo
 ni reiniciar nada.
+
+### Los puentes por peso (desde el 04/11/2026)
+
+Un puente con límite menor al peso del camión se bloquea igual que un cierre, pero **sólo cuando la ruta lo pisa y sólo
+ese**: mandar todos cuesta caro (58 puentes llevaron Corrientes de 607 ms a 5,7 s). `RequestAsync` rutea, mira si alguna
+de las rutas devueltas pasa a 30 m o menos de un punto de `PuentesEnRuta.DeMenosDe`, los bloquea como `RouteBlockade` y rutea
+otra vez, hasta **3 pedidos**. El límite compara con mayor: un bitrén de 75 t cruza uno de 75 t. Un puente ya bloqueado no
+cuenta como nuevo, así que un bloqueo que no cambia la ruta termina ahí.
+
+Si no queda camino, el 422 lo nombra: *El único camino que encontramos cruza el puente X, con límite de 45 t.* Si en la
+última vuelta alguna ruta está limpia, se devuelve ésa y se descartan las que pisan. **La matriz del reparto no lleva
+puentes**: se bloquean en la ruta final.
+
+Medido el 04/11/2026 por la API, de Corrientes a General Paz, en una máquina de desarrollo: semirremolque de 40 t, 906 km, un
+pedido y 5,2 s (con sus tres alternativas, igual que sin este código); bitrén de 75 t, 920 km sin pisar ninguno y 10,8 s,
+porque las alternativas pisan otros y hacen falta las tres vueltas. Sólo le cuesta al que pasa de 45 t. El dato: `data-sources.md`, §12.
 
 ## Contrato de la API
 

@@ -233,4 +233,85 @@ public class CabaRestrictionEvaluatorTests
         Assert.Equal(RestrictionSourceType.CabaOfficial, network.RuleSource);
         Assert.Equal(RestrictionSourceType.Osm, network.DataSource);
     }
+
+    // ---------- Fuera de CABA ----------
+
+    [Theory]
+    [InlineData("motorway")]
+    [InlineData("trunk")]
+    [InlineData("primary")]
+    [InlineData("secondary")]
+    public void Afuera_clase_alta_sin_red_no_tiene_hallazgos(string clase)
+    {
+        var segment = new RoadSegmentAttributes(StreetName: "RN 14", RoadClass: clase, EnCaba: false);
+
+        var verdict = _evaluator.Evaluate(segment, SampleTrucks.Heavy(), Noon);
+
+        Assert.True(verdict.IsAllowed);
+        Assert.False(verdict.RequiresAccessException);
+        Assert.Empty(verdict.Findings);
+    }
+
+    [Theory]
+    [InlineData("residential")]
+    [InlineData("tertiary")]
+    [InlineData(null)]
+    public void Afuera_clase_baja_es_tramo_local_sin_ley(string? clase)
+    {
+        var segment = new RoadSegmentAttributes(StreetName: "Calle de Concordia", RoadClass: clase, EnCaba: false);
+
+        var verdict = _evaluator.Evaluate(segment, SampleTrucks.Heavy(), Noon);
+
+        Assert.True(verdict.IsAllowed);
+        Assert.True(verdict.RequiresAccessException);
+        var finding = Assert.Single(verdict.Findings);
+        Assert.Equal(RestrictionKind.LocalStretch, finding.Kind);
+        Assert.Equal(RestrictionSourceType.Osm, finding.RuleSource);
+        Assert.DoesNotContain("2148", finding.RuleReference + finding.Description + finding.DataReference);
+        Assert.DoesNotContain("Ley", finding.RuleReference + finding.Description + finding.DataReference);
+        Assert.Null(finding.LimitValue);
+    }
+
+    [Fact]
+    public void Adentro_fuera_de_la_red_sigue_citando_la_ley_2148()
+    {
+        var segment = new RoadSegmentAttributes(StreetName: "Calle de Palermo", RoadClass: "residential");
+
+        var verdict = _evaluator.Evaluate(segment, SampleTrucks.Heavy(), Noon);
+
+        var finding = Assert.Single(verdict.Findings);
+        Assert.Equal(RestrictionKind.OutsideHeavyTrafficNetwork, finding.Kind);
+        Assert.Contains("2148", finding.RuleReference);
+    }
+
+    [Fact]
+    public void Afuera_camion_liviano_no_tiene_hallazgos()
+    {
+        var segment = new RoadSegmentAttributes(StreetName: "Calle de Concordia", RoadClass: "residential", EnCaba: false);
+
+        Assert.Empty(_evaluator.Evaluate(segment, SampleTrucks.Light(), Noon).Findings);
+    }
+
+    [Fact]
+    public void Afuera_un_limite_fisico_o_hgv_no_prohibe_igual_que_adentro()
+    {
+        var bajo = new RoadSegmentAttributes(StreetName: "RN 14", RoadClass: "trunk", MaxHeightMeters: 3, EnCaba: false);
+        var prohibido = new RoadSegmentAttributes(StreetName: "RP 1", RoadClass: "residential", Hgv: HgvAccess.No, EnCaba: false);
+
+        Assert.False(_evaluator.Evaluate(bajo, SampleTrucks.Heavy(), Noon).IsAllowed);
+
+        var verdict = _evaluator.Evaluate(prohibido, SampleTrucks.Heavy(), Noon);
+        Assert.False(verdict.IsAllowed);
+        Assert.Equal(RestrictionKind.HgvProhibited, Assert.Single(verdict.Findings).Kind);
+    }
+
+    [Fact]
+    public void La_General_Paz_no_avisa_de_ningun_lado()
+    {
+        var mano = new RoadSegmentAttributes(StreetName: "General Paz", RoadClass: "trunk", Hgv: HgvAccess.Designated);
+        var otraMano = new RoadSegmentAttributes(StreetName: "General Paz", RoadClass: "trunk", EnCaba: false);
+
+        Assert.Empty(_evaluator.Evaluate(mano, SampleTrucks.Heavy(), Noon).Findings);
+        Assert.Empty(_evaluator.Evaluate(otraMano, SampleTrucks.Heavy(), Noon).Findings);
+    }
 }

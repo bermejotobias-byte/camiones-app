@@ -40,4 +40,17 @@ public sealed class PoiVote
 
     /// <summary>La ultima vez que cambio el voto.</summary>
     public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Los iconos de experiencia que destaco, separados por coma y en el orden del
+    /// catalogo (<see cref="PoiExperiencia"/>). Vacio si no destaco ninguno. No
+    /// entran al sello, a la graduacion ni a la EXP: la mano sigue siendo apto o no.
+    /// </summary>
+    public string Destacados { get; set; } = "";
+
+    /// <summary>Los codigos de <see cref="Destacados"/>, ya separados.</summary>
+    public IReadOnlyList<string> ListaDeDestacados() =>
+        string.IsNullOrEmpty(Destacados)
+            ? []
+            : Destacados.Split(',', StringSplitOptions.RemoveEmptyEntries);
 }

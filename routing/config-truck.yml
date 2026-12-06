@@ -1,14 +1,15 @@
 graphhopper:
 
   ##### Datos de entrada #####
-  # Extract de Geofabrik (ODbL) recortado al AMBA por routing/crop-amba.ps1.
+  # Extract de Geofabrik (ODbL) recortado por routing/crop-servicio.ps1 al rectangulo
+  # que va del AMBA a Misiones.
   # Ver docs/data-sources.md para la descarga y la atribucion requerida.
   #
   # El recorte usa el mismo rectangulo con el que el geocoder acota sus
   # resultados, asi que todo lo que el buscador encuentra se puede rutear. Para
   # volver al pais entero: apuntar a argentina-latest.osm.pbf, borrar graph-cache
   # y ampliar tambien el recorte del geocoder en appsettings.json.
-  datareader.file: amba-latest.osm.pbf
+  datareader.file: servicio-latest.osm.pbf
 
   graph.location: graph-cache
 

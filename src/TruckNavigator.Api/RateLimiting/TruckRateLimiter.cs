@@ -14,7 +14,8 @@ namespace TruckNavigator.Api.RateLimiting;
 ///
 /// Lo que no es /api queda sin medir: los tiles del mapa base son cientos de
 /// pedidos de rango por pantalla y frenarlos seria romper el mapa para cuidar
-/// algo que no cuesta nada. Eso es trabajo del proxy.
+/// algo que no cuesta nada. Eso es trabajo del proxy. La unica excepcion es la
+/// pagina publica del enlace, /u/&lt;n&gt; (ver <see cref="RateLimitPlan"/>).
 /// </summary>
 public static class TruckRateLimiter
 {

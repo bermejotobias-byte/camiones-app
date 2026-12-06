@@ -11,12 +11,12 @@
  *   viaje    →  viaje en curso
  */
 
-import { api } from '../api.js';
+import { api, currentApiBase } from '../api.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { CLAVE_DEL_SALTO, CLAVE_DE_POSICION, CLAVE_DE_RECUADRO } from './reportes.js';
 import {
-  getPosition, watchPosition, watchHeading, speak, keepScreenAwake, onTrackingFailed,
-  vibrate, VIBRACION, call
+  getPosition, watchPosition, watchHeading, speak, keepScreenAwake, onTrackingFailed, marcarViaje,
+  vibrate, VIBRACION, call, compartirTexto
 } from '../platform.js';
 import {
   prepareRoute, advance, shouldReroute, pendingAnnouncement,
@@ -29,18 +29,22 @@ import { dibujo, calcomania, pildora } from '../mapa/piezas.js';
 import {
   porDonde, lineaDeTiempo, opcionesDeRuta, elegirAlternativa, mismaRuta,
   textoDeEstado, chipsDeRuta, cabeceraDeRutas, pildoraDelCamion, hojaRutas,
-  cabeceraSimple, hojaDetalles, loQueImporta, filasDelCamino, fuentesDeLaRuta, medidasDelCamion
+  cabeceraSimple, hojaDetalles, loQueImporta, filasDelCamino, fuentesDeLaRuta, medidasDelCamion, porLaRed, avisoFueraDeCaba
 } from '../mapa/rutas.js';
 import { hojaReposo } from '../mapa/reposo.js';
-import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS } from '../mapa/buscar.js';
+import { hojaBuscar, cuerpoDeBusqueda, CATEGORIAS, cercaDeLaBusqueda, SIN_BUSQUEDA } from '../mapa/buscar.js';
 import { hojaCapas, capasActivas } from '../mapa/capas.js';
+import { crearCargador, avisoDelMapa } from '../mapa/provincias.js';
 import { hojaAportar, hojaMarcar, nombreValido } from '../mapa/aportar.js';
-import { categoriasParaPedir, fichaDeLugar, fichaLugar, metrosEntre } from '../mapa/lugares.js';
+import { categoriasParaPedir, metrosEntre, mismoLugar } from '../mapa/lugares.js';
+import { crearFicha } from '../mapa/ficha.js';
+import { crearLlegada } from '../mapa/llegada.js';
+import { crearContador, registrar as registrarPosicion, guardarSiCambio, leer as leerParadas } from '../mapa/paradas.js';
 import {
-  featuresParaAvisos, bboxVisible, bboxDeRuta, tipoDeReporte, textoDelToast,
+  featuresParaAvisos, bboxVisible, bboxDelViaje, tipoDeReporte, textoDelToast,
   hojaGalibo, fichaReporte, promptSigueAhi, deberiaPreguntar, frenoDeRed
 } from '../mapa/reportes.js';
-import { state, setState, prefs, savePrefs, selectedTruck } from '../store.js';
+import { state, setState, prefs, savePrefs, selectedTruck, tomarDestinoPendiente } from '../store.js';
 import {
   html, raw, icon, wire, q, qa, render, debounce, withBusy,
   formatDistance, formatDuration, arrivalTime, toast, toastOk, toastError,
@@ -52,7 +56,25 @@ import {
  * sesion que en el servidor NO existe, asi que preguntar por isSignedIn() no
  * alcanza: hay que preguntar por la capacidad concreta.
  */
+/**
+ * La Red y los galibos de fuera de CABA. Una vez por sesion, como lo descargado: volver a esta pantalla no pide de
+ * nuevo. Al backend y no con un fetch relativo, porque no estan adentro del APK.
+ */
+const cargadorDeProvincias = crearCargador({
+  pedir: async (archivo) => {
+    const respuesta = await fetch(`${currentApiBase()}/data/provincias/${archivo}`);
+    if (!respuesta.ok) throw new Error(`${archivo}: ${respuesta.status}`);
+    return respuesta.json();
+  },
+  alLlegar: (datos) => gl.sumarProvincia(datos),
+  freno: frenoDeRed()
+});
+
 export function navigateView(host, { openDrawer, go, puede }) {
+  // ARMAR RUTA en una ubicacion del chat: se toma UNA vez al montar, y cuando el mapa esta listo y
+  // el GPS dio el origen, se calcula como cualquier destino (como elegirLugar).
+  const destinoDelChat = tomarDestinoPendiente();
+
   let origin = null;          // { lat, lng, label }
   let destination = null;
   let route = null;
@@ -90,6 +112,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
   host.className = 'screen map-screen';
   host.innerHTML = html`
     <div id="map"></div>
+    <div class="gps-aviso-mapa" id="aviso-mapa" hidden></div>
     <div class="map-overlay">
       <div class="map-top">
         <div class="grow"></div>
@@ -137,17 +160,40 @@ export function navigateView(host, { openDrawer, go, puede }) {
       // color se pinta cada galibo.
       gl.applyLayers(capasActivas(prefs));
       gl.useTruckHeight(selectedTruck()?.heightMeters);
-      locate({ silent: true });
+      locate({ silent: true }).then(() => {
+        if (!destinoDelChat) return;
+        setPoint('destination', destinoDelChat);
+        calculate(null);
+      });
       cargarLugares();
       cargarLugaresDelMapa();
       escucharElMapaParaReportes();
       cargarReportes();
 
+      const mirarProvincias = () => {
+        const bounds = gl.viewportBounds();
+        cargadorDeProvincias.mirar(bounds, gl.viewportZoom());
+
+        const aviso = q(host0, '#aviso-mapa');
+        if (!aviso || !bounds) return;
+
+        const texto = avisoDelMapa({ zoom: gl.viewportZoom(), bounds, faltaRed: cargadorDeProvincias.faltaEnVista(bounds) });
+        aviso.textContent = texto ?? '';
+        aviso.hidden = !texto;
+      };
+      gl.alTerminarDeMover(mirarProvincias);
+      mirarProvincias();
+
       // Si se llego tocando una fila de "Reportes", la camara va ahi de una.
       volarAlDelSalto();
     },
-    onTap: (feature) => { hideSuggestions(); explicarSimbolo(feature); },
+    onTap: (feature) => {
+      hideSuggestions();
+      if (!feature && stage === 'ficha') { cerrarFicha(); return; }
+      explicarSimbolo(feature);
+    },
     onLongPress: (point) => setPointFromMap(point),
+    onRouteDrawn: (coords) => cargadorDeProvincias.ruta(coords),
     // El usuario movio el mapa durante el viaje: la camara deja de seguir al
     // camion y aparece "Volver a centrar" (waze-08).
     onPan: () => viaje?.movido(true)
@@ -335,6 +381,12 @@ export function navigateView(host, { openDrawer, go, puede }) {
     host0.classList.toggle('is-eligiendo', stage === 'route' || stage === 'detalles');
     if (pregunta) pregunta.hidden = stage !== 'search';
 
+    // Mientras sube la hoja de valorar el lugar de la llegada es de ella: nadie la dibuja encima (llegada.js).
+    if (stage === 'llegada') return;
+
+    // La hoja es una sola: si ahora es de otra pantalla, la ficha le deja el nodo limpio (sin su altura puesta a mano).
+    if (stage !== 'ficha') fichaCtl.desmontar();
+
     if (stage === 'navigation') return drawNavigation();
     if (stage === 'route') return drawRutas();
     if (stage === 'detalles') return drawDetalles();
@@ -378,13 +430,13 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
     if (!categorias) {
       lugaresEnMapa = [];
-      gl.showPlaces([]);
+      mostrarLugaresEnMapa();
       return;
     }
 
     try {
       lugaresEnMapa = await api.pois(categorias, selectedTruck()?.id, prefs.lugares?.soloAptos ? true : undefined);
-      gl.showPlaces(lugaresEnMapa);
+      mostrarLugaresEnMapa();
     } catch (error) {
       toastError(`No se pudieron traer los lugares: ${error.message}`);
     }
@@ -765,12 +817,12 @@ export function navigateView(host, { openDrawer, go, puede }) {
     }, 1000));
   }
 
-  /** En viaje: el recuadro de la ruta mas 500 m, ahora y cada 60 s. */
+  /** En viaje: el recuadro de la ruta mas 500 m, o alrededor del camion si es largo; ahora y cada 60 s. */
   function empezarRefrescoDeReportes() {
     pararRefrescoDeReportes();
     const pedir = () => {
       const coords = route?.geometry?.coordinates;
-      if (coords?.length) cargarReportes({ bbox: bboxDeRuta(coords, 500) });
+      if (coords?.length) cargarReportes({ bbox: bboxDelViaje(coords, ultimoFix ?? ultimaPosicion, 500) });
     };
     pedir();
     refrescoDeReportes = setInterval(pedir, REFRESCO_EN_VIAJE_MS);
@@ -1018,17 +1070,151 @@ export function navigateView(host, { openDrawer, go, puede }) {
   }
 
   /* ------------------------------------------------------------------------
-     La ficha de un lugar y el voto (el prototipo, tableros "Lugar")
+     La ficha de un lugar (js/mapa/ficha.js, boceto 1 de valorar un lugar)
 
-     Tocar un pin en reposo abre la ficha como hoja inferior: lo verificado
-     separado de lo comunitario, el voto propio, Llamar e Ir. Votar de nuevo
-     cambia el voto; tocar el voto que ya esta lo retira. Lo que paga lo dice
-     el servidor (`earned`): el toast del voto es lo unico que dice EXP en el
-     mapa. Los votos nunca tocan lo verificado (AD-46).
+     Tocar un pin en reposo sube la ficha desde abajo hasta la mitad y agranda el pin;
+     agarrada de la manija o de la cabeza se abre entera. Tocar el mapa o la cruz la cierra.
+     Ahi mismo se valora: la mano (apto / no apto, que alimenta el sello de la comunidad) y,
+     aparte, los iconos de lo que estuvo bien. Los votos nunca tocan lo verificado (AD-46).
+
+     La hoja es la de siempre (`#sheet`, clavada abajo); `navigate.js` solo le presta el mapa,
+     el camion y los avisos. Lo que dice y lo que hace cada boton esta en `ficha.js`.
   ------------------------------------------------------------------------ */
 
-  let ficha = null;   // el lugar abierto, mientras la hoja esta
+  let ficha = null;   // el lugar abierto, mientras la hoja esta (para saber que pin destacar)
   let ultimaPosicion = null;
+
+  /** Lo que ordena las búsquedas: el GPS si hay, si no lo que se está mirando. */
+  function cercaDeLaPantalla() {
+    return cercaDeLaBusqueda({ fix: ultimoFix ?? ultimaPosicion, bounds: gl.viewportBounds() });
+  }
+
+  /** Los pines, con el de la ficha abierta destacado. */
+  function mostrarLugaresEnMapa() {
+    gl.showPlaces(lugaresEnMapa, ficha?.id ?? null);
+  }
+
+  const fichaCtl = crearFicha({
+    nodo: () => sheetAs('gps-hoja-ficha'),
+    camion: selectedTruck,
+    posicion: () => ultimaPosicion,
+    api,
+    puedeValorar: () => puede().reportar,
+    pedirCuenta: () => { hojaDeCuenta('valorar').then((crear) => crear && go('cuenta-nueva')); },
+    toast,
+    toastError,
+    llamar: call,
+    compartir: compartirTexto,
+    alElegir: (lugar) => { ficha = lugar; mostrarLugaresEnMapa(); },
+    alVotar: mostrarLugaresEnMapa,
+    alIr: irAlLugar,
+    alCerrar: () => {
+      ficha = null;
+      stage = 'search';
+      drawSheet();
+    }
+  });
+
+  /* ------------------------------------------------------------------------
+     Valorar al terminar el viaje (js/mapa/paradas.js y llegada.js)
+
+     Durante el viaje se cuentan las paradas con las posiciones del GPS, en el
+     telefono y por viaje (localStorage); al terminar —llegando o abandonando—
+     se pide la valoracion del lugar de la llegada y de los lugares donde se
+     paro. NUNCA durante la navegacion: todo sube despues de apagarla, en las
+     DOS salidas que llegan (arrive y Llegue) y en la que abandona.
+  ------------------------------------------------------------------------ */
+
+  let contador = null;            // las paradas del viaje en curso; null: invitado, o todavia sin lugares
+  let armandoElConteo = false;
+  let lugaresDelViaje = [];       // todos los lugares de la app
+
+  const llegada = crearLlegada({
+    nodo: () => sheetAs('gps-hoja-llegada'),
+    camion: selectedTruck,
+    api,
+    toast,
+    toastError,
+    dejarParadas: (paradasParaValorar) => setState({ paradasParaValorar }),
+    alAbrir: () => { stage = 'llegada'; },
+    alCerrar: () => { stage = 'search'; }
+  });
+
+  /** Todos los lugares de la app (no solo los que estan prendidos en el mapa): las paradas cuentan en cualquiera. */
+  async function cargarLugaresDelViaje() {
+    try {
+      lugaresDelViaje = await api.pois(CATEGORIAS.map((c) => c.categoria).join(','), selectedTruck()?.id);
+    } catch {
+      lugaresDelViaje = lugaresEnMapa;
+    }
+
+    return lugaresDelViaje;
+  }
+
+  /** Arma el contador del viaje abierto; al retomarlo, con lo que ya se llevaba guardado. */
+  async function iniciarConteo() {
+    const trip = state.activeTrip;
+    if (!trip?.id || trip.invitado || armandoElConteo || contador?.viajeId === trip.id) return;
+
+    armandoElConteo = true;
+    try {
+      const lugares = await cargarLugaresDelViaje();
+
+      // El viaje pudo terminar mientras llegaban los lugares.
+      if (state.activeTrip?.id !== trip.id) return;
+
+      contador = crearContador({
+        viajeId: trip.id,
+        origen: { lat: trip.originLatitude, lng: trip.originLongitude },
+        lugares,
+        paradas: leerParadas(trip.id)
+      });
+    } finally {
+      armandoElConteo = false;
+    }
+  }
+
+  /** Una posicion del viaje: suma al contador y guarda si hace falta. Sin contador (el invitado) no hace nada. */
+  function contarParada(fix) {
+    if (!contador) return;
+
+    const ms = Number.isFinite(fix.at) ? fix.at : Date.now();
+    contador = guardarSiCambio(registrarPosicion(contador, { lat: fix.lat, lng: fix.lng, ms }), ms);
+  }
+
+  /**
+   * Pide la valoracion al terminar el viaje y espera a que se resuelva. Es lo que llaman las tres salidas
+   * del viaje; nunca tira, y lo primero que hace es asegurar que la navegacion este apagada.
+   */
+  async function valorarAlTerminar(trip, modo) {
+    // Nada sube mientras se navega: por si algun camino llegara aca con el guiado prendido.
+    if (prepared || stopWatching) stopNavigating();
+
+    // Abandonar sin contador (la app se reabrio) solo pide si el viaje dejo paradas guardadas.
+    if (modo === 'abandono' && !contador && !leerParadas(trip.id).length) return { cancelado: false };
+
+    const fin = { lat: trip.destinationLatitude, lng: trip.destinationLongitude };
+    const poiId = destination && metrosEntre(destination, fin) < 30 ? destination.poiId : undefined;
+
+    // Casi siempre la lista ya esta; si no, se la espera un rato y no mas: el final no se cuelga por esto.
+    const lugares = lugaresDelViaje.length
+      ? lugaresDelViaje
+      : await Promise.race([cargarLugaresDelViaje(), new Promise((resolver) => setTimeout(() => resolver([]), 4000))]);
+
+    const { cancelado } = await llegada.alTerminar({ modo, viajeId: trip.id, contador, destino: { ...fin, poiId }, lugares });
+
+    // Si el servidor no cerro el viaje sigue abierto, y su cuenta tambien.
+    if (modo !== 'llego-sin-cerrar') contador = null;
+
+    // Si la vista se desmonto con la hoja arriba (S.O.S., el zocalo, un aviso del chat) ya no hay hoja
+    // que dibujar, y quien llama no sigue al final: no se le roba la pantalla a quien se fue a otra.
+    if (cancelado) return { cancelado };
+
+    // Al final del viaje se va a la pantalla del final; en las otras la hoja vuelve a ser la de reposo.
+    if (modo !== 'llego') drawSheet();
+
+    return { cancelado };
+  }
 
   function abrirFicha(id) {
     const lugar = lugaresEnMapa.find((p) => p.id === id);
@@ -1041,71 +1227,24 @@ export function navigateView(host, { openDrawer, go, puede }) {
       return;
     }
 
-    ficha = lugar;
     stage = 'ficha';
     drawSheet();
+    fichaCtl.abrir(lugar);
   }
 
   function cerrarFicha() {
-    ficha = null;
-    stage = 'search';
-    drawSheet();
+    fichaCtl.cerrar();
   }
 
   function drawFicha() {
-    const hoja = sheetAs('gps-hoja-ficha');
-    hoja.innerHTML = fichaLugar(fichaDeLugar(ficha, { camion: selectedTruck(), desde: ultimaPosicion }));
-
-    hoja.onclick = (event) => {
-      const boton = event.target.closest('[data-accion]');
-      if (!boton) return;
-
-      const { accion, veredicto } = boton.dataset;
-      if (accion === 'cerrar') cerrarFicha();
-      if (accion === 'votar') votarLugar(veredicto, boton);
-      if (accion === 'llamar') call(ficha.phone);
-      if (accion === 'ir') irAlLugar();
-    };
+    // Cada vez que se dibuja la hoja desde otro lado (el camion cambio): el contenido, no la subida.
+    if (fichaCtl.abierta()) fichaCtl.redibujar();
   }
 
-  async function votarLugar(veredicto, boton) {
-    const camion = selectedTruck();
-    if (!camion) { toast('Elegí un camión para votar: el voto dice para qué tipo vale.'); return; }
-
-    const lugar = ficha;
-    const retirar = lugar.community?.yourVote === veredicto;
-
-    await withBusy(boton, retirar ? 'Retirando' : 'Guardando', async () => {
-      try {
-        if (retirar) {
-          await api.retirePoiVote(lugar.id);
-          lugar.community = await comunidadActualizada(lugar);
-          toast('Voto retirado.');
-        } else {
-          const { community, earned } = await api.votePoi(lugar.id, camion.id, veredicto);
-          lugar.community = community;
-          toast(earned?.contributionExperience ? `Voto guardado • +${earned.contributionExperience} EXP` : 'Voto guardado.');
-        }
-      } catch (error) {
-        toastError(`No se pudo votar: ${error.message}`);
-        return;
-      }
-
-      // El pin puede cambiar de estado (de "sin confirmar" a "de la comunidad").
-      gl.showPlaces(lugaresEnMapa);
-      if (ficha === lugar) drawFicha();
-    });
-  }
-
-  /** Despues de retirar el voto el servidor no devuelve la ficha: se vuelve a pedir. */
-  async function comunidadActualizada(lugar) {
-    const actual = (await api.pois(lugar.category, selectedTruck()?.id)).find((p) => p.id === lugar.id);
-    return actual?.community ?? { ...lugar.community, yourVote: null };
-  }
-
-  function irAlLugar() {
-    const destino = { label: ficha.name, latitude: ficha.latitude, longitude: ficha.longitude };
-    cerrarFicha();
+  function irAlLugar(lugar) {
+    const destino = { label: lugar.name, latitude: lugar.latitude, longitude: lugar.longitude, poiId: lugar.id };
+    // La ruta se arma ya: la ficha se va sin animacion para no pisar la pantalla que sigue.
+    fichaCtl.cerrarYa();
     elegirLugar(destino);
   }
 
@@ -1174,8 +1313,17 @@ export function navigateView(host, { openDrawer, go, puede }) {
     deposito: lugares.Depot,
     recientes,
     origen: origin?.label ?? null,
+    hayGps: Boolean(ultimoFix),
+    origenActual: Boolean(origin?.actual),
     categorias: prefs.lugares?.categorias ?? []
   });
+
+  /** Vuelve al GPS como origen despues de haber elegido otro, y sigue con el destino. */
+  function usarUbicacionComoOrigen() {
+    origin = { lat: ultimoFix.lat, lng: ultimoFix.lng, label: 'Tu ubicación actual', actual: true };
+    gl.setOrigin(origin);
+    abrirBusqueda('destination');
+  }
 
   function drawBuscar() {
     const hoja = sheetAs('gps-hoja-buscar');
@@ -1205,6 +1353,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       if (accion === 'ir-a-guardado') elegirLugar(lugares[kind]);
       if (accion === 'fijar-guardado') abrirBusqueda(kind);
       if (accion === 'origen') abrirBusqueda('origin');
+      if (accion === 'origen-actual') usarUbicacionComoOrigen();
       if (accion === 'reparto') { cerrarBusqueda(); entrarEnReparto(); }
       if (accion === 'fijar-en-mapa') { cerrarBusqueda(); toast('Mantené apretado el mapa donde querés ir.'); }
 
@@ -1230,11 +1379,11 @@ export function navigateView(host, { openDrawer, go, puede }) {
     busqueda.sugerencias = null;
 
     try {
-      const lugares = await api.searchPlaces(consulta);
+      const lugares = await api.searchPlaces(consulta, cercaDeLaPantalla());
       if (busqueda?.texto.trim() !== consulta) return;
       busqueda.sugerencias = lugares.map((p) => ({ label: p.label, secondary: p.secondary, latitude: p.latitude, longitude: p.longitude }));
     } catch {
-      if (busqueda) busqueda.sugerencias = [];
+      if (busqueda) busqueda.sugerencias = SIN_BUSQUEDA;
     }
 
     pintarCuerpoDeBusqueda();
@@ -1248,7 +1397,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
   async function elegirLugar(lugar) {
     if (!lugar) return;
 
-    const punto = { lat: lugar.latitude, lng: lugar.longitude, label: lugar.label };
+    // El lugar de la app de donde salio el destino (si salio de uno): al llegar se le pide la valoracion.
+    const punto = { lat: lugar.latitude, lng: lugar.longitude, label: lugar.label, poiId: lugar.poiId };
     const objetivo = busqueda?.objetivo ?? 'destination';
 
     if (objetivo === 'origin') {
@@ -1357,7 +1507,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
           <p class="hint">
             <b class="num">${formatDistance(route.distanceMeters)}</b> ·
             <b class="num">${formatDuration(route.durationSeconds)}</b> ·
-            <b style="color:var(--brand-ink)">${Math.round(route.heavyNetworkSharePercent)}%</b> por la Red
+            <b style="color:var(--brand-ink)">${Math.round(route.heavyNetworkSharePercent)}%</b> ${porLaRed(route)}
           </p>
         </div>`) : ''}
 
@@ -1520,13 +1670,15 @@ export function navigateView(host, { openDrawer, go, puede }) {
    * medido en el DOM, mas un margen.
    */
   function encuadreEntre(abajo) {
-    const pantalla = host0.getBoundingClientRect();
+    // Contra el mapa y no contra la pantalla: el mapa sigue por debajo del zocalo.
+    const pantalla = q(host0, '#map').getBoundingClientRect();
     const cabecera = q(host0, '.gps-cabecera')?.getBoundingClientRect();
+    const pildora = q(host0, '.gps-pildora-camion')?.getBoundingClientRect();
     const hoja = q(host0, abajo)?.getBoundingClientRect();
     if (!cabecera || !hoja) return undefined;
 
     return {
-      top: cabecera.bottom - pantalla.top + 12,
+      top: Math.max(cabecera.bottom, pildora?.bottom ?? 0) - pantalla.top + 12,
       bottom: pantalla.bottom - hoja.top + 12,
       left: 30,
       right: 30
@@ -1599,6 +1751,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
         mono: loQueImporta(route, avisos, camion),
         camino: filasDelCamino(route, avisos, camion),
         fuentes: fuentesDeLaRuta(route, avisos),
+        aviso: avisoFueraDeCaba(route) ?? '',
         nota: puede().guardarViaje ? '' : 'Como invitado, este viaje no se guarda.'
       })}`;
 
@@ -1910,10 +2063,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
       if (text.length < 3) return hideSuggestions();
 
       try {
-        const places = await api.searchPlaces(text);
+        const places = await api.searchPlaces(text, cercaDeLaPantalla());
         showSuggestions(places);
       } catch {
-        hideSuggestions();
+        render(q(host, '#suggestions'), html`<p class="hint" style="padding:8px 2px">No pudimos buscar ahora. Probá de nuevo o marcá el punto en el mapa.</p>`);
       }
     }, 350);
 
@@ -2055,6 +2208,15 @@ export function navigateView(host, { openDrawer, go, puede }) {
   async function calculate(button) {
     const truck = selectedTruck();
     if (!truck || !origin || !destination) return;
+
+    // Una ruta de 0 m salia como "Mejor ruta, 0% por rutas" y el guiado daba por
+    // llegado al arrancar.
+    if (mismoLugar(origin, destination)) {
+      toastError('El origen y el destino son el mismo lugar.');
+      destination = null;
+      gl.setDestination(null);
+      return;
+    }
 
     await withBusy(button, 'Calculando', async () => {
       try {
@@ -2258,7 +2420,11 @@ export function navigateView(host, { openDrawer, go, puede }) {
         // Abandonar no festeja nada.
         if (arrived) {
           setState({ cerrado: closed });
-          go('fin');
+
+          // Recien ahora, con la navegacion apagada y el viaje cerrado, sube la hoja de valorar el lugar de la
+          // llegada; el final espera a LISTO o Ahora no.
+          const { cancelado } = await valorarAlTerminar(trip, 'llego');
+          if (!cancelado) go('fin');
           return;
         }
         deliveryOrder = null;
@@ -2274,6 +2440,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
         } else {
           toastOk('Viaje abandonado.');
         }
+
+        // Paraste aunque no hayas llegado: los lugares donde paraste, en una hoja sobre el mapa.
+        await valorarAlTerminar(trip, 'abandono');
       } catch (error) {
         toastError(error.message);
       }
@@ -2331,6 +2500,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
     }
 
     stopWatching = watchPosition(onPosition, destination?.label);
+
+    // El invitado no tiene viaje en el servidor y no cuenta paradas; al retomar un viaje, sigue con lo guardado.
+    iniciarConteo();
   }
 
   /**
@@ -2340,12 +2512,17 @@ export function navigateView(host, { openDrawer, go, puede }) {
    * devuelve su alto al mapa, que hay que redimensionar al frame siguiente,
    * cuando el layout ya cambio.
    */
-  function avisarViaje(enCurso) {
+  function avisarViaje(enCurso, { marca = true } = {}) {
+    // La marca del viaje para la cascara (spec del chat §12): con viaje en curso un mensaje solo suena,
+    // sin notificacion en la pantalla. Va por el mismo camino que el zocalo, pero solo la sacan las DOS
+    // salidas que cierran el viaje: closeTrip (las dos ramas) y arrive() pasan por stopNavigating, y el
+    // invitado tambien. Desmontar el mapa con el viaje todavia abierto (el S.O.S., abrir una charla desde
+    // un aviso) no la saca: ante la duda, callar.
+    if (marca) marcarViaje(enCurso);
     document.dispatchEvent(new CustomEvent('viaje', { detail: { enCurso } }));
-    requestAnimationFrame(() => gl.resize());
   }
 
-  function stopNavigating() {
+  function stopNavigating({ marca = true } = {}) {
     stopWatching?.();
     stopWatching = null;
 
@@ -2354,7 +2531,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     gl.setDestinationFlag(null);
     showZoomControls(true);
     desmontarViaje();
-    avisarViaje(false);
+    avisarViaje(false, { marca });
 
     prepared = null;
     routeAlerts = [];
@@ -2368,6 +2545,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
   }
 
   async function onPosition(fix) {
+    // Las paradas se cuentan con cada posicion, tambien mientras se recalcula la ruta.
+    contarParada(fix);
+
     if (!prepared || rerouting) return;
 
     // Primera posicion del viaje: se sale del cartel de "buscando" y se rehace
@@ -2618,6 +2798,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
     // necesita rutear. Se entra igual a la pantalla de viaje: es la unica que
     // tiene el boton para salir.
     if (!state.activeRoute) {
+      // El viaje esta abierto aunque no se pueda guiar: la cascara tiene que saberlo, y la salida
+      // (closeTrip -> stopNavigating) lo apaga.
+      marcarViaje(true);
       toastError('Retomamos tu viaje, pero no se pudo recuperar la ruta. Podés cerrarlo desde "Salir".');
       return;
     }
@@ -2660,9 +2843,14 @@ export function navigateView(host, { openDrawer, go, puede }) {
       route = null;
       gl.clearRoute();
 
+      // La navegacion ya esta apagada: ahora si puede subir la hoja de valorar el lugar de la llegada, y el
+      // final espera a LISTO o Ahora no.
+      const { cancelado } = await valorarAlTerminar(trip, 'llego');
+
       // La pantalla de fin de viaje reemplaza al aviso de antes: ahi se ven los
-      // kilometros, la EXP y lo desbloqueado, y ahi esta la mascota.
-      go('fin');
+      // kilometros, la EXP y lo desbloqueado, y ahi esta la mascota. Si la vista se desmonto con la
+      // hoja arriba (el S.O.S., una pestana del zocalo) el final no salta: el viaje ya esta cerrado.
+      if (!cancelado) go('fin');
       return;
     } catch (error) {
       toastError(error.message);
@@ -2672,6 +2860,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
     route = null;
     gl.clearRoute();
     drawSheet();
+
+    // Llegaste aunque el servidor no haya cerrado el viaje: el voto no depende de eso, asi que la hoja sube igual.
+    await valorarAlTerminar(trip, 'llego-sin-cerrar');
   }
 
   /* ------------------------------------------------------------------------
@@ -2701,7 +2892,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
   return () => {
     stopListeningTracking();
     stopListeningHeading();
-    stopNavigating();
+    llegada.cancelar();
+    // Salir del mapa no cierra el viaje: con uno abierto, la marca de viaje de la cascara se queda.
+    stopNavigating({ marca: !state.activeTrip });
     quitarIdle?.();
     pararRefrescoDeReportes();
     cerrarSigueAhi();

@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { DIAS_DE_PRUEBA, estadoDeSesion, permisos, invitadoVencido } from '../../src/TruckNavigator.Api/wwwroot/js/sesion.js';
+import { DIAS_DE_PRUEBA, estadoDeSesion, permisos, invitadoVencido, salidaDeInvitado } from '../../src/TruckNavigator.Api/wwwroot/js/sesion.js';
 
 const HOY = new Date('2026-09-30T15:00:00-03:00');
 const nuevo = {};
@@ -91,6 +91,33 @@ test('quien entra con cuenta despues de haber sido invitado deja de ser invitado
 
   assert.equal(estado.tipo, 'cuenta');
   assert.equal(estado.invitadoVencido, false);
+});
+
+test('el invitado que pide el login vuelve a nueva: se le saca el sello', () => {
+  // Sin esto, 'acceso' no es una ruta y el invitado caía al mapa: no había forma
+  // de volver a entrar con una cuenta existente.
+  assert.deepEqual(
+    salidaDeInvitado({ tipo: 'invitado', invitadoVencido: false }, 'acceso'),
+    { invitadoDesde: null, invitadoCamionId: null }
+  );
+});
+
+test('fuera del login, o sin ser invitado, el sello no se toca', () => {
+  assert.equal(salidaDeInvitado({ tipo: 'invitado' }, 'mapa'), null);
+  assert.equal(salidaDeInvitado({ tipo: 'cuenta' }, 'acceso'), null);
+  assert.equal(salidaDeInvitado({ tipo: 'nueva' }, 'acceso'), null);
+  assert.equal(salidaDeInvitado(undefined, 'acceso'), null);
+});
+
+test('sacado el sello, al invitado le falta el paso de acceso: el login se puede montar', () => {
+  // La garantía de punta a punta: el patch deja las preferencias en un estado
+  // cuyo único paso que falta es 'acceso', que es lo que la puerta monta.
+  const prefs = { ...listo, invitadoDesde: HOY.toISOString(), invitadoCamionId: 'plantilla-1' };
+  const estado = estadoDeSesion(prefs, false, HOY);
+
+  Object.assign(prefs, salidaDeInvitado(estado, 'acceso'));
+
+  assert.equal(estadoDeSesion(prefs, false, HOY).pasoQueFalta, 'acceso');
 });
 
 test('la cuenta puede todo', () => {

@@ -242,7 +242,7 @@ public sealed class ReportVotingTests : IAsyncLifetime
 
     private sealed class NoPlaces : IPlaceSearch
     {
-        public Task<IReadOnlyList<Place>> SearchAsync(string query, int limit, CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<Place>> SearchAsync(string query, int limit, GeoPoint? cerca = null, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<Place>>([]);
 
         public Task<Place?> ReverseAsync(GeoPoint point, CancellationToken cancellationToken = default) =>

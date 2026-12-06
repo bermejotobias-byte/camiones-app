@@ -23,7 +23,22 @@ const RAD = Math.PI / 180;
    La aproximacion equirectangular alrededor del primer punto de la ruta es
    exacta muy por debajo del metro en las decenas de kilometros que puede tener
    un viaje urbano, y cuesta dos multiplicaciones.
+
+   Sirve para DONDE cae un punto, no para CUANTO se anduvo: su escala este-oeste
+   es la del arranque, y de Irigoyen a Buenos Aires la de verdad cambia casi un
+   8 %. Sumar tramos en el plano daba 25 km de menos en 1259 (medido el
+   04/11/2026). La distancia acumulada se mide sobre la esfera, tramo por tramo.
 --------------------------------------------------------------------------- */
+
+/** Metros sobre la esfera entre dos vertices. Es como mide el motor de ruteo. */
+function metrosEntre(a, b) {
+  const dLat = (b.lat - a.lat) * RAD;
+  const dLng = (b.lng - a.lng) * RAD;
+  const h = Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLng / 2) ** 2;
+
+  return 2 * EARTH_RADIUS * Math.asin(Math.sqrt(h));
+}
 
 function makeProjector(lat0, lng0) {
   const scaleX = EARTH_RADIUS * RAD * Math.cos(lat0 * RAD);
@@ -99,8 +114,7 @@ export function prepareRoute(route) {
   cumulative[0] = 0;
 
   for (let i = 1; i < points.length; i++) {
-    cumulative[i] = cumulative[i - 1] +
-      Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    cumulative[i] = cumulative[i - 1] + metrosEntre(points[i - 1], points[i]);
   }
 
   return {
@@ -232,13 +246,12 @@ export function advance(prepared, fix, previous = null) {
   const local = prepared.projector.toLocal(fix.lat, fix.lng);
   const snapped = snapToRoute(prepared, local, previous, elapsedSeconds, fix.speed);
 
-  const { points, cumulative, instructions } = prepared;
+  const { cumulative, instructions } = prepared;
   const index = snapped.index;
 
   // Distancia recorrida: lo acumulado hasta el vertice, mas el trecho ya hecho
   // dentro del segmento actual.
-  const travelled = cumulative[index] +
-    Math.hypot(snapped.x - points[index].x, snapped.y - points[index].y);
+  const travelled = cumulative[index] + snapped.t * (cumulative[index + 1] - cumulative[index]);
 
   const remaining = Math.max(0, prepared.totalMeters - travelled);
 
@@ -738,16 +751,23 @@ function locateOnRoute(prepared, lat, lng, corredor) {
   let best = null;
 
   for (let i = 1; i < points.length; i++) {
-    const projected = projectOnSegment(target, points[i - 1], points[i]);
+    const a = points[i - 1];
+    const b = points[i];
+
+    // Afuera de la caja del tramo mas el corredor no hace falta proyectar. Un
+    // viaje largo son 6000 tramos por cada uno de los 441 pasos y radares: en el
+    // telefono eran 485 ms de pantalla trabada al arrancar (medido el 04/11/2026).
+    if (target.x < Math.min(a.x, b.x) - corredor || target.x > Math.max(a.x, b.x) + corredor) continue;
+    if (target.y < Math.min(a.y, b.y) - corredor || target.y > Math.max(a.y, b.y) + corredor) continue;
+
+    const projected = projectOnSegment(target, a, b);
 
     if (projected.distance > corredor) continue;
     if (best && projected.distance >= best.distance) continue;
 
-    const largo = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
-
     best = {
       distance: projected.distance,
-      at: cumulative[i - 1] + projected.t * largo,
+      at: cumulative[i - 1] + projected.t * (cumulative[i] - cumulative[i - 1]),
       index: i - 1
     };
   }

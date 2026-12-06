@@ -79,6 +79,15 @@ test('los términos dicen las cinco cosas que esta app tiene que decir', () => {
   assert.match(texto, /borr/);            // qué pasa al borrar la cuenta
 });
 
+test('dicen que el chat se guarda en el servidor y no tiene cifrado de punta a punta', () => {
+  // Spec de la parte 3, §14: el servidor guarda los mensajes y los puede leer quien lo administre.
+  const parrafo = TERMINOS.find((p) => /chat/i.test(p));
+
+  assert.ok(parrafo, 'ningún párrafo habla del chat');
+  assert.match(parrafo, /servidor/);
+  assert.match(parrafo, /no tienen cifrado de punta a punta/);
+});
+
 test('no prometen nada que la app no haga', () => {
   // Una cláusula que la app no cumple es peor que no tenerla: es letra chica
   // falsa, y este producto se apoya en decir lo que no sabe.
@@ -172,4 +181,12 @@ test('el largo de un semi es el del CONJUNTO, no el del tractor solo', () => {
 
   assert.match(ficha.medidas, /18 m de largo/);
   assert.doesNotMatch(ficha.medidas, /6 m de largo/);
+});
+
+test('la bienvenida no dice que la app es sólo de CABA: desde el 04/11/2026 llega hasta Misiones', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const fuente = await readFile(new URL('../../src/TruckNavigator.Api/wwwroot/js/entrada/bienvenida.js', import.meta.url), 'utf8');
+
+  assert.doesNotMatch(fuente, /tránsito pesado · CABA/);
+  assert.match(fuente, /Ley 2148 en la Ciudad/);
 });

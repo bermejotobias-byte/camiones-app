@@ -16,7 +16,7 @@ import { MOTIVOS, textoDeCuenta } from '../../src/TruckNavigator.Api/wwwroot/js/
 test('hay un motivo por cada acción que el invitado no puede hacer', () => {
   assert.deepEqual(
     Object.keys(MOTIVOS).sort(),
-    ['contacto', 'juegos', 'lugar', 'perfil', 'reportar', 'vencido', 'votar']
+    ['chat', 'contacto', 'duelos', 'juegos', 'lugar', 'perfil', 'reportar', 'reportar-camionero', 'seguir', 'valorar', 'vencido', 'votar']
   );
 });
 
@@ -34,6 +34,11 @@ test('cada motivo dice por qué ESA acción necesita cuenta, no un cartel comod�
   assert.match(dice('contacto'), /emergencia/);
   assert.match(dice('juegos'), /EXP|nivel/);
   assert.match(dice('vencido'), /kilómetros/);
+  assert.match(dice('seguir'), /seguir camioneros/);
+  assert.match(dice('reportar-camionero'), /reportar a un camionero/);
+  assert.match(dice('duelos'), /duelo[\s\S]*amigo/);
+  assert.match(dice('chat'), /escribirle a otros camioneros/);
+  assert.match(dice('valorar'), /valorar un lugar/);
 });
 
 test('el título del vencido no reta a nadie: dice que se terminó y ofrece seguir', () => {

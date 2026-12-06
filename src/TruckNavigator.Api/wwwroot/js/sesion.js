@@ -141,3 +141,21 @@ export function permisos(estado) {
     emergencia: true
   };
 }
+
+/**
+ * El patch de preferencias para que un invitado vuelva al login, o null si no hay nada que tocar.
+ *
+ * El invitado es un sello en las preferencias (`invitadoDesde`): mientras este puesto,
+ * `estadoDeSesion` devuelve siempre 'invitado' y la unica puerta nunca monta el paso 'acceso'
+ * —que no es una ruta propia, vive dentro de la entrada—. Un invitado que pide el login no tenia
+ * salida: el link caia al mapa. Al sacarle el sello vuelve a 'nueva' y, como ya hizo los pasos
+ * previos para llegar a "Probar sin cuenta", lo unico que le falta es 'acceso'. Entrar con una
+ * cuenta manda sobre el sello igual, asi que borrarlo al pedir el login no pierde nada.
+ */
+export function salidaDeInvitado(estado, name) {
+  if (name === 'acceso' && estado?.tipo === 'invitado') {
+    return { invitadoDesde: null, invitadoCamionId: null };
+  }
+
+  return null;
+}

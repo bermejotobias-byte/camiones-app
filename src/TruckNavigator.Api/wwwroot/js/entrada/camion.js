@@ -68,7 +68,7 @@ export function camionInvitadoView(host, { onElegido }) {
         <div class="entrada-scroll">
           <p class="entrada-bajada" style="text-align:left;max-width:none">
             ¿Cuál manejás? Con eso calculo por dónde podés pasar: los gálibos bajos,
-            la Red de Tránsito Pesado y el peso.
+            la Red de Tránsito Pesado en CABA y el peso.
           </p>
 
           ${raw(contenido)}

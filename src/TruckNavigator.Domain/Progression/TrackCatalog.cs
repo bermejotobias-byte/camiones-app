@@ -1,3 +1,6 @@
+using TruckNavigator.Domain.Competir;
+using TruckNavigator.Domain.Juegos;
+
 namespace TruckNavigator.Domain.Progression;
 
 /// <summary>
@@ -27,15 +30,72 @@ public static class TrackCatalog
     /// <summary>Codigo de la pista de los reportes: cuenta los que la comunidad valido.</summary>
     public const string Reports = "reportes";
 
-    private static readonly Dictionary<string, Track> ByCode = Build();
+    /// <summary>Codigo de la pista de las respuestas correctas de la trivia.</summary>
+    public const string TriviaCorrect = "trivia-correctas";
 
-    public static IReadOnlyList<Track> All { get; } = [.. ByCode.Values];
+    /// <summary>Codigo de la pista de las partidas de trivia terminadas.</summary>
+    public const string TriviaGames = "trivia-partidas";
 
-    public static Track Get(string code) => ByCode.TryGetValue(code, out var track)
+    /// <summary>Codigo de la pista de las veces que se llego a 10 seguidas.</summary>
+    public const string TriviaStreaks = "trivia-rachas";
+
+    /// <summary>Codigo de la pista de las categorias con 10 correctas o mas.</summary>
+    public const string TriviaCategories = "trivia-categorias";
+
+    /// <summary>
+    /// Si la pista es una de las cuatro de la trivia. Sus escalones desbloquean su recompensa
+    /// pero no pagan EXP (ajuste del 16/10/2026, ver <see cref="ExperienceScale.ForTier"/>).
+    /// </summary>
+    public static bool EsDeLaTrivia(string code) =>
+        code is TriviaCorrect or TriviaGames or TriviaStreaks or TriviaCategories;
+
+    /// <summary>Codigo de la pista de las veces que se quedo en el top 3 de la liga de la Trivia.</summary>
+    public const string LigaTriviaPodios = "liga-trivia-podios";
+
+    /// <summary>Codigo de la pista de las veces que se quedo primero en la liga de la Trivia.</summary>
+    public const string LigaTriviaLider = "liga-trivia-lider";
+
+    /// <summary>Codigo de la pista de las veces que se quedo en el top 3 de la liga de ¿DONDE ESTOY?.</summary>
+    public const string LigaDondePodios = "liga-donde-podios";
+
+    /// <summary>Codigo de la pista de las veces que se quedo primero en la liga de ¿DONDE ESTOY?.</summary>
+    public const string LigaDondeLider = "liga-donde-lider";
+
+    /// <summary>
+    /// Si la pista es una de las cuatro de la liga semanal (lo social, parte 2). Como las de la
+    /// trivia, sus escalones desbloquean su recompensa y pagan cero de EXP.
+    /// </summary>
+    public static bool EsDeLaLiga(string code) =>
+        code is LigaTriviaPodios or LigaTriviaLider or LigaDondePodios or LigaDondeLider;
+
+    /// <summary>Las del banco de la v1. Al arrancar se cambian por las del banco que se cargo.</summary>
+    private const int CategoriasDeFabrica = 10;
+
+    private static Dictionary<string, Track> _byCode = Build(CategoriasDeFabrica);
+
+    private static IReadOnlyList<Track> _all = [.. _byCode.Values];
+
+    public static IReadOnlyList<Track> All => _all;
+
+    public static Track Get(string code) => _byCode.TryGetValue(code, out var track)
         ? track
         : throw new KeyNotFoundException($"No existe la pista '{code}'.");
 
-    private static Dictionary<string, Track> Build()
+    /// <summary>El catalogo para un banco de trivia con tantas categorias. Puro: no cambia nada.</summary>
+    public static IReadOnlyList<Track> Con(int categoriasDeLaTrivia) => [.. Build(categoriasDeLaTrivia).Values];
+
+    /// <summary>
+    /// Fija los escalones de la meta de categorias con las del banco cargado. Se llama una vez,
+    /// al arrancar, antes de atender pedidos (Program.cs).
+    /// </summary>
+    public static void UsarCategoriasDeLaTrivia(int categorias)
+    {
+        var byCode = Build(categorias);
+        _all = [.. byCode.Values];
+        _byCode = byCode;
+    }
+
+    private static Dictionary<string, Track> Build(int categoriasDeLaTrivia)
     {
         // El codigo de recompensa es sistematico —pista y escalon— y no describe el
         // objeto: los objetos todavia no estan disenados, y el usuario pidio no
@@ -74,7 +134,25 @@ public static class TrackCatalog
             // tan frecuente como viajar, y solo cuenta lo que la comunidad confirmo
             // (spec del 19/09/2026). Sus recompensas son las skins de la comunidad
             // de reportes, codigos sistematicos como los demas.
-            Make(Reports,     [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000])
+            Make(Reports,     [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
+
+            // Las cuatro de la trivia, aparte de las del GPS (decision del usuario del
+            // 07/10/2026). Las correctas arrancan en 10 porque una partida da diez o mas;
+            // partidas y rachas usan la escalera de viajes; categorias termina en todas las del banco.
+            // Por estar en el catalogo, /api/progress/tracks las lista solas. Desde el 16/10/2026
+            // sus escalones desbloquean su recompensa sin pagar EXP (ExperienceScale.ForTier).
+            Make(TriviaCorrect,    [10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000]),
+            Make(TriviaGames,      [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
+            Make(TriviaStreaks,    [1, 3, 7, 15, 30, 60, 120, 250, 500, 1_000]),
+            Make(TriviaCategories, Trivia.EscalonesDeCategorias(categoriasDeLaTrivia)),
+
+            // Las cuatro de la liga semanal (lo social, parte 2, 24/10/2026): dos por juego, y la
+            // misma escalera para las cuatro porque cuentan semanas. Las alimenta el cierre de la
+            // liga y sus escalones no pagan EXP (ExperienceScale.ForTier).
+            Make(LigaTriviaPodios, Liga.EscaleraDeLogros),
+            Make(LigaTriviaLider,  Liga.EscaleraDeLogros),
+            Make(LigaDondePodios,  Liga.EscaleraDeLogros),
+            Make(LigaDondeLider,   Liga.EscaleraDeLogros)
         };
 
         return tracks.ToDictionary(track => track.Code);

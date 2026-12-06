@@ -9,9 +9,64 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { seccionesDeBusqueda, tituloDeBusqueda, CATEGORIAS } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/buscar.js';
+import { readFileSync } from 'node:fs';
+
+import { seccionesDeBusqueda, tituloDeBusqueda, CATEGORIAS, cercaDeLaBusqueda } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/buscar.js';
 
 const base = { texto: '', casa: null, deposito: null, recientes: [], sugerencias: null };
+
+// Lo que devuelve map.getBounds() de MapLibre: la misma forma que lee bboxVisible.
+const caja = (oeste, sur, este, norte) => ({
+  getWest: () => oeste, getSouth: () => sur, getEast: () => este, getNorth: () => norte,
+});
+
+test('cerca de la búsqueda: el GPS le gana al mapa', () => {
+  assert.deepEqual(
+    cercaDeLaBusqueda({ fix: { lat: -27.3, lng: -55.9, speed: 3 }, bounds: caja(-59, -35, -58, -34) }),
+    { lat: -27.3, lng: -55.9 });
+});
+
+test('cerca de la búsqueda: sin GPS, el centro del mapa', () => {
+  assert.deepEqual(
+    cercaDeLaBusqueda({ fix: null, bounds: caja(-59, -35, -58, -34) }),
+    { lat: -34.5, lng: -58.5 });
+});
+
+test('cerca de la búsqueda: sin GPS y sin mapa no se inventa nada', () => {
+  assert.equal(cercaDeLaBusqueda({ fix: null, bounds: null }), null);
+  assert.equal(cercaDeLaBusqueda({}), null);
+});
+
+test('cerca de la búsqueda: un fix sin coordenadas no vale', () => {
+  assert.deepEqual(
+    cercaDeLaBusqueda({ fix: { lat: Number.NaN, lng: -55.9 }, bounds: caja(-59, -35, -58, -34) }),
+    { lat: -34.5, lng: -58.5 });
+});
+
+test('la API lleva la posición sólo si la hay', async (t) => {
+  globalThis.window = { HybridWebView: { SendRawMessage() {} } };
+  globalThis.location = { hostname: '0.0.0.0' };
+  const { api } = await import('../../src/TruckNavigator.Api/wwwroot/js/api.js');
+
+  const pedidos = [];
+  const antes = globalThis.fetch;
+  globalThis.fetch = async (url) => { pedidos.push(String(url)); return new Response('[]', { status: 200 }); };
+  t.after(() => { globalThis.fetch = antes; });
+
+  await api.searchPlaces('Goya', { lat: -27.3, lng: -55.9 });
+  await api.searchPlaces('Goya', null);
+
+  assert.match(pedidos[0], /[?&]lat=-27\.3&lng=-55\.9/);
+  assert.doesNotMatch(pedidos[1], /lat|lng/);
+});
+
+test('las dos búsquedas de navigate.js piden cerca de la posición', () => {
+  // navigate.js no corre en node (monta MapLibre): se lee su código.
+  const codigo = readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/views/navigate.js', import.meta.url), 'utf8');
+
+  assert.equal((codigo.match(/api\.searchPlaces\(/g) ?? []).length, 2);
+  assert.equal((codigo.match(/api\.searchPlaces\(\w+, cercaDeLaPantalla\(\)\)/g) ?? []).length, 2);
+});
 
 test('sin escribir nada: categorías, Casa y Depósito, recientes si hay, y más opciones', () => {
   const secciones = seccionesDeBusqueda({ ...base, recientes: [{ label: 'Puerto' }] });

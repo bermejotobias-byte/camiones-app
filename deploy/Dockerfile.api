@@ -35,7 +35,7 @@ ENV ConnectionStrings__Default="Data Source=/data/trucknavigator.db"
 # corta si el asset no esta.
 #
 # No se versiona: el workflow lo baja de un release antes de construir.
-COPY routing/amba.pmtiles /tiles/amba.pmtiles
+COPY routing/servicio.pmtiles /tiles/servicio.pmtiles
 ENV Basemap__Directory="/tiles"
 
 ENV Kestrel__Endpoints__Http__Url="http://0.0.0.0:5080"

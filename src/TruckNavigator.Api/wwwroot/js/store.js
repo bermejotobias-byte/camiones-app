@@ -94,8 +94,57 @@ export const state = {
    * rutear —motor caido, camion borrado—, caso en el que igual hay que dejar
    * cerrarlo.
    */
-  activeRoute: null
+  activeRoute: null,
+
+  /**
+   * El destino que dejo ARMAR RUTA en una ubicacion del chat: `{ lat, lng, label }`. El mapa lo
+   * toma UNA vez al montar (`tomarDestinoPendiente`) y calcula la ruta para el camion elegido,
+   * como cualquier destino. Vive aca porque cruza dos vistas: la charla lo deja y el mapa lo usa.
+   */
+  destinoPendiente: null,
+
+  /**
+   * El numero del globo de CHAT: mensajes sin leer mas invitaciones sin contestar. Null mientras
+   * no se sabe (el invitado, o antes del primer pedido).
+   */
+  chatNoLeidos: null,
+
+  /**
+   * Los lugares donde se paro durante el viaje que se cerro llegando, para las tarjetas "Paraste en…" de
+   * la pantalla del final: `[{ poi, minutos }]` (js/mapa/llegada.js los deja, js/views/fin-viaje.js los toma
+   * UNA vez, como `cerrado`). Vacio si no hay ninguno que pedir.
+   */
+  paradasParaValorar: []
 };
+
+/** ARMAR RUTA: deja el destino para el mapa. */
+export function dejarDestinoPendiente(punto) {
+  state.destinoPendiente = punto ? { lat: Number(punto.lat), lng: Number(punto.lng), label: punto.label ?? '' } : null;
+}
+
+/** El destino que dejo ARMAR RUTA, una sola vez: el que lo toma lo borra. */
+export function tomarDestinoPendiente() {
+  const punto = state.destinoPendiente;
+  state.destinoPendiente = null;
+  return punto && Number.isFinite(punto.lat) && Number.isFinite(punto.lng) ? punto : null;
+}
+
+/**
+ * Lo escrito en RESPONDER desde la notificacion, cuando la sesion de la cascara vencio y abrio la
+ * app en la conversacion (spec §7): la cascara lo deja con `TN_abrirCharla` y la charla lo toma
+ * UNA vez al montar, para arrancar el casillero con ese texto.
+ */
+const borradores = new Map();
+
+export function dejarBorrador(charlaId, texto) {
+  if (charlaId && texto) borradores.set(String(charlaId), String(texto));
+}
+
+export function tomarBorrador(charlaId) {
+  const texto = borradores.get(String(charlaId)) ?? '';
+  borradores.delete(String(charlaId));
+  return texto;
+}
 
 const listeners = new Set();
 

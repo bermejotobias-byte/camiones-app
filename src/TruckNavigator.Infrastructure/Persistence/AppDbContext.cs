@@ -4,13 +4,20 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using TruckNavigator.Domain.Chat;
+using TruckNavigator.Domain.Competir;
+using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Pois;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Reports;
+using TruckNavigator.Domain.Social;
 using TruckNavigator.Domain.Trips;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure.Identity;
+using TruckNavigator.Infrastructure.Social;
+using ReglasDeChat = TruckNavigator.Domain.Chat.Chat;
+using ReglasSociales = TruckNavigator.Domain.Social.Social;
 
 namespace TruckNavigator.Infrastructure.Persistence;
 
@@ -58,6 +65,46 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<DriverReputation> DriverReputations => Set<DriverReputation>();
 
+    public DbSet<TriviaPartida> TriviaPartidas => Set<TriviaPartida>();
+
+    public DbSet<TriviaRespuesta> TriviaRespuestas => Set<TriviaRespuesta>();
+
+    public DbSet<TriviaRueda> TriviaRuedas => Set<TriviaRueda>();
+
+    public DbSet<TriviaPista> TriviaPistas => Set<TriviaPista>();
+
+    public DbSet<DondeRespuesta> DondeRespuestas => Set<DondeRespuesta>();
+
+    public DbSet<Seguimiento> Seguimientos => Set<Seguimiento>();
+
+    public DbSet<SugerenciaDescartada> SugerenciasDescartadas => Set<SugerenciaDescartada>();
+
+    public DbSet<ReporteDeUsuario> ReportesDeUsuario => Set<ReporteDeUsuario>();
+
+    public DbSet<ContadorDeSocios> ContadorDeSocios => Set<ContadorDeSocios>();
+
+    public DbSet<LigaGrupo> LigaGrupos => Set<LigaGrupo>();
+
+    public DbSet<LigaMiembro> LigaMiembros => Set<LigaMiembro>();
+
+    public DbSet<LigaResultado> LigaResultados => Set<LigaResultado>();
+
+    public DbSet<Duelo> Duelos => Set<Duelo>();
+
+    public DbSet<DueloPreguntaDada> DueloPreguntas => Set<DueloPreguntaDada>();
+
+    public DbSet<DueloFotoRespuesta> DueloFotos => Set<DueloFotoRespuesta>();
+
+    public DbSet<Charla> Charlas => Set<Charla>();
+
+    public DbSet<MensajeDeChat> MensajesDeChat => Set<MensajeDeChat>();
+
+    public DbSet<ArchivoDeChat> ArchivosDeChat => Set<ArchivoDeChat>();
+
+    public DbSet<DispositivoDeAviso> DispositivosDeAviso => Set<DispositivoDeAviso>();
+
+    public DbSet<Bloqueo> Bloqueos => Set<Bloqueo>();
+
     /// <summary>
     /// Guarda un instante como ticks UTC en lugar de texto.
     /// </summary>
@@ -78,6 +125,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     private static readonly ValueConverter<DateTimeOffset?, long?> NullableUtcTicks = new(
         moment => moment!.Value.UtcTicks,
         ticks => new DateTimeOffset(ticks!.Value, TimeSpan.Zero));
+
+    /// <summary>El dia como texto ISO (yyyy-MM-dd): ordena bien y se lee a ojo en la base.</summary>
+    private static readonly ValueConverter<DateOnly, string> DiaIso = new(
+        day => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        text => DateOnly.ParseExact(text, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -157,6 +209,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         vote.Property(v => v.CastAt).HasConversion(UtcTicks);
         vote.Property(v => v.UpdatedAt).HasConversion(UtcTicks);
 
+        // Los iconos de experiencia que destaco, "atencion,precio". No nula y vacia por defecto: una
+        // cadena vacia es "ninguno" (como Trip.Stops, que una fila vieja no puede dejar ilegible).
+        vote.Property(v => v.Destacados).HasMaxLength(64);
+
         // La ficha cuenta los votos de un lugar: el indice es por lugar. El de la
         // clave ya cubre la consulta "que vote yo aca".
         vote.HasIndex(v => v.PoiId);
@@ -234,6 +290,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         // chocan. SQLite admite varios NULL en un indice unico, que es lo que
         // permite que convivan las cuentas que todavia no eligieron alias.
         driver.HasIndex(d => d.NormalizedAlias).IsUnique();
+
+        // El numero de socio (23/10/2026): lo garantiza este indice y no una consulta previa,
+        // porque dos altas a la vez leen el mismo MAX. El filtro deja convivir a los perfiles
+        // que todavia no lo recibieron; NumeradorDeSocios lo asigna al nacer.
+        driver.HasIndex(d => d.NumeroDeSocio).IsUnique().HasFilter("\"NumeroDeSocio\" IS NOT NULL");
 
         // Borrar la cuenta borra el perfil. No tiene sentido que sobreviva.
         driver.HasOne<AppUser>()
@@ -478,6 +539,411 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         reputation.HasOne<AppUser>()
             .WithOne()
             .HasForeignKey<DriverReputation>(r => r.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ------------------------------------------------- la trivia (07/10/2026)
+
+        var triviaPartida = modelBuilder.Entity<TriviaPartida>();
+
+        triviaPartida.HasKey(p => p.Id);
+        triviaPartida.Property(p => p.EmpezadaAt).HasConversion(UtcTicks);
+        triviaPartida.Property(p => p.TerminadaAt).HasConversion(NullableUtcTicks);
+        triviaPartida.Property(p => p.Dificultad).HasConversion<string>().HasMaxLength(16);
+        triviaPartida.Property(p => p.Categorias).HasMaxLength(256);
+
+        // Lo que se pregunta: la partida abierta de un camionero.
+        triviaPartida.HasIndex(p => new { p.DriverId, p.TerminadaAt });
+
+        triviaPartida.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(p => p.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var triviaRespuesta = modelBuilder.Entity<TriviaRespuesta>();
+
+        triviaRespuesta.HasKey(r => r.Id);
+        triviaRespuesta.Property(r => r.Codigo).HasMaxLength(8);
+        triviaRespuesta.Property(r => r.Categoria).HasMaxLength(16);
+        triviaRespuesta.Property(r => r.Orden).HasMaxLength(4);
+        triviaRespuesta.Property(r => r.DadaAt).HasConversion(UtcTicks);
+        triviaRespuesta.Property(r => r.Nivel).HasConversion<string>().HasMaxLength(8);
+        triviaRespuesta.Property(r => r.VenceAt).HasConversion(UtcTicks);
+        triviaRespuesta.Property(r => r.Escrito).HasMaxLength(Trivia.LargoMaximoEscrito);
+
+        // Pedir las opciones y mandar una escrita a la vez: la escrita guarda con
+        // WHERE OpcionesAt IS NULL, y si las opciones ganaron no toca nada.
+        triviaRespuesta.Property(r => r.OpcionesAt).HasConversion(NullableUtcTicks).IsConcurrencyToken();
+
+        // Una pregunta se contesta UNA vez aunque lleguen dos pedidos a la vez (la opcion y
+        // la cruz): el UPDATE lleva WHERE RespondidaAt IS NULL y el segundo no toca nada.
+        triviaRespuesta.Property(r => r.RespondidaAt).HasConversion(NullableUtcTicks).IsConcurrencyToken();
+
+        // Las ultimas 100 de un camionero (para no repetir) y las correctas de un
+        // periodo (el ranking).
+        triviaRespuesta.HasIndex(r => new { r.DriverId, r.DadaAt });
+        triviaRespuesta.HasIndex(r => new { r.Correcta, r.RespondidaAt });
+        triviaRespuesta.HasIndex(r => r.PartidaId);
+
+        triviaRespuesta.HasOne<TriviaPartida>()
+            .WithMany()
+            .HasForeignKey(r => r.PartidaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        triviaRespuesta.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var triviaRueda = modelBuilder.Entity<TriviaRueda>();
+
+        // Una fila por posicion: cinco ruedas, nunca seis.
+        triviaRueda.HasKey(r => new { r.DriverId, r.Posicion });
+        triviaRueda.Property(r => r.PinchadaAt).HasConversion(NullableUtcTicks);
+
+        triviaRueda.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var triviaPista = modelBuilder.Entity<TriviaPista>();
+
+        triviaPista.HasKey(p => p.Id);
+        triviaPista.Property(p => p.Dia).HasConversion(UtcTicks);
+        triviaPista.Property(p => p.PedidaAt).HasConversion(UtcTicks);
+
+        // La misma pista no se gasta dos veces, y un dia no tiene una cuarta.
+        triviaPista.HasIndex(p => new { p.RespuestaId, p.Numero }).IsUnique();
+        triviaPista.HasIndex(p => new { p.DriverId, p.Dia, p.OrdenDelDia }).IsUnique();
+
+        triviaPista.HasOne<TriviaRespuesta>()
+            .WithMany()
+            .HasForeignKey(p => p.RespuestaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        triviaPista.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(p => p.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ------------------------------------------------- DONDE ESTOY (16/10/2026)
+
+        var dondeRespuesta = modelBuilder.Entity<DondeRespuesta>();
+
+        dondeRespuesta.HasKey(r => r.Id);
+        dondeRespuesta.Property(r => r.Dia).HasConversion(DiaIso).HasMaxLength(10);
+        dondeRespuesta.Property(r => r.Codigo).HasMaxLength(16);
+        dondeRespuesta.Property(r => r.RutaElegida).HasMaxLength(16);
+        dondeRespuesta.Property(r => r.RespondidaAt).HasConversion(UtcTicks);
+
+        // Una respuesta por foto y por camionero: la garantia contra el doble toque.
+        dondeRespuesta.HasIndex(r => new { r.DriverId, r.Codigo }).IsUnique();
+
+        // El ranking del dia.
+        dondeRespuesta.HasIndex(r => new { r.Dia, r.Exp });
+
+        dondeRespuesta.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ------------------------------------------------- LO SOCIAL (23/10/2026)
+
+        var seguimiento = modelBuilder.Entity<Seguimiento>();
+
+        // La clave es el par: dos SEGUIR seguidos no pueden dejar dos filas ni duplicar la cifra.
+        seguimiento.HasKey(s => new { s.SeguidorId, s.SeguidoId });
+        seguimiento.Property(s => s.Desde).HasConversion(UtcTicks);
+
+        // Los seguidores de alguien se cuentan y se listan por el seguido.
+        seguimiento.HasIndex(s => s.SeguidoId);
+
+        // Borrar la cuenta se lleva lo que siguio y lo que lo siguieron.
+        seguimiento.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(s => s.SeguidorId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        seguimiento.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(s => s.SeguidoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var descartada = modelBuilder.Entity<SugerenciaDescartada>();
+
+        descartada.HasKey(d => new { d.DriverId, d.DescartadoId });
+        descartada.Property(d => d.Cuando).HasConversion(UtcTicks);
+
+        descartada.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        descartada.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.DescartadoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var reporteDeUsuario = modelBuilder.Entity<ReporteDeUsuario>();
+
+        reporteDeUsuario.HasKey(r => r.Id);
+        reporteDeUsuario.Property(r => r.Texto).HasMaxLength(ReglasSociales.LargoDelReporte);
+        reporteDeUsuario.Property(r => r.Cuando).HasConversion(UtcTicks);
+
+        // Un mismo camionero no reporta dos veces a la misma persona por el mismo motivo.
+        reporteDeUsuario.HasIndex(r => new { r.ReportanteId, r.ReportadoId, r.Motivo }).IsUnique();
+
+        // Los que hizo se van con su cuenta.
+        reporteDeUsuario.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.ReportanteId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Los que recibio QUEDAN, sin la cuenta: borrarse no sirve para limpiar un historial.
+        reporteDeUsuario.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.ReportadoId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // El numero de socio sale de un contador que solo sube: una fila con el ultimo numero dado.
+        // La migracion lo arranca en el MAX de entonces. Ver NumeradorDeSocios.
+        var contador = modelBuilder.Entity<ContadorDeSocios>();
+
+        contador.ToTable(t => t.HasCheckConstraint("CK_ContadorDeSocios_UnaFila", "\"Id\" = 1"));
+        contador.HasKey(c => c.Id);
+        contador.Property(c => c.Id).ValueGeneratedNever();
+
+        // ------------------------------------------------- COMPETIR (24/10/2026)
+
+        var ligaGrupo = modelBuilder.Entity<LigaGrupo>();
+
+        ligaGrupo.HasKey(g => g.Id);
+        ligaGrupo.Property(g => g.Semana).HasConversion(DiaIso).HasMaxLength(10);
+        ligaGrupo.Property(g => g.CreadoAt).HasConversion(UtcTicks);
+        ligaGrupo.Property(g => g.CerradoAt).HasConversion(NullableUtcTicks);
+
+        // Los grupos con lugar de una semana y un juego, y los que faltan cerrar.
+        ligaGrupo.HasIndex(g => new { g.Juego, g.Semana, g.Franja });
+
+        var ligaMiembro = modelBuilder.Entity<LigaMiembro>();
+
+        ligaMiembro.HasKey(m => new { m.GrupoId, m.DriverId });
+        ligaMiembro.Property(m => m.Semana).HasConversion(DiaIso).HasMaxLength(10);
+        ligaMiembro.Property(m => m.EntroAt).HasConversion(UtcTicks);
+
+        // La garantia de los 15: un lugar por miembro, del 1 al 15, y nadie en dos grupos de la
+        // misma semana y juego. Las pone la base: una consulta previa no frena a dos que entran a la vez.
+        ligaMiembro.HasIndex(m => new { m.GrupoId, m.Lugar }).IsUnique();
+        ligaMiembro.HasIndex(m => new { m.Juego, m.Semana, m.DriverId }).IsUnique();
+        ligaMiembro.ToTable(t => t.HasCheckConstraint(
+            "CK_LigaMiembro_Lugar", $"\"Lugar\" BETWEEN 1 AND {Liga.Tamanio}"));
+
+        ligaMiembro.HasOne<LigaGrupo>()
+            .WithMany()
+            .HasForeignKey(m => m.GrupoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Borrar la cuenta libera el lugar en la liga.
+        ligaMiembro.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(m => m.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var ligaResultado = modelBuilder.Entity<LigaResultado>();
+
+        // Una fila por miembro: calcular el cierre dos veces no duplica nada.
+        ligaResultado.HasKey(r => new { r.GrupoId, r.DriverId });
+        ligaResultado.Property(r => r.Semana).HasConversion(DiaIso).HasMaxLength(10);
+        ligaResultado.Property(r => r.VistoAt).HasConversion(NullableUtcTicks);
+
+        // Los cierres de un camionero que todavia no vio, y su historia por juego.
+        ligaResultado.HasIndex(r => new { r.DriverId, r.Juego, r.Semana });
+
+        ligaResultado.HasOne<LigaGrupo>()
+            .WithMany()
+            .HasForeignKey(r => r.GrupoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        ligaResultado.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(r => r.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var duelo = modelBuilder.Entity<Duelo>();
+
+        duelo.HasKey(d => d.Id);
+        duelo.Property(d => d.CreadoAt).HasConversion(UtcTicks);
+        duelo.Property(d => d.VenceAt).HasConversion(UtcTicks);
+        duelo.Property(d => d.CerradoAt).HasConversion(NullableUtcTicks);
+
+        // Un duelo abierto por par y por juego: la garantia es este indice, no una consulta previa.
+        // El par va ordenado (Duelo.Par) para que A desafie a B y B desafie a A choquen. Estado 0 es Abierto.
+        duelo.HasIndex(d => new { d.Juego, d.ParMenor, d.ParMayor })
+            .IsUnique()
+            .HasFilter("\"Estado\" = 0");
+
+        // Las listas de cada lado y el tope de enviados abiertos.
+        duelo.HasIndex(d => new { d.RetadorId, d.Estado });
+        duelo.HasIndex(d => new { d.RetadoId, d.Estado });
+
+        // Borrar la cuenta se lleva los duelos de los dos lados: el historial del par se va con ella.
+        duelo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.RetadorId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        duelo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.RetadoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var dueloPregunta = modelBuilder.Entity<DueloPreguntaDada>();
+
+        dueloPregunta.HasKey(p => p.Id);
+        dueloPregunta.Property(p => p.Codigo).HasMaxLength(8);
+        dueloPregunta.Property(p => p.Orden).HasMaxLength(4);
+        dueloPregunta.Property(p => p.Nivel).HasConversion<string>().HasMaxLength(8);
+        dueloPregunta.Property(p => p.DadaAt).HasConversion(UtcTicks);
+        dueloPregunta.Property(p => p.VenceAt).HasConversion(UtcTicks);
+        dueloPregunta.Property(p => p.Escrito).HasMaxLength(Trivia.LargoMaximoEscrito);
+
+        // Como en la trivia: pedir las opciones y mandar una escrita a la vez, o la opcion y la cruz,
+        // no pueden pagar las dos. El UPDATE lleva WHERE ... IS NULL y el segundo no toca nada.
+        dueloPregunta.Property(p => p.OpcionesAt).HasConversion(NullableUtcTicks).IsConcurrencyToken();
+        dueloPregunta.Property(p => p.RespondidaAt).HasConversion(NullableUtcTicks).IsConcurrencyToken();
+
+        // Una pregunta por jugador y por numero del duelo.
+        dueloPregunta.HasIndex(p => new { p.DueloId, p.DriverId, p.Numero }).IsUnique();
+
+        dueloPregunta.HasOne<Duelo>()
+            .WithMany()
+            .HasForeignKey(p => p.DueloId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        dueloPregunta.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(p => p.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var dueloFoto = modelBuilder.Entity<DueloFotoRespuesta>();
+
+        dueloFoto.HasKey(f => f.Id);
+        dueloFoto.Property(f => f.Codigo).HasMaxLength(16);
+        dueloFoto.Property(f => f.RutaElegida).HasMaxLength(16);
+        dueloFoto.Property(f => f.RespondidaAt).HasConversion(UtcTicks);
+
+        // Una respuesta por jugador y por lugar del duelo: la garantia contra el doble toque.
+        dueloFoto.HasIndex(f => new { f.DueloId, f.DriverId, f.Orden }).IsUnique();
+
+        dueloFoto.HasOne<Duelo>()
+            .WithMany()
+            .HasForeignKey(f => f.DueloId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        dueloFoto.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(f => f.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // ------------------------------------------------- EL CHAT (26/10/2026)
+
+        var charla = modelBuilder.Entity<Charla>();
+
+        charla.HasKey(c => c.Id);
+        charla.Property(c => c.Saludo).HasMaxLength(ReglasDeChat.SaludoMaximo);
+        charla.Property(c => c.CreadaAt).HasConversion(UtcTicks);
+        charla.Property(c => c.AceptadaAt).HasConversion(NullableUtcTicks);
+        charla.Property(c => c.RechazadaAt).HasConversion(NullableUtcTicks);
+
+        // La bandeja se ordena por esto, y SQLite no sabe ordenar por DateTimeOffset (AD-20).
+        charla.Property(c => c.ActividadAt).HasConversion(UtcTicks);
+
+        // Una charla por par: la garantia es este indice, no una consulta previa. El par va ordenado
+        // (Chat.Par) para que A invite a B y B invite a A choquen: es lo que convierte dos invitaciones
+        // cruzadas en un si de los dos.
+        charla.HasIndex(c => new { c.ParMenor, c.ParMayor }).IsUnique();
+
+        // El tope de invitaciones sin contestar: las de un camionero en un estado.
+        charla.HasIndex(c => new { c.InvitadorId, c.Estado });
+
+        // Borrar la cuenta se lleva sus charlas, de los dos lados: el otro no se queda con una charla
+        // sin nadie. El indice de ParMenor ya lo cubre el unico del par.
+        charla.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(c => c.ParMenor)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        charla.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(c => c.ParMayor)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var archivoDeChat = modelBuilder.Entity<ArchivoDeChat>();
+
+        archivoDeChat.HasKey(a => a.Id);
+        archivoDeChat.Property(a => a.Tipo).IsRequired().HasMaxLength(32);
+        archivoDeChat.Property(a => a.Datos).IsRequired();
+        archivoDeChat.Property(a => a.CreadoAt).HasConversion(UtcTicks);
+
+        archivoDeChat.HasOne<Charla>()
+            .WithMany()
+            .HasForeignKey(a => a.CharlaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var mensaje = modelBuilder.Entity<MensajeDeChat>();
+
+        mensaje.HasKey(m => m.Id);
+        mensaje.Property(m => m.Texto).HasMaxLength(ReglasDeChat.TextoMaximo);
+        mensaje.Property(m => m.Etiqueta).HasMaxLength(ReglasDeChat.EtiquetaMaxima);
+        mensaje.Property(m => m.EnviadoAt).HasConversion(UtcTicks);
+        mensaje.Property(m => m.LeidoAt).HasConversion(NullableUtcTicks);
+
+        // El orden lo da el numero correlativo de la charla, y dos mensajes no pueden compartirlo: la
+        // base lo garantiza aunque dos mandados a la vez lean el mismo UltimoNumero.
+        mensaje.HasIndex(m => new { m.CharlaId, m.Numero }).IsUnique();
+
+        // Un mensaje no se guarda dos veces: el id lo genera el telefono y un reintento lo repite.
+        mensaje.HasIndex(m => new { m.EmisorId, m.IdDelTelefono }).IsUnique();
+
+        mensaje.HasOne<Charla>()
+            .WithMany()
+            .HasForeignKey(m => m.CharlaId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        mensaje.HasOne<ArchivoDeChat>()
+            .WithMany()
+            .HasForeignKey(m => m.ArchivoId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var dispositivo = modelBuilder.Entity<DispositivoDeAviso>();
+
+        // El token es la clave: el mismo telefono que entra con otra cuenta se lo queda la nueva.
+        dispositivo.HasKey(d => d.Token);
+        dispositivo.Property(d => d.Token).HasMaxLength(1024);
+        dispositivo.Property(d => d.RegistradoAt).HasConversion(UtcTicks);
+
+        dispositivo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(d => d.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var bloqueo = modelBuilder.Entity<Bloqueo>();
+
+        // La clave es el par: bloquear dos veces no puede dejar dos filas.
+        bloqueo.HasKey(b => new { b.QuienId, b.BloqueadoId });
+        bloqueo.Property(b => b.Desde).HasConversion(UtcTicks);
+
+        // "Quien me bloqueo" se pregunta por el bloqueado en cada pedido que escribe, invita o desafia.
+        bloqueo.HasIndex(b => b.BloqueadoId);
+
+        // Borrar la cuenta se lleva los bloqueos que hizo y los que recibio.
+        bloqueo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(b => b.QuienId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        bloqueo.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(b => b.BloqueadoId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

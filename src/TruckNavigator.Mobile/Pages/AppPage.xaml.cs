@@ -48,6 +48,17 @@ public partial class AppPage : ContentPage
 
         ServerEntry.Text = TruckNavigatorApi.BaseUrl;
 
+#if ANDROID
+        // El chat: los avisos con la app abierta, abrir una conversacion desde una notificacion y el
+        // audio que llega solo a los dos minutos. Se suelta al irse, como la agenda.
+        Platforms.Android.AvisosDeChat.ConLaAppAbierta -= OnAvisoDeChat;
+        Platforms.Android.AvisosDeChat.ConLaAppAbierta += OnAvisoDeChat;
+        MainActivity.HayPedidoDeChat -= OnPedidoDeChat;
+        MainActivity.HayPedidoDeChat += OnPedidoDeChat;
+        _grabador.AlLlegarAlTope -= OnAudioAlTope;
+        _grabador.AlLlegarAlTope += OnAudioAlTope;
+#endif
+
         // No se conecta desde aca: la pagina avisa cuando esta lista con el
         // mensaje "ready", y esa es la unica senal confiable. Empujarle la
         // configuracion antes se pierde, porque el WebView todavia esta cargando.
@@ -82,6 +93,13 @@ public partial class AppPage : ContentPage
         base.OnDisappearing();
         StopWatchingLocation();
         StopReadingHeading();
+
+#if ANDROID
+        Platforms.Android.AvisosDeChat.ConLaAppAbierta -= OnAvisoDeChat;
+        MainActivity.HayPedidoDeChat -= OnPedidoDeChat;
+        _grabador.AlLlegarAlTope -= OnAudioAlTope;
+        _grabador.Cancelar("la pagina se fue");
+#endif
     }
 
     /* --------------------------------------------------------------------
@@ -171,6 +189,9 @@ public partial class AppPage : ContentPage
         _configSent = true;
         StartupPanel.IsVisible = false;
         StartupSpinner.IsRunning = false;
+
+        // Si la app se abrio tocando una notificacion del chat, recien ahora la web puede ir ahi.
+        await OpenChatRequestAsync();
     }
 
     private void ShowStartup(string message, bool showSetup)
@@ -336,6 +357,66 @@ public partial class AppPage : ContentPage
 
                 case "pickContact":
                     MainThread.BeginInvokeOnMainThread(PickContact);
+                    break;
+
+                // Lo social: invitar por WhatsApp (wa.me) y abrir un enlace afuera.
+                case "openExternal":
+                    var enlace = root.TryGetProperty("url", out var direccion)
+                        ? direccion.GetString()
+                        : null;
+
+                    MainThread.BeginInvokeOnMainThread(() => OpenExternal(enlace));
+                    break;
+
+                // Lo social: el menu de compartir de Android con un texto.
+                case "shareText":
+                    var texto = root.TryGetProperty("text", out var compartido)
+                        ? compartido.GetString()
+                        : null;
+
+                    MainThread.BeginInvokeOnMainThread(() => ShareText(texto));
+                    break;
+
+                // El chat (lo social, parte 3, spec §7 y §12). El contrato esta en platform.js, "Los
+                // puentes del chat".
+                case "grabarAudio":
+                    var grabar = root.TryGetProperty("on", out var encendido) && encendido.GetBoolean();
+                    var cancelar = root.TryGetProperty("cancelar", out var descartar) && descartar.GetBoolean();
+
+                    MainThread.BeginInvokeOnMainThread(async () => await RecordAudioAsync(grabar, cancelar));
+                    break;
+
+                case "foto":
+                    var origen = root.TryGetProperty("origen", out var deDonde) ? deDonde.GetString() : null;
+                    MainThread.BeginInvokeOnMainThread(async () => await TakePhotoAsync(origen));
+                    break;
+
+                case "viaje":
+                    var enViaje = root.TryGetProperty("on", out var viaje) && viaje.GetBoolean();
+                    MarkTrip(enViaje);
+                    break;
+
+                case "sesion":
+                    // El objeto entero, o null al salir. Se guarda como texto: los tokens no se miran aca.
+                    var sesion = root.TryGetProperty("sesion", out var copia) && copia.ValueKind == JsonValueKind.Object
+                        ? copia.GetRawText()
+                        : null;
+
+                    _ = ReceiveSessionAsync(sesion);
+                    break;
+
+                case "sonarChat":
+                    PlayChatSound();
+                    break;
+
+                case "permisoAvisos":
+                    MainThread.BeginInvokeOnMainThread(async () => await AskNotificationPermissionAsync());
+                    break;
+
+                // La conversacion esta a la vista: su notificacion se borra (spec §7).
+                case "chatAbierta":
+                    var abierta = root.TryGetProperty("charla", out var cual) ? cual.GetString() : null;
+                    ClearChatNotification(abierta);
                     break;
             }
         }
@@ -808,6 +889,136 @@ public partial class AppPage : ContentPage
     }
 
     /* --------------------------------------------------------------------
+       Afuera: abrir un enlace y compartir un texto (lo social)
+
+       Adentro del WebView ni window.open ni navigator.share llegan a otra
+       app: la pagina se los pide a la cascara. Los dos dejan rastro ANTES y
+       DESPUES de lanzar el Intent, y la falla con su motivo (AD-43): un boton
+       que no hace nada y un log vacio no dicen de que lado esta el problema.
+    -------------------------------------------------------------------- */
+
+    /// <summary>
+    /// Abre un enlace en la app que le corresponda: WhatsApp para <c>wa.me</c>, el
+    /// navegador para lo demas.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Solo <c>http</c> y <c>https</c>. La direccion llega de la pagina, y un
+    /// <c>intent:</c> o un <c>file:</c> podrian abrir cualquier cosa del telefono.
+    /// </para>
+    /// <para>
+    /// El log dice solo el host: un <c>wa.me/&lt;numero&gt;</c> lleva el telefono de
+    /// un contacto de la agenda, y ese numero no sale del telefono ni al log.
+    /// </para>
+    /// <para>
+    /// No se pregunta antes con <c>ResolveActivity</c>: desde Android 11 consultar
+    /// exige <c>&lt;queries&gt;</c> y devuelve null con la app instalada; lanzar no
+    /// esta bloqueado (AD-42). Si no hay quien lo abra, salta
+    /// <c>ActivityNotFoundException</c>.
+    /// </para>
+    /// </remarks>
+    private static void OpenExternal(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var destino)
+            || (destino.Scheme != Uri.UriSchemeHttp && destino.Scheme != Uri.UriSchemeHttps))
+        {
+            Note("afuera: rechazado, no es http ni https", error: true);
+            return;
+        }
+
+        Note($"afuera: abriendo un enlace a {destino.Host}");
+
+#if ANDROID
+        try
+        {
+            var intent = new Android.Content.Intent(
+                Android.Content.Intent.ActionView,
+                Android.Net.Uri.Parse(url));
+
+            StartOutside(intent);
+
+            Note($"afuera: abierto {destino.Host}");
+        }
+        catch (Android.Content.ActivityNotFoundException)
+        {
+            Note($"afuera: ninguna app abre {destino.Host} (ActivityNotFoundException)", error: true);
+        }
+        catch (Exception ex)
+        {
+            Note($"afuera: no se pudo abrir ({ex.GetType().Name})", error: true);
+        }
+#endif
+    }
+
+    /// <summary>
+    /// Abre el menu de compartir de Android con un texto: el mensaje de la
+    /// invitacion con el enlace del perfil.
+    /// </summary>
+    /// <remarks>
+    /// Va con <c>ACTION_SEND</c> de <c>text/plain</c> adentro de
+    /// <c>CreateChooser</c>: sin el selector, Android puede recordar la ultima app
+    /// elegida y mandar todo ahi sin preguntar. No se manda nada solo: la app que
+    /// se elija abre con el texto escrito y la persona lo envia.
+    /// </remarks>
+    private static void ShareText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            Note("compartir: texto vacio, no se abre nada", error: true);
+            return;
+        }
+
+        Note($"compartir: abriendo el selector con {text.Length} caracteres");
+
+#if ANDROID
+        try
+        {
+            var envio = new Android.Content.Intent(Android.Content.Intent.ActionSend);
+            envio.SetType("text/plain");
+            envio.PutExtra(Android.Content.Intent.ExtraText, text);
+
+            var selector = Android.Content.Intent.CreateChooser(envio, "Compartir");
+
+            if (selector is null)
+            {
+                Note("compartir: Android no armo el selector", error: true);
+                return;
+            }
+
+            StartOutside(selector);
+
+            Note("compartir: selector abierto");
+        }
+        catch (Android.Content.ActivityNotFoundException)
+        {
+            Note("compartir: ninguna app comparte texto (ActivityNotFoundException)", error: true);
+        }
+        catch (Exception ex)
+        {
+            Note($"compartir: no se pudo abrir el selector ({ex.GetType().Name})", error: true);
+        }
+#endif
+    }
+
+#if ANDROID
+    /// <summary>
+    /// Lanza un Intent hacia otra app desde la Activity, o con tarea nueva si no
+    /// hay una en pantalla (fuera de una Activity, Android la exige).
+    /// </summary>
+    private static void StartOutside(Android.Content.Intent intent)
+    {
+        if (Platform.CurrentActivity is { } activity)
+        {
+            activity.StartActivity(intent);
+            return;
+        }
+
+        intent.SetFlags(Android.Content.ActivityFlags.NewTask);
+        Android.App.Application.Context.StartActivity(intent);
+    }
+#endif
+
+    /* --------------------------------------------------------------------
        Libreta de contactos
     -------------------------------------------------------------------- */
 
@@ -1005,6 +1216,277 @@ public partial class AppPage : ContentPage
         var motivo = reason is null ? "null" : Json(reason);
 
         _ = RunScriptAsync($"window.TN_contactCancelled({motivo})");
+    }
+
+    /* --------------------------------------------------------------------
+       El chat (lo social, parte 3, spec §7 y §12, AD-62)
+
+       Grabar, sacar o elegir una foto, la marca del viaje, la sesion copiada,
+       el sonido y el permiso de las notificaciones. Lo nativo vive en
+       Platforms/Android; aca solo se contesta a la web. Cada pedido deja
+       rastro antes y despues, y nunca con contenido: ni un texto, ni una
+       ubicacion, ni un token.
+    -------------------------------------------------------------------- */
+
+#if ANDROID
+    private readonly Platforms.Android.GrabadorDeAudio _grabador = new();
+
+    /// <summary>
+    /// Los cambios de sesion se aplican de a uno: salir de una cuenta borra el token CON la sesion que se
+    /// va, y si la sesion nueva llegara en el medio, el token quedaria borrado de la cuenta nueva.
+    /// </summary>
+    private static readonly SemaphoreSlim TurnoDeLaSesion = new(1, 1);
+#endif
+
+    /// <summary>
+    /// Empieza, termina o cancela la grabacion de un audio. Siempre contesta, salvo al cancelar: la web ya
+    /// dio la grabacion por descartada.
+    /// </summary>
+    private async Task RecordAudioAsync(bool on, bool cancelar)
+    {
+#if ANDROID
+        if (on)
+        {
+            Note("audio: pedido de grabar");
+
+            var resultado = await _grabador.EmpezarAsync(Android.App.Application.Context);
+
+            switch (resultado)
+            {
+                case Platforms.Android.GrabadorDeAudio.ResultadoDeEmpezar.SinPermiso:
+                    await RunScriptAsync(
+                        $"window.TN_audioCancelado({Json("No diste permiso para usar el micrófono. Revisalo en los ajustes.")})");
+                    break;
+
+                case Platforms.Android.GrabadorDeAudio.ResultadoDeEmpezar.Fallo:
+                    await RunScriptAsync($"window.TN_audioCancelado({Json("No se pudo grabar el audio.")})");
+                    break;
+
+                // Grabando no contesta todavia; Cortado ya contesto al pedido de terminar que lo corto.
+            }
+
+            return;
+        }
+
+        if (cancelar)
+        {
+            Note("audio: pedido de cancelar");
+            _grabador.Cancelar("la web");
+            return;
+        }
+
+        Note("audio: pedido de terminar");
+        await SendAudioAsync(_grabador.Terminar());
+#else
+        if (on)
+        {
+            await RunScriptAsync($"window.TN_audioCancelado({Json("Grabar audio sólo está disponible en Android.")})");
+        }
+#endif
+    }
+
+#if ANDROID
+    private Task SendAudioAsync(Platforms.Android.GrabadorDeAudio.AudioGrabado? audio)
+    {
+        if (audio is null)
+        {
+            Note("audio: sin audio, se contesta cancelado");
+            return RunScriptAsync("window.TN_audioCancelado(null)");
+        }
+
+        Note($"audio: entregado a la web ({audio.DuracionMs} ms)");
+
+        return RunScriptAsync(
+            $"window.TN_audioListo({Json(audio.Base64)},{Json(Platforms.Android.GrabadorDeAudio.TipoDelAudio)},{audio.DuracionMs})");
+    }
+
+    /// <summary>A los dos minutos el audio se manda solo, sin esperar a que la web lo pida.</summary>
+    private void OnAudioAlTope(Platforms.Android.GrabadorDeAudio.AudioGrabado? audio) =>
+        MainThread.BeginInvokeOnMainThread(async () => await SendAudioAsync(audio));
+#endif
+
+    /// <summary>Saca una foto o la elige de la galeria. Cancelar contesta <c>TN_fotoCancelada()</c> sin motivo.</summary>
+    private async Task TakePhotoAsync(string? origen)
+    {
+        Note($"foto: pedido de {(origen == "camara" ? "la camara" : "la galeria")}");
+
+#if ANDROID
+        var resultado = await Platforms.Android.FotoDeChat.PedirAsync(origen ?? string.Empty);
+
+        if (resultado.Base64 is not null)
+        {
+            await RunScriptAsync($"window.TN_fotoLista({Json(resultado.Base64)})");
+            Note("foto: entregada a la web");
+            return;
+        }
+
+        await RunScriptAsync(resultado.Motivo is null
+            ? "window.TN_fotoCancelada()"
+            : $"window.TN_fotoCancelada({Json(resultado.Motivo)})");
+
+        Note(resultado.Motivo is null ? "foto: cancelada, contestado" : "foto: no se pudo, contestado");
+#else
+        await RunScriptAsync($"window.TN_fotoCancelada({Json("Las fotos sólo están disponibles en Android.")})");
+#endif
+    }
+
+    /// <summary>La marca del viaje: con ella, un mensaje del chat solo suena (spec §7).</summary>
+    private static void MarkTrip(bool enCurso)
+    {
+#if ANDROID
+        Platforms.Android.CascaraDelChat.MarcarViaje(enCurso);
+#endif
+        Note($"viaje: marca {(enCurso ? "puesta" : "sacada")}");
+    }
+
+    /// <summary>
+    /// La sesion de la web, para que la cascara pida el contenido de un aviso, RESPONDER y MARCAR LEIDO. Con
+    /// una sesion registra el telefono en los avisos; con <c>null</c> lo saca.
+    /// </summary>
+    private static async Task ReceiveSessionAsync(string? sesion)
+    {
+#if ANDROID
+        Note($"sesion: {(sesion is null ? "cerrada" : "recibida")}");
+
+        await TurnoDeLaSesion.WaitAsync();
+
+        try
+        {
+            var contexto = Android.App.Application.Context;
+
+            if (sesion is null)
+            {
+                await Platforms.Android.CascaraDelChat.SalirAsync(contexto);
+                return;
+            }
+
+            await Platforms.Android.CascaraDelChat.Sesion.GuardarAsync(sesion);
+            Note("sesion: guardada en la cascara");
+
+            await Platforms.Android.CascaraDelChat.RegistrarTelefonoAsync(contexto);
+        }
+        catch (Exception ex)
+        {
+            Note($"sesion: no se pudo aplicar ({ex.GetType().Name})", error: true);
+        }
+        finally
+        {
+            TurnoDeLaSesion.Release();
+        }
+#else
+        await Task.CompletedTask;
+#endif
+    }
+
+    /// <summary>
+    /// Abrir la conversacion borra su notificacion: la web avisa al montar la charla y al volver a la app con
+    /// ella a la vista. Solo un id de charla valido; el log no lo dice.
+    /// </summary>
+    private static void ClearChatNotification(string? charla)
+    {
+        if (!Guid.TryParse(charla, out var id))
+        {
+            Note("notificacion: pedido de borrar sin una charla valida", error: true);
+            return;
+        }
+
+        Note("notificacion: borrando la de la charla abierta");
+
+#if ANDROID
+        try
+        {
+            Platforms.Android.NotificacionesDeChat.Borrar(Android.App.Application.Context, id.ToString());
+            Note("notificacion: borrada");
+        }
+        catch (Exception ex)
+        {
+            Note($"notificacion: no se pudo borrar ({ex.GetType().Name})", error: true);
+        }
+#endif
+    }
+
+    /// <summary>El sonido del chat con la app abierta: la cascara aplica los 10 s y el modo silencio.</summary>
+    private static void PlayChatSound()
+    {
+        Note("sonido: pedido de la web");
+
+#if ANDROID
+        Platforms.Android.CascaraDelChat.SonarSiPuede(Android.App.Application.Context, "app abierta");
+#endif
+    }
+
+    /// <summary>
+    /// El permiso de las notificaciones: desde Android 13 se pide, antes solo se mira si estan prendidas.
+    /// Contesta lo que quedo de verdad, no lo que dijo el dialogo.
+    /// </summary>
+    private async Task AskNotificationPermissionAsync()
+    {
+        Note("avisos: pidiendo el permiso de notificaciones");
+
+        var si = false;
+
+#if ANDROID
+        try
+        {
+            if (OperatingSystem.IsAndroidVersionAtLeast(33))
+            {
+                var estado = await Permissions.CheckStatusAsync<Permissions.PostNotifications>();
+
+                if (estado != PermissionStatus.Granted)
+                {
+                    await Permissions.RequestAsync<Permissions.PostNotifications>();
+                }
+            }
+
+            si = AndroidX.Core.App.NotificationManagerCompat.From(Android.App.Application.Context!)!.AreNotificationsEnabled();
+        }
+        catch (Exception ex)
+        {
+            Note($"avisos: no se pudo pedir el permiso ({ex.GetType().Name})", error: true);
+        }
+#endif
+
+        Note($"avisos: permiso {(si ? "si" : "no")}");
+        await RunScriptAsync($"window.TN_permisoAvisos('{(si ? "si" : "no")}')");
+    }
+
+#if ANDROID
+    /// <summary>Llego un aviso de FCM con la app abierta: la web decide (spec §7 y §8).</summary>
+    private void OnAvisoDeChat(string tipo, string charla, long numero) =>
+        MainThread.BeginInvokeOnMainThread(async () =>
+            await RunScriptAsync(
+                $"window.TN_avisoDeChat && window.TN_avisoDeChat({{ tipo: {Json(tipo)}, charla: {Json(charla)}, numero: {numero.ToString(CultureInfo.InvariantCulture)} }})"));
+
+    /// <summary>Tocaron una notificacion con la app ya abierta.</summary>
+    private void OnPedidoDeChat()
+    {
+        if (_configSent)
+        {
+            MainThread.BeginInvokeOnMainThread(async () => await OpenChatRequestAsync());
+        }
+    }
+#endif
+
+    /// <summary>
+    /// Abre lo que pidio la notificacion tocada: la conversacion, con lo escrito si RESPONDER no salio, o
+    /// Charlas si era una invitacion. Recien con la web configurada: antes el pedido se perderia.
+    /// </summary>
+    private async Task OpenChatRequestAsync()
+    {
+#if ANDROID
+        if (MainActivity.TomarPedidoDeChat() is not { } pedido)
+        {
+            return;
+        }
+
+        Note($"chat: abriendo {(pedido.Invitacion ? "Charlas" : "la conversacion")} desde la notificacion");
+
+        await RunScriptAsync(pedido.Invitacion || pedido.Charla is null
+            ? "location.hash = 'chat'"
+            : $"window.TN_abrirCharla && window.TN_abrirCharla({Json(pedido.Charla)},{(pedido.Texto is null ? "null" : Json(pedido.Texto))})");
+#else
+        await Task.CompletedTask;
+#endif
     }
 
     /* --------------------------------------------------------------------

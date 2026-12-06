@@ -64,5 +64,5 @@ public static class RouteOffer
         route.RestrictionNotes
             .Where(note => !note.RequiresAccessException)
             .SelectMany(note => note.Findings)
-            .FirstOrDefault(finding => finding.Kind != RestrictionKind.OutsideHeavyTrafficNetwork);
+            .FirstOrDefault(finding => finding.Kind is not (RestrictionKind.OutsideHeavyTrafficNetwork or RestrictionKind.LocalStretch));
 }

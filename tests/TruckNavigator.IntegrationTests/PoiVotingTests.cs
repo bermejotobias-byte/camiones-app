@@ -91,7 +91,7 @@ public sealed class PoiVotingTests : IAsyncLifetime
         var voter = await CreateDriverAsync("votante@camiones.test");
         var poi = await CreatePlaceAsync(author);
 
-        var result = await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, When);
+        var result = await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, null, When);
 
         var vote = await _db.PoiVotes.SingleAsync(v => v.PoiId == poi.Id && v.DriverId == voter);
         Assert.Equal(PoiSuitabilityField.SemiTrailer, vote.TruckClass);
@@ -109,8 +109,8 @@ public sealed class PoiVotingTests : IAsyncLifetime
         var voter = await CreateDriverAsync("votante@camiones.test");
         var poi = await CreatePlaceAsync(voter);
 
-        await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, When);
-        var second = await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.NotSuitable, When.AddHours(1));
+        await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, null, When);
+        var second = await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.NotSuitable, null, When.AddHours(1));
 
         Assert.Null(second.Earned);
         Assert.Equal(PoiVerdict.NotSuitable, second.Community.YourVote);
@@ -127,13 +127,13 @@ public sealed class PoiVotingTests : IAsyncLifetime
         var voter = await CreateDriverAsync("votante@camiones.test");
         var poi = await CreatePlaceAsync(voter);
 
-        await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, When);
+        await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, null, When);
         await _voting.RetireAsync(voter, poi.Id);
 
         Assert.False(await _db.PoiVotes.AnyAsync(v => v.PoiId == poi.Id));
         Assert.Equal(ExperienceScale.PlaceVote, await _db.LedgerEntries.Where(e => e.DriverId == voter && e.Reason == LedgerReason.PlaceVoted).SumAsync(e => e.Amount));
 
-        var again = await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, When.AddDays(1));
+        var again = await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, null, When.AddDays(1));
 
         Assert.Null(again.Earned);
         Assert.Equal(ExperienceScale.PlaceVote, await _db.LedgerEntries.Where(e => e.DriverId == voter && e.Reason == LedgerReason.PlaceVoted).SumAsync(e => e.Amount));
@@ -155,7 +155,7 @@ public sealed class PoiVotingTests : IAsyncLifetime
         for (var i = 0; i < 5; i++)
         {
             var voter = await CreateDriverAsync($"semi{i}@camiones.test");
-            await _voting.CastAsync(voter, poiId, Semi(), verdict, When.AddMinutes(i));
+            await _voting.CastAsync(voter, poiId, Semi(), verdict, null, When.AddMinutes(i));
         }
     }
 
@@ -190,7 +190,7 @@ public sealed class PoiVotingTests : IAsyncLifetime
         for (var i = 0; i < 4; i++)
         {
             var voter = await CreateDriverAsync($"semi{i}@camiones.test");
-            await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, When.AddMinutes(i));
+            await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, null, When.AddMinutes(i));
         }
 
         var stored = await StoredAsync(poi.Id);
@@ -224,7 +224,7 @@ public sealed class PoiVotingTests : IAsyncLifetime
         await VoteFiveSemisAsync(poi.Id);
 
         var voter = await CreateDriverAsync("otro@camiones.test");
-        var result = await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, When.AddMinutes(10));
+        var result = await _voting.CastAsync(voter, poi.Id, Semi(), PoiVerdict.Suitable, null, When.AddMinutes(10));
 
         Assert.Equal(CommunitySeal.Recommended, result.Community.Seal);
         Assert.Equal(new CommunityCount(6, 0), result.Community.ForTruck);

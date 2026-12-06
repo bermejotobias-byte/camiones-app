@@ -8,10 +8,18 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using TruckNavigator.Api.Auth;
+using TruckNavigator.Api.Chat;
+using TruckNavigator.Api.Competir;
 using TruckNavigator.Api.Contracts;
 using TruckNavigator.Api.Identity;
+using TruckNavigator.Api.Juegos;
+using TruckNavigator.Api.Perfil;
+using TruckNavigator.Api.Places;
+using TruckNavigator.Api.Pois;
 using TruckNavigator.Api.RateLimiting;
 using TruckNavigator.Api.Routing;
+using TruckNavigator.Api.Social;
 using TruckNavigator.Domain.Places;
 using TruckNavigator.Domain.Pois;
 using TruckNavigator.Domain.Progression;
@@ -22,6 +30,8 @@ using TruckNavigator.Domain.Trips;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure;
+using TruckNavigator.Infrastructure.Chat;
+using TruckNavigator.Infrastructure.Competir;
 using TruckNavigator.Infrastructure.Email;
 using TruckNavigator.Infrastructure.Identity;
 using TruckNavigator.Infrastructure.Juegos;
@@ -30,6 +40,7 @@ using TruckNavigator.Infrastructure.Pois;
 using TruckNavigator.Infrastructure.Progression;
 using TruckNavigator.Infrastructure.Reports;
 using TruckNavigator.Infrastructure.Routing;
+using TruckNavigator.Infrastructure.Social;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -114,6 +125,35 @@ builder.Services.AddScoped<ReportReader>();
 builder.Services.AddScoped<ViboritaPartidas>();
 builder.Services.AddScoped<CruzaPartidas>();
 
+// La trivia: el banco se lee y se valida una vez al arrancar. Si tiene una pregunta
+// sin fuente, la app no arranca: es preferible a servirla.
+// El banco de la trivia es dato: sus categorias fijan los escalones de la meta de categorias.
+var bancoDeLaTrivia = TriviaBanco.Cargar();
+TrackCatalog.UsarCategoriasDeLaTrivia(bancoDeLaTrivia.Categorias.Count);
+builder.Services.AddSingleton(bancoDeLaTrivia);
+builder.Services.AddScoped<TriviaRankingReader>();
+builder.Services.AddScoped<TriviaPartidas>();
+
+// ¿DONDE ESTOY?: el servidor lee el mismo mapa que dibuja el telefono (wwwroot/data/donde)
+// para pegar el pin con la misma geometria, y el banco valida sus fotos contra ese mapa.
+// Las fotos van fuera de wwwroot (Infrastructure/Data/donde, copiadas a la salida). Un
+// banco con problemas no arranca, como el de la trivia.
+var mapaDeDonde = DondeMapaArchivo.Cargar(Path.Combine(
+    builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot"), "data", "donde"));
+builder.Services.AddSingleton(mapaDeDonde);
+builder.Services.AddSingleton(DondeBanco.Cargar(mapaDeDonde, Path.Combine(AppContext.BaseDirectory, "Data", "donde")));
+
+// El dia de juego es el de Buenos Aires. Solo en Development, Donde:Hoy (aaaa-mm-dd) lo fija
+// para probar las fotos de otro dia; en Production la configuracion no lo pisa.
+builder.Services.AddSingleton(new DondeDia(DondeEndpoints.DiaFijado(builder.Configuration, builder.Environment.IsDevelopment())));
+builder.Services.AddScoped<DondeRankingReader>();
+builder.Services.AddScoped<RankingDeJuego>();
+builder.Services.AddScoped<LigaService>();
+builder.Services.AddScoped<DueloService>();
+builder.Services.AddScoped<DueloTrivia>();
+builder.Services.AddScoped<DueloDonde>();
+builder.Services.AddScoped<DondeJuego>();
+
 // Los cierres y galibos validados por la comunidad entran a cada calculo de
 // ruta como areas del custom model; sin esta linea el calculador no los ve.
 builder.Services.AddScoped<IRouteBlockadeSource, RouteBlockades>();
@@ -183,6 +223,21 @@ await using (var scope = app.Services.CreateAsyncScope())
         app.Logger.LogWarning(
             "SMTP sin configurar: no se envian mails. Los enlaces de verificacion " +
             "aparecen en este log.");
+    }
+}
+
+// Lo mismo con los avisos del chat: sin la cuenta de servicio de Firebase los avisos van al log, y en
+// produccion un mensaje con la app cerrada no le llegaria a nadie.
+{
+    var firebase = app.Services.GetRequiredService<IOptions<FirebaseSettings>>().Value;
+
+    firebase.ExigirEnProduction(app.Environment.IsProduction());
+
+    if (!firebase.Configurado)
+    {
+        app.Logger.LogWarning(
+            "Firebase sin configurar: no se mandan avisos del chat. Cada aviso aparece en este log " +
+            "(sin el texto del mensaje).");
     }
 }
 
@@ -267,6 +322,9 @@ else
 }
 
 app.UseAuthentication();
+
+// Un token vencido es un 401 tambien en las rutas abiertas: si no, la app nunca renueva.
+app.UseSesionVencida();
 app.UseAuthorization();
 
 // Despues de la autenticacion a proposito: asi los pedidos con sesion se
@@ -277,7 +335,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 const string Attribution = "Datos de mapa © colaboradores de OpenStreetMap (ODbL). " +
-                           "Restricciones regulatorias: Ley 2148 CABA.";
+                           "Restricciones regulatorias en CABA: Ley 2148.";
 
 app.MapGet("/api/health", () => Results.Ok(new
 {
@@ -301,40 +359,9 @@ var profiles = app.MapGroup("/api/profile")
                   .WithTags("Perfil")
                   .RequireAuthorization();
 
-profiles.MapGet("/", async (
-    ClaimsPrincipal principal,
-    AppDbContext db,
-    UserManager<AppUser> users,
-    CancellationToken ct) =>
-{
-    var user = await users.GetUserAsync(principal);
-
-    if (user is null)
-    {
-        return Results.Unauthorized();
-    }
-
-    var profile = await db.DriverProfiles.FirstOrDefaultAsync(d => d.Id == user.Id, ct);
-
-    // El perfil se crea al primer acceso y no durante el alta. /api/auth/register
-    // lo sirve Identity y no ofrece un gancho donde colgar esto; crearlo aca deja
-    // un solo camino posible y evita cuentas sin perfil si el alta se corta.
-    if (profile is null)
-    {
-        profile = new DriverProfile { Id = user.Id };
-        db.DriverProfiles.Add(profile);
-        await db.SaveChangesAsync(ct);
-    }
-
-    // El nombre del camion se resuelve aca y no lo busca el cliente: el perfil lo
-    // ven otros usuarios, y esos otros no tienen la lista de camiones de esta
-    // persona.
-    var activeTruck = profile.ActiveTruckId is { } id
-        ? await db.TruckProfiles.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct)
-        : null;
-
-    return Results.Ok(DriverProfileDto.From(profile, user, activeTruck));
-})
+// El manejador vive en PerfilEndpoints para que un test lo monte tal cual: ahi nace
+// el perfil, con su numero de socio.
+profiles.MapGet("/", PerfilEndpoints.LeerAsync)
 .WithSummary("Perfil del camionero autenticado. Lo crea si es el primer acceso.");
 
 profiles.MapPut("/", async (
@@ -358,10 +385,12 @@ profiles.MapPut("/", async (
 
     var profile = await db.DriverProfiles.FirstOrDefaultAsync(d => d.Id == user.Id, ct);
 
+    // Nace con su numero de socio, y eso lo guarda ya: el resto del pedido se guarda despues.
     if (profile is null)
     {
         profile = new DriverProfile { Id = user.Id };
         db.DriverProfiles.Add(profile);
+        await NumeradorDeSocios.AsignarAsync(db, profile, ct);
     }
 
     if (!string.IsNullOrWhiteSpace(request.Alias))
@@ -873,288 +902,12 @@ trucks.MapDelete("/{id:guid}", async (
 
 // ------------------------------------------------------------------ lugares
 
-var places = app.MapGroup("/api/places").WithTags("Places");
-
-places.MapGet("/", async (
-    string? q,
-    int? limit,
-    IPlaceSearch search,
-    CancellationToken ct) =>
-{
-    if (string.IsNullOrWhiteSpace(q))
-    {
-        return Results.Ok(Array.Empty<PlaceDto>());
-    }
-
-    var results = await search.SearchAsync(q, limit ?? 8, ct);
-
-    return Results.Ok(results.Select(PlaceDto.From));
-})
-.WithSummary("Autocompletado de direcciones para elegir origen y destino.");
-
-places.MapGet("/reverse", async (
-    double lat,
-    double lng,
-    IPlaceSearch search,
-    CancellationToken ct) =>
-{
-    var place = await search.ReverseAsync(new GeoPoint(lat, lng), ct);
-
-    return place is null ? Results.NoContent() : Results.Ok(PlaceDto.From(place));
-})
-.WithSummary("Qué hay en unas coordenadas. Se usa al marcar un punto en el mapa.");
+app.MapPlaces();
 
 // ------------------------------------------------- puntos de interes (POIs)
-
-var pois = app.MapGroup("/api/pois").WithTags("Pois");
-
-pois.MapGet("/", async (
-    string? categories,
-    Guid? truckId,
-    bool? suitableOnly,
-    ClaimsPrincipal principal,
-    AppDbContext db,
-    CommunityReader communityReader,
-    CancellationToken ct) =>
-{
-    if (ParseCategories(categories) is not { } filter)
-    {
-        return Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["categories"] =
-            [
-                "Categoria desconocida. Valores validos: " +
-                string.Join(", ", Enum.GetNames<PoiCategory>()) + "."
-            ]
-        });
-    }
-
-    if (suitableOnly == true && truckId is null)
-    {
-        return Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["truckId"] = ["Para filtrar por aptitud hay que indicar que camion."]
-        });
-    }
-
-    TruckProfile? truck = null;
-
-    if (truckId is { } id)
-    {
-        truck = await FindUsableTruckAsync(db, id, CurrentUserId(principal), ct);
-
-        if (truck is null)
-        {
-            return Results.Problem(
-                title: "Camion inexistente",
-                detail: $"No existe un perfil de camion con id {id}.",
-                statusCode: StatusCodes.Status404NotFound);
-        }
-    }
-
-    var query = db.PointsOfInterest.AsNoTracking();
-
-    if (filter.Count > 0)
-    {
-        query = query.Where(p => filter.Contains(p.Category));
-    }
-
-    var points = await query.OrderBy(p => p.Name).ToListAsync(ct);
-
-    // Lo que la comunidad dice va aparte de lo verificado y siempre viaja: una
-    // consulta de votos por lote, filtrada por el tipo del camion indicado, y los
-    // alias de quienes aportaron lugares.
-    var community = await communityReader.ForPlacesAsync(
-        points.Select(p => p.Id).ToList(),
-        truck is null ? null : PoiSuitability.FieldFor(truck),
-        CurrentUserId(principal),
-        ct);
-
-    var aliases = await ContributorAliasesAsync(db, points, ct);
-
-    var results = points.Select(p => PoiDto.From(
-        p,
-        truck,
-        community[p.Id],
-        p.ContributedBy is { } by && aliases.TryGetValue(by, out var alias) ? alias : null));
-
-    // El filtro deja pasar lo verificado apto para el camion, o lo que la comunidad
-    // de ese tipo de camion recomienda cuando la fuente no dice nada. Lo desconocido
-    // y lo discutido se ocultan; el cliente lo trae apagado por defecto y avisa
-    // cuantos puntos escondio. La regla vive en el dominio (PoiFilter).
-    if (suitableOnly == true)
-    {
-        results = results.Where(p => PoiFilter.PassesSuitableOnly(
-            p.SuitableForSelectedTruck,
-            Enum.TryParse<CommunitySeal>(p.Community.ForYourTruck?.Seal, out var seal) ? seal : null));
-    }
-
-    return Results.Ok(results.ToList());
-})
-.WithSummary("Playas, estaciones, talleres, gomerias, comer y auxilio pesado para camiones, con lo que la comunidad dice de cada uno.");
-
-// Agregar un lugar. Aparece enseguida, marcado como de la comunidad, sin
-// aptitud verificada y con el primer voto de quien lo cargo (decision del usuario
-// del 15/09/2026). Un duplicado no es un error a secas: se devuelve el existente
-// para que la interfaz ofrezca votarlo.
-pois.MapPost("/", async (
-    AddPoiRequest request,
-    ClaimsPrincipal principal,
-    AppDbContext db,
-    PoiContributing contributing,
-    CancellationToken ct) =>
-{
-    var userId = CurrentUserId(principal);
-
-    if (userId is null)
-    {
-        return Results.Unauthorized();
-    }
-
-    if (!Enum.TryParse<PoiCategory>(request.Category, ignoreCase: true, out var category))
-    {
-        return Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["category"] =
-            [
-                "Categoria desconocida. Valores validos: " +
-                string.Join(", ", Enum.GetNames<PoiCategory>()) + "."
-            ]
-        });
-    }
-
-    var truck = await FindUsableTruckAsync(db, request.TruckId, userId, ct);
-
-    if (truck is null)
-    {
-        return Results.Problem(
-            title: "Camion inexistente",
-            detail: $"No existe un perfil de camion con id {request.TruckId}.",
-            statusCode: StatusCodes.Status404NotFound);
-    }
-
-    AddPlaceResult result;
-
-    try
-    {
-        result = await contributing.AddAsync(
-            userId.Value,
-            new NewPlace(request.Name, category, request.Latitude, request.Longitude, request.Address, request.Description),
-            truck,
-            DateTimeOffset.UtcNow,
-            ct);
-    }
-    catch (ArgumentException ex)
-    {
-        // El dominio ya escribio el motivo para la persona; .NET le pega el nombre
-        // del parametro al final, y eso no es para la persona.
-        var reason = ex.Message.Split(" (Parameter", StringSplitOptions.None)[0];
-
-        return Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            [ex.ParamName ?? "place"] = [reason]
-        });
-    }
-
-    if (result.DuplicateOf is { } existingId)
-    {
-        return Results.Problem(
-            title: "Ya hay un lugar ahi",
-            detail: "Hay un lugar de la misma categoria a menos de 25 metros. Votalo en vez de cargarlo de nuevo.",
-            statusCode: StatusCodes.Status409Conflict,
-            extensions: new Dictionary<string, object?> { ["existingId"] = existingId });
-    }
-
-    var alias = await db.DriverProfiles.AsNoTracking()
-        .Where(d => d.Id == userId.Value)
-        .Select(d => d.Alias)
-        .FirstOrDefaultAsync(ct);
-
-    var dto = new AddedPoiDto(
-        PoiDto.From(result.Place!, truck, result.Community, alias),
-        result.Earned is null ? null : ContributionEarnedDto.From(result.Earned));
-
-    return Results.Created($"/api/pois/{result.Place!.Id}", dto);
-})
-.RequireAuthorization()
-.WithSummary("Agrega un lugar de la comunidad, con el primer voto de quien lo carga.");
-
-// El voto se emite con un camion: de el sale el tipo que guarda el voto. Se puede
-// cambiar (misma ruta) y retirar. La EXP la decide el servidor y se paga una vez
-// por lugar: el cliente nunca informa lo que gano.
-pois.MapPut("/{id:guid}/vote", async (
-    Guid id,
-    VoteRequest request,
-    ClaimsPrincipal principal,
-    AppDbContext db,
-    PoiVoting voting,
-    CancellationToken ct) =>
-{
-    var userId = CurrentUserId(principal);
-
-    if (userId is null)
-    {
-        return Results.Unauthorized();
-    }
-
-    if (!Enum.TryParse<PoiVerdict>(request.Verdict, ignoreCase: true, out var verdict))
-    {
-        return Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["verdict"] = ["Vale Suitable o NotSuitable."]
-        });
-    }
-
-    var poi = await db.PointsOfInterest.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
-
-    if (poi is null)
-    {
-        return Results.NotFound();
-    }
-
-    var truck = await FindUsableTruckAsync(db, request.TruckId, userId, ct);
-
-    if (truck is null)
-    {
-        return Results.Problem(
-            title: "Camion inexistente",
-            detail: $"No existe un perfil de camion con id {request.TruckId}.",
-            statusCode: StatusCodes.Status404NotFound);
-    }
-
-    var result = await voting.CastAsync(userId.Value, id, truck, verdict, DateTimeOffset.UtcNow, ct);
-
-    var alias = poi.ContributedBy is { } by
-        ? await db.DriverProfiles.AsNoTracking().Where(d => d.Id == by).Select(d => d.Alias).FirstOrDefaultAsync(ct)
-        : null;
-
-    return Results.Ok(new VoteResultDto(
-        CommunityDto.From(result.Community, poi, alias),
-        result.Earned is null ? null : ContributionEarnedDto.From(result.Earned)));
-})
-.RequireAuthorization()
-.WithSummary("Vota un lugar como apto o no apto para el camion elegido; cambiarlo es votar de nuevo.");
-
-// Retirar no devuelve EXP: el libro no resta y el voto ya se pago una vez.
-pois.MapDelete("/{id:guid}/vote", async (
-    Guid id,
-    ClaimsPrincipal principal,
-    PoiVoting voting,
-    CancellationToken ct) =>
-{
-    var userId = CurrentUserId(principal);
-
-    if (userId is null)
-    {
-        return Results.Unauthorized();
-    }
-
-    await voting.RetireAsync(userId.Value, id, ct);
-
-    return Results.NoContent();
-})
-.RequireAuthorization()
-.WithSummary("Retira el voto propio sobre un lugar.");
+//
+// Los endpoints viven en Api/Pois/PoiEndpoints.cs (leer, agregar, votar con sus iconos de experiencia).
+app.MapPois();
 
 // ------------------------------------------------- reportes de la comunidad
 //
@@ -1746,6 +1499,144 @@ juegos.MapPost("/cruza/partidas", async (
 })
 .WithSummary("Registra una partida de Cruza, Mono y devuelve los puntos y el record.");
 
+// La Trivia del camionero (spec 2026-10-07-trivia-del-camionero). El servidor manda:
+// elige la pregunta, mide el tiempo, decide y paga. La correcta solo viaja en la
+// respuesta a una respuesta. Las escrituras tienen su propia canasta del limite.
+// Una pregunta que se escribe viaja sin opciones hasta que se piden, y las pistas salen de a una.
+var trivia = juegos.MapGroup("/trivia");
+
+trivia.MapGet("/", async (ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+    CurrentUserId(principal) is { } userId
+        ? Results.Ok(await partidas.EstadoAsync(userId, DateTimeOffset.UtcNow, ct))
+        : Results.Unauthorized())
+.WithSummary("Las ruedas, lo de hoy, el record de racha y si hay una partida abierta.");
+
+trivia.MapPost("/partidas", async (EmpezarTriviaRequest? request, ClaimsPrincipal principal, TriviaPartidas partidas, TriviaBanco banco, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    if (!(request ?? new EmpezarTriviaRequest(null, null)).TryLeer(out var eleccion, out var problema))
+    {
+        return Results.Problem(title: "Esa eleccion no se puede jugar", detail: problema, statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    if (eleccion.Categorias.FirstOrDefault(c => banco.Categoria(c) is null) is { } desconocida)
+    {
+        return Results.Problem(title: "Esa categoria no existe", detail: $"La categoria '{desconocida}' no esta en el banco.", statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    return Results.Ok(await partidas.EmpezarAsync(userId, eleccion, DateTimeOffset.UtcNow, ct));
+})
+.WithSummary("Empieza una partida con la dificultad y las categorias elegidas. Sin ruedas, partidaId viene nulo.");
+
+trivia.MapPost("/partidas/{id:guid}/siguiente", async (Guid id, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    var siguiente = await partidas.SiguienteAsync(userId, id, DateTimeOffset.UtcNow, ct);
+    return siguiente is null ? Results.NotFound() : Results.Ok(siguiente);
+})
+.WithSummary("La pregunta que sigue, o el final. Sin contestar la anterior, devuelve esa misma.");
+
+trivia.MapPost("/respuestas/{id:guid}", async (Guid id, ResponderTriviaRequest request, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    // Antes del servicio: un numero que no es una opcion no puede guardarse como tiempo agotado.
+    if (!request.TryEnvio(out var envio, out var problema))
+    {
+        return Results.Problem(title: "Esa respuesta no se puede mandar", detail: problema, statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    try
+    {
+        var resultado = await partidas.ResponderAsync(userId, id, envio, DateTimeOffset.UtcNow, ct);
+        return resultado is null ? Results.NotFound() : Results.Ok(resultado);
+    }
+    catch (TriviaRechazo rechazo)
+    {
+        return Results.Problem(title: rechazo.Titulo, detail: rechazo.Message, statusCode: StatusCodes.Status400BadRequest);
+    }
+})
+.WithSummary("Responde una pregunta, escribiendo o con una opcion. Recien aca viaja la correcta.");
+
+trivia.MapPost("/respuestas/{id:guid}/opciones", async (Guid id, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    try
+    {
+        var opciones = await partidas.PedirOpcionesAsync(userId, id, DateTimeOffset.UtcNow, ct);
+        return opciones is null ? Results.NotFound() : Results.Ok(opciones);
+    }
+    catch (TriviaRechazo rechazo)
+    {
+        // Con una pista dada, el motivo viaja en el cuerpo: la web no lo confunde con una pregunta cerrada.
+        return Results.Problem(
+            title: rechazo.Titulo,
+            detail: rechazo.Message,
+            statusCode: StatusCodes.Status400BadRequest,
+            extensions: rechazo.Motivo is null ? null : new Dictionary<string, object?> { ["motivo"] = rechazo.Motivo });
+    }
+})
+.WithSummary("Las opciones de la pregunta: 15 segundos mas, una sola vez, y no despues de una pista.");
+
+trivia.MapPost("/respuestas/{id:guid}/pistas/{numero:int}", async (Guid id, int numero, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    var pista = await partidas.PedirPistaAsync(userId, id, numero, DateTimeOffset.UtcNow, ct);
+    return pista is null ? Results.NotFound() : Results.Ok(pista);
+})
+.WithSummary("La pista n del mono, o por que no sale (no-tiene, falta-anterior, sin-cupo, cerrada, con-opciones).");
+
+trivia.MapPost("/partidas/{id:guid}/fin", async (Guid id, ClaimsPrincipal principal, TriviaPartidas partidas, CancellationToken ct) =>
+{
+    if (CurrentUserId(principal) is not { } userId)
+    {
+        return Results.Unauthorized();
+    }
+
+    var fin = await partidas.TerminarAsync(userId, id, DateTimeOffset.UtcNow, ct);
+    return fin is null ? Results.NotFound() : Results.Ok(fin);
+})
+.WithSummary("Termina la partida. Una pregunta en pantalla cuenta como tiempo agotado.");
+
+// El ranking de la trivia ya no se declara aca: /api/juegos/trivia/ranking es una de las rutas de
+// {juego}/ranking (Api/Competir/CompetirEndpoints.cs). Sin ?periodo= sigue contestando lo de siempre
+// (vista=semana o siempre) para la app ya instalada.
+
+// ¿DONDE ESTOY? (spec 2026-10-16-donde-estoy-design): el servidor pega el pin, decide y paga.
+// Los endpoints viven en Api/Juegos/DondeEndpoints.cs; la ruta de desarrollo solo existe en Development.
+juegos.MapDonde(app.Environment.IsDevelopment());
+
+// Lo social, parte 1 (spec 2026-10-23-lo-social-parte-1): /api/social y la pagina publica /u/<n>.
+// Los endpoints viven en Api/Social/SocialEndpoints.cs.
+app.MapSocial();
+
+// Lo social, parte 2 (spec 2026-10-24-lo-social-parte-2): los rankings, la liga y los duelos.
+// Los endpoints viven en Api/Competir/CompetirEndpoints.cs.
+app.MapCompetir();
+
+// Lo social, parte 3 (spec 2026-10-26-lo-social-parte-3-chat): el chat de a dos y los dispositivos de sus
+// avisos. Los endpoints viven en Api/Chat/ChatEndpoints.cs; bloquear esta con lo social.
+app.MapChat();
+
 trips.MapGet("/", async (
     int? limit,
     int? offset,
@@ -1965,34 +1856,6 @@ app.MapPost("/api/routes/delivery", async (
 
 app.Run();
 
-/// <summary>
-/// Convierte el parametro "categories" en una lista tipada. Devuelve <c>null</c> si
-/// alguna categoria no existe, para poder responder 400 en vez de ignorarla en
-/// silencio: un filtro mal escrito que devuelve todo es peor que un error.
-/// </summary>
-static List<PoiCategory>? ParseCategories(string? categories)
-{
-    if (string.IsNullOrWhiteSpace(categories))
-    {
-        return [];
-    }
-
-    var parsed = new List<PoiCategory>();
-
-    foreach (var name in categories.Split(',', StringSplitOptions.RemoveEmptyEntries |
-                                               StringSplitOptions.TrimEntries))
-    {
-        if (!Enum.TryParse<PoiCategory>(name, ignoreCase: true, out var category))
-        {
-            return null;
-        }
-
-        parsed.Add(category);
-    }
-
-    return parsed;
-}
-
 static IResult? Validate<T>(T instance) where T : notnull
 {
     var results = new List<ValidationResult>();
@@ -2124,29 +1987,6 @@ static IResult TemplateIsReadOnly() => Results.Problem(
     detail: "Es un tipo de transporte del catalogo y lo comparten todas las cuentas. " +
             "Carga un camion propio a partir de el para poder cambiarle las medidas.",
     statusCode: StatusCodes.Status403Forbidden);
-
-/// <summary>
-/// Los alias de quienes aportaron lugares, en una consulta. El alias es publico por
-/// diseño (el perfil se ve); lo que no se expone es el id de la cuenta.
-/// </summary>
-static async Task<Dictionary<Guid, string?>> ContributorAliasesAsync(
-    AppDbContext db,
-    IEnumerable<PointOfInterest> points,
-    CancellationToken ct)
-{
-    var ids = points
-        .Where(p => p.ContributedBy != null)
-        .Select(p => p.ContributedBy!.Value)
-        .Distinct()
-        .ToList();
-
-    return ids.Count == 0
-        ? []
-        : await db.DriverProfiles
-            .AsNoTracking()
-            .Where(d => ids.Contains(d.Id))
-            .ToDictionaryAsync(d => d.Id, d => d.Alias, ct);
-}
 
 /// <summary>El recuadro del mapa como lo manda la app: minLon,minLat,maxLon,maxLat con punto decimal.</summary>
 static bool TryParseBox(string? bbox, out (double MinLon, double MinLat, double MaxLon, double MaxLat) box)

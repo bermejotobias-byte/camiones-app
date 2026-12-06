@@ -46,12 +46,14 @@ export function tituloDeBusqueda(objetivo) {
  * algun lado: lo que se busca es un lugar, y ayudan los recientes y fijar en
  * el mapa.
  */
-export function seccionesDeBusqueda({ texto = '', objetivo = 'destination', recientes = [] } = {}) {
+export function seccionesDeBusqueda({ texto = '', objetivo = 'destination', recientes = [], hayGps = false, origenActual = false } = {}) {
   if ((texto ?? '').trim().length >= LETRAS_PARA_BUSCAR) return ['sugerencias'];
 
   const secciones = [];
   const buscaDestino = objetivo === 'destination';
 
+  // Elegido otro origen, sin esta fila no habia forma de volver al GPS.
+  if (objetivo === 'origin' && hayGps && !origenActual) secciones.push('ubicacion');
   if (buscaDestino) secciones.push('categorias', 'lugares');
   if (recientes.length) secciones.push('recientes');
   secciones.push('mas');
@@ -85,8 +87,12 @@ const chipsMarkup = (activas) => `
       </button>`).join('')}
   </div>`;
 
+/** Las sugerencias cuando no se pudo preguntar: no es lo mismo que no haber encontrado nada. */
+export const SIN_BUSQUEDA = 'sin-busqueda';
+
 const sugerenciasMarkup = (sugerencias) => {
   if (sugerencias === null) return '<p class="gps-seccion">Buscando…</p>';
+  if (sugerencias === SIN_BUSQUEDA) return '<p class="gps-seccion">No pudimos buscar ahora. Probá de nuevo o fijá el punto en el mapa.</p>';
   if (sugerencias.length === 0) return '<p class="gps-seccion">No encontramos esa dirección.</p>';
 
   return sugerencias.map((lugar, i) => fila({
@@ -113,6 +119,15 @@ export function cuerpoDeBusqueda(estado) {
 
   for (const seccion of secciones) {
     if (seccion === 'sugerencias') partes.push(sugerenciasMarkup(sugerencias));
+
+    if (seccion === 'ubicacion') {
+      partes.push(fila({
+        icono: dibujo('ubicacion', 24),
+        titulo: 'Tu ubicación',
+        sub: '',
+        datos: 'data-accion="origen-actual"'
+      }));
+    }
 
     if (seccion === 'categorias') partes.push(chipsMarkup(categorias));
 
@@ -174,4 +189,21 @@ export function hojaBuscar(estado) {
     </div>
     ${desde}
     <div class="gps-buscar-cuerpo">${cuerpoDeBusqueda(estado)}</div>`;
+}
+
+/**
+ * Cerca de qué buscar: el camión puede estar en Curuzú Cuatiá y la dirección tiene que salir de ahí. El GPS, si
+ * no el centro del mapa (`map.getBounds()`), y si no hay ninguno el servidor usa el sesgo de su configuración.
+ */
+export function cercaDeLaBusqueda({ fix = null, bounds = null } = {}) {
+  if (Number.isFinite(fix?.lat) && Number.isFinite(fix?.lng)) {
+    return { lat: fix.lat, lng: fix.lng };
+  }
+
+  if (!bounds) return null;
+
+  return {
+    lat: (bounds.getSouth() + bounds.getNorth()) / 2,
+    lng: (bounds.getWest() + bounds.getEast()) / 2,
+  };
 }

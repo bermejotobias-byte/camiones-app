@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Recorta el extract de OpenStreetMap al area metropolitana de Buenos Aires.
+    Recorta el extract de OpenStreetMap al rectangulo de servicio: del AMBA a Misiones.
 
 .DESCRIPTION
     El extract de Geofabrik cubre Argentina entera: 408 MB de .pbf que producen un
-    grafo de 337 MB y algo mas de 1 GB de memoria en GraphHopper. La app trabaja
-    sobre CABA, asi que para desplegar en un servidor chico no hace falta cargar
-    el pais.
+    grafo de 337 MB y algo mas de 1 GB de memoria en GraphHopper. La app sirve el
+    corredor que baja de Brasil por Misiones, Corrientes y Entre Rios hasta Buenos
+    Aires, asi que para desplegar en un servidor chico no hace falta cargar el pais.
 
     El recorte usa el MISMO rectangulo con el que el geocoder recorta sus
     resultados (seccion Geocoding de appsettings.json). Esa coincidencia no es
@@ -20,20 +20,20 @@
     Borra tambien el grafo para que GraphHopper lo reconstruya desde el recorte.
 
 .EXAMPLE
-    ./routing/crop-amba.ps1 -Rebuild
+    ./routing/crop-servicio.ps1 -Rebuild
 #>
 [CmdletBinding()]
 param(
     [switch] $Rebuild,
 
     # Mismo recorte que GeocodingOptions: MinLongitude, MinLatitude, MaxLongitude, MaxLatitude.
-    [double] $Left = -59.30,
-    [double] $Bottom = -35.20,
-    [double] $Right = -57.90,
-    [double] $Top = -34.00,
+    [double] $Left = -61,
+    [double] $Bottom = -35.2,
+    [double] $Right = -53.5,
+    [double] $Top = -25.4,
 
     [string] $Source = 'argentina-latest.osm.pbf',
-    [string] $Output = 'amba-latest.osm.pbf'
+    [string] $Output = 'servicio-latest.osm.pbf'
 )
 
 $ErrorActionPreference = 'Stop'

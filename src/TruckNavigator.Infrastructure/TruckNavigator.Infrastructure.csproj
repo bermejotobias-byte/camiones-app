@@ -8,9 +8,19 @@
     <!-- Los datasets de puntos de interes viajan dentro del ensamblado: son datos
          versionados, no configuracion editable en el servidor. -->
     <EmbeddedResource Include="Data\pois-*.json" />
+    <EmbeddedResource Include="Data\trivia-*.json" />
+    <EmbeddedResource Include="Data\donde-fotos.json" />
+    <EmbeddedResource Include="Routing\puentes-limitados.json" LogicalName="TruckNavigator.Infrastructure.Routing.puentes-limitados.json" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Las fotos de ¿DONDE ESTOY? van FUERA de wwwroot: las sirve una ruta de la API que
+         solo entrega las de hoy y en orden. Se copian a la salida con su carpeta. -->
+    <Content Include="Data\donde\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FirebaseAdmin" Version="3.7.0" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.11" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.11" />

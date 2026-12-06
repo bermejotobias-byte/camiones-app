@@ -82,6 +82,7 @@ export function hojaCapas({ capas, categorias = [], soloAptos = false, camion = 
   <div class="gps-cuadros">
     ${CAPAS_DEL_CAMION.map((c) => cuadro('capa', c.id, c.calcomania, c.nombre, !!capas[c.id], c.nota)).join('')}
   </div>
+  <p class="gps-capas-nota">Radares, pasos a nivel y zonas: sólo en CABA.</p>
   <p class="gps-capas-seccion">Lugares</p>
   <div class="gps-cuadros">
     ${CATEGORIAS.map((c) => cuadro('categoria', c.id, c.calcomania, c.nombre, activas.has(c.id))).join('')}

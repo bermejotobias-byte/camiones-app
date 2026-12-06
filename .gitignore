@@ -15,7 +15,7 @@ routing/*.jar
 routing/*.osm.pbf
 routing/graph-cache/
 
-## Osmosis, que descarga crop-amba.ps1 para recortar el extract al AMBA
+## Osmosis, que usa crop-servicio.ps1 para recortar el extract, y pmtiles
 routing/tools/
 
 ## APKs: los genera build-apk.ps1, no se versionan
@@ -35,6 +35,13 @@ routing/*.pmtiles
 
 # Secretos del despliegue: SMTP y dominio. El repositorio es publico.
 deploy/.env
+
+## Credenciales de Firebase (los avisos del chat, AD-62): NUNCA en el repositorio.
+## La del cliente vive en %LOCALAPPDATA%\TruckNavigator y la cuenta de servicio en
+## el servidor. Red por si alguna termina copiada aca por error.
+google-services.json
+*-firebase-adminsdk-*.json
+deploy/firebase.json
 
 # Artefacto de Windows, se cuela en cualquier carpeta abierta en el explorador
 desktop.ini

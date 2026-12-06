@@ -87,10 +87,25 @@ Fila de ícono + número, **cada uno de un color distinto**. En el home de Duoli
 son cuatro: idioma, racha, gemas y **batería**. Acá serían: nivel, racha, EXP y
 batería.
 
-### Zócalo inferior — construido el 12/09/2026
+### Zócalo inferior — construido el 12/09/2026, de cinco desde el 26/10/2026
+
+> **Hoy son cinco: GPS · JUEGOS · PERFIL · CHAT · MÁS** (lo social, parte 3, AD-62).
+> PERFIL es una persona azul (`#5b9cf2` con sombra `#2a5fb0`) y CHAT un globo de
+> diálogo **celeste** (`#35b8e8` / `#1a6f9a`) con tres puntos blancos, a dos tonos
+> con la sombra corrida 2 px como los demás. **El rojo salió del zócalo**: el
+> S.O.S. es la **primera fila de la hoja de MÁS**, con su salvavidas rojo y la
+> letra en `--danger` (ahí sí significa emergencia), también para el invitado.
+> **CHAT no puede ser verde** aunque GPS también sea celeste: el verde y el rojo
+> son semánticos (§10), y `dock.test.mjs` exige que ningún dibujo del zócalo los
+> use. CHAT lleva el **globo rojo** de no leídos más invitaciones (`.dock-globo`,
+> *9+* desde 10, sin globo en cero) y se redibuja sólo si lo que se ve cambia.
+> PERFIL se marca en tu perfil, seguidos y amigos; CHAT en Charlas y la
+> conversación; el perfil de otro camionero sigue marcando MÁS. La hoja de MÁS es
+> S.O.S. · Mi perfil · Resumen (*Pronto*) · Reportes · Mis camiones · Mi carnet ·
+> Chat · Configuración. Lo que sigue abajo es la historia del zócalo de cuatro.
 
 Íconos ilustrados a color, sin texto. **El activo lleva un recuadro redondeado**
-alrededor. Duolingo usa seis; acá son cuatro: GPS · JUEGOS · S.O.S. · MÁS.
+alrededor. Duolingo usa seis; acá eran cuatro: GPS · JUEGOS · S.O.S. · MÁS.
 
 **Está hecho** (`js/dock.js`), leído de la captura del perfil con el menú "…"
 abierto — la única que muestra el activo y cómo se abre "más":
@@ -769,6 +784,9 @@ grilla se lea como un degradado y no como colores sueltos.
 
 ## 15. La trivia
 
+> **Construida el 11/10/2026**: lo que se aprobó y se portó está en el §20. Este apartado es el
+> pedido original del 09/09/2026.
+
 **La mecánica se toma de Preguntados; el lenguaje visual, de Duolingo.** Es una
 mezcla deliberada, pedida por el usuario el 09/09/2026.
 
@@ -1120,3 +1138,395 @@ carteles sobre lo transitable, después de un **video de la demostración jugán
 Mostrar la jugabilidad temprano, aunque sea con un piloto automático, ahorra vueltas. Y
 **lo que se aprobó se porta, no se redibuja**: el juego copió el prototipo por rangos de
 líneas, y lo que se pasó al caché se comparó píxel por píxel contra el dibujo directo.
+
+---
+
+## 20. LA TRIVIA DEL CAMIONERO — Preguntados con el lenguaje de la app — 07/10/2026
+
+*(El inicio de esta sección desapareció en la v2: su tarjeta de Juegos lo absorbió. Ver §21.)*
+
+**La regla: acá NO vale la estética de la propuesta, vale la de la app.** Es lo contrario de la
+Viborita y de Cruzá (§18 y §19), que adentro son arcade. La trivia se queda en **Nunito, la paleta
+fría y los botones con reborde**, porque su ritmo no es de reflejos sino de leer y tocar, y porque
+es el juego que se queda dentro de la app (paga EXP, tiene metas). La excepción es una sola:
+**la franja de cada categoría**, que lleva su color. Spec en
+`docs/superpowers/specs/2026-10-07-trivia-del-camionero-design.md`, prototipo aprobado en
+`docs/diseno/prototipo-trivia/` y la decisión en AD-57. El §15 de arriba es el pedido original
+(mecánica de Preguntados, lenguaje de Duolingo); este es lo que de verdad se aprobó y se construyó.
+
+**Lo que se aprobó en cuatro vueltas** (README del prototipo), con las palabras del usuario:
+
+| Vuelta | Qué pidió |
+|---|---|
+| 2 | *"Un diseño más elegante para la pantalla de inicio y más gamificante para la de Fin de la partida"*. Que el sello de correcto e incorrecto no tape el texto de la pregunta |
+| 3 | *"No me gusta el degradado del podio ni la textura"*. La rueda, mejor representada: son las vidas |
+| 4 | La rueda animada y más realista, *"como los íconos del zócalo, esa estética"*. Después, *"llanta plateada y cubierta negra"*. Aprobado |
+
+**Los recursos:**
+
+- **Las vidas son ruedas, dibujadas como los íconos del zócalo.** Cubierta negra y llanta
+  plateada, en cuatro estados: inflada, la que se pincha, pinchada y la que está volviendo. Cada
+  una lleva su reloj, en la hora del servidor. Con *reducir movimiento* nada rota ni se infla:
+  los estados se leen igual, quietos.
+- **El podio es plano.** Oro, plata y bronce **sin degradado ni textura** (el pedido de la vuelta
+  3). El primero va en el oro por posición, y si hay empate cada columna lleva su puesto.
+- **Diez categorías, diez colores, y ninguno es rojo ni verde**: esos dos son de *correcto* e
+  *incorrecto* y de nada más (la regla de §15 sigue). Rutas `#1F86AD`, Señales `#D9631D`,
+  Mecánica `#5A6B7C`, Marcas `#2F62C4`, Geografía `#158B8B`, Fútbol `#5552D6`, Argentina
+  `#C7457F`, Historia `#94653F`, El oficio `#A443B8`, ¿Cuál es? `#7F55D1`.
+- **El inicio es un cielo violeta con la ruta**, *LA TRIVIA DEL CAMIONERO* en
+  cromo, el mono de las **cartas** y las cinco ruedas con lo que falta para la próxima. El
+  **final** es el festejo: rayos y confeti, tres estrellas, *¡QUÉ PARTIDA!*, la EXP con su barra,
+  la racha, el puesto y la meta más cerca. El mono cambia con el momento: las **cartas** en el inicio y las metas, el
+  **festejo** en el final, y la **rueda** en la respuesta incorrecta y en sin ruedas. Con *reducir movimiento*, ni confeti ni rayos.
+- **La pregunta es una tarjeta blanca con cuatro opciones apiladas**, la franja de la categoría
+  con el reloj arriba, y la respuesta al instante. *¿Cuál es?* pone la foto (su crédito debajo,
+  recién con la respuesta: el origen nombra el modelo)
+  y las opciones **en dos columnas**.
+- **El sello de la respuesta (`+N EXP`, `¡INCORRECTO!`) no puede tapar el texto**: fue lo que pidió
+  la vuelta 2, y la verificación de punta a punta encontró que igual lo tapaba en 23 de las 193
+  respuestas (las largas). Hoy el chip tiene su cota superior y hay un test que lo fija.
+  A 360 × 740 y 360 × 800 mirar la esquina del sello.
+- **El zócalo se ve en el inicio, sin ruedas, el ranking y las metas, y se esconde en la
+  partida, la respuesta y el final**: donde hay un reloj corriendo no hay otra cosa para tocar.
+- **Las pantallas de carga y de error existen**: el ranking y las metas muestran un estado
+  de carga, y si falla, REINTENTAR. Nunca *"Todavía nadie acertó"* mientras cargan: sería afirmar
+  algo falso.
+
+**Las fotos de *¿Cuál es?* se responden por la forma.** Se les tapan las marcas y los modelos
+legibles con parches del color de alrededor. Con el logo a la vista la pregunta pasaba de *"cuál
+es"* a *"reconocé el logo"*, y cuatro fotos escribían la marca de la única opción de esa marca.
+
+**La lección: el candado de CSS.** `trivia-css.test.mjs` recorre todas las clases `tv-` del
+marcado y exige que estén definidas en `app.css`: portar un prototipo clase por clase sin
+revisar a mano lo que falta. Las tablas de clases del plan eran una guía, y mandó el test.
+
+## 21. Juegos: las tarjetas — la pantalla de las cuatro, la trivia v2 — 15/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-15-juegos-y-trivia-v2-design.md`, prototipo aprobado en
+`docs/diseno/prototipo-juegos-v2/` (el lienzo `lienzo/`, valor por valor: es la medida) y la
+decisión en AD-58. La pantalla Juegos son **cuatro tarjetas**: CAMIONCITO, «CRUZÁ, MONO», TRIVIA DEL
+CAMIONERO y ¿DÓNDE ESTOY? (con PRONTO). Tocar abre, tocar la abierta entra.
+
+**La regla de la tarjeta:**
+
+- **Cerrada: el nombre sobre su imagen**, de 96 px de alto, con un velo para que se lea y la imagen
+  quieta (sin animación).
+- **Abierta: la animación del juego de fondo con un velo**, de 232 a 300 px, la explicación y la
+  información de ese juego, JUGAR abajo y la flecha para cerrarla arriba a la derecha. Los fondos de
+  CAMIONCITO y CRUZÁ son **los motores de los juegos jugándose solos** (`js/juegos/demos/`), no un
+  dibujo aparte; sólo anima la abierta. Con *reducir movimiento*, nada se mueve.
+- **Un neón por pantalla, el de la abierta, en el color del juego** (el neón de §16): el borde se
+  enciende y lleva su halo. CAMIONCITO `#4f8fe0`, CRUZÁ `#35b8e8`, la trivia `#a97bf0` y ¿DÓNDE
+  ESTOY? `#2a6f94`, sin halo. Al abrir una, la otra se cierra.
+
+**El globo de la dificultad** cuelga de su botón en la tarjeta de la trivia. Cada nivel lleva
+**barras (1, 2 o 3) o un dado si es AZAR**, **su frase y la EXP que paga**. La primera vez lleva el
+título *¿Cómo la querés?* y ARRANCAR. Un toque afuera lo cierra y no entra, y la tarjeta abierta de
+la trivia es la única que no recorta (`overflow: visible`): con el recorte, el globo salía cortado
+y una cuenta nueva no podía tocar ARRANCAR.
+
+**La hoja de categorías** sube dentro de la pantalla Juegos: **AZAR arriba, a todo el ancho, con la
+franja de los diez colores**; las demás en dos columnas, la elegida rellena con su color; LISTO.
+Marcar una categoría apaga AZAR, y desmarcar la última lo vuelve a prender. **Ninguna categoría se
+pinta con el verde o el rojo del veredicto** (`#43c98b`, `#f0736a`): lo exige el validador del banco.
+
+**El globo naranja del mono** da cada pista (naranja es su voz, §16), con **la pose de su escalón**
+—1 sutil: *binoculares*; 2 orientativa: *mapa*; 3 evidente: *radar*— y tres puntos que dicen cuál
+es. Sin pistas en la pregunta dice *esta no tiene*; sin cupo, *se acabaron las de hoy, vuelven a
+las 0 h*, y el botón PISTA se ve apagado pero se toca (un botón `disabled` no puede hablar).
+
+**La pregunta con el casillero** lleva ENVIAR, OPCIONES +15” y PISTA con cuántas quedan hoy, y la
+línea *Escribiendo +6 EXP · Con opciones +3*. Se diseñó con el teclado del teléfono abierto.
+Bien escrita con un error: *"Se escribe Rawson: un error de tipeo se perdona"*; mal escrita, lo
+escrito tachado y debajo *"ERA: Rawson"*.
+
+**La lección del teclado: el casillero no se redibuja mientras se escribe.** Una redibujada entera
+cierra el teclado de Android y pierde lo escrito. La pista cambia sólo **su lugar y su botón**, y
+tocar PISTA no le saca el foco al casillero (`document.activeElement` sigue siendo `tv-texto`, con
+lo escrito adentro). Cualquier pieza nueva que se sume a esa pantalla tiene que pasar por ahí.
+
+---
+
+## 22. ¿DÓNDE ESTOY? — la foto 360 y el mapa de la provincia — 17/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-16-donde-estoy-design.md`, prototipo aprobado en
+`docs/diseno/prototipo-donde-estoy/partida.html` (las cuatro pantallas, con el mapa real de
+Córdoba y una foto 360 real) y la decisión en AD-59. El marcado está en
+`js/juegos/donde/pantallas.js`, el aspecto en la sección `.donde` de `app.css` (clases `dd-*`).
+Son **cuatro pantallas a pantalla completa, sin reloj, sobre vidrio**: el mismo vidrio de §16
+(`rgba(9,15,19,.62)`, desenfoque de 8 px, borde blanco al 14 %).
+
+**Los dos botones que mandan** son de 58 px de alto, radio 16, con borde inferior grueso: **celeste**
+(`#35b8e8`, degradado desde `#7fd6f7`) para CONFIRMAR, SIGUIENTE FOTO y VOLVER A JUEGOS, apagado
+en pizarra cuando no hay ruta elegida; y **azul ¿DÓNDE ESTOY?** (`#2a6f94`, es el color de la
+tarjeta) para ¿QUÉ RUTA ES?. Estado de la foto: verde `#43c98b` acierto, rojo `#f0736a` error,
+blanco `#eaf1f5` la actual, apagado las que faltan. El celeste `#35b8e8` también es la ruta que
+elegiste en el mapa.
+
+**1 · La foto.** La panorámica ocupa la pantalla (Pannellum, `hfov` 90) y se gira arrastrando.
+Arriba, en vidrio: la cruz de salir, *FOTO n DE 5* con cinco puntos y la provincia con su silueta.
+Debajo, una **brújula** de 210 px que muestra 90° a cada lado y marca el **norte verdadero** (el
+azimut de la foto, no el centro de la imagen); el chip *EXP HOY* en violeta `#c9a8ff`; la ayuda
+*Arrastrá para mirar alrededor*; y ¿QUÉ RUTA ES? abajo. Antes de contestar la pantalla **no dice
+nada de la ruta ni del lugar**. El visor esconde el auto de la cámara con `minPitch`.
+
+**2 · El mapa, a pantalla completa.** Sólo el GeoJSON de la provincia sobre negro, **sin tiles**: el
+límite en `#2a6f94`, rutas nacionales blancas con su escudo, provinciales finas, ciudades en puntos
+blancos y lagos. Arriba, FOTO (volver, gratis) y la pregunta *¿Qué ruta es?*; + y − a un lado; la
+leyenda NACIONAL / PROVINCIAL; abajo una tarjeta de vidrio con la ruta elegida y CONFIRMAR, con el
+mismo nombre que dice el resultado (*Ruta 38*, *Ruta Provincial 101*: `rutaCorta`). **Tocar
+pega el pin a la ruta más cercana si está a 40 px o menos** y la enciende en celeste; más lejos, vibra
+suave y no hay pin. Vacío dice *Tocá una ruta · El pin se pega a la más cercana*. La atribución ODbL
+va con enlace en el navegador y como texto en la app Android (la cáscara no abre urls externas).
+
+**3 · El resultado.** El mapa se acerca al lugar: la ruta correcta en verde, el pin del camionero, la
+foto en su punto y una línea punteada. Abajo, una hoja: el escudo (verde si acertó, rojo si no),
+**¡Es la Ruta 38!** o *Era la …*, el lugar, el parador si hay (ámbar `#f5c04a`) y *Elegiste la …* si
+erró; dos fichas, **DISTANCIA** y **EXP**, y el crédito de la foto (con su enlace sólo en el navegador). Es la primera vez
+que aparece algo de lo que la foto escondía. SIGUIENTE FOTO, o VER EL FINAL DEL DÍA en la quinta.
+
+**4 · El final del día.** Las cinco fotos en miniatura con tilde o cruz, *4 de 5 rutas acertadas*, la
+EXP del día, el ranking con las pestañas **HOY** y **SEMANA** (la fila propia resaltada, con "…" si
+queda afuera del top), los créditos de las cinco, y abajo *Mañana hay fotos nuevas · en 7 h 12 min*,
+*Las fotos nuevas ya están*, o *Por ahora no hay fotos nuevas. Volvé pronto.* si el banco no tiene
+(la cuenta regresiva usa el reloj del servidor, no el del teléfono). VOLVER A JUEGOS.
+
+**Ajustes tras probar en el teléfono (17/10/2026):** en vertical el visor ajusta el `hfov` para ver 90° de alto
+(`CAMPO_VERTICAL`) y deja ver 20° más abajo del `minPitch` del banco (`AUTO_VISIBLE`: el techo del auto
+queda detrás de ¿QUÉ RUTA ES?), porque con `hfov` 90 un teléfono parado mostraba sólo cielo; y tanto la ayuda
+*Arrastrá para mirar alrededor* (a los 4 s o al primer giro, `AYUDA_MS`) como la leyenda de OpenStreetMap
+(a los 4 s de cargar el mapa, `ATRIBUCION_MS`) se pliegan solas, con la "i" a un toque.
+
+**Lo que enseñó:** una pantalla con un mapa **no se mira con `zoom`** en el navegador del panel (manda
+toques reales y pone pines); y con *reducir movimiento* no se anima nada de esta sección.
+
+---
+
+## 23. Lo social — el pase colgado y las pantallas de los camioneros — 23/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-23-lo-social-parte-1-design.md`, prototipo aprobado en
+`docs/diseno/prototipo-social/lienzo/` (un tablero `.dc.html` por pantalla, es la medida) y la
+decisión en AD-60. El marcado está en `js/social/pase.js` y `js/social/pantallas.js`, el aspecto en
+las secciones `.pase` y `.social` (clases `pase-*` y `so-*`) de `app.css`. **La estructura se copia de
+Duolingo y el tema se cambia**, como en todo lo demás. **Lo social es oscuro en los dos temas**, como
+Juegos (§21) y ¿DÓNDE ESTOY? (§22): fondo `#0d1418`; en el perfil con tema claro el bloque social queda
+oscuro arriba y lo de abajo (metas, la cuenta) sigue claro.
+
+**El pase colgado** (`CarnetC.dc.html`, el modelo 3; `CarnetA` y `CarnetB` no se eligieron) es el
+encabezado del perfil y reemplaza al cuadrado del avatar. Cuelga de una **cinta de 30 × 68** a rayas
+de 14 px en dos tonos del color del pase, con un **mosquetón de 44 × 20** y su argolla. La tarjeta mide
+**252 × 338, radio 20**. Se **hamaca ±1,2° en 6 s** (`transform-origin: 50% 0`), un **destello
+holográfico** cruza el frente cada 4,5 s, y al tocarlo **se da vuelta** con `rotateY(180deg)` en
+0,7 s (`cubic-bezier(.2, .8, .2, 1)`, `perspective: 1300px`, `backface-visibility: hidden`).
+Un `<button>` es el blanco del toque; el giro va adentro.
+
+- **Frente:** la ranura, *PASE DE CAMIONERO* (10 px, 900, tracking .26em), la foto de **124 × 124,
+  radio 26**, borde blanco de 3 px y halo del color (por ahora la inicial a 48 px, sobre un
+  degradado), el nombre a 21 px / 900, la **chapa de nivel en oro**, `@alias · desde AAAA`, el
+  código de barras (34 barras de 1 a 3 px) y `N.º 0042` en mono.
+- **Dorso:** cuatro cifras (sigue, seguidores, viajes, logros), el camión (modelo) y los
+  kilómetros, y la línea tipo pasaporte en dos renglones de 28 caracteres.
+- **El código de barras y la línea tipo pasaporte son decorativos.** Salen de datos reales del
+  titular —el número y el alias— para que el dibujo diga "documento" con sus caracteres, pero no
+  codifican nada y ningún lector los entiende (el mismo criterio que la MRZ del carnet, §14).
+- **El color sale del alias**: un hash FNV-1a del alias en minúsculas elige uno de **cuatro juegos
+  de la rampa fría** (`--cool-1` a `--cool-4`), que llegan al CSS como variables `--pase-cinta1`,
+  `--pase-cinta2`, `--pase-fondo`, `--pase-fondo-dorso`, `--pase-foto` y `--pase-halo`. El celeste
+  y el índigo son los del lienzo; **el azul y el violeta los armó quien construyó, dentro de la rampa**.
+  Sin las variables (la página pública) queda el celeste.
+- **Qué lleva el de otro:** alias y marca y modelo del camión. **Nunca nombre completo ni patente**, y
+  la web no dibuja la patente si no es `esVos`. Sin camión dice *"Sin camión"*; un campo vacío se
+  muestra, no se esconde. **Sin alias** el frente dice *"Elegí tu alias para que te encuentren"* con
+  un botón, y no tiene número, dorso ni giro.
+- **Con *reducir movimiento*** (`pase-quieto`): sin hamaca, sin destello y sin transición; tocar
+  cambia de cara de golpe. **La página pública del enlace usa el mismo frente con `pase-quieto` y sin
+  JavaScript**: el pase es la misma pieza en la app y en la web, no un dibujo aparte.
+
+**Las pantallas** (cada una es un tablero del lienzo):
+
+- **Tu perfil** (`Main`): el pase; *Siguiendo* y *Seguidores* como cifras que se tocan; AGREGAR AMIGOS
+  y el botón del QR; Resumen en cuatro fichas (nivel, km, EXP, viajes); la fila Amigos (hasta 12
+  caras, VER TODOS); Logros. Sin la red, **en lugar de cifras en cero** dice *"No llegaron tus
+  seguidores ni tus amigos…"* con REINTENTAR: un cero que miente es peor que un aviso.
+- **El perfil de otro** (`Otro` y `Amigo`): el pase, las chapas, SEGUIR / SIGUIENDO, Resumen, Logros y
+  REPORTAR USUARIO. Sin título visible (el centro de la cabecera es de la cinta; hay un `h2` oculto
+  para el lector de pantalla). **Chapas:** AMIGOS en verde `#43c98b` cuando lo seguís (con
+  SIGUIENDO); *Te sigue* en celeste `#8fdcf7` sólo si él te sigue y vos no; ninguna si nadie sigue a
+  nadie. **Sin DESAFIAR, sin Conversar y sin *Vos y él***: son de las partes 2 y 3, y la pantalla no
+  promete lo que todavía no hay.
+- **Logros de otro** (`Logros`): los tres récords siempre —el que no jugó va con "—" y *Sin récord
+  todavía*— con su fecha en hora de Buenos Aires, y la grilla de seis logros con *n de 10*, que si no
+  llegó se dibuja bloqueada.
+- **Siguiendo y seguidores** (`Seguidos`): dos pestañas que quedan en el hash, filas con cara, nivel y
+  km, y VER MÁS. Tu propia fila no lleva botón.
+- **Encontrá a tus amigos** (`Amigos`): el mono de binoculares a 120 px con su globo, cuatro filas
+  (contactos, buscar, compartir, QR) y las sugerencias de amistad con su motivo y su cruz.
+- **Buscar** (`Buscar`): el campo con neón, *Buscaste hace poco*, los resultados y el vacío con
+  INVITARLO. Mismo principio que §21: **el campo se dibuja una sola vez y no se redibuja mientras se
+  escribe**, porque una redibujada cierra el teclado de Android; sólo cambia el cuerpo.
+- **Compartir** (`Compartir`): una hoja con una tarjeta de **250** y el QR de **196 px**, con el centro
+  de 52 px (la inicial sobre el color) y el aro y la luz del color del pase; Copiar enlace, WhatsApp y
+  Más. En una pantalla baja la hoja scrollea y no se sale.
+- **La hoja de reportar**: cuatro motivos y, sólo con *Otro*, un texto de hasta 280 letras.
+
+**El QR no es decoración: tiene que leerse.** El centro tapa módulos y la corrección es **H**; cambiar
+el tamaño del centro o la corrección sin correr `social-compartir.test.mjs` es romper un código que
+se imprime o se muestra en una pantalla.
+
+**Lo que no se hace con un texto que el lienzo no fija:** no prometer desafíos (*"desafiarse en los
+juegos"* se sacó; el globo del mono dice *"mirá sus logros y sus récords"*). La redacción de lo que
+falta va en el tono de la app, con voseo, y el motivo de una sugerencia con N = 1 dice *"La sigue 1 de
+tus amigos"*.
+
+**La lección:** una hoja que se redibuja repite su animación de subida (pasa con la de reportar y con
+la del contacto en Amigos); es menor, pero cualquier pantalla social nueva con una hoja abierta tiene
+que pensar qué la redibuja.
+
+## 24. Competir — la liga, el ranking y los duelos — 25/10/2026
+
+> **Se desafía a cualquiera** (25/10/2026, después del teléfono): DESAFIAR y *Vos y él* están en el
+> perfil de todo camionero ajeno, sin el hint de "Seguilo y ya pueden desafiarse", y la hoja de DUELOS
+> (*Desafiar a un camionero*) suma BUSCAR A OTRO CAMIONERO, celeste, entre la lista y CANCELAR.
+
+Spec en `docs/superpowers/specs/2026-10-24-lo-social-parte-2-design.md`, decisión en AD-61, prototipo
+aprobado en la fila *Competir* de `docs/diseno/prototipo-social/lienzo/` (`Competir`, `LigaDonde`,
+`Rankings`, `Duelos`, `DueloRecibido`, `DueloResultado`, `Aviso`, `Cierre`). El marcado está en
+`js/competir/` (`pantallas.js`, `duelo.js`, `cierre.js`, `insignias.js`) y las vistas en
+`views/competir.js` y `views/duelo.js`; el aspecto, en las clases `cp-*` de `app.css`. Oscuro en los
+dos temas, como lo social (§23).
+
+**Cada juego tiene su color y lo pinta todo**: la Trivia en violeta `#a97bf0` (tinta `#c9a8ff`) y
+¿DÓNDE ESTOY? en celeste `#35b8e8` (tinta `#8fdcf7`): el borde y el brillo de la tarjeta de la liga, el
+botón JUGAR y la pestaña elegida. **DESAFIAR A UN AMIGO va siempre en violeta**, como en el lienzo. Las
+primitivas (`cp-btn`, `cp-chip`, los metales `cp-oro`/`cp-plata`/`cp-bronce`, `cp-satin`) **no cuelgan de
+`.competir`**, porque el aviso vive adentro del final de cada juego y el cierre en un modal sobre el body.
+
+- **Competir** (`#competir/<juego>/<liga|ranking|duelos>`): elegir juego, tres pestañas, y cambiar de
+  juego, pestaña o período no recarga lo ya traído ni remonta (el hash se reescribe con
+  `replaceState`). Cada pestaña falla sola, con REINTENTAR.
+- **La liga:** la tarjeta con *Liga de la semana*, el reloj y los tres premios (insignia y "?" del
+  skin); el globo del mono en sus cuatro casos; la tabla con medallas, **la línea *ZONA DE PREMIOS*
+  debajo del 3.º**, tu fila en neón celeste y *Amigo* debajo del alias. **El reloj baja a su renglón
+  cuando no entra** (`flex-wrap` en `.cp-tarjeta-arriba`): el lienzo sólo probó *"2 d 6 h"*, y con
+  *"5 h 13 min"* o *Liga de ¿Dónde estoy?* el rótulo y el título se partían en tres.
+- **El ranking:** DÍA / SEMANA / MES / AÑO, el podio de tres con aros y tu fila pegada abajo aunque
+  estés fuera de los 30.
+- **Los duelos:** *Para jugar* (con la burbuja naranja en la pestaña), *Esperando al otro* y
+  *Terminados* con su chip. *Te desafiaron* pone a los dos frente a frente con *Ya jugó* / *Te toca*
+  y **nunca la EXP del otro** antes de terminar (el lienzo decía *"Hizo 1.240 EXP"*; se sacó).
+  RECHAZAR y CANCELAR piden confirmar con `askConfirm`.
+- **El resultado:** el titular, la EXP de cada uno, foto por foto o pregunta por pregunta, el historial,
+  REVANCHA y LISTO; confeti sólo si ganaste y nunca con *reducir movimiento*. **En cada fila va en verde
+  el mejor de los dos, pero nunca un cero**: dos ✗ 0 en verde se leían como aciertos, y el verde es de
+  lo correcto (§10).
+- **El aviso al terminar** (final de la trivia y del día de ¿DÓNDE ESTOY?): el mono festejando, el
+  globo (*"¡Entraste a la liga de esta semana!"*, *"¡Subiste al N.º!"*, *"Vas N.º"*: bajar no se
+  festeja ni se dice), los vecinos y VER LA LIGA. Se suma sobre `.cp-aviso` sin redibujar el final.
+- **El cierre:** un modal con rayos, confeti, la insignia del puesto, el skin como "?" con *"Liga de la
+  Trivia"* o *"Liga de ¿Dónde estoy?"* (no *"Semana 43"*: el skin es por puesto y juego), RECIBIR
+  PREMIO y compartir. Sale una vez; atrás lo cierra sin marcarlo.
+- **Logros:** la sección Ligas, con las seis insignias en el dibujo de `.logro` y *n veces*; gris si
+  nunca.
+
+**Lo que no se promete:** no hay notificaciones, así que *Desafío enviado* dice *"<alias> lo ve en Te
+están esperando"* y no *"Te avisamos"*.
+
+**La lección:** con el panel del navegador en segundo plano las animaciones de entrada no avanzan, y una
+captura muestra la pantalla vacía o a medio aparecer. Antes de dar algo por roto, medir con
+`document.getAnimations()` y la opacidad calculada.
+
+## 25. El chat de a dos — Charlas y la conversación — 26/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-26-lo-social-parte-3-chat-design.md`, decisión en AD-62, bocetos
+aprobados en `docs/diseno/prototipo-chat/chat-bocetos.html` (la bandeja, la conversación, la hoja de
+mandar, la grabación y la notificación). El marcado está en `js/chat/pantallas.js` (y `invitaciones.js`),
+las reglas puras en `js/chat/reglas.js`, las vistas en `views/chat.js` y `views/charla.js`, y el aspecto en
+las clases `ch-*` de `app.css` (`/* --- el chat (parte 3) --- */`), fijadas **valor por valor contra el
+boceto** por `chat-css.test.mjs`. Oscuro en los dos temas, como lo social (§23) y Competir (§24): el
+asfalto con la luz celeste arriba, las tarjetas satinadas (`cp-satin`), las caras con su color y los
+botones con reborde (`so-btn`).
+
+- **Charlas** (`#chat`): arriba *Te quieren escribir · N* con cada invitación (cara, *X quiere
+  conversar*, el saludo, ACEPTAR / AHORA NO); abajo *Tus charlas* por actividad, con el último mensaje
+  (su ícono si es audio, foto o ubicación, y *Vos:* si es tuyo), la hora y el **globo celeste** de no
+  leídos. La invitación tuya sin contestar va como fila con la chapa *Esperando*. La lupa busca por
+  alias **sin redibujar la cabeza** (cerraría el teclado). Sólo se redibuja el cuerpo, y sólo si cambió:
+  la consulta de 5 s reemplazaba el botón ACEPTAR bajo el dedo.
+- **La conversación** (`#charla/<id>`): volver, cara, alias y *Nivel N · nombre*, y el ⋮ (Ver perfil,
+  Bloquear, Reportar). Separadores de día (HOY, AYER, la fecha). **Lo tuyo a la derecha en celeste
+  oscuro, lo del otro a la izquierda en gris**; el celeste lleno queda para lo no leído y para lo que se
+  toca (el micrófono, ENVIAR, ARMAR RUTA). ✓ enviado, ✓✓ leído; lo que se está mandando, con un
+  relojito. Abajo +, *Escribí un mensaje* y el micrófono, que con texto pasa a ser ENVIAR. **El pie no
+  se redibuja nunca mientras se escribe** (la trampa de la trivia: cierra el teclado de Android).
+- **Las burbujas**: el texto con sus saltos de línea; el audio con reproducir, la onda y la duración (uno
+  por vez); la foto a lo ancho y entera con CERRAR; la ubicación con el mapita, la etiqueta, *a N km de
+  vos* y ARMAR RUTA (no en la propia).
+- **Mandar** (la hoja del +): CÁMARA, GALERÍA y MI UBICACIÓN, y CANCELAR. **Grabando**: punto rojo, el
+  tiempo y *‹ Deslizá para cancelar*; al soltar se manda, a los 2 minutos se manda solo, y menos de 1 s
+  no se manda.
+- **El perfil de otro** suma **CONVERSAR** (borde de marca) al lado de SEGUIR: abre la hoja *Invitar a
+  conversar* con el saludo; *Invitación enviada* apagado si ya invitaste. Con el otro bloqueado no está,
+  y va DESBLOQUEAR aparte. **BLOQUEAR USUARIO** va al pie, junto a REPORTAR USUARIO (ese perfil no tiene
+  ⋮). *Te están esperando* suma las invitaciones antes que los duelos. Configuración suma
+  **Bloqueados**, con *No bloqueaste a nadie.* vacía.
+- **La notificación la dibuja Android**, no la web: el ícono del sistema, *Alias · 3 mensajes nuevos* y
+  la vista previa, RESPONDER y MARCAR LEÍDO; la invitación, *Alias te invita a conversar* con el saludo.
+  Durante el viaje no hay notificación: sólo el sonido del chat.
+- **El zócalo de cinco**: ver §4. El dibujo de CHAT es celeste, nunca verde.
+
+**El invitado** ve los cinco del zócalo; CHAT y CONVERSAR le muestran la hoja de cuenta del mono con su
+motivo (*Para escribirle a otros camioneros necesitás una cuenta*), sin pedir nada al servidor.
+
+**Lo que no se promete**: no hay "en línea" ni "escribiendo…", un mensaje no se edita ni se borra, y lo
+escrito sin señal se pierde si se cierra la app antes de que vuelva.
+
+## 26. Valorar un lugar — la ficha como Maps y la hoja de llegada — 29/10/2026
+
+Spec en `docs/superpowers/specs/2026-10-29-valorar-lugares-design.md`, decisión en AD-63, bocetos
+aprobados en `docs/diseno/prototipo-valorar/valorar-bocetos.html` (la ficha a medias y entera, la hoja
+*Llegaste a…* y la tarjeta *Paraste en…* del final). El marcado está en `js/mapa/valorar.js`, la ficha viva
+en `js/mapa/ficha.js` y `js/mapa/hoja-arrastrable.js`, la hoja y las tarjetas en `js/mapa/llegada.js` y
+`js/mapa/tarjetas.js`, y el aspecto en las clases `gps-*` de `app.css` (`/* --- valorar un lugar --- */`),
+sobre los tokens del GPS de §17: **es el idioma de Waze, no el de las pantallas oscuras de lo social**.
+
+**La ficha como Google Maps.** La hoja es el `#sheet` de siempre, clavada abajo (`.gps-hoja-ficha`,
+`position: absolute`), y tiene tres estados: cerrada, **a medias** y **entera**.
+- Tocar el pin lo agranda (×1,3) y lo pinta del celeste de acción `#32ccfe` con anillo blanco; la hoja sube
+  a la mitad con **380 ms y `cubic-bezier(.2, 0, 0, 1)`**: arranca rápido y frena suave. Con
+  `prefers-reduced-motion`, sin animación.
+- Se arrastra desde la manija (zona de agarre mucho mayor que su dibujo de 4 px) o la cabeza. Soltar elige
+  el estado por **dónde quedó y hacia dónde iba**: con una velocidad de 0,5 o más pasa al siguiente en ese
+  sentido, aunque haya recorrido poco; si no, al más cercano. Tocar el mapa vacío o la cruz cierra.
+- **A medias** llega hasta el final del bloque `.gps-ficha-medio` (tope 62 % del alto): nombre,
+  *Categoría · distancia · dirección*, el resumen (la mano verde, **87 %**, *apto · 38 camioneros*, o *Nadie la
+  valoró todavía* en gris), los íconos más marcados como chips con su número, y las píldoras **Ir** (celeste),
+  **Llamar** y **Compartir**. **Entera** (tope: la capa menos 70) suma lo verificado, los votos de camiones
+  como el tuyo, el aporte de la comunidad y el bloque de valorar. La app dibuja siempre la entera y la hoja
+  la recorta: arrastrar sólo revela.
+- **Guardar no está** (AD-63): una píldora que no hace nada es peor que ninguna.
+
+**Las manos y los íconos** (`bloqueDeValorar`). Dos manos de 56 de alto, radio 16, borde de 2: **Apto** y
+**No apto**. **El verde y el rojo son de lo correcto y de lo que no (§10), y por eso sólo van en las manos
+marcadas** (`--gps-ok`, `--gps-peligro`, con su versión de día): los íconos de la experiencia se marcan en el
+celeste de acción, nunca en verde. Los siete íconos (`exp-banos`, `exp-atencion`, `exp-comida`,
+`exp-duchas`, `exp-rapidez`, `exp-precio`, `exp-seguridad`) son **un solo trazo en `currentColor`**, sin color
+fijo, dentro de un círculo de 44: no son emojis. Tres por tipo de lugar, en cuadros de tres columnas; **sin
+mano se ven apagados** (`sin-mano`, `aria-disabled`, no `disabled`) y tocarlos explica *Primero elegí Apto o
+No apto.* en vez de callar.
+
+**La hoja de llegada** (`.gps-hoja-llegada`, `hojaDeLlegada`). La misma hoja clavada abajo que la ficha y la de
+capas (`max-height: calc(100% - 70px)`, scroll adentro, `gps-llegada-sube .32s`): **"Llegaste a Gomería El
+Rulo"** en 22/700 y *Categoría · dirección* debajo, **Valorá tu experiencia**, las dos manos con
+*¿Tu camión entró y pudo maniobrar?* en letra chica, **¿Qué estuvo bien?** *opcional* con los tres íconos, y
+abajo **LISTO** (48 de alto, radio 24, celeste de acción; **apagado hasta que hay una mano**) y *Ahora no*
+(36, celeste, sin fondo). Sube **sólo con la navegación apagada**: nunca hay una encima del guiado.
+
+**La tarjeta *Paraste en…*** (`.gps-tarjeta-parada`, `tarjetaDeParada`): radio 18, el dibujo de la categoría
+en 40, **"Paraste en YPF Ruta 9 km 41"** en 15/500 y *Categoría · 18 min* en 12,5; las manos bajan a 46 y no
+llevan títulos. **No hay LISTO: un toque en la mano guarda.** En la pantalla del final van bajo las fichas y
+los logros (`.fin-paradas`, alineadas a la izquierda, 12 de separación); al abandonar el viaje, en una hoja
+sobre el mapa con título *Paraste en el camino*, las tarjetas sobre fondo de píldora y LISTO.
+
+**Lo que no se promete**: estrellas, comentarios, fotos ni íconos de lo que estuvo mal (eso es la mano
+abajo). Lo que sólo se ve en el teléfono: el arrastre con el dedo y la sensación de la animación.

@@ -19,19 +19,31 @@ public sealed class GraphHopperRouteCalculator(
     IRestrictionEvaluator restrictionEvaluator,
     IOptions<GraphHopperOptions> options,
     ILogger<GraphHopperRouteCalculator> logger,
-    IRouteBlockadeSource? blockades = null) : ITruckRouteCalculator
+    IRouteBlockadeSource? blockades = null,
+    IPuentesLimitados? puentes = null) : ITruckRouteCalculator
 {
     // Los cierres y galibos que la comunidad valido: entran como areas del custom
     // model en cada pedido (spec de reportes, 19/09/2026). Sin fuente —los tests
     // que arman el calculador a mano— no hay bloqueos, y el modelo es el de siempre.
     private readonly IRouteBlockadeSource _blockades = blockades ?? NoRouteBlockades.Instance;
+    private readonly IPuentesLimitados _puentes = puentes ?? SinPuentesLimitados.Instance;
 
-    private async Task<CustomModel> CustomModelForAsync(TruckProfile truck, DateTimeOffset departure, CancellationToken ct)
+    private async Task<CustomModel> CustomModelForAsync(
+        TruckProfile truck,
+        DateTimeOffset departure,
+        IReadOnlyList<GeoPoint> puntos,
+        IReadOnlyList<PuenteLimitado> puentesBloqueados,
+        CancellationToken ct)
     {
         var activos = await _blockades.ActiveAsync(truck, departure, ct);
 
-        return routingPolicy.BuildCustomModel(truck, departure, activos);
+        return routingPolicy.BuildCustomModel(truck, departure, [.. activos, .. BloqueosDe(puentesBloqueados)], puntos);
     }
+
+    // Un punto por calzada. El nombre va a un identificador del custom model: sin guiones.
+    private static IEnumerable<RouteBlockade> BloqueosDe(IReadOnlyList<PuenteLimitado> puentesBloqueados) =>
+        puentesBloqueados.SelectMany(p => p.Puntos.Select((punto, calzada) =>
+            new RouteBlockade($"{p.Id}c{calzada}", punto.Latitude, punto.Longitude, null)));
 
     // max_weight_except va junto con max_weight: sin el, el evaluador no sabe que
     // el motor dejo pasar el tramo por una excepcion y lo marca como prohibido.
@@ -171,7 +183,8 @@ public sealed class GraphHopperRouteCalculator(
         CancellationToken cancellationToken)
     {
         var n = puntos.Count;
-        var customModel = await CustomModelForAsync(truck, departure, cancellationToken);
+        // Sin puentes: una matriz con vueltas no vale el costo para un caso tan raro, y se bloquean en la ruta final.
+        var customModel = await CustomModelForAsync(truck, departure, puntos, [], cancellationToken);
         var costos = new double[n][];
 
         for (var i = 0; i < n; i++)
@@ -266,6 +279,16 @@ public sealed class GraphHopperRouteCalculator(
     /// </remarks>
     private const int MatrixParallelism = 8;
 
+    /// <summary>Cuantas veces se pide la ruta como mucho: la primera y dos esquivando puentes.</summary>
+    private const int MaxVueltasDePuentes = 3;
+
+    private const string SinConexion = "Connection between locations not found";
+
+    /// <summary>
+    /// Pide la ruta y esquiva los puentes que este camion no cruza, sin mandarlos todos de entrada: 58 puentes
+    /// en el modelo llevaron Corrientes de 607 ms a 5,7 s. Se rutea, se miran los que la ruta pisa, se bloquean
+    /// esos y se rutea otra vez. Para el camion que no pisa ninguno es un solo pedido, con el modelo de siempre.
+    /// </summary>
     /// <param name="waypoints">
     /// Todos los puntos por los que pasa la ruta, en orden. Dos para una ruta
     /// comun; los que hagan falta para un reparto.
@@ -279,7 +302,53 @@ public sealed class GraphHopperRouteCalculator(
     {
         ArgumentNullException.ThrowIfNull(truck);
 
-        var customModel = await CustomModelForAsync(truck, departure, cancellationToken);
+        var limitan = PuentesEnRuta.DeMenosDe(_puentes.Todos(), truck.GrossWeightTons);
+        var bloqueados = new List<PuenteLimitado>();
+
+        for (var vuelta = 1; ; vuelta++)
+        {
+            IReadOnlyList<TruckRoute> rutas;
+
+            try
+            {
+                rutas = await PedirRutasAsync(truck, waypoints, departure, alternativas, bloqueados, cancellationToken);
+            }
+            // El primer pedido ya encontro los puntos, asi que un "fuera del mapa" ahora es el area: dejo en cero la
+            // arista en la que el punto estaba pegado. Decirle que elija la frontera seria mandarlo a cualquier lado.
+            catch (RoutingException ex) when (bloqueados.Count > 0 && ex.Message is SinConexion or RoutingMessages.PuntoFueraDelMapa)
+            {
+                throw new RoutingException(RoutingMessages.PuenteSinDesvio(bloqueados[^1]));
+            }
+
+            // Mira todas las rutas devueltas. Un puente ya bloqueado no cuenta como nuevo: si el bloqueo no cambio
+            // la ruta (pasa una calle al lado, a menos de 30 m) seguir pidiendo daria siempre lo mismo.
+            var pendientes = limitan.Except(bloqueados).ToList();
+            var nuevos = rutas.SelectMany(r => PuentesEnRuta.Pisados(pendientes, r.Geometry)).Distinct().ToList();
+
+            if (nuevos.Count == 0) return rutas;
+
+            if (vuelta == MaxVueltasDePuentes)
+            {
+                // Se acabaron las vueltas, pero si hay una ruta que no pisa ninguno decir "el unico camino" seria mentira.
+                var limpias = rutas.Where(r => PuentesEnRuta.Pisados(pendientes, r.Geometry).Count == 0).ToList();
+
+                return limpias.Count > 0 ? limpias : throw new RoutingException(RoutingMessages.PuenteSinDesvio(nuevos[0]));
+            }
+
+            logger.LogDebug("Vuelta {Vuelta}: la ruta pisa {Puentes} puentes que {TruckName} no cruza", vuelta, nuevos.Count, truck.Name);
+            bloqueados.AddRange(nuevos);
+        }
+    }
+
+    private async Task<IReadOnlyList<TruckRoute>> PedirRutasAsync(
+        TruckProfile truck,
+        IReadOnlyList<GeoPoint> waypoints,
+        DateTimeOffset departure,
+        bool alternativas,
+        IReadOnlyList<PuenteLimitado> puentesBloqueados,
+        CancellationToken cancellationToken)
+    {
+        var customModel = await CustomModelForAsync(truck, departure, waypoints, puentesBloqueados, cancellationToken);
 
         var request = new
         {
@@ -314,6 +383,15 @@ public sealed class GraphHopperRouteCalculator(
             // son la misma ruta con dos cuadras distintas, y elegir no cambia
             // nada.
             payload["alternative_route.max_share_factor"] = 0.7;
+
+            // Cuanto explora el motor buscando alternativas. Es lo que cuesta en un
+            // viaje largo: 1.263 km tardan 2,8 s sin alternativas y unos 10 s con el
+            // valor de fabrica, y un pedido corre en un solo hilo, asi que mas
+            // procesadores no lo arreglan (medido el 04/11/2026). En CABA no se toca.
+            if (!LimiteDeCaba.TodosAdentro(waypoints))
+            {
+                payload["alternative_route.max_exploration_factor"] = ExplorationFactorOutsideCaba;
+            }
         }
 
         logger.LogDebug("Solicitando ruta a GraphHopper para el camion {TruckName}", truck.Name);
@@ -324,7 +402,14 @@ public sealed class GraphHopperRouteCalculator(
         {
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             logger.LogWarning("GraphHopper respondio {Status}: {Body}", response.StatusCode, body);
-            throw new RoutingException(ExtractMessage(body, response.StatusCode.ToString()));
+
+            var mensaje = ExtractMessage(body, response.StatusCode.ToString());
+
+            // El motor lo dice en ingles y con coordenadas: el camionero en Brasil o
+            // fuera del rectangulo necesita saber que hacer.
+            throw new RoutingException(mensaje.StartsWith("Cannot find point", StringComparison.Ordinal)
+                ? RoutingMessages.PuntoFueraDelMapa
+                : mensaje);
         }
 
         var document = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
@@ -335,10 +420,11 @@ public sealed class GraphHopperRouteCalculator(
         }
 
         var rutas = new List<TruckRoute>(paths.GetArrayLength());
+        var viajeEnCaba = LimiteDeCaba.TodosAdentro(waypoints);
 
         foreach (var path in paths.EnumerateArray())
         {
-            rutas.Add(BuildRoute(path, truck, departure));
+            rutas.Add(BuildRoute(path, truck, departure, viajeEnCaba));
         }
 
         return rutas;
@@ -355,7 +441,10 @@ public sealed class GraphHopperRouteCalculator(
     /// </remarks>
     private const int MaxAlternatives = 3;
 
-    private TruckRoute BuildRoute(JsonElement path, TruckProfile truck, DateTimeOffset departure)
+    /// <summary>Medido contra 1,1 (8 a 9 s) y 1,05, que ya pierde casi todas las alternativas.</summary>
+    private const double ExplorationFactorOutsideCaba = 1.07;
+
+    private TruckRoute BuildRoute(JsonElement path, TruckProfile truck, DateTimeOffset departure, bool viajeEnCaba)
     {
         var geometry = ReadGeometry(path);
         var instructions = ReadInstructions(path);
@@ -370,11 +459,13 @@ public sealed class GraphHopperRouteCalculator(
         var notes = new List<RouteRestrictionNote>();
         var accessLegs = new List<RouteRestrictionNote>();
         var heavyNetworkSpan = 0;
-        var segments = details.ToSegments();
+        var segments = details.ToSegments(geometry, viajeEnCaba);
 
         foreach (var (from, to, attributes) in segments)
         {
-            if (attributes.Hgv == HgvAccess.Designated)
+            // Lo que va "por la Red" es la Red en CABA y la clase alta afuera: el campo
+            // conserva el nombre porque lo guarda el historial y lo lee la app instalada.
+            if (attributes.EnCaba ? attributes.Hgv == HgvAccess.Designated : FueraDeCabaRules.EsClaseAlta(attributes.RoadClass))
             {
                 heavyNetworkSpan += to - from;
             }
@@ -427,7 +518,10 @@ public sealed class GraphHopperRouteCalculator(
             Math.Round(100.0 * heavyNetworkSpan / totalPointSpan, 1),
             // Los galibos que se avisan en el viaje salen de aca, del mismo dato
             // con el que el motor calculo, y no de la capa del mapa (AD-47).
-            RouteHazards.From(segments));
+            RouteHazards.From(segments))
+        {
+            EnCaba = viajeEnCaba ? PresenciaEnCaba.Toda : LimiteDeCaba.Presencia(geometry)
+        };
     }
 
     private static List<GeoPoint> ReadGeometry(JsonElement path)

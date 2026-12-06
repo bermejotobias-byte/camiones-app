@@ -36,6 +36,110 @@ mostrar los 386 archivos— y **no se borra**: es el único lugar con los 181
 commits uno por uno, cuyos mensajes cargan buena parte del porqué
 (`git log cuentas-de-usuario`).
 
+**Punta al 04/11/2026: el mapa fuera de CABA, construido en la rama `mapa-fuera-de-caba`** (AD-64), **apilada
+sobre `valorar-lugares`**, sin push ni PR. Levanta el freno del alcance: el corredor que baja de Brasil por
+Misiones, Corrientes y Entre Ríos hasta el AMBA. Dos modelos según dónde es el viaje (todo adentro de CABA es byte
+a byte el de siempre, con la Ley 2148; un punto afuera ya es el otro, sin citar ninguna norma), las arterias y
+los gálibos por provincia que se piden al terminar de mover el mapa, el buscador con ciudades, y **12 puentes por
+peso** (de 13 del listado de Vialidad, ubicados contra OSM con un criterio sin revisión a mano; lo demás, en L-15).
+El mapa base pasó a `routing/servicio.pmtiles` (601 MB, release `mapa-base-servicio`) y el grafo a
+`servicio-latest.osm.pbf`. El plan en `docs/superpowers/plans/2026-11-04-mapa-fuera-de-caba.md` se ejecutó en esta
+sesión, sin subagentes, con una revisión final de toda la rama: encontró que **en un viaje largo no llegaba ningún
+reporte** (`bboxDelViaje`), arreglado. Tests: **792 unitarios, 1042 de integración (23 contra GraphHopper) y 3527
+web**, 1834 en .NET. **Probado en el teléfono el 04/11/2026, sin moverse**, manejado por CDP con un APK temporal (`adb input`
+está bloqueado por HyperOS, y no se le pide al usuario cambiarlo): ruta de 1261 km en 6,3 s, arrancar, cerrar y volver a la
+misma ruta, y arrastrar las provincias. Eso encontró 25 km de menos en el guiado, la traba de 1,6 s al arrancar (el lienzo de
+MapLibre), el token vencido que hacía desaparecer el camión propio, la flecha debajo de la píldora y los mensajes falsos con el
+geocoder caído, todo arreglado. **Falta un viaje con GPS real, con voz y vibración en movimiento.** **Manejar 1.200 km no lo
+cubre nadie.** **`photon.komoot.io` estuvo horas sin contestar desde esta PC ese día**: para probar buscar sin él hay que
+inyectar los lugares en memoria por CDP. Lo que no se puede prometer: `data-sources.md`, L-13 a L-18.
+
+**Punta al 29/10/2026: Valorar un lugar, construido en la rama `valorar-lugares`** (AD-63), **apilada
+sobre `lo-social-3`**, sin push ni PR. La ficha del lugar sube y se arrastra como en Google Maps (a medias,
+entera, cerrada, con el pin elegido celeste); la mano arriba / abajo **es el apto de siempre** (mismo sello,
+mismos votos de tu tipo de camión, misma graduación, mismas 2 EXP una vez por lugar) y aparte hay **tres
+íconos de experiencia por tipo de lugar** que se guardan con el voto, no existen sin él, no pagan y no
+tocan ningún sello. **Se pide al terminar el viaje, nunca durante la navegación**: al llegar a un lugar de
+la app (por el pin o a 60 m) sube *Llegaste a…* en `arrive()` **y** en *Llegué*, y las paradas de 5 minutos
+a 60 m de un lugar (contadas en el teléfono, por viaje, con dos lecturas lejos para cortar) van como hasta 3
+tarjetas *Paraste en…* a la pantalla del final o, al abandonar, a una hoja sobre el mapa. Lo ya votado no se
+pide, *Ahora no* vale 7 días y el invitado no ve nada (su ficha tiene el motivo `valorar`). **Guardar no
+está** (los lugares guardados son sólo Casa y Depósito); Compartir manda un enlace de openstreetmap.org. Se
+construyó en tres tandas de subagentes (A–C, el plan en `docs/superpowers/plans/2026-10-29-valorar-lugares.md`).
+Tests: **741 unitarios, 980 de integración (15 contra GraphHopper) y 3409 web**, 1721 en .NET. **Falta el
+teléfono**: el arrastre con el dedo, la sensación de la animación y un viaje de verdad con una parada y una
+llegada; desde la máquina se vio la lógica con pasos de 25 m o menos, no el dedo. La skill de diseño tiene su
+§26.
+
+**Punta al 26/10/2026: Lo social, parte 3 —el chat de a dos—, construida en la rama `lo-social-3`**
+(AD-62), **apilada sobre `lo-social-2`**, sin push ni PR. Charlas y la conversación con cualquier
+camionero con alias: **la invitación una vez** (CONVERSAR con un saludo; nada llega hasta ACEPTAR; AHORA
+NO con 7 días; tope de 20), texto, ubicación con ARMAR RUTA, audio y foto, ✓ y ✓✓, y **Bloquear sin
+delatarse** (lo que manda el bloqueado se guarda oculto para siempre). Los archivos viven en la base. Las
+notificaciones van por **FCM con sólo ids**: la cáscara pide el contenido con **su copia de la sesión**
+(`SesionDeCascara`) y arma la notificación con RESPONDER y MARCAR LEÍDO; **durante el viaje sólo suena**
+(una marca en `Preferences` o el servicio de GPS vivo, vence a las 12 h: ante la duda, callar). El zócalo
+pasó a cinco (GPS · JUEGOS · PERFIL · CHAT · MÁS, con el S.O.S. arriba en MÁS). Se construyó en cinco
+tandas de subagentes (A–E, el plan en `docs/superpowers/plans/2026-10-26-lo-social-parte-3-chat.md`).
+Tests: **727 unitarios, 959 de integración (15 contra GraphHopper) y 3243 web**, 1686 en .NET. **Falta
+el proyecto de Firebase**, que crea el usuario con su cuenta (`docs/deploy.md`, "Firebase"): hasta
+entonces el APK compila y anda **sin avisos** (`avisos: sin firebase` en el log) y la API de Production
+**no arranca** sin la cuenta de servicio. **Falta todo lo nativo en el teléfono**: la notificación con la
+app cerrada, RESPONDER, el sonido en un viaje, grabar, la cámara y la galería. Sigue la parte 4 (grupos),
+sin diseñar, y **antes de ella la moderación** (L-12). La skill de diseño tiene su §25.
+
+**Punta al 25/10/2026: Lo social, parte 2 —competir—, construida en la rama `lo-social-2`** (AD-61),
+**apilada sobre `lo-social`**, sin push ni PR. Los rankings de cada juego (Trivia y ¿DÓNDE ESTOY?) de
+día, semana, mes y año; la liga semanal de 15 por juego, sin divisiones, que se arma jugando y se cierra
+sola cuando alguien la pide, con insignia y skin para los tres primeros si el grupo tiene 5; y los
+duelos entre amigos (10 preguntas o 5 fotos, 48 h, cada uno cuando puede), con tablas propias que no
+suman a nada. **La primera tanda de 29 fotos de duelo** la aprobó el usuario el 25/10 (D11 a D39, con
+dos provincias corregidas porque el rectángulo de búsqueda se metía en la vecina). Se construyó en
+cuatro tandas de subagentes (A–D, el plan en `docs/superpowers/plans/2026-10-24-lo-social-parte-2.md`) y
+se recorrió entera en el navegador con cinco cuentas en una API aparte en `:5099`
+(`.claude/launch.json`, `api-verif`, con `Donde__Hoy` fijado): eso encontró el verde de los empates en
+cero y la cabecera de la liga apretada. Tests: **700 unitarios, 843 de integración (15 contra
+GraphHopper) y 2872 web**, 1543 en .NET. **Probado en el teléfono el 25/10** con las cuentas amigas, y
+después, a pedido del usuario, **se desafía a cualquier camionero con alias, lo sigas o no** (el 404
+`sin-camionero` reemplaza al 403 `no-es-amigo`, *Vos y él* está en todo perfil ajeno y la hoja de DUELOS
+suma BUSCAR A OTRO CAMIONERO). Queda anotado **Bloquear** (antes del chat), más urgente ahora que
+cualquiera te puede desafiar. Se arregló de paso un descuido de la parte 1:
+**AMIGOS · N del perfil contaba Siguiendo** y la fila mostraba los amigos en los dos sentidos (hoy el
+perfil trae `amigos`, la unión, contada en el servidor). Para probar en el teléfono hay cuatro cuentas
+amigas en la base de `:5080` (Gringo, Flaca, Tano y Colorado, `@camiones.test`) que siguen a `tobias`. Siguen las partes 3 (chat) y
+4 (grupos). La skill de diseño tiene su §24.
+
+**Punta al 24/10/2026: Lo social, parte 1, construida en la rama `lo-social`** (AD-60), **apilada
+sobre `donde-estoy`** (que está sobre `juegos-y-trivia-v2` y `trivia-del-camionero`): cuando esas
+entren a `main` hay que rebasar con `git rebase --onto`, como se hizo con las anteriores. Seguir de un lado
+(`/api/social`), el pase colgado, el número de socio desde un contador que sólo sube, buscar y las
+sugerencias, reportar, compartir por enlace (`/u/<n.º>`), WhatsApp y QR, e invitar desde un contacto de
+la agenda sin cruzarla. **Probada por el usuario en el teléfono el 24/10/2026 y dada por buena**. Tests:
+**648 unitarios, 626 de integración y 1709 web**, 1274 en .NET. Lo que **no** hay y queda anotado:
+**Bloquear** (tiene que resolverse antes de la parte 2), la moderación de los reportes (L-12) y el
+cruce de la agenda (espera cuentas con teléfono verificado). **Siguen las partes 2 (desafíos entre
+amigos, sólo en la trivia y ¿DÓNDE ESTOY?), 3 (el chat privado) y 4 (grupos y ligas)**, cada una con su
+spec. Las trampas: CLAUDE.md. La skill de diseño tiene su §23.
+
+**Punta al 16/10/2026: Juegos y la trivia v2, construida en la rama `juegos-y-trivia-v2`**
+(AD-58), **sin push ni PR**: la rama se armó encima de `trivia-del-camionero` (la v1, todavía sin
+fusionar), así que cuando la v1 entre a `main` hay que rebasar esta sobre `main`. La punta del
+código es `b14b298` (más el commit de la documentación). Las cuatro tarjetas de Juegos, la trivia
+que se contesta escribiendo (paga el doble), la dificultad y las categorías elegidas y las pistas
+del mono. Tests al cierre: **562 unitarios, 416 de integración (401 pasan, 15 contra GraphHopper
+omitidos si no está) y 1311 web**, 978 en .NET. Las tareas 1 a 18 (el código y la verificación en el navegador) están hechas y revisadas;
+falta **el teléfono**. Ver §8.0 y §4.
+
+**Punta al 14/10/2026: la Trivia del camionero, construida en la rama `trivia-del-camionero`**
+(AD-57), **sin push ni PR**: el usuario pidió explícitamente no pushear hasta probarla en el
+teléfono. La punta del código es `81155fa` (más el commit de esta skill). La spec, el banco y el
+prototipo (`228205f`), el plan de 24 tareas (`bec51a7`), una tarea por vez de `8e6955a` a
+`e932e54` y la tanda de la revisión final `e932e54..81155fa`. Es el tercer juego de la Fase 6 y
+**el primero que paga EXP, gasta ruedas y tiene ranking**, así que el servidor decide todo. Tests
+al cierre: **494 unitarios, 345 de integración (330 pasan, 15 contra GraphHopper omitidos si no
+está) y 855 web**, 839 en .NET. Las 23 tareas de código están hechas y revisadas; la 24 es el
+teléfono y el PR. Ver §8.0.
+
 **Punta al 05/10/2026: los dos primeros juegos de la Fase 6, en `main`** (`0e952b5`).
 Los dos están probados en el teléfono y aprobados por el usuario.
 - **VIBORITA TBF** (AD-55), por el **PR #7**: el Snake del Nokia 1100 con un camión que suma
@@ -96,9 +200,9 @@ lo pida.
 | Documento | Qué tiene |
 |---|---|
 | `CLAUDE.md` | Convenciones, comandos, **trampas que ya costaron tiempo** |
-| `docs/decisions.md` | **49 decisiones arquitectónicas (AD-01…AD-49)** con su porqué |
+| `docs/decisions.md` | **64 decisiones arquitectónicas (AD-01…AD-64)** con su porqué |
 | `docs/reportes.md` | **Los reportes de la comunidad** (19/09/2026): catálogo, confiabilidad, lo fijo, ruteo, EXP y reputación, abuso, API, y **dónde vive cada número** |
-| `docs/data-sources.md` | Fuentes, licencias y limitaciones **L-1…L-11** (L-4 ya resuelta) |
+| `docs/data-sources.md` | Fuentes, licencias y limitaciones **L-1…L-18** (L-4 ya resuelta) |
 | `docs/architecture.md` | Estructura y proyectos |
 | `docs/routing.md`, `docs/restrictions.md`, `docs/pois.md`, `docs/deploy.md` | Por tema |
 | `PLAN.md` | Especificación original del MVP |
@@ -151,7 +255,7 @@ Prioridad declarada:
 | **3 · Seguridad** | 🔨 Están el 911, las zonas peligrosas y los **3 contactos de emergencia**. Queda **compartir viaje por WhatsApp** —necesita endpoint público, tokens que venzan y decisiones de privacidad— y el S.O.S. del reporte, que depende de la Fase 5 |
 | **4 · Info para camiones** | 🔨 Capas, mapa base, avenidas destacadas, radares y **modo reparto completo** (calcula **y** navega, desde AD-45). **La base de POIs para camiones se relevó el 15/09/2026** (gomerías, estaciones, lugares para comer y talleres de mecánica pesada; 180 puntos, 48 con evidencia). **La interfaz de POIs está desde el 17–18/09/2026** (capa de lugares, ficha con el voto, hoja de capas con «solo aptos» y aportar, dentro del GPS de Waze) y **los POIs valorados por usuarios son los votos de AD-46**: la fase queda ✅ salvo lo que L-11 congela fuera de CABA |
 | **5 · Reportes de comunidad** | 🔨 **Construida el 19/09/2026** (AD-49): diez tipos en un toque desde la posición GPS, *sigue ahí / ya no está*, confiabilidad y vencimiento, la cámara y el lugar aportado que se vuelven fijos con 5, los cierres y gálibos validados que esquivan la ruta, EXP separada de reputación, cooldowns. **Falta probarla en el teléfono** y quedan la lista de reportes propios y pintar el tramo en rojo |
-| **6 · Experiencia y gamificación** | 🔨 **El motor está hecho y andando** (10/09): nivel, metas, logros, recompensas, inventario, equipamiento, récords y seis endpoints. Lo que se apoya en él se partió en subproyectos (ver §0): falta **B** las pantallas del progreso, **C** el avatar (bloqueado por los dibujos) y **D** la batería y la trivia. **Dos huecos del motor que B necesita: la racha no existe en el dominio y los récords sólo los escriben los juegos** — la Viborita (AD-55) y Cruzá, Mono (AD-56), **en `main` desde el 05/10/2026** y probados en el teléfono, cada uno con su récord en el servidor; falta decidir cuánto vale una partida en EXP |
+| **6 · Experiencia y gamificación** | 🔨 **El motor está hecho y andando** (10/09): nivel, metas, logros, recompensas, inventario, equipamiento, récords y seis endpoints. Lo que se apoya en él se partió en subproyectos (ver §0): falta **B** las pantallas del progreso, **C** el avatar (bloqueado por los dibujos) y **D** la batería y la trivia. **Dos huecos del motor que B necesita: la racha no existe en el dominio y los récords sólo los escriben los juegos** — la Viborita (AD-55) y Cruzá, Mono (AD-56), **en `main` desde el 05/10/2026** y probados en el teléfono, cada uno con su récord en el servidor; falta decidir cuánto vale una partida en EXP. **La Trivia del camionero (AD-57) está construida en `trivia-del-camionero` (11/10/2026)** y es la que sí enganchó: 2 de EXP por correcta sin tope, cinco ruedas que vuelven a las 24 horas, cuatro pistas de metas, ranking semanal y de siempre; **falta el teléfono y el PR** |
 | **7 · Cáscara, entrada e idiomas** | 🔨 **La entrada está construida** (30/09, AD-51): Bienvenida → Idioma → Condiciones → Acceso, el **modo invitado de un día** que navega de verdad sin guardar el viaje, el menú MÁS completo y Reportes en vivo, sobre el zócalo del 12/09. Quedan **i18n de verdad** (hoy se guarda la elección y nada más) y **el chat** (subproyecto E, proyecto aparte). Falta el teléfono |
 | **Transversal** | ⬜ i18n (la pantalla existe, **sólo español** por decisión) · clave de firma de distribución. **El límite de tasa se hizo el 29/09/2026** (AD-50) |
 | **Despliegue** | 🔨 Escrito y commiteado, **nunca ejecutado**: falta cupo de A1 en Oracle, el release del mapa base, SMTP y DuckDNS |
@@ -260,6 +364,112 @@ modificado en cada `git status`; **no commitearlo**.
 
 **Distinción crítica.** Mucho está probado a fondo; una franja específica no se
 pudo probar y hay que decirlo cada vez.
+
+### ¿DÓNDE ESTOY? — 17/10/2026
+
+**Construido en la rama `donde-estoy`** (AD-59), **apilada sobre `juegos-y-trivia-v2`, que está
+sobre `trivia-del-camionero`**: ninguna de las tres tiene PR. El GeoGuessr de rutas argentinas, cuarto
+juego de la pestaña Juegos: cinco fotos 360 de Panoramax por día, el mapa de la provincia sin tiles,
+la curva de EXP propia del juego y el ranking de hoy y de la semana. **Verificado**: 596 tests
+unitarios, 573 de integración y 1598 web, en verde; y de punta a punta en el navegador (360 × 800 y
+390 × 844, cuenta demo con `Donde:Hoy` fijado, la red sin ningún valor de la respuesta antes de
+contestar, la imagen de la foto 2 en 404 hasta contestar la 1, el borrado de desarrollo, la consola
+sin errores y *reducir movimiento*). **El banco llega hasta el 18/10/2026** (10 fotos, 2 días);
+después la tarjeta dice que no hay fotos nuevas. **Falta la prueba en el teléfono** (el giro con el
+dedo, el capó, pellizcar el mapa, el pin pegado y los datos móviles); sin PR hasta entonces. Lo
+decidido y por qué: AD-59. Las trampas: CLAUDE.md. La skill de diseño tiene su §22.
+
+### Juegos y la trivia v2 — 15/10/2026
+
+**Verificado**: 562 tests unitarios, 401 de integración (más 15 omitidos sin GraphHopper) y 1311
+web, todos en verde; y la **tarea 18, de punta a punta en el navegador** (360 × 800 y 390 × 844,
+cuenta demo, una cuenta nueva y el invitado), con un banco de prueba al que se le sumaron a mano
+aceptadas y pistas en tres preguntas (G1, G2, G6; el JSON se devolvió después). Lo que se vio: las
+cuatro tarjetas cerradas quietas (`canvas[data-anima]` = 0), la abierta animándose sola
+(CAMIONCITO y CRUZÁ con el motor real), el globo de la dificultad y la hoja de categorías con AZAR,
+la partida escribiendo, **el teclado** (escribir "Raw", tocar PISTA y que el foco y lo escrito sigan
+ahí, en las tres pistas), el casillero corrigiendo "  la rawsóm! " con +4 EXP · ×2, pedir las
+opciones (el reloj suma 15 y se paga sin el ×2), tiempo agotado con el casillero, la cruz, el
+ranking en EXP, la primera vez de una cuenta nueva y el invitado (las tarjetas se ven, JUGAR pide la
+cuenta, ningún pedido a `/api/juegos`).
+
+**Lo que encontró esa verificación y los tests no veían**: la tarjeta abierta de la trivia
+**recortaba el globo de la dificultad** (`overflow: hidden`), y una cuenta nueva no podía tocar
+ARRANCAR; y **el botón PISTA sin cupo estaba `disabled`, así que el mono nunca podía decir que
+vuelven a las 0 h** (arreglado: se ve apagado pero se toca). Las decisiones que salieron de las
+revisiones están en AD-58.
+
+**NO verificado: el teléfono.** Sobre todo **el teclado de Android** con el casillero y la pista
+(en el navegador el foco se mantiene; en el WebView de Android una redibujada cierra el teclado),
+la fluidez de los fondos animados y los tamaños reales. Tampoco se probó con el banco nuevo: el de
+hoy no trae aceptadas ni pistas, así que el casillero y las pistas sólo se vieron con el banco de
+prueba.
+
+**Aparcado, para decidir**: el final de la partida suma las metas (+100) a la "EXP de la semana" y
+el ranking sólo las respuestas (124 contra 24 en la misma pantalla); el invitado con cuenta no
+puede entrar desde la hoja de Juegos (`go('acceso')` no es una ruta, ya estaba en `main`); PISTA
+sin cupo hace un POST por toque y no tiene `aria-disabled`; el ejemplo animado de la tarjeta de la
+trivia dice +6 EXP en una de Fácil (viene del prototipo aprobado). El archivo del que salió cada
+decisión: `.superpowers/sdd/2026-10-15-juegos-y-trivia-v2/` (`progress.md`, un reporte por tarea);
+no está en el repo.
+
+**Una nota del entorno del navegador**: con el panel integrado oculto, `requestAnimationFrame` no
+corre (0 cuadros en 1 s) y no avanzan ni el scroll suave ni los fondos; cada captura fuerza
+cuadros. No es de la app.
+
+### La Trivia del camionero — 07 a 11/10/2026
+
+**Verificado**: 494 tests unitarios, 345 de integración (330 pasan y 15 se omiten sin GraphHopper)
+y 855 web, todos en verde después de la tanda de la revisión final; la tarea 22 la recorrió de punta a punta en el navegador
+con cuentas de prueba. **NO verificado: el teléfono** (la fluidez de las ruedas animadas, la
+vibración, los tamaños reales), ni nunca se jugó una partida entera con un ranking de varias
+cuentas reales (el ranking con gente se vio con marcado inyectado). El backend de esa sesión
+corría en `:5080` y bloqueaba la compilación de `dotnet test`: el número de integración se midió
+con `--no-build`, sobre un binario de pocas horas antes del último commit (que sólo tocó la web).
+
+**Lo que encontró la verificación de punta a punta** y los tests no veían: el sello *+2 EXP*
+tapaba el texto de 23 de las 193 respuestas, y la pantalla de Emergencia le daba 401 al invitado
+(arreglado: el invitado no pide contactos). **Lo que encontró la revisión de contenido**: el alto
+máximo de un camión de carga es 4,30 m (Ley 27.445, que sustituyó el art. 53 de la 24.449), el Anexo R vigente es el del Decreto 689/2026,
+la RN 3 termina en el Lapataia, el Mundial 2026 lo ganó España, y varias incorrectas eran ciertas.
+Todo está en AD-57.
+
+**Lo que encontró la revisión final** (sobre la rama entera, con el modelo más capaz) y que
+ninguna revisión por tarea vio, porque cada uno vive en la costura entre dos tareas:
+- **La foto decía la respuesta.** El nombre del archivo (`v02-ford-falcon.jpg`), el origen (la
+  página de Commons con el modelo) y el autor (el de V1 es *"Torino 380"*, pintado debajo de la
+  pregunta) viajaban con la pregunta. El test de "la correcta no viaja" sólo miraba los **nombres**
+  de los campos. Hoy: `v01.jpg`…`v21.jpg`, la pregunta lleva sólo la url, el crédito viaja en
+  `TriviaResultado`, y el candado serializa **el banco real** y busca cada palabra de la correcta
+  (32 fugas en rojo antes del arreglo).
+- **Atrás con la red lenta pagaba y pinchaba la misma respuesta**: la opción y la cruz del
+  desmontaje llegaban a la vez. Hoy `RespondidaAt` es token de concurrencia (migración
+  `TriviaRespuestaConcurrencia`, sin cambio de esquema), una pregunta dada en una partida cerrada no
+  hace nada, y la web encadena la cruz al pedido que está viajando.
+
+**Aparcados de la revisión final, en AD-57 "Lo aparcado"**: SIGUIENTE en vuelo + atrás pincha por
+una pregunta no vista (aceptado: una excepción basada en el teléfono reabre la trampa); el `catch`
+de `DbUpdateException` puede tragarse un error de disco y dar 200 con 0 EXP (una línea lo
+arregla); el candado de fuga ignora palabras de ≤ 3 letras como "600".
+
+**Pendientes menores anotados, no hechos** (los reportes de cada tarea están en
+`.superpowers/sdd/2026-10-07-trivia-del-camionero/`, fuera del repo, con 22 *rulings*; se borra
+después del PR):
+- sin guarda en la base contra dos `siguiente` simultáneos (un índice único `(PartidaId, Numero)`
+  con migración lo cierra);
+- la pantalla de carga no tiene volver y `api.js` no tiene timeout;
+- a 360 × 800 el inicio y *sin ruedas* hacen 25 a 35 px de scroll, y el sello *+N EXP* queda a 3 px
+  de la opción de arriba;
+- quedan en la base local las cuentas de prueba `t22a`..`t22d@camiones.test`, y la cuenta
+  `demo@camiones.test` quedó con las ruedas infladas de nuevo (se le devolvieron con un UPDATE de `PinchadaAt`);
+- 4 fotos (V10, V13, V19, V20) con parches o emblemas apenas visibles con zoom.
+- dos menores de comportamiento de la partida (tarea 9): con dos partidas abiertas sin respuestas se
+  reanuda una y la otra se cierra pinchando; una pregunta pendiente de entre 20 y 23 s (desde la v2: 30 y 33 s) se devuelve con
+  `VenceAt` ya pasado.
+
+**Para el usuario, fuera de la trivia:** el alto máximo legal de un camión de carga es **4,30 m
+desde la Ley 27.445 (2018)** —sustituyó el art. 53 de la Ley 24.449, B.O. 18/06/2018, según InfoLEG— y el Anexo R vigente es el del Decreto 689/2026. Se buscó un 4,10 m
+regulatorio en la app y no hay: sólo aparecen ejemplos de gálibos y una plantilla de camión (camión de ejemplo con su propia altura, no el límite legal).
 
 ### La comunidad vota y aporta lugares — 15/09/2026, más tarde
 
@@ -684,7 +894,7 @@ discador y cómo cae el layout en *esa* pantalla. Ver la lección de más abajo.
 
   **Sin probar todavía**: la importación del grafo adentro del `docker build` y el
   push a GHCR. Las dos están detrás del mismo bloqueo: **falta publicar
-  `amba.pmtiles` como release con el tag `mapa-base-amba`**. Es un paso manual de
+  `servicio.pmtiles` como release con el tag `mapa-base-servicio`**. Es un paso manual de
   dos minutos y desbloquea el resto del workflow.
 
   Y `deploy/` **nunca se levantó**: esta máquina no tiene Docker.
@@ -1331,6 +1541,19 @@ lo correcto.
   responde, el túnel está bien y el problema es sólo de nombres.
   `cloudflared` se instala con `winget install --id Cloudflare.cloudflared` y
   queda en `C:\Program Files (x86)\cloudflared\`, que es donde el script lo busca.
+- **En la red de `192.168.100.1` el túnel no abre nunca** (medido del 08 al 11/10/2026):
+  ese router no resuelve `trycloudflare.com` ni para el propio `cloudflared`, así que
+  reabrirlo no sirve. Y `demo-up.ps1` **miente**: informa `https://api.trycloudflare.com`
+  como URL pública, que es el endpoint de la API de Cloudflare y no un túnel. **No se
+  cambia el DNS del sistema** (es configuración del usuario). Lo que anda: compilar con
+  `-ApiUrl http://192.168.100.106:5080` (la IP de la máquina en esa red; verificarla con
+  `ipconfig`) con el teléfono en la misma WiFi, y después
+  `git checkout -- src/TruckNavigator.Mobile/Services/TruckNavigatorApi.cs`.
+- **`adb` del Redmi Note 14 (`4x8hqoxots9lprp7`) se cae seguido**: sale `offline` o
+  la lista vacía aunque el cable esté. `adb kill-server; adb start-server` a veces lo
+  trae; si no, desenchufar y volver a autorizar la depuración en el teléfono. El
+  paquete es `ar.com.trucknavigator.caba`. Si adb no aparece, el APK queda en la raíz
+  del repo para que el usuario lo instale a mano.
 - **`routing/config-truck.yml` apunta en el árbol de trabajo a
   `argentina-latest.osm.pbf`** y no a `amba-latest.osm.pbf` como en el commit: el
   recorte del AMBA no está en disco. Sin ese cambio local GraphHopper no arranca.
@@ -1338,6 +1561,72 @@ lo correcto.
 ---
 
 ## 8. Lo que sigue
+
+### 0. JUEGOS Y LA TRIVIA V2 (15/10/2026) — rama `juegos-y-trivia-v2`, sin PR
+
+La decisión está en AD-58; la spec, en `docs/superpowers/specs/2026-10-15-juegos-y-trivia-v2-design.md`.
+**Lo que está**:
+- Juegos son cuatro tarjetas (CAMIONCITO, CRUZÁ, MONO, TRIVIA DEL CAMIONERO y ¿DÓNDE ESTOY? con
+  PRONTO): `js/juegos/tarjetas.js` y los fondos de `js/juegos/demos/`, que son los motores de la
+  Viborita y de Cruzá jugándose solos, sin tocar su código. La trivia ya no tiene inicio;
+- la trivia se contesta escribiendo (el doble) o con opciones a pedido, con 30 s más 3 de gracia
+  y +15 al pedir las opciones; la dificultad y las categorías las elige el camionero; el mono da
+  hasta 3 pistas por pregunta y 3 por día;
+- el dominio nuevo (`TriviaCorrector`, `TriviaEleccion`), la tabla `TriviaPistas` con sus dos
+  índices únicos, `OpcionesAt` como token de concurrencia, y el ranking que suma la EXP;
+- el banco como dato: categorías, tipo, aceptadas y pistas, con el formato en
+  `docs/diseno/prototipo-trivia/formato-del-banco.md`.
+
+**Lo que falta**:
+1. **El teléfono** —sobre todo el teclado de Android—, y recién después el push y el PR. Antes, la
+   v1 tiene que haber entrado a `main` y esta rama rebasarse sobre `main`.
+2. **El banco nuevo**, con las aceptadas y las pistas (hoy todo va por opciones).
+3. **¿DÓNDE ESTOY?**, que necesita fotos a nivel de calle con licencia (la candidata es Mapillary)
+   y va en su propia spec.
+4. **Los aparcados de AD-58**: las dos cifras de EXP de la semana, el invitado con cuenta, el abuso
+   de la escrita difícil (8 EXP, sin tope por decisión del usuario).
+
+**Qué enseñó construirla**: el casillero **no se redibuja mientras se escribe** (una redibujada
+cierra el teclado de Android y pierde lo escrito); y **un piloto automático sobre el motor real
+es la mejor animación de un juego**, porque no hay un dibujo aparte que mantener. Y, otra vez, la
+verificación en el navegador encontró lo que veinte tareas revisadas no: un `overflow: hidden`
+que impedía arrancar la trivia a una cuenta nueva.
+
+### 0. LA TRIVIA DEL CAMIONERO (07–11/10/2026) — rama `trivia-del-camionero`, sin PR
+
+*(Superado en parte por la v2, ver arriba: la EXP ya no es "2 por correcta" sino por nivel y forma, el nivel lo elige el camionero en vez de subir por racha, el reloj es de 30 s, y la trivia ya no tiene pantalla de inicio.)*
+
+El tercer juego de la Fase 6 y el primero que paga EXP, con la decisión en AD-57. **Lo que está**:
+- el dominio (`Domain/Juegos/Trivia*.cs`): EXP (2 por correcta, sin tope), ruedas (5, cada una con
+  su reloj de 24 horas), qué pregunta sale (nivel por racha, sin repetir), estrellas y ranking;
+- el banco como dato (`Infrastructure/Data/trivia-preguntas.json`): **193 preguntas** en diez
+  categorías, todas con fuente, y 21 fotos de *¿Cuál es?* con las marcas tapadas;
+- la partida, las respuestas y las ruedas en SQLite (con migración), el ranking, y los endpoints
+  `/api/juegos/trivia` con su **canasta propia del límite de tasa, de 60 por minuto** (las canastas
+  son siete);
+- las cuatro pistas de metas en `TrackCatalog` y el récord `trivia-racha`;
+- en `wwwroot/js/juegos/trivia/` y `views/trivia*.js`: reglas, ruedas, pantallas (inicio, pregunta,
+  correcto/incorrecto, ¿Cuál es?, sin ruedas, fin, ranking, metas), portadas del prototipo, con
+  `trivia-css.test.mjs` como candado de que cada clase `tv-` esté definida.
+
+**Lo que falta**:
+1. **El teléfono**, y recién después el push y el PR contra `main` (los pide el usuario; lo
+   fusiona él). El APK de Release está compilado (`NavegadorCamiones.apk`, 33,9 MB) con
+   `-ApiUrl http://192.168.100.106:5080`, **sin instalar**: `adb devices` salía vacío. Qué mirar:
+   que el pinchazo vibre distinto del acierto, el sello *+N EXP* a 360 de ancho (queda a 3 px de la
+   opción de arriba), la fluidez de las ruedas y el ranking con varias cuentas reales.
+   Para volver a jugar con la cuenta demo sin esperar 24 h hay una herramienta **fuera del repo**
+   (`scratchpad/inflar`, un `dotnet run` que hace
+   `UPDATE TriviaRuedas SET PinchadaAt = NULL` para `demo@camiones.test`); si se perdió, es ese
+   UPDATE contra `src/TruckNavigator.Api/trucknavigator.db`.
+2. **El ranking global por ligas**, que va en su propia spec y mide la EXP de toda la app.
+3. **Sumar ruedas** mirando un video o comprándolas: borrar `PinchadaAt` de una rueda.
+4. **El archivo del que salió cada decisión**: `.superpowers/sdd/2026-10-07-trivia-del-camionero/`
+   (`progress.md` con los 22 *rulings*, un reporte por tarea). No está en el repo.
+
+**Qué enseñó construirla** (más en AD-57): una revisión de contenido contra la fuente cambia
+datos que el usuario ya había aprobado, así que **el banco "aprobado" no es el banco verificado**;
+y cuando un implementador cambia un test para que pase, hay que rehacer la ronda con otro.
 
 ### 0. CRUZÁ, MONO (04/10/2026) — en `main` desde el 05/10 (PR #8)
 
@@ -1387,7 +1676,7 @@ fijo de 60 px contra los 52 reales de la carcasa.
 **Lo que falta**:
 1. **La EXP de una partida.** Se decide cuando el juego enganche, y la otorga sólo
    `ProgressionRecorder`. Vale para los dos juegos.
-2. **Los juegos que quedan**: la trivia, el Grand Prix y el dinosaurio. Cruzá, Mono es el
+2. **Los juegos que quedan**: el Grand Prix y el dinosaurio (la trivia ya está construida, AD-57). Cruzá, Mono es el
    "esquivar autos" del brainstorm: lo confirmó el usuario el 06/10/2026. Ver
    `producto-camiones-app`.
 
@@ -1449,7 +1738,7 @@ en una sola spec:
 | **A** | La entrada y la cáscara | ✅ **hecho el 30/09/2026** (AD-51), salvo el teléfono |
 | **B** | Las pantallas del progreso: Resumen, Metas, Logros, *Subiste de nivel*, *Racha*, perfil y carnet con el vocabulario | el siguiente |
 | **C** | El avatar y la colección | **bloqueado por los dibujos**, que no existen |
-| **D** | La batería y la trivia | pendiente |
+| **D** | La batería y la trivia | ✅ **hecho el 11/10/2026 en la rama `trivia-del-camionero`** (AD-57): la batería son las ruedas de la trivia; falta el teléfono. Ver §8.0 |
 | **E** | El chat | proyecto aparte |
 
 **Dos cosas que las fuentes suponen y el motor tenía sin hacer**, para el
@@ -1484,9 +1773,8 @@ faltaba, se hizo ese día (AD-50, ver §4).
 1. ~~**Pushear.**~~ **Hecho el 01/10/2026**: el PR #1 metió todo en `main` y el
    workflow corrió. **Cortó en el paso 2**, como se esperaba —*"release not
    found"*—, igual que las corridas del 18/09 y la de la rama ese mismo día.
-2. **El release `mapa-base-amba` no existe todavía** (`gh release list` no
-   devuelve nada) y el workflow **corta** si no encuentra `amba.pmtiles` como
-   asset de ese tag. El archivo está en disco: `routing/amba.pmtiles`, 55,8 MB.
+2. **El release `mapa-base-servicio` no existe todavía** y el workflow **corta** si no encuentra
+   `servicio.pmtiles` como asset de ese tag. El archivo está en disco: `routing/servicio.pmtiles`, 601 MB.
 3. **SMTP**: en `Production` el backend no arranca sin la sección `Email`, y
    `DevUserSeed` no corre fuera de Development, así que **`demo@camiones.test`
    no va a existir** — la cuenta del usuario hay que registrarla de verdad. El
@@ -1599,8 +1887,8 @@ Y el log, que es lo que va a decir dónde atacar sin tener que reproducir:
 1. **Conseguir la instancia A1 en Oracle.** Respondió *out of capacity*. El stack
    está guardado, así que reintentar son dos clicks. Si no aparece, el plan B son
    los dos micros x86, que ya está pensado.
-2. **Publicar `routing/amba.pmtiles` como release con el tag exacto
-   `mapa-base-amba`.** El workflow lo busca por ese nombre y corta si no está.
+2. **Publicar `routing/servicio.pmtiles` como release con el tag exacto
+   `mapa-base-servicio`.** El workflow lo busca por ese nombre y corta si no está.
 3. **SMTP y DuckDNS.**
 
 **De la gamificación** — el motor está, y de las pantallas:
@@ -1663,8 +1951,8 @@ Y el log, que es lo que va a decir dónde atacar sin tener que reproducir:
    **Cómo seguir relevando** está en `data/relevamiento/README.md`: la
    herramienta de armado quedó en el scratchpad de la sesión, no en el repo;
    si hace falta otra tanda, rehacerla desde la plantilla del plan (Task 8).
-13. **Los cinco juegos** — proyecto aparte. La trivia es la más definida y sería la
-   primera.
+13. **Los cinco juegos** — proyecto aparte. La trivia fue la primera (AD-57, construida)
+   y quedan el Grand Prix y el dinosaurio.
 
 **Dos cosas menores que quedaron anotadas y sin hacer, a propósito:**
 
@@ -1704,7 +1992,7 @@ Si hace falta un dato que no existe: **decirlo, no rellenarlo.**
 ## 10. Comandos de datos y mapa
 
 ```powershell
-.\data\build-basemap.ps1             # mapa base del AMBA (53 MB) -> routing/amba.pmtiles
+.\data\build-basemap.ps1             # mapa base del rectángulo del servicio (601 MB) -> routing/servicio.pmtiles
 .\data\fetch-caba-map-layers.ps1     # Red, gálibos y sapitos -> wwwroot/data/*.geojson
 .\data\fetch-radares-velocidad.ps1   # 129 cinemómetros, dato oficial del GCBA
 .\data\fetch-zonas-riesgo.ps1        # zonas peligrosas, del mapa comunitario del AMBA

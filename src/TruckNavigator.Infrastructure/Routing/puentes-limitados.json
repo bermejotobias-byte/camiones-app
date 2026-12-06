@@ -1,0 +1,14 @@
+[
+{"id":"p25","nombre":"RN 11 km 343,44 (Río Carcarañá)","toneladas":60,"puntos":[[-60.814308,-32.638826]],"metros":2,"osm":["way/154865671","way/992073268"]},
+{"id":"p28","nombre":"RN 11 km 1006,72","toneladas":45,"puntos":[[-59.006543,-27.42019],[-59.006586,-27.420071],[-59.006658,-27.420005]],"metros":68,"osm":["way/105529433","way/974163891","way/974163892"]},
+{"id":"p29","nombre":"RN 11 km 1136,83 (Arroyo Saladillo)","toneladas":45,"puntos":[[-58.401017,-26.440832]],"metros":1,"osm":["way/448955254"]},
+{"id":"p32","nombre":"RN 12 km 713,41 (Zanjón Nº 1)","toneladas":45,"puntos":[[-59.396974,-29.828522]],"metros":468,"osm":["way/1180438618"]},
+{"id":"p33","nombre":"RN 12 km 714,6 (Río Corriente)","toneladas":45,"puntos":[[-59.3929,-29.812433]],"metros":74,"osm":["way/306091980","way/506095693","way/579054795"]},
+{"id":"p34","nombre":"RN 12 km 903,3 (Río Santa Lucía)","toneladas":45,"puntos":[[-58.72131,-28.57056]],"metros":7,"osm":["way/97016720"]},
+{"id":"p41","nombre":"RN 18 km 45,83 (Arroyo Quebracho)","toneladas":45,"puntos":[[-60.095204,-31.843562],[-60.094902,-31.843971],[-60.093237,-31.842961]],"metros":17,"osm":["way/394704583","way/525411889","way/1250240950","way/1250938091"]},
+{"id":"p87","nombre":"RN 123 km 5,32 (Río Santa Lucía)","toneladas":45,"puntos":[[-58.958112,-28.766245]],"metros":1,"osm":["way/234728562"]},
+{"id":"p88","nombre":"RN 123 km 52,98 (Río Corriente)","toneladas":45,"puntos":[[-58.572488,-28.985091]],"metros":8,"osm":["way/711682468"]},
+{"id":"p89","nombre":"RN 123 km 184,18","toneladas":45,"puntos":[[-57.50994,-29.561414]],"metros":70,"osm":["way/130581861"]},
+{"id":"p90","nombre":"RN 123 km 184,35","toneladas":45,"puntos":[[-57.505445,-29.560274]],"metros":164,"osm":["way/554605075"]},
+{"id":"p91","nombre":"RN 131 km 19,14 (Arroyo La Ensenada)","toneladas":45,"puntos":[[-60.490365,-32.084007]],"metros":4,"osm":["way/317058965"]}
+]

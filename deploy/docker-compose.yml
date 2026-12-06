@@ -41,7 +41,7 @@ services:
       # Doble guion bajo = seccion anidada de appsettings.json.
       GraphHopper__BaseUrl: http://graphhopper:8989
 
-      # Donde quedo amba.pmtiles adentro de la imagen. Si esto no coincide con el
+      # Donde quedo servicio.pmtiles adentro de la imagen. Si esto no coincide con el
       # Dockerfile, la API no sirve /tiles y el mapa cae al raster de OSM SIN
       # avisar: Directory.Exists devuelve false y no se loguea nada.
       Basemap__Directory: /tiles

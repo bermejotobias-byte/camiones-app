@@ -9,14 +9,14 @@
 
 import { api, isSignedIn, signOut, setApiBase } from './api.js';
 import { initPlatform, call, pickContact, canPickContact } from './platform.js';
-import { prefs, state, setState, applyTheme, savePrefs } from './store.js';
+import { prefs, state, setState, subscribe, applyTheme, savePrefs, dejarBorrador } from './store.js';
 import {
   html, raw, icon, wire, q, qa, render, toastError, toastOk,
   askConfirm, withBusy, escapeHtml
 } from './ui.js';
 
 import { fuentesView } from './views/fuentes.js';
-import { estadoDeSesion, permisos } from './sesion.js';
+import { estadoDeSesion, permisos, salidaDeInvitado } from './sesion.js';
 import { entradaView } from './entrada/entrada.js';
 import { hojaDeCuenta } from './cuenta.js';
 import { icono } from './iconos.js';
@@ -30,7 +30,20 @@ import { carnetView } from './views/carnet.js';
 import { juegosView } from './views/juegos.js';
 import { viboritaView } from './views/viborita.js';
 import { cruzaView } from './views/cruza.js';
+import { triviaView } from './views/trivia.js';
+import { competirView } from './views/competir.js';
+import { dueloView } from './views/duelo.js';
+import { chatView } from './views/chat.js';
+import { charlaView, avisoDeChat } from './views/charla.js';
+import { triviaMetasView } from './views/trivia-metas.js';
+import { dondeView } from './views/donde.js';
 import { finViajeView } from './views/fin-viaje.js';
+import { camioneroView } from './views/camionero.js';
+import { seguidosView } from './views/seguidos.js';
+import { amigosView } from './views/amigos.js';
+import { bloqueadosView } from './views/bloqueados.js';
+import { partirHash } from './enrutar.js';
+import { rutaA } from './enrutar.js';
 import { createDock } from './dock.js';
 
 /* ---------------------------------------------------------------------------
@@ -93,7 +106,38 @@ const ROUTES = {
   juegos: juegosView,
   viborita: viboritaView,
   cruza: cruzaView,
+  trivia: triviaView,
+  // Competir: la liga, los rankings y los duelos. `competir/<trivia|donde>/<liga|ranking|duelos>`.
+  // Publica: el invitado ve los rankings y la tarjeta de la liga; DUELOS le pide la cuenta (AD-51).
+  competir: competirView,
+
+  // Un duelo, `duelo/<id>`: jugarlo y su resultado. Pide cuenta (NECESITAN_CUENTA): el invitado no
+  // tiene duelos y el servidor no conoce su sesion.
+  duelo: dueloView,
+
+  // El chat de a dos (spec 2026-10-26-lo-social-parte-3-chat): Charlas, `chat`, y una
+  // conversacion, `charla/<id>`. Charlas le muestra al invitado la hoja de cuenta sin pedir nada;
+  // una conversacion pide cuenta (NECESITAN_CUENTA). El zocalo y la fila de MAS son de la Task 10.
+  chat: chatView,
+  charla: charlaView,
+  'trivia-metas': triviaMetasView,
+  donde: dondeView,
   fin: finViajeView,
+
+  // Lo social (spec 2026-10-23-lo-social-parte-1): las dos con argumento en el hash,
+  // `camionero/<alias>[/logros]` y `seguidos/<alias>/siguiendo|seguidores`. Son publicas,
+  // como el perfil de otro: NO van en NECESITAN_CUENTA. Lo que pide cuenta (seguir,
+  // reportar) lo dice cada vista antes de pedir nada.
+  camionero: camioneroView,
+  seguidos: seguidosView,
+
+  // Encontra a tus amigos y `amigos/buscar`. Publica tambien: el invitado busca y abre
+  // perfiles (spec §10); las sugerencias y mandar tu perfil se lo dice la vista.
+  amigos: amigosView,
+
+  // Configuracion -> Bloqueados (parte 3 del chat): los que bloqueaste, con DESBLOQUEAR. Sin cuenta
+  // no hay lista: NECESITAN_CUENTA le muestra la hoja del mono al invitado que llegue por la URL.
+  bloqueados: bloqueadosView,
 
   // Los reportes vigentes cerca: la cara visible de la Fase 5 (v3 §12).
   reportes: reportesView,
@@ -123,14 +167,25 @@ const ROUTES = {
  *
  * El S.O.S. NO esta en esta lista y no puede estarlo: nada de las cuentas ni
  * de la gamificacion puede estorbar un pedido de auxilio.
+ *
+ * Juegos no esta: el invitado ve las tarjetas (spec 2026-10-15 §3), y cada juego
+ * le pide la cuenta al entrar.
  */
 const NECESITAN_CUENTA = {
   perfil: 'perfil',
   carnet: 'perfil',
   camiones: 'perfil',
-  juegos: 'juegos',
   viborita: 'juegos',
-  cruza: 'juegos'
+  cruza: 'juegos',
+  trivia: 'juegos',
+  'trivia-metas': 'juegos',
+  donde: 'juegos',
+  duelo: 'duelos',
+
+  // CHAT del zocalo y una conversacion: el invitado ve la hoja del mono y no se pide nada.
+  chat: 'chat',
+  charla: 'chat',
+  bloqueados: 'chat'
 };
 
 applyTheme();
@@ -152,6 +207,22 @@ function go(name) {
 
 window.addEventListener('hashchange', mount);
 
+/*
+ * Los dos pedidos de la cascara del chat (spec 2026-10-26 §7 y §8).
+ *
+ * - `TN_avisoDeChat({ tipo, charla, numero })`: llego un aviso de FCM con la app abierta. Con esa
+ *   conversacion a la vista, pide lo nuevo en el acto; en otra pantalla, sube el globo de CHAT y
+ *   suena el sonido del chat. Nunca una notificacion del sistema con la app abierta.
+ * - `TN_abrirCharla(id, texto)`: RESPONDER con la sesion vencida abrio la app; va a la
+ *   conversacion con lo escrito en el casillero.
+ */
+window.TN_avisoDeChat = (aviso) => avisoDeChat(aviso);
+window.TN_abrirCharla = (id, texto) => {
+  if (!id) return;
+  dejarBorrador(id, texto);
+  go(rutaA('charla', id));
+};
+
 function mount() {
   teardown?.();
   teardown = null;
@@ -163,9 +234,20 @@ function mount() {
   // encuentra nada. Costo un "Container not found" con la pantalla en blanco.
   swap(host);
 
-  const name = (location.hash || '#mapa').slice(1);
+  // El hash es la pantalla y, despues de cada "/", sus argumentos: `#camionero/ruso_tbf`
+  // monta `camionero` con `args = ['ruso_tbf']`.
+  const { nombre: name, args } = partirHash(location.hash);
 
   estado = estadoDeSesion(prefs, isSignedIn(), new Date());
+
+  // El invitado que pide el login: se le saca el sello para que vuelva a 'nueva' y la puerta
+  // monte el paso 'acceso'. Sin esto 'acceso' no es ruta y caia al mapa (no habia como entrar
+  // con una cuenta existente). La decision es pura y vive en sesion.js.
+  const limpiarInvitado = salidaDeInvitado(estado, name);
+  if (limpiarInvitado) {
+    savePrefs(limpiarInvitado);
+    estado = estadoDeSesion(prefs, isSignedIn(), new Date());
+  }
 
   // UNA sola puerta: si falta un paso de la entrada, se monta ese paso. Las
   // fuentes y el alta son las dos excepciones, porque se llega a ellas DESDE
@@ -194,6 +276,9 @@ function mount() {
   dock.setInvitado(estado.tipo === 'invitado');
   dock.setActive(name);
 
+  // El globo de CHAT se pide la primera vez que se sabe quien sos (al abrir la app y al entrar).
+  if (state.chatNoLeidos === null) refrescarElGloboDeChat();
+
   // Las pantallas que no existen sin cuenta. El invitado no se choca con una
   // pantalla vacia ni con un 401: el mono le dice por que, con el motivo de
   // ESA pantalla, y decide.
@@ -220,7 +305,7 @@ function mount() {
   // `puede` viaja como parametro y no se importa: app.js ya importa las
   // vistas, asi que importarlo al reves seria un ciclo. Ademas deja explicito
   // que una vista no decide sobre permisos, los recibe.
-  teardown = view(host, { go, openDrawer, puede }) ?? null;
+  teardown = view(host, { go, openDrawer, puede, args }) ?? null;
 }
 
 function swap(host) {
@@ -230,6 +315,29 @@ function swap(host) {
 // El zocalo se crea una sola vez y va despues de la vista, o sea abajo.
 const dock = createDock({ go });
 root.append(dock.nodo);
+
+/*
+ * El globo de CHAT (spec 2026-10-26 §11): `state.chatNoLeidos` es de quien lo sepa mejor —la bandeja,
+ * la conversacion y el aviso de FCM lo escriben— y el zocalo solo lo dibuja. Se pide al servidor al
+ * montar la app y cada vez que la app vuelve a estar a la vista; el invitado no pide nada.
+ */
+subscribe((s) => dock.setChatNoLeidos(s.chatNoLeidos));
+
+function refrescarElGloboDeChat() {
+  if (!puede().perfil) {
+    if (state.chatNoLeidos !== null) setState({ chatNoLeidos: null });
+    return;
+  }
+
+  api.chatNoLeidos()
+    .then((r) => { if (r && Number.isFinite(Number(r.total))) setState({ chatNoLeidos: Number(r.total) }); })
+    // Sin red el globo queda como estaba: no es un error que se le muestre a nadie.
+    .catch(() => {});
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !estado.pasoQueFalta) refrescarElGloboDeChat();
+});
 
 /* ---------------------------------------------------------------------------
    Menu lateral
@@ -242,14 +350,14 @@ const MENU = [
   { name: 'camiones', label: 'Mis camiones', icon: 'truck' },
   { name: 'perfil', label: 'Mi perfil', icon: 'user' },
   { name: 'carnet', label: 'Mi carnet', icon: 'carnet' },
-  { name: 'chat', label: 'Chat', icon: 'chat', soon: true },
+  { name: 'chat', label: 'Chat', icon: 'chat' },
   { name: 'configuracion', label: 'Configuración', icon: 'settings' }
 ];
 
 function openDrawer() {
   if (drawerNodes) return;
 
-  const current = (location.hash || '#mapa').slice(1);
+  const current = partirHash(location.hash).nombre;
   const profile = state.profile;
 
   const backdrop = document.createElement('div');
@@ -284,7 +392,7 @@ function openDrawer() {
     <div class="drawer-foot">
       <p class="note-source">
         Datos © colaboradores de OpenStreetMap (ODbL).<br>
-        Restricciones según Ley 2148 de CABA.
+        Restricciones en CABA según la Ley 2148.
       </p>
     </div>
   `;
@@ -430,8 +538,12 @@ function emergencyView(host, { go }) {
       '#call-911': () => call('911'),
       // Con "?": la pantalla tiene dos modos (lista y alta) y cada boton existe
       // en uno solo; sin la marca, wire avisaba por consola en cada dibujo.
-      '#c-agenda?': (event) => desdeLaAgenda(event.currentTarget),
-      '#c-manual?': () => { adding = true; draw(); },
+      '#c-agenda?': (event) => (puede().contactos ? desdeLaAgenda(event.currentTarget) : pedirCuenta()),
+      '#c-manual?': () => {
+        if (!puede().contactos) return pedirCuenta();
+        adding = true;
+        draw();
+      },
       '#c-cancel?': () => { adding = false; draw(); },
       '#c-save?': (event) => guardar(event.currentTarget)
     });
@@ -445,7 +557,23 @@ function emergencyView(host, { go }) {
     }
   }
 
+  /**
+   * El invitado no tiene contactos: en el servidor no existe, y preguntarlos
+   * devolvia un 401 que salia como un cartel "Unauthorized" en la pantalla donde
+   * menos hay que tropezar. Lo que se le ofrece es la cuenta, con el motivo de
+   * esta pantalla (cuenta.js, 'contacto').
+   */
+  async function pedirCuenta() {
+    if (await hojaDeCuenta('contacto')) go('cuenta-nueva');
+  }
+
   async function cargar() {
+    if (!puede().contactos) {
+      loading = false;
+      draw();
+      return;
+    }
+
     try {
       contacts = await api.emergencyContacts();
     } catch (error) {
@@ -565,6 +693,16 @@ function settingsView(host, { go }) {
         ${raw(icon('chevron', 18))}
       </button>
 
+      ${raw(puede().perfil ? `
+      <button class="fila" id="cfg-bloqueados">
+        ${icono('bloqueados', 32)}
+        <div class="grow">
+          <b>Bloqueados</b>
+          <span class="sub">Los camioneros que bloqueaste</span>
+        </div>
+        ${icon('chevron', 18)}
+      </button>` : '')}
+
       <button class="fila" id="cfg-fuentes">
         ${raw(icono('fuentes', 32))}
         <div class="grow">
@@ -587,6 +725,9 @@ function settingsView(host, { go }) {
     // español, y esa es justamente la razon de mostrarla: que se vea que el
     // lugar existe y que los otros tres estan en camino.
     '#cfg-idioma': () => go('idioma'),
+
+    // Con "?": el invitado no tiene la fila.
+    '#cfg-bloqueados?': () => go('bloqueados'),
     '#theme@change': (event) => {
       savePrefs({ theme: event.target.value });
       applyTheme();

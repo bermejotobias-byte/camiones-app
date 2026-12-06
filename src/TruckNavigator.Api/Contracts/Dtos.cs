@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using TruckNavigator.Domain.Juegos;
 using TruckNavigator.Domain.Pois;
 using TruckNavigator.Domain.Progression;
 using TruckNavigator.Domain.Reports;
@@ -9,6 +10,7 @@ using TruckNavigator.Domain.Trips;
 using TruckNavigator.Domain.Trucks;
 using TruckNavigator.Domain.Users;
 using TruckNavigator.Infrastructure.Identity;
+using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Pois;
 using TruckNavigator.Infrastructure.Reports;
 
@@ -180,13 +182,20 @@ public sealed record ContributedDto(DateOnly At, string? ByAlias);
 /// <param name="ForYourTruck">Solo los votos de camiones del tipo del indicado en la consulta; null sin camion.</param>
 /// <param name="YourVote">El voto de quien consulta; null sin sesion o sin voto.</param>
 /// <param name="Contributed">Quien lo aporto; null en lo relevado.</param>
+/// <param name="Destacados">
+/// Cuantos destacaron cada icono de experiencia (<c>atencion</c>, <c>banos</c>...) entre todos los votos,
+/// solo los que tienen al menos uno. Aparte del sello: no cambia lo que la comunidad recomienda.
+/// </param>
+/// <param name="YourHighlights">Los iconos que destacaste; null sin sesion o sin voto.</param>
 public sealed record CommunityDto(
     int Suitable,
     int NotSuitable,
     string Seal,
     CommunityForTruckDto? ForYourTruck,
     string? YourVote,
-    ContributedDto? Contributed)
+    ContributedDto? Contributed,
+    IReadOnlyDictionary<string, int>? Destacados = null,
+    IReadOnlyList<string>? YourHighlights = null)
 {
     public static CommunityDto From(CommunityView view, PointOfInterest poi, string? contributedByAlias) => new(
         view.All.Suitable,
@@ -198,7 +207,9 @@ public sealed record CommunityDto(
         view.YourVote?.ToString(),
         poi.ContributedAt is { } at
             ? new ContributedDto(DateOnly.FromDateTime(at.ToOffset(TimeSpan.FromHours(-3)).DateTime), contributedByAlias)
-            : null);
+            : null,
+        view.Destacados,
+        view.TusDestacados);
 
     /// <summary>Sin votos y sin camion: lo que tiene un lugar del que todavia nadie opino.</summary>
     public static CommunityDto Empty(PointOfInterest poi, string? contributedByAlias) =>
@@ -382,7 +393,13 @@ public sealed record RouteResponse(
     /// bajo que el camion no llega aca porque el motor lo excluye (AD-47).
     /// Campo opcional, para que la app instalada siga leyendo lo de siempre.
     /// </summary>
-    IReadOnlyList<RouteHazardDto>? Hazards = null)
+    IReadOnlyList<RouteHazardDto>? Hazards = null,
+
+    /// <summary>
+    /// Cuanto de la ruta queda en la Ciudad: "toda", "parte" o "nada". Campo
+    /// opcional: si falta se lee "toda", que es lo que la app instalada entiende.
+    /// </summary>
+    string? EnCaba = null)
 {
     /// <summary>
     /// Arma la respuesta a partir de la ruta del dominio. Existe porque la usan
@@ -401,7 +418,13 @@ public sealed record RouteResponse(
         route.HeavyNetworkSharePercent,
         truckName,
         attribution,
-        Hazards: route.Hazards.Select(RouteHazardDto.From).ToList());
+        Hazards: route.Hazards.Select(RouteHazardDto.From).ToList(),
+        EnCaba: route.EnCaba switch
+        {
+            PresenciaEnCaba.Parte => "parte",
+            PresenciaEnCaba.Nada => "nada",
+            _ => "toda"
+        });
 }
 
 public sealed record RouteHazardDto(string Kind, double Metres, string StreetName, int FromPointIndex, int ToPointIndex)
@@ -746,7 +769,11 @@ public sealed record AddedPoiDto(PoiDto Poi, ContributionEarnedDto? Earned);
 
 /// <summary>El voto que se emite: con que camion y que dice.</summary>
 /// <param name="Verdict"><c>Suitable</c> o <c>NotSuitable</c>, en texto, como todo enum del contrato.</param>
-public sealed record VoteRequest(Guid TruckId, string Verdict);
+/// <param name="Destacados">
+/// Los iconos de experiencia que destaca, de los tres que valen para ese tipo de lugar. Sin el campo se
+/// conservan los que ya habia; <c>[]</c> los borra; uno de otro tipo o repetido es un 400.
+/// </param>
+public sealed record VoteRequest(Guid TruckId, string Verdict, IReadOnlyList<string>? Destacados = null);
 
 /// <summary>
 /// Lo que vuelve despues de votar: la ficha ya actualizada y lo que pago —null si
@@ -980,3 +1007,116 @@ public sealed record RecordDeCruzaDto(long Valor, DateTimeOffset Fecha);
 
 /// <summary>Lo que devuelve una partida. Los puntos los calcula el servidor.</summary>
 public sealed record PartidaDeCruzaDto(long Puntos, RecordDeCruzaDto? Record, bool NuevoRecord);
+
+/// <summary>
+/// La respuesta del telefono: la opcion tocada (0 a 3, o -1 si se acabo el tiempo) o el texto
+/// escrito. Uno de los dos. Se valida antes del servicio: un numero que no es opcion no puede
+/// guardarse como tiempo agotado, y un texto vacio o largo no llega al corrector.
+/// </summary>
+public sealed record ResponderTriviaRequest(int? Elegida, string? Texto)
+{
+    public bool TryEnvio(out TriviaEnvio envio, out string? problema)
+    {
+        envio = TriviaEnvio.SinTiempo;
+        problema = null;
+
+        if (Elegida is not null && Texto is not null)
+        {
+            problema = "Va la opcion elegida o el texto escrito, no los dos.";
+            return false;
+        }
+
+        if (Elegida is { } elegida)
+        {
+            if (elegida is < -1 or > 3)
+            {
+                problema = "La opcion elegida va de 0 a 3, o -1 si se acabo el tiempo.";
+                return false;
+            }
+
+            envio = TriviaEnvio.Opcion(elegida);
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(Texto))
+        {
+            problema = "Falta la respuesta: la opcion elegida o el texto escrito.";
+            return false;
+        }
+
+        if (Texto.Trim().Length > Trivia.LargoMaximoEscrito)
+        {
+            problema = $"La respuesta escrita va hasta {Trivia.LargoMaximoEscrito} letras.";
+            return false;
+        }
+
+        envio = TriviaEnvio.Escrito(Texto);
+        return true;
+    }
+}
+
+/// <summary>
+/// JUGAR con la eleccion (spec §4.4): la dificultad (Facil, Intermedio, Dificil o Azar, sin
+/// distinguir mayusculas; sin ella, Azar) y los ids de las categorias (sin ellos, AZAR: todas).
+/// Que las categorias existan lo mira el endpoint contra el banco.
+/// </summary>
+public sealed record EmpezarTriviaRequest(string? Dificultad, IReadOnlyList<string>? Categorias)
+{
+    public bool TryLeer(out TriviaEleccion eleccion, out string? problema)
+    {
+        eleccion = TriviaEleccion.DeFabrica;
+        problema = null;
+        var dificultad = TriviaDificultad.Azar;
+
+        if (Dificultad is not null && !Enum.TryParse(Dificultad, ignoreCase: true, out dificultad))
+        {
+            problema = "La dificultad va Facil, Intermedio, Dificil o Azar.";
+            return false;
+        }
+
+        if (!Enum.IsDefined(dificultad))
+        {
+            problema = "La dificultad va Facil, Intermedio, Dificil o Azar.";
+            return false;
+        }
+
+        eleccion = new TriviaEleccion(dificultad, [.. (Categorias ?? []).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct()]);
+        return true;
+    }
+}
+
+/// <summary>
+/// La respuesta de ¿DONDE ESTOY?: el dia de la foto que el telefono recibio (para que una foto de
+/// ayer confirmada despues de la medianoche no se tome por la de hoy) y donde quedo el pin.
+/// </summary>
+public sealed record ContestarDondeRequest(string? Dia, double? Lat, double? Lon)
+{
+    public bool TryLeer(out DateOnly dia, out double lat, out double lon, out string? problema)
+    {
+        lat = 0;
+        lon = 0;
+        problema = null;
+
+        if (!Juegos.DondeEndpoints.TryDia(Dia, out dia))
+        {
+            problema = "Falta el dia de la foto, con la forma aaaa-mm-dd.";
+            return false;
+        }
+
+        if (Lat is not { } latitud || Lon is not { } longitud)
+        {
+            problema = "Falta donde quedo el pin: la latitud y la longitud.";
+            return false;
+        }
+
+        if (!double.IsFinite(latitud) || latitud is < -90 or > 90 || !double.IsFinite(longitud) || longitud is < -180 or > 180)
+        {
+            problema = "El pin esta fuera del mundo: la latitud va de -90 a 90 y la longitud de -180 a 180.";
+            return false;
+        }
+
+        lat = latitud;
+        lon = longitud;
+        return true;
+    }
+}

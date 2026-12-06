@@ -22,4 +22,15 @@ public interface ITruckRoutingPolicy
     /// 19/09/2026). Un reporte solo, sin validar, nunca llega aca.
     /// </summary>
     CustomModel BuildCustomModel(TruckProfile truck, DateTimeOffset when, IReadOnlyList<RouteBlockade> blockades);
+
+    /// <summary>
+    /// Lo mismo, eligiendo el modelo por donde es el viaje: con todos sus puntos en
+    /// CABA, el de siempre; con alguno afuera, el que penaliza la clase baja fuera
+    /// de la Ciudad (AD-64). Las sobrecargas de arriba son un viaje dentro de CABA.
+    /// </summary>
+    CustomModel BuildCustomModel(
+        TruckProfile truck,
+        DateTimeOffset when,
+        IReadOnlyList<RouteBlockade> blockades,
+        IReadOnlyList<GeoPoint> puntosDelViaje);
 }

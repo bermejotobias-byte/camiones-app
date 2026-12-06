@@ -1,0 +1,31 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Categorias.dc.html": { "h": 844, "title": "Las diez categorías", "w": 390, "x": 2350, "y": 1244 },
+    "Correcto.dc.html": { "h": 844, "title": "Respuesta correcta", "w": 390, "x": 940, "y": 0 },
+    "Fin.dc.html": { "h": 844, "title": "Fin de la partida", "w": 390, "x": 470, "y": 1244 },
+    "Foto.dc.html": { "h": 844, "title": "¿Cuál es? Pregunta con foto", "w": 390, "x": 1880, "y": 0 },
+    "Incorrecto.dc.html": { "h": 844, "title": "Respuesta incorrecta: se pierde una rueda", "w": 390, "x": 1410, "y": 0 },
+    "Main.dc.html": { "h": 844, "title": "Inicio de la trivia", "w": 390, "x": 0, "y": 0 },
+    "Metas.dc.html": { "h": 844, "title": "Metas de la trivia", "w": 390, "x": 1880, "y": 1244 },
+    "Pregunta.dc.html": { "h": 844, "title": "Pregunta", "w": 390, "x": 470, "y": 0 },
+    "Ranking.dc.html": { "h": 844, "title": "Ranking global: ligas semanales", "w": 390, "x": 940, "y": 1244 },
+    "RankingTrivia.dc.html": { "h": 844, "title": "Ranking de la trivia", "w": 390, "x": 1410, "y": 1244 },
+    "Ruedas.dc.html": { "h": 844, "title": "Las ruedas: las vidas", "w": 390, "x": 2820, "y": 1244 },
+    "SinRuedas.dc.html": { "h": 844, "title": "Sin ruedas", "w": 390, "x": 0, "y": 1244 }
+  },
+  "createdOnFiles": { "at": "2026-10-07T15:00:00Z", "v": 1 },
+  "designSystems": [],
+  "launch": { "view": "canvas" },
+  "notes": {
+    "alrededor": { "kind": "title1", "maxW": 3210, "text": "Las ruedas, el final, los dos rankings y las metas", "w": 240, "x": 0, "y": 944 },
+    "partida": { "kind": "title1", "maxW": 2270, "text": "La partida: la mecánica de Preguntados con el lenguaje de la app", "w": 240, "x": 0, "y": -300 }
+  },
+  "order": [
+    "Main.dc.html", "Pregunta.dc.html", "Correcto.dc.html", "Incorrecto.dc.html", "Foto.dc.html",
+    "SinRuedas.dc.html", "Fin.dc.html", "Ranking.dc.html", "RankingTrivia.dc.html", "Metas.dc.html", "Categorias.dc.html", "Ruedas.dc.html"
+  ],
+  "pages": [],
+  "title": "Trivia del camionero"
+}

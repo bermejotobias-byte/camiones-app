@@ -1,0 +1,33 @@
+{
+  "fotos": [
+    {
+      "codigo": "D1",
+      "dia": "2026-10-20",
+      "orden": 1,
+      "provincia": "AR-X",
+      "rutas": [
+        "RN 38"
+      ],
+      "punto": {
+        "lat": -31.24372,
+        "lon": -64.4843
+      },
+      "lugar": "Valle de Punilla, cerca de Cosquin",
+      "parador": null,
+      "archivo": "d01.jpg",
+      "vista": {
+        "yaw": 338,
+        "pitch": -5,
+        "minPitch": -20,
+        "azimut": 338
+      },
+      "credito": {
+        "autor": "Bastian Greshake Tzovaras",
+        "licencia": "CC-BY-SA-4.0",
+        "enlace": "https://api.panoramax.xyz/#focus=pic&pic=7c4b1015-40a3-43b1-af44-1b99ea28260c",
+        "fuente": "Panoramax",
+        "idEnFuente": "7c4b1015-40a3-43b1-af44-1b99ea28260c"
+      }
+    }
+  ]
+}

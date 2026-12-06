@@ -5,12 +5,13 @@ español: escribí código, comentarios, commits y respuestas en español.
 
 ## Qué es
 
-Navegación para camiones en CABA que calcula rutas **según las características físicas y
-regulatorias del vehículo**. La restricción forma parte del cálculo, no es una advertencia
+Navegación para camiones en CABA y en el corredor que baja de Brasil (Misiones, Corrientes, Entre Ríos y hasta el
+AMBA, AD-64) que calcula rutas **según las características físicas y regulatorias del vehículo**. La restricción forma parte del cálculo, no es una advertencia
 posterior: los tramos por los que ese camión no puede circular reciben prioridad cero en el
 custom model de GraphHopper antes de que el algoritmo elija por dónde ir.
 
-Fuente regulatoria: Ley 2148 de CABA (Red de Tránsito Pesado, art. 9.10.1). Mapa base y
+Fuente regulatoria: Ley 2148 de CABA (Red de Tránsito Pesado, art. 9.10.1), **sólo dentro de la Ciudad**; afuera no
+hay Red oficial y la app no cita ninguna norma (L-13). Mapa base y
 ruteo: OpenStreetMap — nunca Google Maps ni Waze. **Para los puntos de interés, desde el
 15/09/2026 Google Maps es referencia de descubrimiento y verificación** (fichas públicas y
 reseñas de conductores), nunca base que se copia: coordenadas de OSM o de un registro
@@ -23,10 +24,10 @@ Ver `docs/data-sources.md`, "Puntos de interés".
 |---|---|
 | `src/TruckNavigator.Domain` | Motor de restricciones, ruteo, POIs y perfiles. **Sin dependencias externas** — mantenerlo así |
 | `src/TruckNavigator.Infrastructure` | EF Core + SQLite, cliente GraphHopper, geocoding (Photon), datasets |
-| `src/TruckNavigator.Api` | ASP.NET Core Minimal API en `:5080` **y la app web en `wwwroot`**. `/api/health`, `/api/auth`, `/api/profile`, `/api/trucks`, `/api/trips`, `/api/places`, `/api/pois` (leer, votar, agregar), `/api/reports` (leer, reportar, sigue ahí / ya no está, cerrar), `/api/progress`, `/api/routes`, `/api/juegos` (los récords de la Viborita y de Cruzá, Mono). Swagger en `/swagger` |
-| `src/TruckNavigator.Mobile` | .NET MAUI Android. **Cáscara**: hospeda la app web de `Api/wwwroot` en un `HybridWebView` y le aporta URL del backend, GPS y discador |
-| `tests/TruckNavigator.UnitTests` | 443 tests: dominio (restricciones, la oferta de rutas, la elegida y sus gálibos, los lugares guardados y los recientes, ruteo, progresión, aptitud de POIs, sello y filtro de la comunidad, patente, fecha de nacimiento, **los reportes de la comunidad**: catálogo, confiabilidad, vencimiento y promoción, reputación y relevancia, abuso, el bloqueo en el custom model, la graduación del lugar, **la Viborita** y **Cruzá, Mono**: puntos y lo posible), la dirección del backend, la política de reintentos, el orden de rutas alternativas, el orden del reparto y los contactos de emergencia. Los de reintentos, reparto y alternativas enlazan archivos de Mobile, que no depende de MAUI a propósito |
-| `tests/TruckNavigator.IntegrationTests` | 267 tests: 15 contra GraphHopper (se saltean solos si no está levantado; dos cubren que el viaje arranca por la ruta elegida y uno que un cierre validado esquiva la cuadra) + 252 sobre datasets, perfiles, camiones, viajes, lugares guardados, paradas del reparto, contactos de emergencia, progresión, carnet, SQLite, los candados del dataset de POIs con el seed por `ManagedByDataset`, los votos y aportes de la comunidad, los reportes (persistencia, crear, votar, leer, los bloqueos, el recorder) y **el límite de tasa** (qué canasta le toca a cada ruta, los números, contra quién se cuenta, y el limitador atacado de verdad hasta que corta) y **el récord de la Viborita** (el primero de la tabla de récords: el primero, no superarlo, igualarlo sin mover la fecha, mejorarlo, una partida sin cajas y lo imposible) y **el de Cruzá, Mono**, que vive al lado sin tocarlo |
+| `src/TruckNavigator.Api` | ASP.NET Core Minimal API en `:5080` **y la app web en `wwwroot`**. `/api/health`, `/api/auth`, `/api/profile`, `/api/trucks`, `/api/trips`, `/api/places`, `/api/pois` (leer, votar con la mano y los íconos de la experiencia —`destacados`—, agregar, y **`GET /api/pois/{id}`**: un lugar con su comunidad; viven en `Api/Pois/PoiEndpoints.cs`), `/api/reports` (leer, reportar, sigue ahí / ya no está, cerrar), `/api/progress`, **`/api/social`** (el perfil público y el tuyo con su pase, las listas de siguiendo y seguidores, los amigos, seguir y dejar de seguir, buscar camioneros, las sugerencias con su descarte, reportar un usuario y **`/api/social/bloqueados`**: listar, bloquear y desbloquear) **y `GET /u/{n.º de socio}`, la página pública del enlace, fuera de `/api`**, `/api/routes`, `/api/juegos` (los récords de la Viborita y de Cruzá, Mono, y la trivia: partida con la elección, respuestas escritas o con opciones a pedido, pistas, ruedas y ranking, y **`/api/juegos/donde`**: ¿DÓNDE ESTOY?, la foto del día con su imagen, la respuesta con el pin, el resultado y el ranking de hoy y de la semana), **los rankings y la liga de cada juego** (`/api/juegos/{juego}/ranking` de día, semana, mes y año, `/api/juegos/{juego}/liga` y los cierres con premio) y **`/api/duelos`** (desafiar, listar, leer, rechazar, cancelar y jugar los duelos de la Trivia y de ¿DÓNDE ESTOY?), **`/api/chat`** (el chat de a dos: la bandeja, el globo de no leídos, invitar, ACEPTAR y AHORA NO, la conversación paginada, mandar texto, ubicación, audio y foto, leído, los archivos sólo para los dos y el aviso que arma la notificación de la cáscara) y **`/api/dispositivos/{token}`** (registrar y borrar el token de FCM del teléfono). Swagger en `/swagger` |
+| `src/TruckNavigator.Mobile` | .NET MAUI Android. **Cáscara**: hospeda la app web de `Api/wwwroot` en un `HybridWebView` y le aporta URL del backend, GPS y discador, **y lo nativo del chat**: los avisos por FCM (la notificación con RESPONDER y MARCAR LEÍDO, o sólo el sonido durante el viaje), la sesión copiada para hablar con la API sin la web abierta (`SesionDeCascara`), grabar el audio y sacar o elegir la foto |
+| `tests/TruckNavigator.UnitTests` | 792 tests: dominio (restricciones, la oferta de rutas, la elegida y sus gálibos, los lugares guardados y los recientes, ruteo, progresión, aptitud de POIs, sello y filtro de la comunidad, patente, fecha de nacimiento, **los reportes de la comunidad**: catálogo, confiabilidad, vencimiento y promoción, reputación y relevancia, abuso, el bloqueo en el custom model, la graduación del lugar, **la Viborita** y **Cruzá, Mono**: puntos y lo posible, y **la trivia**: reglas, ruedas, qué pregunta sale, el ranking, el corrector de lo escrito, la EXP por nivel y forma, la dificultad y las categorías elegidas), la dirección del backend, la política de reintentos, el orden de rutas alternativas, el orden del reparto y los contactos de emergencia, y **¿DÓNDE ESTOY?**: la curva de EXP, la distancia, el día de Buenos Aires y pegar el pin a la ruta más cercana, y **lo social**: seguir (no a uno mismo, amigos en cualquier sentido), el número de socio, qué ve cada uno, normalizar la búsqueda, normalizar el número de un contacto para WhatsApp (con 16 casos en `tests/fixtures/whatsapp-numeros.json`, que también lee la web) y los vecinos de la tabla del ranking. Los de reintentos, reparto y alternativas enlazan archivos de Mobile, que no depende de MAUI a propósito. Y **competir**: los períodos y el orden estricto de los rankings, las franjas y qué grupo de la liga te toca, el premio con 5, el skin y el globo, y los duelos (cómo terminan, quién gana y el sorteo de las fotos). Y **el chat**: la invitación (una por par, las cruzadas, AHORA NO y sus 7 días, el tope de 20), qué puede cada uno con un bloqueo en cada sentido, los límites de cada mensaje, el JPEG sin metadatos, la marca del viaje y el freno del sonido, y la sesión de la cáscara (renovar una vez y reintentar, sin sesión no pedir nada), que enlaza `SesionDeCascara.cs` de Mobile. Y **valorar un lugar**: el catálogo de la experiencia por tipo de lugar (los códigos y su orden, y que uno ajeno al tipo no vale) |
+| `tests/TruckNavigator.IntegrationTests` | 1042 tests: 23 contra GraphHopper (se saltean solos si no está levantado; dos cubren que el viaje arranca por la ruta elegida, uno que un cierre validado esquiva la cuadra, y ocho el corredor: Irigoyen a General Paz por la RN 14, los pares de CABA byte a byte y los puentes por peso) + el resto sobre datasets, perfiles, camiones, viajes, lugares guardados, paradas del reparto, contactos de emergencia, progresión, carnet, SQLite, los candados del dataset de POIs con el seed por `ManagedByDataset`, los votos y aportes de la comunidad, los reportes (persistencia, crear, votar, leer, los bloqueos, el recorder) y **el límite de tasa** (qué canasta le toca a cada ruta, los números, contra quién se cuenta, y el limitador atacado de verdad hasta que corta) y **el récord de la Viborita** (el primero de la tabla de récords: el primero, no superarlo, igualarlo sin mover la fecha, mejorarlo, una partida sin cajas y lo imposible) y **el de Cruzá, Mono**, que vive al lado sin tocarlo y **la trivia**: el banco y sus candados, la partida contra SQLite (ruedas, vencimiento, pago y pinchazo, y dos pedidos sobre la misma pregunta a la vez), que ninguna palabra de la correcta viaje con la pregunta, las metas, el ranking, la elección guardada, las opciones a pedido, lo escrito, las pistas con su cupo, dos pedidos de opciones y escrita a la vez, el ranking por EXP y qué canasta del límite de tasa le toca a sus escrituras y **¿DÓNDE ESTOY?**: el banco y sus candados (5 por día, JPEG 2:1 sin metadatos, el punto sobre cada ruta declarada, tocar el punto exacto es acierto), lo que viaja y lo que no antes de contestar, la imagen que da 404 fuera de día y de orden, contestar una vez, los rechazos con su código, la tabla, el ranking de hoy y de la semana, y que el borrado de desarrollo no existe en Production y **lo social**: las tablas, el contador del número de socio (borrar al más alto no le da su número al próximo, el choque del índice y la migración sobre números cargados fuera de orden), el perfil propio y el ajeno con sesión, sin sesión y por número (sin nombre, patente ni mail de otro, con el mismo pedido del dueño como contraste), las listas paginadas, los amigos, seguir (el tope, el repetido, el choque de la clave con un interceptor), buscar, las sugerencias, reportar, la página pública `/u/` con su escape y su 404, y qué canasta del límite de tasa le toca a cada ruta social, y **competir**: los rankings contra SQLite, entrar a la liga jugando (con la carrera del último lugar provocada por un interceptor), el cierre perezoso con sus premios y la carrera antes del `BEGIN`, desafiar con sus topes, jugar los dos duelos sin que viaje la correcta ni lo del otro antes de terminar, la foto n+1 en 404, el vencimiento, rechazar y cancelar, las fotos de duelo del banco y sus candados, Vos y él, y la canasta de cada ruta, y **el chat**: las tablas y su cascada, Bloquear en cada ruta que lo mira (chat, duelos, seguir, sugerencias) sin delatarse, invitar y contestar (las cruzadas y aceptar mientras el otro bloquea, con interceptor), la bandeja con sus no leídos, mandar cada tipo (el repetido por el id del teléfono no se guarda dos veces), la foto guardada sin metadatos, el archivo de otra charla en 404, leído, el aviso y FCM al log sin credenciales, la API con sus motivos, un refresh ya usado que sigue sirviendo, y la canasta del chat, y **valorar un lugar**: votar con íconos (en el orden del catálogo, sin íconos se conservan, `[]` los borra, uno ajeno o repetido es un 400 sin tocar nada), que cambiar los íconos no paga otra vez, que retirar el voto se los lleva, los conteos de todos los votos y los tuyos sólo con sesión, que el sello y la graduación no se mueven con los íconos, la fila vieja que migra, `GET /api/pois/{id}` y el 400 por HTTP |
 
 Solución: `TruckNavigator.slnx`.
 
@@ -41,14 +42,16 @@ Solución: `TruckNavigator.slnx`.
 
 ```powershell
 cd routing; .\run-graphhopper.ps1              # motor de ruteo en :8989 (1ª vez baja ~450 MB)
-.\data\build-basemap.ps1                       # mapa base vectorial del AMBA (53 MB, no se versiona)
+.\data\build-basemap.ps1                       # mapa base vectorial del rectángulo del servicio (601 MB, no se versiona)
+node --max-old-space-size=4096 data/fetch-red-provincias.mjs  # La Red y los gálibos fuera de CABA, por provincia (sí se versionan)
+node --max-old-space-size=4096 data/puentes.mjs  # Los puentes por peso, pegados a OSM (sí se versionan)
 .\data\fetch-caba-map-layers.ps1               # Red, gálibos y pasos a nivel (sí se versionan)
 .\data\fetch-radares-velocidad.ps1             # Radares de velocidad, dato oficial del GCBA
 .\data\fetch-zonas-riesgo.ps1                  # Zonas peligrosas, del mapa comunitario del AMBA
 .\data\cortar-mascota.ps1                      # Corta las hojas de la mascota en un PNG por pose
 dotnet run --project src/TruckNavigator.Api    # backend + web en :5080, migra y siembra al arrancar
-dotnet test                                    # 710 tests (.NET)
-node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa que no se rompe** (el agua, el reintento de tiles, el respaldo), avisos de ruta, el estilo del mapa, **la Red** (el cromo, el destello, los nombres, el contraste medido desde app.css), piezas, pantalla del viaje (banda, hoja, globos, aviso, vista general, reanudar, el cierre), tarjetas, lista y detalles de ruta, busqueda, lugares (capa, ficha, voto y aportar), reportes (catalogo, edad, sentido, pines, hojas, avisos, vibracion, freno de la red, la lista en vivo), hoja de capas, flecha de maniobra, agenda, mascota e insignias, **la entrada** (estado de sesion, pasos, idiomas, terminos, camion del invitado, hojas de cuenta), **la Viborita TBF** (motor, dibujos, pantallas), **Cruzá, Mono** (reglas, el mundo sin fin y sus garantías, motor, sprites, vehículos, escenario, pantallas), el vocabulario y los iconos
+dotnet test                                    # 1834 tests (.NET)
+node --test "tests/web/*.test.mjs"             # 3527 tests: guiado, **lo que encontró el teléfono con un viaje de 1260 km** (la distancia, el lienzo que no se redimensiona, la lista de rutas, la píldora y la flecha, buscar sin geocoder, Tu ubicación, mismo lugar, mañana y los avisos del mapa), **el mapa que no se rompe** (el agua, el reintento de tiles, el respaldo), avisos de ruta, el estilo del mapa, **la Red** (el cromo, el destello, los nombres, el contraste medido desde app.css), piezas, pantalla del viaje (banda, hoja, globos, aviso, vista general, reanudar, el cierre), tarjetas, lista y detalles de ruta, busqueda, lugares (capa, ficha, voto y aportar), reportes (catalogo, edad, sentido, pines, hojas, avisos, vibracion, freno de la red, la lista en vivo), hoja de capas, flecha de maniobra, agenda, mascota e insignias, **la entrada** (estado de sesion, pasos, idiomas, terminos, camion del invitado, hojas de cuenta), **la Viborita TBF** (motor, dibujos, pantallas), **Cruzá, Mono** (reglas, el mundo sin fin y sus garantías, motor, sprites, vehículos, escenario, pantallas), **la trivia** (reglas, ruedas con su reloj, pantallas, el casillero, las opciones a pedido y las pistas, ranking y metas, el CSS contra el prototipo), **Juegos** (las tarjetas, los pilotos de los fondos, el CSS contra el prototipo), **¿DÓNDE ESTOY?** (las reglas, el visor 360, el mapa de la provincia y sus datos, la vista, las cuatro pantallas y el script de las fotos), **lo social** (el pase colgado y su CSS, las pantallas del perfil, los logros, las listas y reportar, compartir con el QR leído por un lector propio, WhatsApp, y Encontrá a tus amigos con Buscar y la invitación desde un contacto), **competir** (la liga, el ranking, los duelos, desafiar y jugarlos, el aviso al terminar, el premio de la semana, las insignias en Logros, que lo del otro no se dibuje antes de terminar, y el CSS contra el lienzo), **el chat** (las reglas, las pantallas y su CSS contra el boceto, el cliente de la API con el multipart y el 401, la bandeja y la conversación con su consulta y su freno, el casillero que no se redibuja, CONVERSAR y Bloqueados, el zócalo de cinco con su globo, los puentes con la cáscara y el sonido, abrir la charla que borra su aviso), **valorar un lugar** (el catálogo contra `PoiExperiencia.cs`, la mano y los íconos, la ficha que sube y se arrastra, el pin elegido, las paradas contadas con posiciones, la hoja de llegada, las tarjetas de *Paraste en…* y que las dos salidas que llegan piden después de apagar la navegación), el vocabulario y los iconos
 .\build-apk.ps1 -Push                          # APK de Release + copia a Descargas por adb
 .\demo-up.ps1                                  # GraphHopper + API + túnel Cloudflare (HTTPS público)
 .\demo-down.ps1                                # baja todo lo anterior
@@ -64,6 +67,43 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
   bloqueado (la recomendada bloqueada es un 422), el evaluador imita al motor en
   `max_weight_except`, el radar tiene que ser de la calle por la que se va, y
   **no se rutea por ejes** porque no hay dato. Ver AD-47.
+- **La mano es el apto de siempre, y los íconos de la experiencia no tocan el sello** (AD-63). La mano
+  arriba / abajo ES `Suitable` / `NotSuitable`: alimenta el sello, los votos de camiones como el tuyo y la
+  graduación del lugar aportado, y paga 2 EXP una vez por lugar. Los tres íconos de cada tipo de lugar
+  (`PoiExperiencia`, en el dominio; la web lo lee en `mapa/valorar.js` y un test compara los dos archivos)
+  viajan **con el voto**, no existen sin él, no pagan nada y no entran en ningún sello. **Sin `destacados` en el
+  PUT se conservan los que había; `[]` los borra; retirar el voto se los lleva**: la app instalada no los
+  manda y no puede borrárselos a nadie al cambiar la mano. Los conteos son de todos los votos, con la mano
+  arriba o abajo (la comida puede ser buena aunque el camión no entre). La ficha y las tarjetas mandan `destacados`
+  sólo al tocar un ícono (al tocar la mano, **nunca**); la hoja de llegada manda la mano y la lista juntas al tocar LISTO.
+- **La valoración al terminar el viaje nunca sube durante la navegación y cubre las DOS salidas que
+  llegan** (AD-63, `mapa/llegada.js`). `arrive()` y *Llegué* (`closeTrip(…, true)`) apagan la navegación,
+  cierran el viaje y **recién entonces** suben la hoja *Llegaste a…*; la pantalla del final espera a LISTO o
+  *Ahora no*. `valorarAlTerminar` apaga la navegación por su cuenta si algún camino llegara con el guiado
+  prendido, y si el servidor no cerró el viaje la hoja sube igual (el voto no depende de eso). `navigate.js`
+  no corre en node (monta MapLibre), así que **el orden se fija leyendo su código** en
+  `valorar-llegada.test.mjs`; todo lo demás se prueba con dependencias inyectadas sobre `dom-falso.mjs`.
+  Mientras la hoja está arriba la pantalla está en el estado `llegada`: `drawSheet` no dibuja y un pin sólo se
+  nombra, porque cualquiera de las dos le sacaría el nodo. Al invitado no se le pide nada, en ninguna de las
+  tres salidas.
+- **Las paradas se cuentan en el teléfono, por viaje, y una lectura suelta no las parte** (AD-63,
+  `mapa/paradas.js`). 5 minutos a 60 m o menos de un lugar de la app, con las posiciones del GPS del viaje;
+  **un candidato se corta sólo con DOS posiciones seguidas lejos** (el GPS salta: una a 300 m en medio de una
+  parada de veinte minutos no puede dejarla en dos que no llegan a cinco), el tiempo va hasta la última
+  lectura cerca y los lugares a 60 m del origen no cuentan. Se guardan en `localStorage` (`tn.paradas.<viaje>`,
+  sólo `{poiId, desdeMs, minutos}`, 20 como tope, siempre con try/catch) para que sobrevivan a retomar el
+  viaje con `/api/trips/active`; con una parada abierta se escribe cada 30 s y no cada segundo. Se **olvidan al
+  mostrarlas**, no al votarlas. Los lugares salen de un `api.pois` de TODAS las categorías (no de los que el
+  mapa tiene prendidos), y antes de pedir se lee el voto en el servidor: si ese pedido falla o tarda 4 s, se
+  pide igual. *Ahora no* vale 7 días (`tn.valorar.ahora-no`). El destino que viene de un pin lleva `poiId`; el
+  de una dirección se reconoce a 60 m, y al retomar el viaje sólo queda esa segunda forma.
+- **La ficha del lugar dibuja siempre la entera, y la hoja la recorta en alto** (AD-63,
+  `mapa/hoja-arrastrable.js` y `mapa/ficha.js`): arrastrar sólo revela, no redibuja, y por eso el aire de
+  abajo va dentro de cada parte (`.gps-ficha-medio`, `.gps-ficha-resto`) y no en la hoja: a medias la hoja se
+  corta justo al final de la primera y con el relleno afuera asomaba el principio de la segunda. El nodo
+  es el mismo `#sheet` de siempre, así que **Ir** cierra sin animar (`cerrarYa`) o el cierre tardío pisaría
+  la ruta que se está armando. **Guardar no está**: los lugares guardados son sólo Casa y Depósito, y uno más
+  pide cambiar ese modelo. Compartir manda un enlace de openstreetmap.org, nunca de Google.
 - **Los votos y los lugares que aporta la comunidad NUNCA tocan lo verificado.** El sello
   comunitario viaja en el bloque `community` del `PoiDto`, aparte de `verificationLevel` y
   de los cuatro `suitableFor…`; un lugar aportado nace `NotConfirmed` con
@@ -91,8 +131,8 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
   que había viaje y la interfaz decía que no. Lo encontró la verificación de punta a
   punta, no un test.
 - **El límite de tasa mide por canasta, y detrás del proxy se le cree a la ÚLTIMA IP**
-  (AD-50, `Api/RateLimiting/`). Seis canastas con su número —cuentas 10 por minuto y
-  30 por hora, búsqueda 40, ruteo 20, reparto 6, escritura 40, lectura 300—, porque
+  (AD-50, `Api/RateLimiting/`). Ocho canastas con su número —cuentas 10 por minuto y
+  30 por hora, búsqueda 40, ruteo 20, reparto 6, escritura 40, **trivia 60**, **chat 120** (leer y escribir: la consulta de la conversación abierta), lectura 300—, porque
   quien abusa de una cosa tiene que seguir usando las demás: hay un test que dice que
   quemar el ruteo no te deja sin mapa. **El número de lectura se midió, no se**
   **adivinó**: arrastrando el mapa cada 1,1 s la app manda 37 pedidos por minuto y el
@@ -102,9 +142,195 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
   que creerle a la primera es dejar que cualquiera elija su canasta; sin proxy adelante
   la cabecera se ignora entera (`RateLimit:TrustForwardedFor`, apagado de fábrica).
   Lo que no es `/api` no se mide —los tiles son cientos de pedidos de rango por
-  pantalla— y `UseRateLimiter` va **después** de `UseAuthentication`, para que un
+  pantalla—, **salvo `/u/<n.º>`, la página pública de un perfil** (AD-60): se sirve sin
+  sesión y con datos de un camionero, y recorrer `/u/1`, `/u/2`… levanta a todos los
+  socios, así que va por IP a la canasta de lectura. Y `UseRateLimiter` va **después** de `UseAuthentication`, para que un
   pedido con sesión cuente contra el camionero y no contra una IP que en el teléfono
   cambia. Queda apagado en Development.
+- **La correcta de la trivia nunca viaja antes de contestar, y salir no salva una rueda**
+  (AD-57). El servidor guarda el orden de las opciones de cada pregunta dada; el teléfono manda
+  la que tocó. Una pregunta sin respuesta vence a los 30 s más 3 de gracia (+15 si se piden las opciones) y se resuelve como tiempo agotado en
+  el próximo pedido; salir con la cruz o cerrar la app con una en pantalla cuenta igual. Un test
+  fija los campos de `TriviaPreguntaVista` (desde la v2 también `Escribible`, `Opciones`,
+  `Pistas`, `PistasDadas`, `PistasHoy` y `VenceAt`): si se agrega uno, el test lo frena hasta
+  mirarlo.
+  **Pero los nombres no alcanzan: la fuga estaba en los valores.** Las fotos se llamaban como
+  la correcta (`v02-ford-falcon.jpg`), el origen era la página de Commons con el modelo y el
+  autor de V1 era *"Torino 380"*, pintado debajo de la pregunta. Hoy se llaman `v01.jpg` a
+  `v21.jpg`, la pregunta lleva **sólo la url** y **el crédito viaja después de contestar**
+  (`TriviaResultado.credito`). El candado de verdad recorre el banco real y exige que ninguna
+  palabra de la correcta viaje fuera de las opciones. **Y una pregunta se contesta UNA vez**:
+  `RespondidaAt` es token de concurrencia, porque la opción y la cruz (atrás con la red lenta)
+  llegaban a la vez y una pagaba mientras la otra pinchaba; la web además encadena la salida
+  al pedido que está viajando. Una pregunta dada en una partida ya cerrada no pincha ni paga.
+  **La EXP de la trivia es propia de la trivia** (16/10/2026): vive en `TriviaRespuesta.Exp`, de
+  ahí la suman el ranking, el final y lo de hoy, y **no entra al libro general ni al nivel**; sus
+  metas desbloquean skins con cero de EXP (`ExperienceScale.ForTier`). Sumar el libro para saber
+  la EXP de la trivia da mal: los asientos nuevos van en cero y los de antes del ajuste quedaron.
+  **Las fotos de *¿Cuál es?* no necesitan licencia, pero sí ser del modelo de la correcta**: el
+  candado exige que `foto.modelo` empiece con la correcta, y eso lo escribe alguien que miró la
+  foto. **Y se tapan las marcas y los modelos que se lean en ella** (parches del color de
+  alrededor): con el logo a la vista la pregunta deja de ser *cuál es* por la forma. Dos más que
+  salieron de la verificación: un `JUGAR` repetido con una partida abierta sin respuestas la
+  devuelve, no la cierra (si no, un doble toque pincha una rueda por una pregunta que nunca se
+  vio), y **el invitado no pide sus contactos de emergencia**, porque el servidor no conoce su
+  sesión y el S.O.S. de Emergencia le daba 401.
+  **Desde la v2 (AD-58) tampoco viajan las opciones —hasta que se piden— ni las aceptadas —nunca—
+  ni una pista —hasta que se pide—**: con las opciones en el tráfico se podía escribir la correcta y
+  cobrar el doble. **Desde el 16/10/2026 toda pregunta se escribe primero** (`Escribible` siempre
+  `true`), y en las de ¿Cuál es? vale el modelo sin la marca. **Pistas y opciones se excluyen**: con
+  una pista, las opciones son un 400; con las opciones, la pista es `con-opciones` sin gastar cupo.
+  `OpcionesAt` es token de concurrencia, la exclusión la garantiza un UPDATE condicional sobre
+  `PistasPedidas` (la pista lo sube sólo con `OpcionesAt` nulo; las opciones salen sólo con él en
+  cero), y el cupo de tres pistas por día lo garantizan dos índices únicos, no una consulta previa.
+  **Guardar, mirar y deshacer no es exclusión**: en el medio otro pedido ve lo que no debía. Y **el casillero no se redibuja mientras se
+  escribe**: una redibujada cierra el teclado de Android y pierde lo escrito; la pista cambia sólo
+  su lugar y los botones, y tocar PISTA no le saca el foco.
+- **La fuga de ¿DÓNDE ESTOY? está en los valores, y en los archivos** (AD-59). Antes de contestar la
+  foto no viaja ni la ruta, ni el punto, ni el lugar, ni el parador, ni el crédito, ni el id de
+  Panoramax (con él la API pública devuelve la posición). **Las imágenes no tienen metadatos** —se les
+  borra todo APP1 a APP15 y COM, que es donde está el GPS—, se llaman `dNN.jpg`, viven **fuera de
+  `wwwroot`** y la API sólo da **las de hoy y en orden**: la url lleva el día y la foto n+1 es 404
+  hasta contestar la n. Contestar también lleva el día. Un test abre cada JPEG del banco real. Una foto
+  nueva se mira y se aprueba en la página de revisión (`data/donde/fotos.mjs`): no entra sola.
+- **El número de socio sale de un contador que sólo sube, no de `MAX + 1`** (AD-60,
+  `ContadorDeSocios`). Con `MAX + 1`, borrar la cuenta del socio más alto le daba su número
+  —y su `/u/<n>` y su QR ya compartidos— al próximo que se registrara; hay un test que lo fija.
+  El número se pide con un upsert con `RETURNING` **dentro de la transacción que guarda el
+  perfil**, así que un alta que falla no lo gasta. Y **el enlace va por número, no por alias**:
+  el alias se puede cambiar y un QR impreso no.
+- **Lo social: lo que viaja de otro es el alias y el modelo de su camión, nada más.** Ni nombre
+  completo, ni patente, ni mail, ni nacimiento, ni teléfono. **El test de privacidad no puede mirar
+  el JSON crudo**: System.Text.Json escapa las tildes y un `Contains("Tobías")` pasa siempre; se
+  recorren los valores ya leídos, con un nombre ASCII, y el mismo pedido con la sesión del dueño
+  tiene que encontrarlos (si no, el test es vacuo). La web tampoco dibuja la patente si no `esVos`.
+- **`Social` es un nombre ambiguo desde `Infrastructure.*`**: dentro de
+  `TruckNavigator.Infrastructure` resuelve al **espacio de nombres** `…Infrastructure.Social` y no a
+  la clase de reglas de `Domain.Social`. Va con alias: `using ReglasSociales =
+  TruckNavigator.Domain.Social.Social;` (así está en `AppDbContext` y `PerfilSocialReader`). Un
+  `Social` suelto compila hasta que alguien escribe `Social.TopeDeSeguidos` y el error habla de otra cosa.
+- **`Competir` es el mismo nombre ambiguo que `Social`** (AD-61): desde `Infrastructure.*` resuelve
+  al espacio de nombres `…Infrastructure.Competir`. Las reglas van con alias: `using ReglasDeCompetir =
+  TruckNavigator.Domain.Competir.Competir;`. **Y `Chat` también** (AD-62): `using ReglasDeChat =
+  TruckNavigator.Domain.Chat.Chat;`, en la API, en Infrastructure y en la cáscara.
+- **Un duelo no escribe en `TriviaRespuesta` ni en `DondeRespuesta`, nunca** (AD-61): tiene sus tablas
+  (`DueloPreguntas`, `DueloFotos`). Si escribiera ahí, cada lector que suma esas tablas —el ranking, la
+  liga, lo de hoy, la racha— tendría que acordarse de excluirlo, y el primero que se olvidara lo metería
+  en la liga, que el usuario pidió que no lo sume.
+- **La liga se cierra sola, pero sólo cuando alguien la pide**: no hay tareas en segundo plano. Leer la
+  liga, los cierres sin ver o **un perfil** (`PerfilSocialReader` cierra lo pendiente si recibe
+  `LigaService`) cierra las semanas vencidas. Cada grupo se cierra en una transacción, que en SQLite
+  es **de escritura inmediata**: un segundo cierre espera su turno, así que un interceptor de
+  `SaveChanges` sólo cuelga 30 s en `database is locked`. La carrera real es **entre listar y abrir la
+  transacción**, y se prueba con un `DbTransactionInterceptor` que cierra el grupo antes del `BEGIN`.
+- **Una ruta literal le gana a una con parámetro**: `GET /api/juegos/{juego}/ranking` nunca habría
+  atendido a la Trivia ni a ¿DÓNDE ESTOY? con los literales viejos al lado. Se quitaron, y la ruta del
+  parámetro atiende también las formas viejas que pide la app instalada (`vista=` de la trivia,
+  `periodo=hoy` de ¿DÓNDE ESTOY?). Al agregar una ruta con parámetro, buscar los literales que la tapan.
+- **El final de la trivia y el de ¿DÓNDE ESTOY? llevan `liga` como campo OPCIONAL**: la app instalada no
+  lo conoce y tiene que seguir andando. Para decir *"entraste a la liga"* el servidor no adivina por la
+  EXP en cero —una respuesta de 0 también hace entrar—: `PuestoAsync` recibe `jugadaDesde`, el inicio
+  de la partida o del día, y mira si ya estabas antes.
+- **Con `Donde__Hoy` fijado, el reloj de la liga de ¿DÓNDE ESTOY? dice "cierra en menos de 1 min"**: la
+  semana sale del día fijado y el "ahora" del reloj de verdad. Es sólo de desarrollo; para ver el
+  premio se fija el lunes siguiente y se reinicia la API (el cierre corre en el primer pedido).
+- **El verde de una comparación es de lo correcto, no del empate.** El resultado de un duelo pintaba
+  en verde el mejor de cada fila *"y los dos si empatan"*, y dos **✗ 0** salían verdes como si fueran
+  aciertos. Hoy un cero nunca es verde. Lo encontró la verificación en el navegador, no un test.
+- **Un test de carrera con `Task.WhenAll` no prueba nada sin un interceptor.** Dos altas o dos
+  SEGUIR "a la vez" desde dos contextos **pasan aunque se apague el manejo del choque**: los hilos no
+  llegan a chocar (medido con el reintento en 1 y con el choque de la clave cambiado). La carrera se
+  provoca en el orden exacto con un `SaveChangesInterceptor` que guarda la misma fila desde otro
+  contexto justo antes del `SaveChanges`; ese sí falla al romper el código. Los `WhenAll` quedan como
+  humo, no como garantía.
+- **Los reportes de usuarios no tienen quién los lea, y el chat tampoco tiene moderación** (L-12,
+  `docs/data-sources.md`): REPORTAR USUARIO guarda la fila y nada más, sin panel, cola ni acción
+  automática, y el chat de a dos (AD-62) no filtra palabras ni fotos. Lo que lo acota es la invitación
+  (no llega nada hasta ACEPTAR), AHORA NO con sus 7 días, el tope de 20 invitaciones y **BLOQUEAR**,
+  que llegó con la parte 3. **Antes de los grupos (parte 4) hay que volver a esto**: en un grupo no hay
+  invitación que frene. No vender ningún botón como moderación.
+- **Bloquear no se delata** (AD-62, spec §10). Al bloqueado nunca le llega un error distinto: sus
+  mensajes se guardan con `Oculto` y le salen con ✓ para siempre, su invitación queda *Esperando*, su
+  desafío da `sin-camionero` como un alias que no existe y su SEGUIR no hace nada visible. `no-se-puede`
+  es sólo para quien bloqueó, y es **404** a propósito: se parece a lo que no existe. Lo oculto sigue
+  oculto al desbloquear, y **ningún lector lo cuenta** —ni la conversación, ni los no leídos, ni el
+  globo, ni el aviso de la cáscara—: un lector nuevo que sume `MensajesDeChat` tiene que filtrar `Oculto`
+  o delata el bloqueo con un número. **Y la invitación pendiente no se borra si la mandó el bloqueado**: se
+  cierra como un AHORA NO (`Rechazada`); si desapareciera, su fila *Esperando* se iría de su bandeja y su
+  CONVERSAR cambiaría, que es la única señal que le llegaría sin buscarla. Sólo se borra la que mandó quien
+  bloquea. Por la misma razón **AHORA NO y "sin contestar" son una sola cosa para quien invita**: un solo
+  motivo (`ya-invitaste`) y el mismo CONVERSAR (*Invitación enviada*) hasta los 7 días de mandada, cuando
+  los dos vuelven a ofrecer invitar y reenviar es un recordatorio que le llega de nuevo al otro (decisión
+  del usuario del 30/10/2026). Aceptar justo cuando el otro bloquea es un 404, no un 500.
+- **Por FCM viajan sólo ids, y la cáscara pide el contenido** (AD-62). El mensaje de FCM es de DATOS
+  con `tipo`, `charla` y `numero` (`AvisadorFcm.Datos`, fijado por test): nunca el texto, el alias ni
+  una ubicación, porque pasa por Google. La cáscara lo recibe en `AvisosDeChat`, pide
+  `GET /api/chat/{id}/aviso` con **su copia de la sesión** (`SesionDeCascara`, en `SecureStorage`, que
+  la web le pasa en cada guardado y le saca al salir) y arma la notificación ella misma; si el pedido
+  falla, dice *Mensaje nuevo* sin más; un 404 (ya leído) saca la que había, y abrir la charla también
+  (el puente `chatAbierta`, al montar y al volver a primer plano). La web y la cáscara
+  renuevan cada una su copia: **un refresh ya usado sigue sirviendo** (hay un test), así que no se pisan.
+- **La marca del viaje, y ante la duda callar** (AD-62, spec §7). Durante un viaje un mensaje **sólo
+  suena** (`chat.wav`, 10 s entre sonidos, respetando el modo silencio): ninguna notificación. "Hay
+  viaje" es una marca en `Preferences` que la web pone al arrancar o retomar y saca en **las dos
+  salidas** (`closeTrip` y `arrive`), **o** el servicio de GPS vivo; vence sola a las 12 h. Va en
+  `Preferences` y no en memoria porque FCM despierta un proceso que Android pudo matar en medio del
+  viaje. Las reglas son `Chat.CallarPorViaje` y `Chat.PuedeSonar` del dominio, que Mobile referencia
+  desde el MVP: se llaman, no se copian.
+- **Los archivos del chat viven en la base, no en disco** (`ArchivosDeChat`, con sus bytes): fuera de
+  `wwwroot`, se sirven sólo a los dos de la charla con sesión, la url es un id que no dice nada, y borrar
+  la cuenta se los lleva en cascada con la charla. La foto se limpia **otra vez** en el servidor
+  (`JpegSinMetadatos`): el teléfono la re-codifica sin EXIF, pero no se le cree.
+- **El casillero de la conversación no se redibuja mientras se escribe** (la trampa de la trivia): la
+  consulta de cada pocos segundos agrega burbujas sin tocar el pie, porque una redibujada cierra el
+  teclado de Android y pierde lo escrito. Hay un test que lo fija. Lo mismo la bandeja: sólo se redibuja
+  si cambió, porque reemplazaba el botón ACEPTAR bajo el dedo.
+- **El verde es semántico y no va en el zócalo.** El dibujo de CHAT salió verde y volvió al celeste del
+  boceto (`#35b8e8`), aunque GPS también sea celeste: el verde y el rojo son de lo correcto y del
+  peligro (skill de diseño §10). `dock.test.mjs` exige que ningún dibujo del zócalo use esos dos. El
+  rojo quedó sólo en la fila del S.O.S. de MÁS y en el globo de no leídos.
+- **Una acción de una notificación no puede abrir la app** (Android 12+, el "trampolín"): RESPONDER va
+  a un `BroadcastReceiver`, y desde ahí `StartActivity` está bloqueado. Si no se pudo mandar (sesión
+  vencida o sin red), la notificación pasa a decir *No se mandó tu respuesta* y **tocarla** abre la
+  conversación con lo escrito (`TN_abrirCharla(id, texto)`). Los `PendingIntent` son inmutables salvo el
+  de RESPONDER, que con `FLAG_IMMUTABLE` llega sin lo tipeado, y cada uno lleva la charla en el dato del
+  Intent: los extras no distinguen dos `PendingIntent` y una notificación abriría la charla de otra.
+- **`google-services.json` vive FUERA del repo** (`%LOCALAPPDATA%\TruckNavigator\`, junto a la clave de
+  firma) y el csproj lo incluye **sólo si existe**: sin él la app compila y anda, sin avisos, y `adb
+  logcat -s Cascara` dice `avisos: sin firebase`. `build-apk.ps1` avisa si falta. El sonido del canal es
+  `res/raw/chat.wav`, el mismo archivo de `Resources/Raw` enlazado como `AndroidResource`: un
+  `MauiAsset` va a los assets, y `android.resource://` no llega ahí. **Un canal es inmutable**: cambiarle
+  el sonido es crear otro con otro id.
+- **`Xamarin.Firebase.Messaging` va en 125.0.1.2, no en la última**: la 125.1.x sube `Basement` y
+  arrastra AndroidX (Fragment 1.9, Lifecycle 2.11) por encima de lo que fija MAUI. La 125.0.1.2 usa el
+  mismo `Basement` 118.10.0.1 que ya estaba y no mueve ningún paquete existente (comparado con
+  `project.assets.json`). Subirla es una decisión, con el APK probado en el teléfono.
+- **La cifra, la lista y la búsqueda de lo social cuentan lo mismo: sólo cuentas con alias.** Si
+  Siguiendo dijera 5 y la lista mostrara 4, el número y la pantalla se contradirían. Una cuenta sin alias
+  no existe para lo social: ni seguidores, ni amigos en común, ni sugerencia, ni `/u/`.
+- **El QR no se le cree a la biblioteca.** `qrcode-generator` 1.4.4 (MIT, `wwwroot/vendor/qrcode/`)
+  genera la matriz, pero los tests la decodifican con un lector propio (`tests/web/qr-leer.mjs`: formato,
+  máscara, bloques y que los síndromes de Reed-Solomon den cero) sobre **lo que dibuja la hoja**, y miden
+  cuánto tapa la inicial del centro contra la corrección H de cada bloque. Cambiar de biblioteca, de
+  corrección o del tamaño del centro rompe tests, que es lo que tienen que hacer.
+- **Los pedidos de la cáscara `openExternal` y `shareText` dejan log antes y después** (`adb logcat
+  -s Cascara`: "afuera: …" y "compartir: …"), como el discador (AD-43), y no preguntan con
+  `ResolveActivity`. El log de WhatsApp dice el host y **nunca el `wa.me/<número>`**: el número de un
+  contacto no sale del teléfono. Probados por el usuario en el teléfono el 24/10/2026.
+- **Los datos de prueba de la web toman su forma de los records de C#, no de la cabeza**
+  (`tests/web/social-datos.mjs` lee `PerfilSocial`, `PerfilEnLista`, `Sugerencia` y el `enum
+  MotivoDeSugerencia`): un campo que el servidor agrega o cambia rompe el test de la web en vez de
+  aparecer en el teléfono. Mismo remedio que la trampa del recuadro de los reportes.
+- **Con la API corriendo, `dotnet test` choca con sus binarios**: va con `dotnet test
+  --artifacts-path obj/artefactos-social` y se borra la carpeta al terminar. Con GraphHopper
+  levantado los 23 de ruteo corren; sin él se saltean solos y el total sigue siendo 1834.
+- **La herramienta `zoom` del navegador del panel manda toques reales en emulación táctil.** En una
+  pantalla con un mapa, `zoom` mueve el mapa y pone pines, aunque parezca que sólo mira de cerca.
+  Para ver ¿DÓNDE ESTOY? de cerca, capturar con `screenshot`.
+- **Los 15 MB del mapa de ¿DÓNDE ESTOY? no entran al APK** (`Exclude` del `MauiAsset` en el
+  csproj de Mobile): el teléfono los pide al backend con `currentApiBase()`. Un `fetch` relativo
+  anda en el navegador, que los sirve desde `wwwroot`, y no encuentra nada adentro del WebView. El
+  servidor lee los mismos archivos para pegar el pin, así que la simplificación a 10 m es contrato.
 - **Los reportes de la comunidad se reportan SÓLO en la posición GPS, y un reporte solo
   nunca toca la ruta** (AD-49, `docs/reportes.md`). Sólo *calle cerrada* y *gálibo bajo*
   **validados** (2 confirmaciones ajenas y confiabilidad 70) entran al cálculo, como
@@ -194,9 +420,9 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
   que ese default está muerto salvo que se regenere con `demo-up.ps1`.
 - **HTTP plano desde el teléfono** está habilitado sólo para la IP de desarrollo, en
   `Platforms/Android/Resources/xml/network_security_config.xml`.
-- **El mapa base es un archivo propio**: `routing/amba.pmtiles`, generado por
+- **El mapa base es un archivo propio**: `routing/servicio.pmtiles`, generado por
   `data/build-basemap.ps1` y servido bajo `/tiles`. **No se versiona ni entra en el APK**
-  (53 MB). Si falta, el mapa cae al raster de OSM con un aviso en consola. Los valores de
+  (601 MB, el rectángulo `-61, -35.2, -53.5, -25.4` a zoom 15). Si falta, el mapa cae al raster de OSM con un aviso en consola. Los valores de
   `kind` del esquema hay que verificarlos, no suponerlos: no existe `medium_road`. Ver AD-26.
 - **Un tile del mapa base que falla NO se vuelve a pedir solo, y la caché de PMTiles de
   fábrica guarda la falla** (AD-54, medido el 03/10/2026). `SharedPromiseCache` guarda el
@@ -597,9 +823,57 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
   sólo da lunares más grandes. El script rellena cada zona con puntos cada 60 m y los
   publica en **un solo MultiPoint** — la envoltura de miles de features pesa más que las
   coordenadas. El difuminado además evita prometer un borde exacto que este dato no tiene.
-- **Fuera de CABA el mapa calla y ese silencio miente (L-11).** Ninguna capa propia existe
-  pasando la General Paz o el Riachuelo, y la app no lo dice: Dock Sud se ve igual que un
-  barrio sin registros. Sube de prioridad cuando se sume el AMBA.
+- **Fuera de CABA hay dos modelos, y un viaje con un solo punto afuera ya es el otro** (AD-64). Con todos los
+  puntos dentro del polígono el custom model es **byte a byte** el de siempre (hay un test sobre 91 pares), con la Red a
+  0,03 y la Ley 2148 citada. Con uno afuera, la Red a 0,03 sólo vale adentro (`in_caba`) y afuera la clase baja va a
+  0,3: es regla de producto, no norma, y **ningún hallazgo de afuera cita la ley** (`LocalStretch`, amarillo igual). `enCaba`
+  (`toda`, `parte`, `nada`) decide los textos; si falta se lee `toda`, por la app instalada.
+- **El mapa y el motor no usan la misma regla fuera de CABA, a propósito** (L-13). El mapa pinta las arterias (nacionales de
+  clase alta, provinciales `trunk` o `primary`); el motor acepta toda la clase alta y no lee la `ref`. Una provincial
+  `secondary` pavimentada puede ser la ruta sin que debajo haya Red pintada, y no es un error.
+- **`truckDataset('red')` y `truckDataset('alturas')` cambian durante la sesión** (`sumarProvincia`, `layers.js`). Lo
+  descargado se suma a las fuentes de siempre y sobrevive a un cambio de estilo. **El filtro de los nombres
+  (`calles-nombre`) sigue con la Red de CABA sola**: va por nombre y vale para todo el mapa, así que una Avenida Rivadavia
+  de un pueblo le sacaba el rótulo a la de CABA. Y sigue valiendo AD-47: el aviso sale de `hazards`, nunca de la capa.
+- **Las provincias se piden al terminar de mover, nunca en `idle`, y fuera del APK** (`mapa/provincias.js`). Con
+  `currentApiBase()`, como el mapa de ¿DÓNDE ESTOY?: un `fetch` relativo adentro del WebView no encuentra nada. Toda falla
+  frena, una por vuelta.
+- **Los puentes por peso no se mandan todos al motor**: 58 llevaron Corrientes de 607 ms a 5,7 s. Se rutea, se bloquea lo que
+  la ruta pisa y se rutea otra vez, hasta 3 pedidos (`RequestAsync`); el camión que no pisa ninguno hace uno solo. **El
+  dato no lo revisa nadie a mano**: entra lo que tiene coincidencia clara sobre la misma RN y lo demás va a L-15.
+- **El servidor recorta un recuadro grande a su centro, y eso en un viaje largo es no ver nada.** Los reportes se pedían con
+  la ruta entera: de Irigoyen a General Paz, 0,25° alrededor de un punto lejos de la RN 14, sin error y sin un solo pin en
+  1.263 km. Hoy `bboxDelViaje` pide alrededor del camión si la ruta no entra. Un recuadro nuevo hacia `/api/reports`, igual.
+- **Afuera, sin avisos no es "todo en orden"**: no hay radares ni pasos a nivel, y casi no hay gálibos. *Todo en orden* y
+  *Nada que avisar* quedan sólo para `enCaba: toda`; afuera dicen *Sin avisos cargados*.
+- **Un token vencido es un 401 también en las rutas abiertas** (`Api/Auth/SesionVencida.cs`). `/api/routes` deja entrar sin sesión,
+  y ASP.NET trata un token que no sirve como un pedido anónimo: sin challenge, sin 401 y sin renovar. Al vencer la hora del
+  token, tu propio camión daba 404 *"No existe un perfil de camion"*, y lo mismo cualquier lectura que mire al dueño. Lo vio la
+  prueba en el teléfono, un rato largo después del login. Quien no manda token sigue entrando (el invitado), y `/api/auth`
+  queda afuera porque ahí se renueva.
+- **La distancia no sale del plano local** (medido el 04/11/2026). `makeProjector` usa la escala este-oeste del primer punto
+  de la ruta; sirve para ubicar un punto, no para sumar: de Buenos Aires a Irigoyen daba 1233,97 km contra 1258,76 del motor,
+  25 km de menos, y hasta el 3,2 % en el aviso de la próxima maniobra a mitad del viaje. `cumulative` se mide sobre la esfera
+  tramo por tramo, y lo andado dentro de un tramo es su `t` por el largo de ese tramo.
+- **El mapa no cambia de tamaño al arrancar el viaje.** `#map` mide `100dvh` siempre y `.screen` corta lo que queda bajo el
+  zócalo. Si el lienzo crece, MapLibre vuelve a crear todo el contexto WebGL: **1472 ms** de pantalla trabada en el teléfono
+  (perfil del 04/11/2026), más que todo lo demás junto. Por eso lo que encuadra con aire abajo cuenta el zócalo (`encuadreDeSiempre`,
+  `encuadreEntre` mide contra `#map`) y los créditos llevan `bottom: var(--alto-zocalo)`. **No va con `position: fixed`**: en una
+  pantalla ancha la app es una columna de 480 y el mapa se saldría. A la vez, `locateOnRoute` descarta por la caja de cada tramo
+  antes de proyectar: 441 pasos y radares por 6454 tramos eran otros 485 ms. La peor tarea al arrancar pasó de 1604 a 218 ms.
+- **"No se pudo buscar" no es "no existe"** (AD-64). Con los dos pedidos a Photon caídos, `SearchAsync` tira
+  `PlaceSearchUnavailableException` y `/api/places` da 503; la hoja dice *No pudimos buscar ahora* (`SIN_BUSQUEDA`). Con uno solo
+  caído sigue saliendo lo del otro, y `ReverseAsync` sigue devolviendo `null`: marcar un punto no depende del geocoder. Photon
+  tarda los 15 s del `Timeout` en fallar, y mientras tanto la hoja dice *Buscando…*.
+- **El recorte de líneas de la píldora va en una caja sin relleno, y sin `text-wrap: balance`.** En la misma caja, el renglón de
+  más asomaba cortado en el relleno de abajo; con balance se reparte también el renglón que se va a esconder, y *60 -* quedaba
+  solo arriba. Vale para cualquier `-webkit-line-clamp`.
+- **La flecha del camión va al 66 % del alto, no al 72 %**: la píldora de dos renglones arranca a 549 de 767 y tapaba justo la
+  flecha (`VEHICLE_SCREEN_OFFSET`, con un test que hace la cuenta). No lo había visto nadie porque con un renglón sólo la rozaba.
+- **Fuera de la cobertura de cada capa el mapa todavía calla (L-11).** Radares, pasos a nivel y zonas no existen pasando la
+  General Paz o el Riachuelo; la hoja de capas lo dice, pero el mapa no. **Fuera del rectángulo sí lo dice** (L-17): una
+  píldora en reposo, `avisoDelMapa`, con *Esta zona todavía no está en el mapa* si el centro queda afuera y *Acercá el mapa para
+  ver la Red* a zoom menor que 7 si a lo que se ve le falta alguna provincia. Se pinta al terminar de mover y no pide nada a la red.
 - **No inventar datos ni normas.** Donde falta información se dejó explícito y documentado:
   la capa oficial del GCBA no está publicada (L-1), no se modelan restricciones horarias
   porque no se encontró norma general confirmada (L-2), playas de camiones y auxilio pesado
@@ -625,6 +899,14 @@ node --test "tests/web/*.test.mjs"             # 487 tests: guiado, **el mapa qu
 | `docs/superpowers/specs/2026-09-30-entrada-y-cascara-design.md` | **La entrada y el invitado** (30/09/2026): los cuatro pasos, qué puede cada estado, y por qué las fases 6 y 7 se partieron en cinco |
 | `docs/superpowers/specs/2026-10-03-viborita-tbf-design.md` | **La Viborita TBF** (03/10/2026): el Snake del 1100 con un camión, la pantalla, las reglas, el récord y cómo se verifica. Su prototipo aprobado: `docs/diseno/prototipo-viborita/` |
 | `docs/superpowers/specs/2026-10-04-cruza-mono-design.md` | **CRUZÁ, MONO** (04/10/2026): el Crossy Road porteño con el mono, el mundo sin fin y sus garantías, el reparto del tránsito, los carteles de la app y el récord. Su prototipo aprobado: `docs/diseno/prototipo-cruza/` |
-| `docs/deploy.md` | Sacar la app de la red local: túnel HTTPS y servidor propio |
+| `docs/superpowers/specs/2026-10-07-trivia-del-camionero-design.md` | **La Trivia del camionero** (07/10/2026): la partida, las ruedas, la EXP sin tope, las metas, el ranking de la trivia y el banco. Su prototipo aprobado y el banco: `docs/diseno/prototipo-trivia/` |
+| `docs/superpowers/specs/2026-10-15-juegos-y-trivia-v2-design.md` | **Juegos y la trivia v2** (15/10/2026): las cuatro tarjetas, escribir u opciones, la dificultad, las categorías y las pistas del mono. Su prototipo: `docs/diseno/prototipo-juegos-v2/`; el formato del banco: `docs/diseno/prototipo-trivia/formato-del-banco.md` |
+| `docs/superpowers/specs/2026-10-16-donde-estoy-design.md` | **¿DÓNDE ESTOY?** (16/10/2026): el GeoGuessr de rutas argentinas, la curva, lo que no viaja, las fotos de Panoramax y el mapa de cada provincia (AD-59). Su prototipo aprobado: `docs/diseno/prototipo-donde-estoy/` |
+| `docs/superpowers/specs/2026-10-23-lo-social-parte-1-design.md` | **Lo social, parte 1** (23/10/2026): seguir, el pase colgado, el número de socio, buscar e invitar, compartir por enlace, WhatsApp y QR, y reportar (AD-60). Su prototipo aprobado: `docs/diseno/prototipo-social/`; la parte 3 (el chat) tiene su spec más abajo, y la 4 (grupos) no está diseñada |
+| `docs/superpowers/specs/2026-10-24-lo-social-parte-2-design.md` | **Lo social, parte 2: competir** (24/10/2026): los rankings de día, semana, mes y año, la liga semanal de 15 por juego con premio para los tres primeros, y los duelos en la Trivia y en ¿Dónde estoy? (con cualquier camionero desde el 25/10), que no suman a nada. Su prototipo aprobado: la fila *Competir* de `docs/diseno/prototipo-social/lienzo/` |
+| `docs/superpowers/specs/2026-10-26-lo-social-parte-3-chat-design.md` | **Lo social, parte 3: el chat de a dos** (26/10/2026): la invitación una vez, los cuatro tipos de mensaje, las notificaciones por FCM con sólo ids, durante el viaje sólo suena, Bloquear sin delatarse, el zócalo de cinco y lo que hace la cáscara (AD-62). Sus bocetos aprobados: `docs/diseno/prototipo-chat/chat-bocetos.html`; la parte 4 (grupos) no está diseñada |
+| `docs/superpowers/specs/2026-10-29-valorar-lugares-design.md` | **Valorar un lugar** (29/10/2026): la ficha como Google Maps que sube y se arrastra, la mano y los tres íconos de la experiencia por tipo de lugar, la hoja al llegar y las tarjetas de *Paraste en…* al terminar el viaje (AD-63). Sus bocetos aprobados: `docs/diseno/prototipo-valorar/valorar-bocetos.html`; Guardar quedó afuera (los lugares guardados son sólo Casa y Depósito) |
+| `docs/superpowers/specs/2026-11-04-mapa-fuera-de-caba-design.md` | **El mapa fuera de CABA** (04/11/2026): dos modelos por el límite, la ley sólo donde rige, el corredor hasta Misiones, las arterias y los gálibos por provincia, el buscador con ciudades y los puentes por peso (AD-64). Lo que no se puede prometer: `data-sources.md`, L-13 a L-18 |
+| `docs/deploy.md` | Sacar la app de la red local: túnel HTTPS, servidor propio y las credenciales de Firebase |
 
 Al cambiar comportamiento, actualizá el documento que corresponda en el mismo commit.

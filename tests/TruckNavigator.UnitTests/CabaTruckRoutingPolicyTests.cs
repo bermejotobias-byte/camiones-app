@@ -89,4 +89,61 @@ public class CabaTruckRoutingPolicyTests
         Assert.DoesNotContain("else_if", json);
         Assert.DoesNotContain("limit_to", json);
     }
+
+    // ---------- Fuera de CABA ----------
+
+    private static readonly GeoPoint Palermo = new(-34.5795, -58.4246);
+    private static readonly GeoPoint Barracas = new(-34.6420, -58.3760);
+    private static readonly GeoPoint Avellaneda = new(-34.6625, -58.3650);
+
+    private const string ClaseBaja =
+        "!in_caba && road_class != MOTORWAY && road_class != TRUNK && road_class != PRIMARY && road_class != SECONDARY";
+
+    [Fact]
+    public void Viaje_todo_en_CABA_serializa_igual_que_el_modelo_de_siempre()
+    {
+        var deSiempre = JsonSerializer.Serialize(_policy.BuildCustomModel(SampleTrucks.Heavy(), Noon));
+        var enCaba = JsonSerializer.Serialize(
+            _policy.BuildCustomModel(SampleTrucks.Heavy(), Noon, [], [Palermo, Barracas]));
+
+        Assert.Equal(deSiempre, enCaba);
+    }
+
+    [Fact]
+    public void Viaje_con_un_punto_afuera_usa_las_dos_reglas_y_el_area()
+    {
+        var model = _policy.BuildCustomModel(SampleTrucks.Heavy(), Noon, [], [Palermo, Avellaneda]);
+
+        Assert.Equal("0.03", model.Priority.Single(s => s.If == "in_caba && hgv != DESIGNATED").MultiplyBy);
+        Assert.Equal("0.3", model.Priority.Single(s => s.If == ClaseBaja).MultiplyBy);
+        Assert.DoesNotContain(model.Priority, s => s.If == "hgv != DESIGNATED");
+        Assert.Equal("caba", Assert.Single(model.Areas!.Features).Id);
+    }
+
+    [Fact]
+    public void Reparto_que_arranca_en_CABA_y_termina_afuera_usa_el_modelo_nuevo()
+    {
+        var model = _policy.BuildCustomModel(SampleTrucks.Heavy(), Noon, [], [Palermo, Barracas, Avellaneda]);
+
+        Assert.Contains(model.Priority, s => s.If == ClaseBaja);
+    }
+
+    [Fact]
+    public void Camion_liviano_con_un_punto_afuera_no_lleva_regla_ni_area()
+    {
+        var model = _policy.BuildCustomModel(SampleTrucks.Light(), Noon, [], [Palermo, Avellaneda]);
+
+        Assert.DoesNotContain(model.Priority, s => s.If!.Contains("in_caba"));
+        Assert.Null(model.Areas);
+    }
+
+    [Fact]
+    public void Los_bloqueos_conviven_con_el_area_de_caba()
+    {
+        var model = _policy.BuildCustomModel(
+            SampleTrucks.Heavy(), Noon, [new RouteBlockade("r1", -34.60, -58.40, null)], [Palermo, Avellaneda]);
+
+        Assert.Equal(["caba", "r1"], model.Areas!.Features.Select(f => f.Id));
+        Assert.Equal("0", model.Priority.Single(s => s.If == "in_r1").MultiplyBy);
+    }
 }

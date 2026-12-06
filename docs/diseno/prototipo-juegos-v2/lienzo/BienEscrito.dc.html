@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bien escrita: el doble de EXP</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8fdcf7}a:hover{color:#bdeeff}
+@keyframes rueda-girar{to{transform:rotate(360deg)}}
+@keyframes rueda-soplo{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(3px,-3px)}}
+@keyframes pi-entra{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes pi-mono{0%{transform:translateY(10px) rotate(-6deg);opacity:0}60%{transform:translateY(-4px) rotate(3deg);opacity:1}100%{transform:none}}
+@keyframes mas15{0%{transform:scale(.6);opacity:0}40%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes sello{from{transform:translate(-50%,0) scale(1.5) rotate(-5deg);opacity:0}to{transform:translate(-50%,0) scale(1) rotate(-5deg);opacity:1}}
+.campo::placeholder{color:#8a9aa4}
+.campo:focus{outline:none}
+@media (prefers-reduced-motion: reduce){.anima,.anima *{animation:none!important}}
+</style>
+</helmet>
+<dc-import name="Pregunta" texto="Rawsom" resultado="bien" hint-size="390px,844px"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

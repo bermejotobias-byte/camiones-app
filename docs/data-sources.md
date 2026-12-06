@@ -24,9 +24,10 @@ Argentina tarda menos de un minuto.
 borrar `argentina-latest.osm.pbf` y `graph-cache`, y volver a correr el script
 (`run-graphhopper.ps1 -Rebuild`).
 
-**Recorte al AMBA:** el grafo que se usa sale de `amba-latest.osm.pbf`, que
-produce `routing/crop-amba.ps1` cortando el extract del país al rectángulo
-`-59.30, -35.20` / `-57.90, -34.00`. Son 44 MB contra 408 MB, y el grafo baja de
+**Recorte de servicio:** el grafo que se usa sale de `servicio-latest.osm.pbf`, que
+produce `routing/crop-servicio.ps1` cortando el extract del país al rectángulo
+`-61, -35.2` / `-53.5, -25.4`, del AMBA a Misiones (AD-64). Lo que sigue es lo que
+midió el recorte anterior, que iba sólo por el AMBA: Son 44 MB contra 408 MB, y el grafo baja de
 337 MB a 42 MB con la memoria de GraphHopper de 1.073 MB a 533 MB —sin cambiar
 ninguna ruta— para que entre en un servidor chico. Ver [deploy.md](deploy.md).
 
@@ -127,7 +128,10 @@ El método completo, con los candidatos versionados, está en `data/relevamiento
 
 Geocoder construido sobre datos de OpenStreetMap, pensado para autocompletado.
 Se usa a través de la instancia pública `photon.komoot.io`, expuesta detrás de
-nuestros endpoints `GET /api/places` y `GET /api/places/reverse`.
+nuestros endpoints `GET /api/places` y `GET /api/places/reverse`. **La instancia pública no garantiza nada**: el 04/11/2026
+estuvo sin contestar desde esta conexión durante horas (curl directo, 20 s sin respuesta) mientras el resto de internet andaba.
+Sin ella `/api/places` da 503 y la hoja dice que no pudo buscar; marcar un punto en el mapa sigue funcionando. Antes de hostear
+hay que decidir si alcanza con esa instancia.
 
 **Licencia:** los datos son ODbL, igual que el resto. La atribución ya cubierta
 por el mapa aplica también acá.
@@ -373,11 +377,11 @@ Confirmarlos pide relevamiento o pedido de información pública.
 
 ## 6. Mapa base vectorial
 
-Lo genera `data/build-basemap.ps1` y queda en `routing/amba.pmtiles` — no se
+Lo genera `data/build-basemap.ps1` y queda en `routing/servicio.pmtiles` — no se
 versiona, igual que el extract de OSM y el grafo de GraphHopper.
 
 **Origen:** build diario del planeta que publica Protomaps, del que se extrae
-sólo el AMBA. El rectángulo es **el mismo** con el que se recorta el grafo de
+sólo el rectángulo de servicio. El rectángulo es **el mismo** con el que se recorta el grafo de
 ruteo y se acotan los resultados del geocoder: que coincidan garantiza que todo
 lo que el buscador encuentra se puede ver y rutear.
 
@@ -567,7 +571,13 @@ necesariamente quiere la otra, y el sombreado cubre área.
 
 ### L-11 · Fuera de CABA el mapa calla, y ese silencio se lee como seguridad
 
-**Detectado el 01/09/2026, sin resolver.** Ninguna de las capas propias —zonas de
+**Achicada el 04/11/2026 (AD-64): dentro del rectángulo del servicio (`-61, -35.2,
+-53.5, -25.4`) ya hay Red y gálibos afuera de CABA** (§12). **Radares, pasos a nivel
+y zonas siguen sin existir fuera de la Ciudad**, y la hoja de capas ahora lo dice:
+*Radares, pasos a nivel y zonas: sólo en CABA.* El aviso de "saliste del área
+cubierta" sigue sin estar. Lo que sigue es la historia hasta esa fecha.
+
+**Detectado el 01/09/2026.** Ninguna de las capas propias —zonas de
 riesgo, Red de Tránsito Pesado, gálibos, pasos a nivel, radares— existe fuera del
 límite de la Ciudad, y **la app no lo dice**. En pantalla, Dock Sud e Isla Maciel
 se ven idénticos a un barrio sin registros: limpios.
@@ -586,3 +596,282 @@ límite de la cobertura en el código para tener que reescribirlo entero despué
 Se retoma cuando estén los datos del AMBA, y ahí no es un aviso: es replicar para
 el conurbano todo lo que hoy existe para CABA —Red, gálibos, pasos a nivel,
 radares, zonas— más el aviso para lo que quede afuera de eso.
+
+
+## 8. Banco de la trivia
+
+**Archivo:** `src/TruckNavigator.Infrastructure/Data/trivia-preguntas.json`, embebido en el
+ensamblado y leído una vez al arrancar por `TriviaBanco` (AD-57). Es dato, no código: se amplía
+sin tocar el sistema. Desde la v2 (AD-58) el banco trae también **sus categorías, el tipo de cada
+pregunta (se escribe o va con opciones), las respuestas aceptadas y las pistas**; el formato está en
+`docs/diseno/prototipo-trivia/formato-del-banco.md`. **Las pistas también son datos ciertos con
+fuente**, como la pregunta: se leen contra la página, no de memoria. El banco de hoy se convirtió
+a ese formato **sin aceptadas ni pistas**, así que todas sus preguntas van por opciones y espera
+al banco nuevo. Las fotos de *¿Cuál es?* están en `src/TruckNavigator.Api/wwwroot/img/trivia/`.
+La spec es `docs/superpowers/specs/2026-10-07-trivia-del-camionero-design.md`; el borrador
+aprobado, con el estado de cada dato, `docs/diseno/prototipo-trivia/banco-de-preguntas.md`.
+
+| | |
+|---|---|
+| Preguntas | **193**, en diez categorías |
+| Por categoría | Rutas 23 · Señales 18 · Mecánica 23 · Marcas 21 · Geografía 20 · Fútbol 20 · Argentina 14 · Historia 14 · El oficio 19 · ¿Cuál es? 21 |
+| Fuentes | **120**, cada una con su enlace y la fecha de consulta (07 y 09/10/2026). Las **172 preguntas de texto** citan una de ellas; las **21 de *¿Cuál es?*** tienen su procedencia en `foto.origen` (ver abajo) |
+| Aprobadas que quedaron afuera | **1 de 194: G17** (*"¿qué provincia es esta?"*, la silueta) |
+
+**La regla de las fuentes.** Ninguna pregunta entra sin fuente, y lo exige un test que recorre el
+banco entero (más: cuatro opciones distintas, códigos únicos, diez preguntas por categoría como
+mínimo). Cuando hay más de una, se prefiere en este orden la **fuente oficial** (leyes y decretos,
+`argentina.gob.ar`, el IGN, la Casa Rosada), después un **medio** con firma, y recién después
+**Wikipedia**. En la práctica Wikipedia sigue siendo la fuente de 55 de las 120 (48 en español,
+7 en inglés): sirve para fechas, cantidades y nombres de hechos que no tienen una página oficial,
+y cada dato se leyó contra la página, no de memoria. **Una pregunta se escribe según lo que dice
+la fuente**: si dice "en gran parte", la pregunta no dice "toda".
+
+**Qué se corrigió al verificar** (las 194 aprobadas eran un borrador; ver AD-57): el alto máximo
+de un camión de carga es 4,30 m desde la Ley 27.445 (2018) y el Anexo R vigente es el del Decreto
+689/2026 (B.O. 31/07/2026) (el art. 53 de la Ley 24.449 fue sustituido por el art. 22 de la Ley 27.445, B.O. 18/06/2018, según la nota de InfoLEG, fuente [30]; el Anexo R, fuente [43]), así que hay preguntas del Oficio con la Ley 24.449 art. 53 como
+fuente; la RN 3 termina en el río Lapataia; el Mundial 2026 lo ganó España (1-0 en la prórroga) y
+la Argentina fue subcampeona; Mercedes-Benz mudó los camiones a Zárate en 05/2026. Y varias
+incorrectas resultaron ciertas (ciudades que sí están sobre la RN 3), por lo que se rehicieron.
+
+**Las fotos de *¿Cuál es?* no necesitan licencia libre.** Fue una decisión del usuario
+(07/10/2026), no un descuido. Lo que sí exigen:
+
+- **Mostrar el modelo de la respuesta correcta**, no uno parecido ni otra generación: el campo
+  `foto.modelo` tiene que empezar con la correcta y un test lo exige.
+- **Guardar de dónde salió**: `foto.origen` (el enlace) y `foto.autor`. Las 21 salen de
+  Wikimedia Commons y todas tienen autor; el juego muestra el origen abajo de la foto **recién
+  después de contestar** (el enlace y a veces el autor nombran el modelo), y si
+  alguien la reclama, se cambia.
+- **Taparle las marcas y los modelos legibles** (insignias, logos, carteles de concesionario)
+  con parches del color de alrededor, para que la pregunta se responda por la forma y no por la
+  letra. Quedan con zoom algunos parches visibles (V19, V20), emblemas diminutos (V10, V13) y
+  dos fotos sin tapar porque no se lee nada (V4, V7).
+
+**Lo que no está.**
+
+- **G17, las provincias por su silueta**: necesita contornos con licencia (el Instituto Geográfico
+  Nacional es el candidato) y no se consiguieron. No se dibujó una silueta a mano.
+- **Cuatro citas del borrador ya no se usan** ([5], [6], [40] y [41] de
+  `banco-de-preguntas.md`, marcadas *"ya no se cita"*): quedaron al corregirse las preguntas que
+  las citaban y no están en el JSON, donde las 120 fuentes se usan.
+- **La tabla de pesos del Decreto 689/2026 es una imagen**: las preguntas de peso citan la Ley
+  24.449 art. 53, que sí es texto.
+- **El largo máximo de los camiones** no tiene pregunta: se actualizó en julio de 2026 y no se
+  pudo confirmar. La licencia profesional tampoco (la LiNTI se eliminó en 2025).
+
+## 9. El mapa de las provincias de ¿DÓNDE ESTOY?
+
+`data/donde/mapa.mjs` arma desde Overpass, **un pedido por provincia con 5 s de pausa**, un GeoJSON
+por cada una de las 23 provincias (CABA no: no tiene rutas que adivinar) y `provincias.json` con el
+rectángulo y su diagonal, en `src/TruckNavigator.Api/wwwroot/data/donde/`. Fuente **OpenStreetMap,
+ODbL** ("© colaboradores de OpenStreetMap"); se versiona. Regenerar: `node data/donde/mapa.mjs`
+(o sólo algunas: `node data/donde/mapa.mjs AR-X AR-V`; `--crudo <carpeta>` guarda y reusa las
+respuestas de Overpass). Generado el 16-17/10/2026: 15 MB las 23, de 172 KB (Chaco) a 1,39 MB
+(Buenos Aires y Santa Cruz). El teléfono lo dibuja y el servidor pega el pin con la misma geometría, así que
+**la simplificación a 10 m es contrato**; las reglas (refs, variantes, agua, Tierra del Fuego, qué
+se saca si un archivo pasa de 1,5 MB) están en el comentario del script.
+
+El servidor lee esos mismos archivos al arrancar (`DondeMapaArchivo`): el límite para saber si un
+punto está en la provincia y las rutas para pegar el pin. Un tramo con dos rutas viene una vez, bajo
+la primera, con las demás en `refs`; el servidor las guarda **por ruta** (`DondeRuta.OtrasRefs`), no
+por tramo, porque el GeoJSON no dice qué tramo es el compartido. Por eso esas otras rutas **no dan
+aciertos ni se pueden declarar en una foto**: se acierta sólo si la ruta donde se pega el pin está
+entre las de la foto, y cada ruta declarada tiene que pasar por el punto con **su propio trazado**.
+La foto de un tramo compartido declara sólo la ruta dibujada: la otra no se puede tocar ahí, y
+declararla sólo aceptaría toques en su trazado, lejos de la foto (el defecto del primer banco,
+corregido el 18/10/2026: ver AD-59). Una provincia con diagonal cero corta el arranque.
+
+## 10. Las fotos de ¿DÓNDE ESTOY? — Panoramax
+
+Las fotos 360 salen de **Panoramax** (API pública `https://api.panoramax.xyz/api/search`, sin
+token), cada una con su licencia: entran sólo **CC-BY-SA-4.0, CC-BY-4.0 y CC0**, con autor y enlace,
+y el crédito se muestra recién en el resultado. `data/donde/fotos.mjs` (User-Agent
+`TruckNavigator-dev/1.0`, sin datos personales) tiene tres comandos: `buscar` (360 a menos de 15 m
+de una ruta del GeoJSON de la provincia, una cada 300 m), `revisar` (una página suelta con cada
+candidata en Pannellum para aprobarla) e `importar` (baja la versión `sd`, 2048 × 1024, **le saca
+todo segmento APP1 a APP15 y COM** —el EXIF de Panoramax trae el GPS— y la guarda como `dNN.jpg`).
+Las candidatas y la página van al scratchpad, nunca al repo: llevan el id de Panoramax, y con él la
+API devuelve la posición. El banco es `src/TruckNavigator.Infrastructure/Data/donde-fotos.json`
+(embebido) y las imágenes `src/TruckNavigator.Infrastructure/Data/donde/`, **fuera de `wwwroot`**;
+`DondeBanco` lo valida al arrancar: 5 por día; JPEG 2:1 sin ningún segmento APP1 a APP15 ni COM, en
+todo el archivo; el punto en la provincia y a menos de 30 m del **trazado propio** de cada ruta
+declarada (una ruta que sólo está en las `refs` de otra se rechaza); y **tocar el punto exacto de la
+foto tiene que ser acierto** (la ruta donde se pega está entre las declaradas: ataja el cruce donde
+la más cercana es otra). La página de `revisar` precarga en *Rutas* sólo la ruta de la vía; las
+`refs` aparecen aparte, como "otras rutas del trazado, mirar en OSM", nunca como valor.
+
+### Licencias y crédito
+
+- **Las fotos**: **CC BY-SA 4.0** (las 10 del primer banco, todas de Bastian Greshake Tzovaras, en
+  Panoramax). Se aceptan además CC BY 4.0 y CC0, nunca una foto sin licencia declarada. La
+  atribución (autor, fuente, licencia y enlace a la foto) se muestra **por foto, después de
+  contestar**, en la hoja del resultado y otra vez en el final del día. A la imagen sólo se le sacan los
+  metadatos. Adentro de la app Android va sin el enlace (texto completo): la cáscara no abre urls
+  externas (AD-59).
+- **El mapa de las provincias**: **OpenStreetMap, ODbL**. El mapa de la partida lleva «© colaboradores
+  de OpenStreetMap», con enlace a su copyright en el navegador y como texto en la app Android.
+
+### Mapillary se midió y no se usa (17/10/2026)
+
+Se miró Mapillary como segunda fuente de 360 sobre ruta. Suma poco: **0 imágenes** en Mendoza,
+Rosario, la RP E66, Neuquén, Chascomús/Atalaya (Ruta 2), Salta y Ushuaia; Bariloche ~2300, pero
+junto a la ruta y de un solo autor; Punilla 52; Iguazú 41; Humahuaca 94, **ninguna a menos de 15 m
+de una ruta**. Se decidió **sólo Panoramax**.
+
+**Lo que esto deja abierto**: ningún parador emblemático tiene 360 en Panoramax ni en Mapillary
+(Atalaya, sobre la Ruta 2, entre ellos), así que el primer banco no tiene ninguna foto con parador
+y el campo existe en el banco sin usarse. Y el banco son **10 fotos para dos días**: después del
+18/10/2026 el juego no tiene fotos que dar hasta que se aprueben más.
+
+## 11. Los reportes de usuarios — lo social, parte 1
+
+**Tabla:** `ReportesDeUsuario`, en la base de la app (AD-60). No es un dataset externo: es lo que
+escriben los camioneros cuando tocan REPORTAR USUARIO en el perfil de otro. Cada fila es `(quién, a
+quién, motivo, texto, cuándo)`, con el motivo entre *Ofensivo* (nombre o foto), *Suplanta* (se hace
+pasar por otro), *Spam* y *Otro*, y un texto de hasta 280 letras.
+
+### L-12 · Los reportes de usuarios no tienen quién los lea
+
+**Detectado el 24/10/2026, sin resolver.** La app guarda los reportes y **no hay panel, cola ni
+persona que los mire**: ni el servidor ni la web tienen una pantalla para leerlos, y nada avisa cuando
+llega uno. La única forma de leerlos es consultar la tabla.
+
+- **Reportar sirve para que el dato quede**, no para que algo pase. Un alias ofensivo o una cuenta que
+  se hace pasar por otra siguen visibles y seguibles después de ser reportados, por una persona o por
+  cien.
+- **Bloquear llegó con el chat** (AD-62, 26/10/2026): el bloqueado no te escribe, ni te invita, ni te
+  desafía, ni te sigue, y no se entera. Es lo que el camionero puede hacer por su cuenta; no es
+  moderación: nadie más se entera de que bloqueaste a alguien, y el bloqueado sigue igual para los demás.
+- **El chat tampoco tiene moderación** (AD-62). No hay palabras baneadas, ni filtro de fotos o audios, ni
+  nadie que lea lo que se manda: una foto o un audio ofensivo llega igual si la charla está aceptada, y lo
+  que queda es bloquear y reportar (que acá tampoco lee nadie). Lo acotan la invitación —no llega ningún
+  mensaje hasta que el otro dice ACEPTAR—, AHORA NO con sus 7 días y el tope de 20 invitaciones sin
+  contestar. **Antes de los grupos (parte 4) hay que volver a esto**: en un grupo no hay invitación que
+  frene a nadie. Los mensajes tampoco están cifrados de punta a punta: el servidor los guarda y los puede
+  leer quien administre la base. Las condiciones de la entrada lo dicen desde el 26/10/2026.
+- **Los reportes recibidos sobreviven a que la cuenta se borre** (la referencia queda en `NULL`), para
+  que borrarse no sirva para limpiar un historial. Los que la cuenta hizo se borran con ella.
+
+## 12. La Red y los gálibos fuera de CABA
+
+**Script:** `data/fetch-red-provincias.mjs`, sin npm ni Overpass, con un lector de PBF propio sobre
+`routing/argentina-latest.osm.pbf`. Se corre con `node --max-old-space-size=4096 data/fetch-red-provincias.mjs`
+(18 s, 04/11/2026). **Archivos:** `wwwroot/data/provincias/`, versionados y **fuera del APK**: el teléfono los pide
+al backend, por zona y una vez por sesión. **Licencia:** ODbL, como todo lo que sale de OpenStreetMap.
+
+**Qué entra a la Red:** las arterias, sin superficie de tierra declarada ni `hgv=no`. Un tramo con `ref` de ruta
+nacional y clase `motorway`, `trunk`, `primary` o `secondary`, o con `ref` de ruta provincial y clase `motorway`,
+`trunk` o `primary`, con sus `_link`. **Qué entra a los gálibos:** altura numérica de 1,5 a 8 m, sin
+`maxheight=default` (las reglas de L-7). Cada tramo va a una sola provincia por su punto medio, con los límites de
+`data/donde/AR-*.geojson`; lo que no cae en ninguna (CABA, Paraguay, Salto Grande) no se escribe.
+
+| Provincia | Archivo | Tramos | Gálibos | Peso de los dos |
+|---|---|---|---|---|
+| Misiones | AR-N | 2.141 | 84 | 0,49 MB |
+| Corrientes | AR-W | 826 | 5 | 0,19 MB |
+| Entre Ríos | AR-E | 2.395 | 19 | 0,51 MB |
+| Santa Fe (hasta el borde) | AR-S | 2.883 | 239 | 0,60 MB |
+| Buenos Aires (hasta el borde) | AR-B | 8.484 | 953 | 1,73 MB |
+| Chaco (el este) | AR-H | 733 | 5 | 0,16 MB |
+| Formosa (el este) | AR-P | 322 | 1 | 0,07 MB |
+
+**Una ruta puede verse cortada, y es lo que hay.** Una provincial cambia de clase en el camino y la regla deja el
+pedazo `secondary` sin pintar. Medido el 04/11/2026, los huecos de 1 a 40 km entre pedazos de una misma ruta: Misiones 3
+(48 km en total, 38 de la RN 101, que ahí es de tierra), Corrientes 4 (31 km, 24 de la RN 120), Entre Ríos 12 (31 km),
+Santa Fe 8 (22 km), Buenos Aires 22 (160 km, los mayores en la RP 205 y la RP 65, contra el borde del rectángulo), Chaco 0
+y Formosa 3 (22 km). No se inventó una regla de continuidad: mirado en el navegador, de lejos las rutas se leen enteras.
+
+### L-13 · La Red fuera de CABA no es una norma
+
+**Detectado el 04/11/2026, sin resolver.** Es una regla sobre OpenStreetMap, y *arteria* es una clase de OSM, no un
+conteo de tránsito. En la Red Vial Nacional los vehículos legales circulan libres salvo tramos restringidos (Decreto
+689/2026, Res. 1196/2025). **En las provinciales no encontré prohibición, pero tampoco autorización expresa**: se usan
+por decisión de producto, sin citar ninguna norma. No hay dato oficial de cuáles son las principales: en
+`ign:vial_provincial` del IGN todas las provinciales de las cinco provincias medidas tienen `hct=2`, y no tengo un
+conteo por ruta provincial. Si aparece uno, reemplaza a esta regla. Las ordenanzas de las ciudades no están
+digitalizadas o no las encontré, y no se cargan: por eso la app dice *respetá la señalización de cada ciudad*.
+
+El mapa y el motor no usan la misma regla, a propósito: el motor acepta sin penalizar toda la clase alta, y una
+provincial `secondary` pavimentada es camino válido aunque debajo no haya arteria pintada (la RP 24 de Corrientes, 75 km
+entre Mercedes y Goya).
+
+### L-14 · Los gálibos fuera de CABA son sólo los declarados
+
+**Detectado el 04/11/2026, sin resolver.** Sin dato no es "pasa". No hay lista oficial: el listado de eventos de
+Vialidad no tiene ni un `GALIBO`, y no encontré otra fuente. Corrientes tiene **5** declarados y **ninguno sobre una ruta
+nacional**. El motor esquiva lo declarado, y la app lo dice en Detalles de toda ruta que sale de CABA: *Fuera de CABA
+sólo conocemos los puentes bajos que alguien declaró: mirá la señalización.* El reporte de *gálibo bajo* de la comunidad
+entra al cálculo cuando se valida, y es la única forma en que este hueco se achica solo.
+
+### Los puentes por peso
+
+**Fuente:** el listado de puentes de Vialidad Nacional, octubre de 2026, ubicado con los postes kilométricos
+(`data/puentes-ubicados-2026-10.json`, 121 puentes; error de ubicación: mediana 84 m, p90 508 m, máximo 3,2 km sobre la
+RN 14). **Script:** `node --max-old-space-size=4096 data/puentes.mjs`. **Archivo:**
+`Infrastructure/Routing/puentes-limitados.json`, embebido en el servidor: el teléfono no lo necesita.
+
+**Criterio, sin revisión a mano (decisión del usuario del 04/11/2026):** un puente del rectángulo con límite de 20 a menos
+de 75 t entra sólo si tiene una coincidencia clara con una vía `bridge` de OSM **de la misma ruta nacional**: la más cercana
+a 2 km o menos y la segunda al doble o más lejos. Si duda con un puente que ya es de otra entrada con el mismo límite, se
+aclara (dos puentes vecinos del listado, cada uno con el suyo); con otro límite no, porque bloquear el equivocado le cierra
+una ruta a quien sí pasa. Lleva un punto por calzada: los pedazos que se tocan son una sola.
+
+**Resultado del 04/11/2026: 12 de 13.**
+
+| Puente | Límite | A cuánto de OSM | Puntos |
+|---|---|---|---|
+| RN 11 km 343,44 (Río Carcarañá) | 60 t | 2 m | 1 |
+| RN 11 km 1006,72 | 45 t | 68 m | 3 |
+| RN 11 km 1136,83 (Arroyo Saladillo) | 45 t | 1 m | 1 |
+| RN 12 km 713,41 (Zanjón Nº 1) | 45 t | 468 m | 1 |
+| RN 12 km 714,6 (Río Corriente) | 45 t | 74 m | 1 |
+| RN 12 km 903,3 (Río Santa Lucía) | 45 t | 7 m | 1 |
+| RN 18 km 45,83 (Arroyo Quebracho) | 45 t | 17 m | 3 |
+| RN 123 km 5,32 (Río Santa Lucía) | 45 t | 1 m | 1 |
+| RN 123 km 52,98 (Río Corriente) | 45 t | 8 m | 1 |
+| RN 123 km 184,18 | 45 t | 70 m | 1 |
+| RN 123 km 184,35 | 45 t | 164 m | 1 |
+| RN 131 km 19,14 (Arroyo La Ensenada) | 45 t | 4 m | 1 |
+
+### L-15 · Los puentes: lo que no entró
+
+**Detectado el 04/11/2026, sin resolver.**
+
+- **RN 5 km 65,41 (45 t) queda afuera**: el puente de esa ruta más cercano en OSM está a 2.391 m, y con ese error un punto
+  mal puesto corta la calle equivocada. Un bitrén puede cruzarlo sin que la app lo sepa.
+- **Sin ubicar:** 34 de los 121 no tienen posición por un hueco en los postes, 24 de ellos con límite de 20 a menos de 75 t
+  en todo el país. No sé cuántos caen en el rectángulo: seguro RN 3 km 28,86 y RN 12 km 515,25.
+- **Los límites de menos de 20 t no se aplican** (7 en el rectángulo: RN 11 km 462,57 y 839,45, RN 12 km 85, RN 14 km 252,07,
+  343,12 y 550,63, RN 193 km 23,95). Se toman como por eje, y el camión no guarda carga por eje (AD-47). **Cuatro lo
+  dicen o lo dan a entender** (*ton./eje*, o dos cifras como *60 | 10,5*); **RN 11 km 462,57 (16,5 t) y RN 193 km 23,95 (12 t)
+  no**: 16,5 t de total en la RN 11 sobre el Salado dejaría afuera a cualquier camión pesado, así que lo leo como por
+  eje, pero no está confirmado.
+- **No hay dato de los provinciales**: el desvío de un bitrén puede pasar por uno.
+- **Una fila del listado se leyó mal** (RN 9 km 253,64: el kilómetro quedó como límite). No afecta: queda por encima de 75 t
+  y no entra.
+
+### L-16 · Restricciones temporarias sin fuente permanente
+
+**Detectado el 04/11/2026, sin resolver.** Feriados, operativos y cortes con fecha, como la Disp. ANSV 370/2026 sobre la
+RN 9, no tienen una fuente que se pueda leer de forma permanente. La app no los conoce.
+
+### L-17 · La cobertura es el rectángulo
+
+**Detectado el 04/11/2026, sin resolver.** `-61, -35.2, -53.5, -25.4`: Misiones, Corrientes, Entre Ríos, el AMBA, Rosario,
+Santa Fe y el este de Chaco y Formosa. Quedan afuera Córdoba, Mar del Plata, Bahía Blanca y todo lo que está al sur de
+la latitud −35,2, incluida Chascomús. **Brasil tampoco está**: las rutas arrancan en la frontera, y un punto afuera
+del rectángulo no se calcula (la app lo dice y pide elegir el paso de frontera como origen). Desde el 04/11/2026, mirando
+afuera del rectángulo el mapa también lo dice: *Esta zona todavía no está en el mapa*.
+
+### L-18 · La superficie no entra al motor
+
+**Detectado el 04/11/2026, sin resolver.** El motor no tiene la superficie, así que la clase hace de sustituto. Se midió
+bien en 10 pares elegidos para tentarlo con tierra (como máximo 5,1 km de `tertiary`), pero mide la clase y no la tierra:
+un destino al que sólo se llega por tierra se ofrece igual, con ese tramo en amarillo.
+- **No hay umbral ni acción automática.** La app no esconde ni suspende a nadie por tener reportes, a
+  diferencia de los reportes de la calle (AD-49, `docs/reportes.md`), que se validan con confirmaciones
+  de otros.
+
+Se retoma cuando haya a quién ponerle la moderación: es una decisión de producto (quién lee, con qué
+plazo, qué puede hacer), no sólo una pantalla.

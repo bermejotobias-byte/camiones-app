@@ -88,8 +88,14 @@
 		     telefono.
 
 		     LogicalName la deja bajo "wwwroot/", que es el HybridRoot que espera
-		     el control. -->
+		     el control.
+
+		     El mapa de las provincias de ¿DONDE ESTOY? (data\donde, unos 16 MB)
+		     queda afuera: la app lo baja del backend cuando se abre el mapa, como
+		     las fotos. Lo mismo la Red y los galibos de fuera de CABA
+		     (data\provincias, unos 4 MB): se piden por lo que se mira. -->
 		<MauiAsset Include="..\TruckNavigator.Api\wwwroot\**\*"
+		           Exclude="..\TruckNavigator.Api\wwwroot\data\donde\**;..\TruckNavigator.Api\wwwroot\data\provincias\**"
 		           LogicalName="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
@@ -112,6 +118,32 @@
 	     LocationManager queda como respaldo para telefonos sin Play Services. -->
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<PackageReference Include="Xamarin.GooglePlayServices.Location" Version="121.3.0.9" />
+	</ItemGroup>
+
+	<!-- Los avisos del chat por Firebase Cloud Messaging (lo social, parte 3, AD-62).
+
+	     Por FCM viaja un mensaje de DATOS con ids y nada mas; la cascara pide el
+	     contenido a la API con su sesion y arma la notificacion ella misma.
+
+	     google-services.json es la credencial del cliente: vive FUERA del repo,
+	     como la clave de firma, y entra al build solo si existe. Sin el la app
+	     compila y anda, sin token: "adb logcat -s Cascara" dice "avisos: sin
+	     firebase". -->
+	<PropertyGroup>
+		<GoogleServicesJsonPath>$(LOCALAPPDATA)\TruckNavigator\google-services.json</GoogleServicesJsonPath>
+	</PropertyGroup>
+
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<PackageReference Include="Xamarin.Firebase.Messaging" Version="125.0.1.2" />
+
+		<!-- El sonido del chat tambien como recurso de Android (res/raw/chat.wav): el
+		     canal de la notificacion lo lee con android.resource://, y eso no llega a
+		     los assets donde MauiAsset deja Resources\Raw. Es el MISMO archivo, enlazado. -->
+		<AndroidResource Include="Resources\Raw\chat.wav" Link="Platforms\Android\Resources\raw\chat.wav" />
+	</ItemGroup>
+
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And Exists('$(GoogleServicesJsonPath)')">
+		<GoogleServicesJson Include="$(GoogleServicesJsonPath)" Link="Platforms\Android\google-services.json" />
 	</ItemGroup>
 
 	<ItemGroup>

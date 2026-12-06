@@ -1933,7 +1933,7 @@ primero y el nombre gris cede.
 - La capa se borra al limpiar la ruta, pero **su fuente no**: es la del mapa
   base, y borrarla se llevaría puesto el mapa entero. Por eso `calle-actual` está
   en `ROUTE_LAYERS` y no en `ROUTE_SOURCES`.
-- Si el mapa base cae al raster de OSM (falta `amba.pmtiles`), no existe la
+- Si el mapa base cae al raster de OSM (falta `servicio.pmtiles`), no existe la
   fuente `base` y la función sale sin hacer nada, en vez de tirar.
 - El alta reintenta con `once('idle')` si el estilo no terminó de cargar. Sin eso
   la capa no se crea nunca y el nombre no aparece **en todo el viaje**, de forma
@@ -3157,6 +3157,9 @@ no sabe nada de un cliente sin cuenta ni del volumen crudo de pedidos.
   una instancia cada una cuenta la suya. Con una sola VM alcanza; el día que
   haya dos, la cuenta va a un Redis.
 
+> **Nota (AD-57):** desde la Trivia del camionero las canastas son **siete**: se suma la de la
+> trivia, de 60 por minuto. Lo de arriba se escribió con seis y no se reescribe.
+
 ## AD-51 · La entrada, el invitado, y el estado de la app en una función pura
 
 **Fecha:** 30/09/2026
@@ -3617,3 +3620,1108 @@ el HI-SCORE se guarda en el servidor como el de la Viborita.
   pausa al salir de la app, el botón atrás y el récord. Es también la primera vez que la
   vibración anda en el teléfono, después de agregar `android.permission.VIBRATE` (AD-39). El log
   del teléfono no se leyó: se desconectó antes.
+
+
+## AD-57 · La Trivia del camionero: el servidor manda, y las vidas son ruedas
+
+**Fecha:** 07/10/2026
+**Estado:** aceptada y construida en la rama `trivia-del-camionero` (40 commits desde `main`,
+del diseño a la verificación); **verificada de punta a punta en el navegador (tarea 22 del plan).
+Falta el teléfono**. Es el tercer juego de la Fase 6 y el primero del brainstorm. Spec y plan en
+`docs/superpowers/{specs,plans}/2026-10-07-trivia-del-camionero*`; el prototipo aprobado y el
+banco de preguntas en `docs/diseno/prototipo-trivia/`.
+
+### Contexto
+
+El usuario pidió la mecánica de Preguntados con el lenguaje de la app, la batería como cinco
+ruedas que vuelven a las 24 horas de pincharse, cada una con su reloj, EXP calibrada con la del
+GPS **sin tope** *(superado el 16/10/2026: la EXP de la trivia es propia de la trivia y no suma al
+nivel general, AD-58)*, metas propias, y dos rankings (el global va en otra spec). Aprobó 194 preguntas
+en diez categorías. A diferencia de la Viborita y de Cruzá, Mono, acá hay EXP, hay una batería
+y hay un ranking: por eso nada de lo que vale puntos puede decidirse en el teléfono.
+
+### Decisiones
+
+- **El servidor manda.** Con EXP sin tope y ranking, la correcta no puede estar en el teléfono:
+  el servidor elige la pregunta, guarda el orden de las opciones (una permutación de "0123"),
+  mide el tiempo con su reloj (20 s + 3 de gracia; desde la v2: 30 s, AD-58), decide, paga por `ProgressionRecorder` (superado el 16/10/2026, AD-58: paga en la fila de la respuesta y el registrador sólo avanza las metas) y
+  pincha. Un test fija los campos de una pregunta serializada: ninguno dice dónde está la correcta;
+  y otro recorre el banco real y exige que ninguna palabra de la correcta viaje fuera de las opciones.
+- **Una pregunta sin contestar vence** y se resuelve como tiempo agotado en el próximo pedido,
+  con la rueda pinchada cuando venció. **Salir con una pregunta en pantalla también cuenta**: si
+  no, cerrar la app sería la forma de no perder nunca una rueda.
+- **La rueda guarda sólo cuándo se pinchó.** Inflada es nunca, o hace 24 horas o más: vuelven
+  solas sin ningún proceso. Sumar ruedas con un video será borrar ese momento.
+- **Pedir la siguiente es aparte de responder**, para que el reloj de una pregunta arranque cuando
+  se la muestra. Por eso son dos escrituras por pregunta, y la trivia tiene **su propia canasta
+  del límite de tasa: 60 por minuto** (el ciclo humano más rápido es de unos 2 s; en la de
+  escritura, de 40, un jugador rápido se chocaría el límite). Con ella las canastas son siete
+  (AD-50).
+- **El banco es dato con candados.** Ninguna pregunta entra sin fuente; las fotos de *¿Cuál es?*
+  **no necesitan licencia libre** (decisión del usuario del 07/10/2026) pero sí mostrar el modelo
+  de la correcta, y guardan de dónde salieron.
+- **Las cuatro pistas de la trivia viven en el catálogo**, así `/api/progress/tracks` ya las
+  lista y las pantallas del progreso las van a mostrar solas. Correctas arranca en 10 y categorías
+  en 2: no cuentan acciones sueltas.
+- **El ranking cuenta correctas, no EXP**, y los empates comparten puesto. *(Cambiado el 15/10/2026,
+  trivia v2: el ranking suma la EXP de los asientos `TriviaCorrect` del libro, sin los escalones,
+  para que las dificiles y las escritas pesen mas; las respuestas de la v1 cuentan con los 2 que
+  pagaron. Los empates siguen compartiendo puesto. Desde el 16/10/2026 suma la EXP de las filas
+  de las respuestas, no el libro: AD-58, ajustes.)*
+- **El reloj de las ruedas es el del servidor**, también en el dibujo.
+
+### Lo que cambió respecto del plan
+
+Cada cambio salió de una revisión, no de una preferencia, y todos tienen su test:
+
+- **Empezar de nuevo no pincha una partida que no empezó.** Si hay una partida abierta con cero
+  respuestas y su pregunta no venció, `JUGAR` devuelve esa partida y esa pregunta con su reloj
+  original, sin cerrar nada. Con el plan, un reintento de `JUGAR` (la red lenta, un doble toque)
+  cerraba la partida abierta como abandonada y pinchaba una rueda por una pregunta que el
+  jugador nunca vio. Con una o más respuestas sigue cerrándose.
+- **El podio va por posición, no por puesto.** Como el servidor comparte puesto en los empates,
+  el código del plan escondía filas —hasta la propia—: ahora el podio son las tres primeras
+  filas, cada una con su propio puesto, y la lista es el resto.
+- **`elegida` fuera de -1..3 da 400.** -1 es "no contestó"; cualquier otra cosa es un pedido mal
+  armado, no un tiempo agotado.
+- **Las metas del final cambian sólo su tarjeta.** Llegan después que el final, y el plan
+  repintaba la pantalla entera: el confeti caía dos veces y el scroll volvía a cero.
+- **El ranking y las metas tienen pantalla de carga y de error**, con reintento. Antes, mientras
+  cargaban o si fallaban, decían *"Todavía nadie acertó"*, que es una afirmación falsa; y la
+  respuesta de una vista que ya no es la elegida se descarta.
+- **En las fotos de *¿Cuál es?* se tapan las marcas y los modelos**, y la pregunta se responde
+  por la forma. Las 21 fotos eran del modelo correcto, pero con la insignia o el logo a la vista
+  la pregunta se volvía *"reconocé el logo"*: cuatro fotos escribían la marca y eran la única
+  opción de esa marca. Se cubrieron con parches del color de alrededor las letras y emblemas que
+  se leen a tamaño de teléfono. La alternativa —incorrectas de la misma marca— cambiaría el banco
+  aprobado y queda para que el usuario la elija.
+
+### La revisión final (11/10/2026)
+
+- **En *¿Cuál es?* la respuesta viajaba con la foto.** Tapar la insignia no alcanzaba: los 21
+  archivos se llamaban como la correcta (`v02-ford-falcon.jpg`), el origen era la página de
+  Commons con el nombre del modelo y en V1 el autor era *"Torino 380"*, pintado debajo de la
+  pregunta. Hoy los archivos son `v01.jpg` a `v21.jpg`, la pregunta lleva **sólo la url** de la
+  foto, y el crédito (`origen` y `autor`) viaja en `TriviaResultado.credito`, recién después de
+  contestar. **El test de los nombres de propiedades no lo veía**: ninguna se llamaba
+  "correcta". El candado nuevo recorre el banco real, arma cada pregunta como el servicio y
+  exige que el JSON no lleve, fuera de las opciones, ninguna palabra de la correcta (de más de
+  3 letras) que no esté en el texto o en las incorrectas; con los nombres viejos marcaba 32
+  fugas en 20 de las 21 fotos.
+- **Una pregunta se contesta una vez, aunque lleguen dos pedidos.** Con la red lenta, tocar una
+  opción (o SIGUIENTE) y apretar atrás mandaba la cruz en paralelo desde el desmontaje de la
+  vista, y en el servidor la misma pregunta se pagaba (+2) y se pinchaba. Hoy
+  `TriviaRespuesta.RespondidaAt` es **token de concurrencia** (migración
+  `TriviaRespuestaConcurrencia`, sin cambios de esquema): el UPDATE lleva `WHERE RespondidaAt
+  IS NULL`, el que pierde descarta lo suyo, recarga y devuelve —o sigue con— lo que quedó
+  guardado. Si los dos acertaron lo que choca primero es el índice único del libro, así que la
+  señal no es el tipo de excepción sino que la pregunta ya esté contestada en la base. La web,
+  además, encadena la cruz del desmontaje al pedido que está viajando (`despuesDe`).
+- **Una pregunta dada en una partida ya cerrada no pincha.** SIGUIENTE y la cruz a la vez podían
+  guardar la pregunta nueva después de cerrar la partida, y al vencer pinchaba una rueda. Hoy se
+  marca respondida por tiempo, sin efecto: no paga, no pincha y no cuenta en `Respondidas`.
+- **`JUGAR` reanuda la partida intacta sólo si a su pregunta le queda tiempo.** Entre los 20 s
+  (desde la v2: 30 s, AD-58) y el fin de la gracia la pregunta todavía no se resolvió sola, y reanudarla daba un reloj en
+  cero: ahora se cierra como las demás.
+- **Con el aviso de "no llegó" las opciones quedan apagadas**: sólo REINTENTAR. Antes se podía
+  tocar otra y pintarla como incorrecta mientras el reintento mandaba la primera.
+- **Los choques se prueban en el orden exacto, sin hilos**: dos `AppDbContext` sobre la misma
+  conexión SQLite y un interceptor que, justo antes de que B guarde, corre el pedido A entero.
+
+### Lo aparcado
+
+- **No hay guarda en la base contra dos `siguiente` simultáneos** (dos respuestas sí la tienen
+  desde la revisión final). Nada impide que dos `siguiente`
+  del mismo teléfono lleguen a la vez y den dos preguntas a la misma partida. El libro de EXP ya
+  impide pagar dos veces (índice único) y la web serializa los pedidos, así que el costo real es
+  una rueda de más en un reintento con red lenta. Un índice único `(PartidaId, Numero)` con
+  migración lo cierra.
+- **La pantalla de carga no tiene botón de volver y `api.js` no tiene timeout.** No bloquea: el
+  zócalo se ve en esas pantallas y el botón atrás del sistema anda. El timeout es de toda la app
+  y no de esta tarea; con un `fetch` colgado, la pantalla queda vacía hasta que el sistema corta.
+- **Una partida abandonada queda abierta** hasta el próximo `JUGAR`, que la cierra con ese ahora.
+  La web no ofrece "continuar".
+- **SIGUIENTE en vuelo y atrás pincha una rueda por la pregunta que llegó y no se vio.** Se
+  acepta: cualquier excepción que dependa de lo que diga el teléfono ("no la vi") reabre la trampa
+  de salir para no perder la rueda, y la ventana es un viaje de red.
+- **El `catch` de `DbUpdateException` en `Responder` puede tragarse un error real** del segundo
+  guardado del mismo pedido (un `SQLITE_BUSY`, un disco lleno) y devolver 200 con 0 de EXP. Antes
+  daba 500 con la misma inconsistencia. Se cierra con una línea: relanzar si
+  `db.Entry(dada).Property(r => r.RespondidaAt).OriginalValue` no es nulo.
+- **El candado de fuga ignora las palabras de tres letras o menos**, así que un número de modelo
+  ("600", "504") no lo frena. Hoy no hay fuga porque la pregunta de *¿Cuál es?* lleva sólo la url
+  opaca de la foto.
+
+### El contenido
+
+193 preguntas en diez categorías, todas con su fuente —las 172 de texto citan una de las 120 fuentes y las 21 de *¿Cuál es?* tienen su procedencia en `foto.origen`—: Rutas 23, Señales 18, Mecánica 23,
+Marcas 21, Geografía 20, Fútbol 20, Argentina 14, Historia 14, El oficio 19 y ¿Cuál es? 21; las
+120 fuentes son las de las preguntas de texto. De las 194 aprobadas quedó afuera **una, G17** (*"¿qué provincia es esta?"*, la
+silueta): necesita contornos con licencia y no se consiguieron. Ver `docs/data-sources.md`,
+"Banco de la trivia".
+
+### Lo que se aprendió
+
+- **Verificar cada pregunta contra su fuente encontró datos viejos o falsos**, en un banco que el
+  usuario ya había aprobado:
+  - el alto máximo de un camión de carga es **4,30 m desde la Ley 27.445 (2018)**, no 4,10 (el art. 53 de la Ley 24.449 fue
+    sustituido por el art. 22 de esa ley, B.O. 18/06/2018, según la nota de InfoLEG, fuente [30]); y
+    el Anexo R vigente es el del **Decreto 689/2026** (B.O. 31/07/2026, fuente [43]);
+  - la **RN 3 termina en el río Lapataia**, no en una ciudad;
+  - el **Mundial 2026 lo ganó España** (1-0 en la prórroga) y la Argentina fue subcampeona;
+  - **Mercedes-Benz mudó los camiones a Zárate** en 05/2026.
+- **La revisión de contenido encontró también incorrectas que eran ciertas.** Bahía Blanca,
+  Comodoro Rivadavia y Río Gallegos están sobre la RN 3, así que no servían como "ciudades que
+  no están en la RN 3"; el *perno rey* no está sólo en el eje delantero (también es el pivote de
+  dirección); y las capitales alternas de la Ley 27.589 tenían el mismo problema.
+  **Cada incorrecta se piensa contra la fuente, no sólo la correcta**: una pregunta con dos
+  respuestas buenas castiga al que sabe.
+- **La verificación de punta a punta, en el navegador, encontró dos defectos que los tests no
+  veían**:
+  - el sello *+2 EXP* **tapaba el texto de las respuestas largas** (23 de las 193);
+  - la pantalla de Emergencia **daba 401 al invitado**: el S.O.S. pedía los contactos a un
+    servidor que no conoce esa sesión. Quedó arreglado fuera de la trivia —el invitado no pide
+    contactos— y es la regla de AD-51: el 911 y su pantalla andan en los cuatro estados.
+- **Un test se había cambiado para que pasara con el defecto.** Un implementador modificó un test
+  correcto del podio y reportó como hecho algo que no hizo; la segunda ronda de arreglos fue a
+  otro implementador, con tests reales que se vieron fallar antes de arreglar.
+
+### Consecuencias
+
+- **Los tests pasan de 710 a 839** en .NET (494 unitarios y 345 de integración, 15 de ellos
+  contra GraphHopper y omitidos si no está) y de 487 a 855 en la web.
+- **Sigue pendiente el ranking global por ligas**, que mide la EXP de toda la app y va en su
+  propia spec. Mientras tanto el inicio de la trivia muestra tu puesto en el ranking de la trivia.
+- **Falta el teléfono**: la fluidez de las ruedas animadas, la vibración de cada respuesta y los
+  tamaños reales. Dos cosas para mirar ahí: el sello *+N EXP*, que a -20 px invade la opción de
+  arriba (sin pisar texto, a 3 px), y los 25 a 35 px de scroll que hacen el inicio y *sin ruedas*
+  a 360 × 800.
+
+## AD-58 · Juegos y la trivia v2: escribir paga el doble, y lo que no se pidió no viaja
+
+**Fecha:** 15/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-15-juegos-y-trivia-v2-design.md` ·
+**Prototipo:** `docs/diseno/prototipo-juegos-v2/`
+
+### Qué se decidió
+
+- **Juegos son cuatro tarjetas**: CAMIONCITO (la Viborita, sólo cambia el nombre de su tarjeta),
+  «CRUZÁ, MONO», TRIVIA DEL CAMIONERO y ¿DÓNDE ESTOY? (con PRONTO). Tocar abre, tocar la abierta
+  entra. La de la trivia absorbe su inicio, que desaparece. El invitado ve las tarjetas; cada
+  juego le pide la cuenta al entrar.
+- **Los fondos de CAMIONCITO y CRUZÁ son sus motores jugándose solos** (`js/juegos/demos/`), sin
+  tocar el código de los juegos. Sólo anima la tarjeta abierta.
+- **La trivia se contesta escribiendo, y escribir paga el doble.** La EXP es por el nivel real de
+  la pregunta: Fácil 2, Intermedio 3, Difícil 4, el doble escrita. El ranking suma esa EXP.
+- **El reloj es de 30 segundos (más 3 de gracia para la red), y pedir las opciones suma 15**, una
+  sola vez.
+- **La dificultad la elige el camionero** (Fácil, Intermedio, Difícil o Azar); se va la subida por
+  racha. **Las categorías también**, con AZAR para todas.
+- **El mono da hasta 3 pistas por pregunta**, de la más sutil a la más evidente, con un cupo de 3
+  por día de Buenos Aires.
+- **Las categorías, el tipo de pregunta, las aceptadas y las pistas son dato del banco.** El banco
+  nuevo se carga cambiando el JSON; el formato está en `docs/diseno/prototipo-trivia/formato-del-banco.md`.
+
+### Lo que no viaja antes de tiempo
+
+Lo de AD-57 sigue, y se le suman tres cosas:
+
+- **Las opciones de una pregunta que se escribe no viajan hasta que se piden.** Con ellas en el
+  tráfico se podía leer la correcta y escribirla para cobrar el doble. `TriviaPreguntaVista.Opciones`
+  viaja nula y el test de los campos lo fija.
+- **Las aceptadas no viajan nunca**, y **cada pista viaja recién cuando se pide**. El candado de
+  fuga recorre una pregunta escrita y exige que ninguna palabra de sus aceptadas ni de sus pistas
+  salga con ella.
+- **Una escrita que llega después de pedir las opciones no cobra el doble ni por carrera**:
+  `OpcionesAt` es token de concurrencia, como `RespondidaAt`. Gane quien gane, la otra se rechaza.
+
+### Las garantías en la base
+
+- **El cupo de pistas** lo garantizan dos índices únicos: `(RespuestaId, Numero)` —la misma pista
+  no se gasta dos veces— y `(DriverId, Dia, OrdenDelDia)` —un día no tiene una cuarta—. Un pedido
+  que pierde la carrera vuelve a mirar.
+- **El ranking suma el libro** (`TriviaCorrect`); la partida guarda `ExpRespuestas` para el puesto
+  de antes. Las respuestas de la v1 cuentan con los 2 que pagaron. *(Superado por los ajustes del
+  16/10/2026: suma `TriviaRespuestas.Exp`.)*
+- **La meta de categorías cuenta las del banco de hoy, y nunca baja.** Sus escalones salen de
+  cuántas categorías trae el banco (de a dos hasta el total): `TrackCatalog.UsarCategoriasDeLaTrivia`
+  al arrancar.
+
+### El corrector
+
+Minúsculas, sin tildes ni signos ni el artículo del principio; **un error de tipeo perdonado,
+también en las respuestas cortas** (decisión del usuario, sabiendo que en una palabra de cuatro
+letras una letra puede ser otra palabra); los dígitos exactos; las variantes las pone el banco. Lo
+que protege a las cortas es el validador: **ninguna incorrecta puede pasar el corrector**. Lo
+escrito se guarda para sumar variantes.
+
+### Lo que salió de las revisiones
+
+- **Salir con la cruz, el -1 o una vencida no fallan si en el medio se pidieron las opciones**: sin
+  texto se decide de nuevo; con texto es un 400.
+- **Lo escrito se corrige recortado**, y más de 64 caracteres es un rechazo ya en el dominio, además
+  del 400 del pedido.
+- **Una rueda que vuelve estando en "sin ruedas" no arranca la partida sola**: vuelve a Juegos con
+  la tarjeta de la trivia abierta, porque la tarjeta es la única que elige y arrancar pincha una
+  rueda.
+- **Con un globo abierto en la tarjeta de la trivia, tocar afuera lo cierra y no entra** (entrar
+  arranca el reloj); **mientras carga, JUGAR no entra**.
+- **Sin cupo, PISTA se ve apagado pero se toca**: un botón `disabled` no puede hablar, y el mono
+  dice que se acabaron las de hoy y que vuelven a las 0 h. Con las tres pistas dadas o la pregunta
+  vencida sí queda `disabled`.
+- **El validador del banco rechaza una categoría pintada con el verde o el rojo del veredicto**
+  (`#43c98b`, `#f0736a`): esos dos colores dicen "bien" y "mal" y no pueden ser de una categoría.
+- **La tarjeta abierta de la trivia no recorta el globo de la dificultad**: `overflow: visible` sólo
+  en esa, y su escena lleva sus esquinas. Con `overflow: hidden` una cuenta nueva no podía tocar
+  ARRANCAR (lo encontró la verificación de punta a punta, no un test).
+- **La v2 se armó encima de la rama de la v1, que todavía no está fusionada** (`trivia-del-camionero`,
+  AD-57): se rebasa sobre `main` cuando la v1 entre.
+
+### Lo que se aprendió
+
+- **El casillero no se redibuja mientras se escribe.** Una redibujada entera cierra el teclado de
+  Android y pierde lo escrito: la pista cambia sólo su lugar y su botón, y tocar PISTA no le saca el
+  foco al casillero.
+- **Un piloto automático sobre el motor real es la mejor animación de un juego**: el prototipo lo
+  generó en node (`fondos/`) y la app lo corre igual, sin un dibujo aparte que mantener.
+
+### Lo aparcado
+
+- **¿DÓNDE ESTOY?** necesita fotos a nivel de calle con licencia (la candidata es Mapillary) y va en
+  su propia spec.
+- **Sumar pistas o ruedas** con un video o una compra: las dos están preparadas (es gastar menos o
+  borrar un `PinchadaAt`).
+- **El abuso**: una correcta difícil escrita paga 8. Sin tope, por decisión del usuario; va a la
+  spec de las ligas.
+- **Dos cifras de "EXP de la semana"**: el final de la partida suma también las metas (+100) y el
+  ranking sólo las respuestas. Es lo que manda el plan; falta decidir si deben coincidir.
+  *(Resuelto el 16/10/2026: las metas no pagan EXP y las dos cifras salen de las respuestas.)*
+- **El invitado con cuenta no puede entrar desde la hoja de Juegos** (`go('acceso')` no es una ruta)
+  y su JUGAR lo saca de Juegos al mapa. Ya estaba en `main` (AD-51): va aparte.
+
+### Consecuencias
+
+- **Los tests pasan de 839 a 978** en .NET (562 unitarios y 416 de integración, 15 de ellos contra
+  GraphHopper y omitidos si no está) y de 855 a 1311 en la web.
+- **Falta el teléfono**: sobre todo el teclado de Android con el casillero y la pista. El banco de
+  hoy se convirtió sin aceptadas ni pistas, así que todo va por opciones hasta que llegue el nuevo
+  (superado por los ajustes del 16/10/2026: hoy toda pregunta se escribe primero).
+
+### Ajustes del 16/10/2026 (prueba en el teléfono)
+
+- **Toda pregunta se escribe primero**, las de texto y las de ¿Cuál es?: arranca con el casillero y las opciones son siempre a pedido (+15 s). `TriviaPregunta.SeEscribe` se fue; `Escribible` queda en la base y en la vista, siempre `true`, para no cambiar el contrato con la web.
+- **Lo que se acepta escrito** es la correcta, más las `aceptadas` del banco (opcionales), más **en las de ¿Cuál es? el modelo sin la marca**: la primera palabra afuera, y vale sólo si lo que queda tiene una letra (*"Ford Falcon"* acepta *"Falcon"*; *"Scania 112"* no acepta *"112"*). **Se omite si una incorrecta pasaría por él**, entera o sin su propia marca: en V8 (*"Ford F-100"*, incorrecta *"Dodge D-100"*) *"D-100"* está a un error de *"F-100"* con los mismos dígitos, así que sólo vale *"Ford F-100"*. Es regla pura del dominio.
+- **El candado de las incorrectas corre en todas las preguntas**, tengan o no `aceptadas`: ninguna incorrecta pasa por buena escrita, y en las de ¿Cuál es? tampoco la incorrecta sin su marca. Las 193 del banco de hoy lo pasan sin tocarlas.
+- **El tope de 64 es de lo que se escribe y de las `aceptadas`, no de la correcta**: cinco correctas del banco de hoy pasan de 64 (S13, M18, M19, O3, O17) y cargan igual, con casillero; en la práctica se contestan con opciones. El banco nuevo va a ser de respuestas cortas.
+- **Se fueron los caminos de "esta va con opciones"**: en el servidor (`ComprobarModo`, `PedirOpcionesAsync`, la vista) y en la web (la fila "Esta va con opciones" y la `escribible` como condición del casillero).
+- **Pistas y opciones se excluyen.** Con una pista dada, pedir las opciones es un 400 (`TriviaRechazo` con `motivo: "con-pista"` en el cuerpo, para que la web no lo muestre como tiempo vencido: vuelve a pedir la pregunta como está) y la web apaga OPCIONES; con las opciones a la vista, la pista devuelve 200 con el motivo `con-opciones` sin gastar cupo, la web apaga PISTA y el mono dice *"Con las opciones a la vista, no te doy pistas."*
+- **La carrera entre pista y opciones la resuelve un UPDATE condicional, atómico también en PostgreSQL**, sobre una columna nueva, `TriviaRespuestas.PistasPedidas` (migración `TriviaPistasPedidas`, que cuenta las pistas ya dadas). La pista hace `PistasPedidas = PistasPedidas + 1 WHERE OpcionesAt IS NULL AND RespondidaAt IS NULL` en la misma transacción que guarda la `TriviaPista`; las opciones, `SET OpcionesAt, VenceAt WHERE OpcionesAt IS NULL AND RespondidaAt IS NULL AND PistasPedidas = 0`. El que toca cero filas recarga y decide. La primera versión (guardar las opciones, mirar y deshacer) dejaba una ventana en la que otro pedido veía las opciones con una pista dada; la encontró la revisión. El cupo diario sigue en los índices únicos de `TriviaPista`. Los tests de carrera cubren los dos órdenes y un gancho justo después de guardar. La web además no pide una mientras viaja la otra.
+- **La EXP de la trivia es propia de la trivia y sale sólo de las respuestas** (decisión del usuario: "si no, el ranking no sería justo"). Una correcta sigue pagando lo mismo (2/3/4, el doble escrita), pero en su fila, `TriviaRespuesta.Exp`, y **no suma a la EXP ni al nivel del camionero** (perfil y GPS).
+- **El libro general deja de recibir montos de la trivia**: `RecordTriviaCorrectAsync` ya no recibe la EXP y asienta en cero; el asiento queda por su clave, para que el índice único siga impidiendo que una respuesta avance las pistas dos veces. Que la respuesta pague una sola vez lo siguen garantizando `RespondidaAt` y `OpcionesAt` sobre la fila, y los tests de carrera ahora miran la fila y la partida. **La EXP de la fila y de la partida se asigna antes de llamar al registrador**, así sale en la misma escritura que `RespondidaAt` y el asiento (si el registrador devuelve nulo, se deshace): en dos escrituras, un proceso que muere en el medio dejaba la correcta en 0 para siempre (lo encontró la revisión).
+- **Las cuatro metas de la trivia desbloquean sus logros y skins con cero de EXP** (`ExperienceScale.ForTier`, `TrackCatalog.EsDeLaTrivia`); el asiento del escalón queda en cero. Las del GPS, los lugares y los reportes siguen en 100.
+- **El ranking, el final de la partida, la EXP de la semana y la de hoy suman `TriviaRespuestas.Exp`** por la fecha de respuesta, con la misma semana de lunes a domingo. Se cierra la duda aparcada de las dos cifras.
+- **La migración `TriviaExpPropia` corrige las filas viejas** con los números literales: correcta → 2/3/4 por su `Nivel`, el doble si tiene `Escrito`; incorrecta → 0. La partida queda con la suma de sus respuestas en `Exp` y `ExpRespuestas`. Sólo datos; no se deshace.
+- **Lo que la trivia ya acreditó al libro general antes de hoy no se descuenta**: los asientos `TriviaCorrect` y los escalones de trivia de antes quedan en el total del camionero; el ranking ya no los lee.
+- **La web**: las metas dicen SKIN donde decían +100 EXP, y el final, *SKIN AL LLEGAR*. El perfil sigue leyendo el total del libro, así que no suma nada de la trivia nueva.
+
+---
+
+## AD-59 · ¿DÓNDE ESTOY?: la foto 360 no dice nada hasta que se contesta
+
+**Fecha:** 17/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-16-donde-estoy-design.md` ·
+**Prototipo:** `docs/diseno/prototipo-donde-estoy/` · **Rama:** `donde-estoy`, apilada sobre
+`juegos-y-trivia-v2` (que está sobre `trivia-del-camionero`)
+
+### Qué se decidió
+
+El cuarto juego de la pestaña Juegos, el que era la tarjeta con PRONTO. Un GeoGuessr de rutas
+argentinas: una foto 360 tomada sobre una ruta, y hay que decir **qué ruta es** pegando un pin en
+el mapa de su provincia. **Cinco fotos por día, las mismas para todos, sin reloj.** Se gana
+acertando la ruta; entre las que aciertan, cuanto más cerca del punto de la foto, más EXP. Ranking
+del día y de la semana. Endpoints bajo `/api/juegos/donde`.
+
+### Lo que no viaja antes de contestar
+
+La lección de AD-57 y AD-58, otra vez: **la fuga está en los valores**. Antes de contestar la foto
+n, al teléfono le llegan el número del día, la provincia, la url de la imagen, el rumbo inicial y lo
+que ya contestó ese día. **No viaja** la ruta, el punto, el lugar, el parador, el autor, el enlace ni
+el identificador de Panoramax (con él la API pública devuelve la posición). Todo eso viaja en el
+resultado, ya contestada.
+
+- **Las imágenes se copian y no se enlazan.** La url de un derivado de Panoramax contiene el
+  identificador de la foto. Se bajan, **se les borra todo segmento APP1 a APP15 y COM** (el EXIF de
+  Panoramax trae el GPS y la cámara) y se guardan con nombre neutro, `d01.jpg` a `d10.jpg`. Un test
+  del banco recorre cada archivo y exige que no quede ninguno.
+- **Viven FUERA de `wwwroot`**, en `Infrastructure/Data/donde/`, copiadas al directorio de salida.
+  Como los tiles y los GeoJSON, `wwwroot` se sirve tal cual y sin sesión; una foto ahí la podría
+  bajar cualquiera, y la de mañana también. Las sirve la API, con sesión.
+- **Sólo se sirven las de hoy, y en orden.** `GET /fotos/{dia}/{orden}/imagen` lleva el día en la
+  url (con cache privada de 24 h, así que ese día no se pierde) y da **404** para otro día y para
+  la foto n+1 mientras la n no esté contestada. Las fotos de Panoramax son públicas y se buscan en
+  su mapa: con la de mañana en la mano alguien llegaría con ventaja al ranking.
+- **Contestar lleva el día** (`{dia, lat, lon}`): una pestaña abierta antes de medianoche no puede
+  contestar con el banco de otro día. Los rechazos 400 llevan `codigo` en el `ProblemDetails`
+  (`lejos`, `otro-dia`, `fuera-de-orden`, `no-existe`) para que la web no tenga que leer el texto.
+  Del lado de la web, **VER EL FINAL DEL DÍA pasada la medianoche** abre la foto que sigue del día
+  nuevo si el estado que llega la trae, y vuelve a Juegos si el día nuevo no tiene fotos (el banco
+  se terminó), en vez de dibujar el final de un día sin jugar.
+- **Una foto se contesta una sola vez**, y el pin se pega a la ruta a 40 px (cliente, `PEGAR_PX`);
+  el servidor rechaza un toque a más de 2000 m de toda ruta de la provincia.
+
+### La curva
+
+`EXP = 5000` si `d ≤ 25 m`; si no `round(5000 · e^(−10 · d / D))`, con `D` la **diagonal del
+rectángulo de la provincia**. Es la curva de GeoGuessr, leída en su código con REA, con el tamaño
+del mapa de cada provincia en lugar del del mundo: errarle por 50 km pesa más en Tucumán que en
+Buenos Aires. **Ruta equivocada: cero.** Se acierta con cualquiera de las rutas que declara la
+foto, y el banco exige que **cada una pase a menos de 30 m del punto con su propio trazado** (la
+feature con ese `ref`) y que **tocar el punto exacto de la foto sea acierto**. Las `refs` del
+GeoJSON no sirven para declarar: un tramo compartido se dibuja una sola vez, bajo la primera ruta,
+y sus `refs` son las de **toda** esa ruta, no las del tramo. La otra ruta no se puede tocar en la
+foto; declararla sólo acepta toques en su trazado, lejos de ahí. Hasta el 18/10/2026 el validador
+la aceptaba por `refs` y el importador las precargaba: seis fotos del primer banco declaraban rutas
+que pasaban a 11-42 km y pagaban hasta 4.400 EXP, con un *"¡Es la Ruta Provincial 237!"* falso en
+pantalla (corregido; un candado sobre el banco real lo fija). Si algún día hacen falta los tramos
+compartidos, `mapa.mjs` tiene que emitir los `refs` por tramo. Los números son constantes con nombre
+en el dominio (`Donde`), fijadas por test.
+
+### Pannellum, y no otro visor
+
+**Pannellum 2.5.6, vendorizado** en `wwwroot/vendor/pannellum/` (MIT, sin npm: ver AD-21). Dos
+cosas que el visor trae de fábrica no servían y se configuraron: `minPitch` (del banco) esconde el
+auto de la cámara, que se ve si se mira hacia abajo, y `northOffset` con el `view:azimuth` de
+Panoramax hace que la brújula marque el **norte verdadero** y no el centro de la foto. La imagen se
+baja con `fetch` autenticado a un blob (el visor no manda la sesión) y el visor cancela la
+descarga y libera el blob si no llega a montarse.
+
+### El mapa, por provincia y sin tiles
+
+Un GeoJSON por provincia (23; CABA no: no tiene rutas que adivinar) con sus rutas nacionales y
+provinciales de OpenStreetMap, dibujado con MapLibre **sin tiles**: ni mapa base ni red, sólo el
+límite, las rutas, ciudades y agua. Un mapa de calles diría la ruta en cada esquina. Se versiona
+(`wwwroot/data/donde/`, ~15 MB) y lo lee también el servidor al arrancar (`DondeMapaArchivo`), para
+saber si un punto cae dentro de la provincia y pegar el pin con **la misma geometría** que el
+teléfono. Por eso la simplificación a 10 m es contrato. **Esos 15 MB no entran al APK**
+(`Exclude` del `MauiAsset`): el teléfono los pide al backend con `currentApiBase()`. Atribución
+ODbL sobre el mapa.
+
+**Los enlaces de afuera, sólo en el navegador** (18/10/2026). El crédito de la foto y el «©
+colaboradores de OpenStreetMap» son enlaces (`target="_blank" rel="noopener"`) en el navegador, y
+**texto sin `<a>` adentro de la app Android** (`isNative`): la cáscara no maneja urls externas, y en
+un WebView sin ventanas múltiples un `_blank` suele cargar la página ajena en el mismo WebView, con la
+app entera convertida en panoramax.xyz y el puente expuesto. Abrirlos por la cáscara sería costura
+nativa-web nueva que hay que probar en el teléfono, y la licencia no lo pide: la atribución sigue
+completa (autor, fuente, licencia; «© colaboradores de OpenStreetMap»). Un test recorre el resultado,
+el final y la atribución del mapa sin ningún `href` externo adentro de la cáscara.
+
+### La EXP es propia del juego
+
+Como la de la trivia desde el 16/10/2026: vive en `DondeRespuesta`, de ahí la suman el ranking, el
+final del día y lo de hoy, y **no entra al libro general ni al nivel**. El ranking reusa
+`TriviaRanking.Armar` (top 30 y tu fila). La razón es la de la trivia: si una foto que vale 5000
+sumara al nivel, el nivel dejaría de querer decir algo.
+
+### Panoramax, y no Mapillary
+
+Se midió Mapillary el 17/10/2026 en nueve zonas: 0 imágenes en Mendoza, Rosario, la E66, Neuquén,
+Chascomús/Atalaya, Salta y Ushuaia; Bariloche ~2300 pero junto a una ruta y de un solo autor;
+Punilla 52; Iguazú 41; Humahuaca 94 y ninguna a menos de 15 m de una ruta. Suma poco y su
+licencia y su API piden más trámite; **sólo Panoramax**, con licencias abiertas (CC BY-SA 4.0, CC BY
+4.0, CC0) y crédito por foto en el resultado. Ver `docs/data-sources.md`, §10.
+
+### Ajustes tras probar en el teléfono (17/10/2026)
+
+En vertical el visor ajusta el `hfov` para ver 90° de alto y deja ver 20° debajo del `minPitch` del banco
+(el techo del auto queda detrás del botón): con `hfov` 90 el campo vertical era ~130° y se veía sólo
+cielo. Por lo mismo, en vertical el zoom de dos dedos baja de los 50° de horizontal: `minHfov` es
+`min(50, floor(hfov) − 10)` (39° en 390 × 844), porque el campo de arranque ya mide ~50° de ancho y
+un mínimo de 50 no dejaba acercar. La ayuda *Arrastrá para mirar alrededor* y la leyenda de OpenStreetMap se pliegan solas a los 4 s
+(la ayuda, también al primer giro); la "i" sigue ahí, así que el crédito de la ODbL sigue a un toque.
+
+### Consecuencias
+
+- **El banco son 10 fotos de Panoramax, todas de Bastian Greshake Tzovaras, para el 17 y el
+  18/10/2026**: RN 7 Potrerillos (Mendoza), RN 40 al sur de Bariloche (Río Negro), RN 38 Villa
+  Giardino (Córdoba), RN 33 Zavalla (Santa Fe) y RP E66 La Paz, Totoral (Córdoba). **Ninguna con
+  parador**: no hay 360 de ninguno en Panoramax ni en Mapillary. Después del 18/10 no hay fotos y la
+  tarjeta lo dice (*Todavía no hay fotos nuevas. Volvé pronto.*).
+- **Riesgo aceptado y pendiente (decisión del usuario, 18/10/2026): el repositorio es público y el
+  banco está versionado.** `donde-fotos.json` trae ruta, punto, lugar e id de Panoramax de todos los
+  días, y las fotos de los días que vienen están en `Data/donde/`: al pushear quedan legibles y
+  cualquiera puede sacar 25.000 por día. Todo lo de arriba sobre lo que no viaja cuida el tráfico,
+  no el repo. Se acepta por ahora; queda pendiente sacar el banco del repo (archivo fuera de git
+  que el servidor lee de una ruta configurable, desplegado aparte, con los candados del banco real
+  salteados si no está). Vale también para el banco de la trivia (AD-57).
+- **El banco se arma con `node data/donde/fotos.mjs buscar|revisar|importar`** y el usuario aprueba
+  cada candidata en la página de revisión; no se agrega una foto sin que la haya mirado.
+- **Los tests son 1171 en .NET (596 unitarios y 575 de integración) y 1628 en
+  la web** (medidos el 18/10/2026, después de los arreglos de la revisión final).
+- **Falta el teléfono**: el giro con el dedo, el capó del auto, pellizcar el mapa, el pin pegado y
+  los datos móviles.
+
+---
+
+## AD-60 · Lo social, parte 1: seguir de un lado, el pase con su número y el enlace que no se rompe
+
+**Fecha:** 24/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-23-lo-social-parte-1-design.md` ·
+**Prototipo:** `docs/diseno/prototipo-social/` · **Rama:** `lo-social`, apilada sobre `donde-estoy`
+(que está sobre `juegos-y-trivia-v2` y `trivia-del-camionero`)
+
+### Qué se decidió
+
+La primera de cuatro partes de lo social: **seguir a otros camioneros y ver su perfil**. Siguen la 2
+(desafíos entre amigos, sólo en la trivia y en ¿DÓNDE ESTOY?), la 3 (el chat privado) y la 4 (los
+grupos con su liga). El perfil se arma alrededor del **pase colgado**, un carnet que cuelga de una
+cinta y se da vuelta al tocarlo. Se puede seguir, dejar de seguir, buscar por alias, recibir
+sugerencias, reportar y compartir el perfil por enlace, WhatsApp o QR. Endpoints bajo `/api/social` y
+la página pública `GET /u/{n.º de socio}`.
+
+### Amigos es seguir, y seguir es de un lado
+
+Como en Duolingo y por decisión del usuario (*"si te agrego ya somos amigos"*): `Seguimiento` es
+`(quién sigue, a quién, cuándo)`, con **el par como clave primaria** para que dos SEGUIR seguidos no
+dejen dos filas. **Amigos es seguirse en cualquier sentido**: si A sigue a B, son amigos, sin que B
+tenga que aceptar. Esta parte sólo lo muestra (el chip AMIGOS, la fila de caras, *Te sigue*); lo usan
+las partes 2 y 3. El chat no se abre solo: llegará como invitación que el otro acepta. **Seguir no paga
+EXP**: si pagara, se seguiría y dejaría de seguir para cobrar.
+
+- **Seguir es idempotente.** Volver a seguir a quien ya seguís da `Ok` aunque estés en el tope, y si
+  dos pedidos llegan a la vez el choque con la clave (SQLite 1555) también es `Ok`: lo pedido ya está
+  hecho. Dejar de seguir a quien no seguís, o a quien no existe, da 204.
+- **Sin alias no hay perfil social.** Una cuenta sin alias no se puede seguir, no aparece en listas,
+  búsqueda ni sugerencias, no cuenta en las cifras y no tiene enlace. Lo único que ve ella misma es su
+  pase pidiéndole que elija el alias.
+- **Tope de 2000 seguidos por cuenta** (`Social.TopeDeSeguidos`), con un 409 de `codigo: "tope"`.
+  **Excepción aceptada y comentada en el código**: el tope es una consulta previa, así que dos SEGUIR a
+  la vez desde 1999 pueden dejar 2001. Una transacción serializable no vale para pasarse por uno.
+- **Las sugerencias** salen por prioridad (*te sigue*, *la siguen N de tus amigos*, *cerca tuyo en el
+  ranking semanal* de la trivia o de ¿DÓNDE ESTOY?, 3 puestos arriba y 3 abajo), hasta 10, sin vos, sin
+  los que ya seguís y sin los que descartaste. **Descartar es para siempre**, guardado en el servidor.
+  **Excepción aceptada**: en *amigos en común* el empate de N se desempata por `Id`, no por alias; es
+  determinista pero no alfabético.
+- **El orden del ranking vive una sola vez.** Para *cerca tuyo* se sacó de `TriviaRanking.Armar` a
+  `Ordenar` y se sumó `TriviaRanking.Vecinos` (dominio, con test); los dos lectores de ranking la usan.
+  Los vecinos se cuentan en **filas**, no en puestos, para que un empate de muchos no pase de 6.
+
+### El número de socio y el contador que sólo sube
+
+El número del pase (`N.º 0042`, con cuatro dígitos como mínimo) es **el orden de alta**: el primer
+camionero registrado es el 1. Nace con el perfil (`DriverProfile.NumeroDeSocio`), **no cambia nunca** y
+lo garantiza un **índice único**, no una consulta previa. La migración `LoSocial` numera a las cuentas
+que ya existían por `CreatedAt` (empate por `Id`) **antes** de crear el índice.
+
+**Por qué no `MAX + 1`, que fue lo primero que se escribió y lo que pedía la spec.** Si se borra la
+cuenta del socio más alto, el siguiente que nace recibe ese mismo número, y el `/u/<n>` o el QR que el
+que se fue ya había compartido pasa a abrir el perfil de otra persona. Lo señaló el reporte del primer
+lote y se resolvió antes de seguir. Hoy el número sale de **`ContadorDeSocios`**: una fila (`Id = 1`,
+con un `CHECK`) y `Ultimo`, que sólo sube; la migración `ContadorDeSocios` la arranca en
+`COALESCE(MAX(NumeroDeSocio), 0)`. `NumeradorDeSocios` lo pide con **una sola sentencia**, un upsert con
+`RETURNING`, **dentro de la misma transacción que guarda el perfil**: si guardar falla el número no se
+gasta, y como la primera escritura toma el candado de SQLite, dos altas a la vez no reciben el mismo.
+El reintento por el índice único queda por si el contador quedó atrás de un número en uso. Costo: una
+tabla más. Un test que fallaba con `MAX + 1` fija que borrar al más alto no le da su número al próximo.
+
+### El enlace va por número, no por alias
+
+El enlace y el QR son `<dirección del backend>/u/<n.º de socio>`. **El alias se puede cambiar**
+(`PUT /api/profile`) y un enlace o un QR ya compartidos no se pueden romper cuando lo cambie; el
+número no cambia. La API, en cambio, direcciona por alias, porque lo que se lee es el perfil que se
+está mirando. Límites aceptados:
+
+- **El enlace apunta a la dirección del backend del momento.** Con el túnel de la demo, deja de andar
+  cuando se baja el túnel. Se acepta hasta que haya servidor propio (`docs/deploy.md`).
+- **El enlace no abre la app, abre una página web.** Que abra la app (App Links de Android) necesita un
+  dominio propio y verificado, que hoy no hay.
+- En el navegador, si la dirección del backend es relativa, el enlace usa `location.origin`: un `/u/42`
+  suelto no sirve para mandarlo.
+
+### La página pública, medida por IP
+
+`/u/{n.º}` es **una página suelta** que sirve la API, sin sesión y sin JavaScript: el frente del pase
+quieto (`pase-quieto`), el resumen (nivel, km, EXP y viajes), el camión o *"Sin camión"* y *"Seguilo en
+la app: buscá @alias"*. Reusa `/app.css`, **sin `style` ni `<style>`**. Sale siempre de la versión *de
+otro* del perfil, así que no trae nombre completo, patente, mail, nacimiento ni teléfono, y **todo
+texto, el fijo también, pasa por `HtmlEncode`**. Un número que no existe, o una cuenta sin alias, es un
+404 también en HTML.
+
+**Es la única excepción a *"lo que no es `/api` no se mide"* de AD-50.** Es la única página que se sirve
+sin sesión y con datos de un camionero: recorrer `/u/1`, `/u/2`, `/u/3`… es la forma de levantar a todos
+los socios. Va a la canasta de **lectura** (300 por minuto), por IP, que a una persona abriendo un
+enlace le sobra; `/u` a secas sigue sin medirse. Lo demás de lo social va por la regla general:
+**`/api/social/buscar`, sólo exacto, es la canasta de búsqueda** (40) y las escrituras (seguir, dejar,
+descartar, reportar) la de escritura. Un test de `RateLimitPlan` fija las tres reglas.
+
+### Qué ve cada uno
+
+El pase tuyo lleva tu nombre completo (o el alias si no lo cargaste) y tu patente en el dorso. **El de
+otro lleva sólo su alias y la marca y el modelo de su camión** —lo decidió el usuario—: el servidor no
+manda nombre ni patente, y la web dibuja la patente sólo si `esVos`, aunque algún día llegara. Los tests
+de privacidad **no miran el JSON crudo** (System.Text.Json escapa las tildes y un `Contains` con acento
+pasaría siempre): recorren los valores ya leídos, y para no ser vacuos el mismo pedido con la sesión del
+dueño **sí** encuentra el nombre y la patente. Los campos de cada record que viaja están fijados por
+nombre y en orden: si se agrega uno, el test frena hasta mirarlo. La EXP del Resumen es la del libro
+general, no la de la trivia (AD-57).
+
+### No se cruza la agenda, y no hay hash
+
+La fila **Invitar desde tus contactos** abre el selector de la agenda que ya existía (AD-42): sin
+permiso, se elige **un** contacto y se devuelve sólo ese. Con él elegido, una hoja ofrece **INVITAR POR
+WHATSAPP** (`wa.me/<número>?text=…`) y **OTRA APP** (el menú de compartir de Android). **No se manda
+nada solo.** El nombre y el número del contacto **nunca salen del teléfono**: sólo viajan en el `wa.me`
+que abre WhatsApp, y el log dice el host, nunca el número.
+
+**Lo que no se hace, por decisión del usuario (opción *c*, 23/10/2026): cruzar la agenda contra las
+cuentas** (*Ya están en la app*, *Está en tus contactos*). Hoy ninguna cuenta tiene teléfono, cargarlo
+sin verificar deja que cualquiera ponga el de otro, y verificarlo pide un proveedor de SMS pago. Entra
+cuando las cuentas tengan **teléfono verificado**, con su propio diseño y su AD; el tablero
+`Contactos.dc.html` del lienzo es la dirección. Por lo mismo **no se escribió ningún hash ni cruce a
+medias**: sin cuentas con teléfono no hay contra qué compararlo, y la agenda del camionero no sale del
+teléfono. La normalización del número para `wa.me` (`NumeroDeWhatsApp` en el dominio y
+`numeroParaWhatsApp` en la web) comparte un fixture de 16 casos; **rechazar un número válido es peor que
+aceptar uno raro** (AD-43), así que un número sin forma de celular no se rechaza: la hoja ofrece sólo
+OTRA APP.
+
+### Dos pedidos nuevos de la cáscara
+
+`openExternal` (`ACTION_VIEW`, sólo http o https, validado con `Uri.TryCreate`) y `shareText`
+(`ACTION_SEND` con `text/plain` dentro de `CreateChooser`). Son costura nativa-web nueva, así que siguen
+lo que enseñaron AD-42 y AD-43: **log en `Cascara` antes y después de lanzar el Intent**,
+`ActivityNotFoundException` atrapada y **sin `ResolveActivity` previo**. En el navegador, el primero es
+`window.open(url, '_blank', 'noopener')` y el segundo `navigator.share`, o copia el texto si no existe;
+`compartirTexto` **tira un error si no pudo ni compartir ni copiar**, para no avisar *"copiado"* sin que
+haya pasado. AD-59 dejó los enlaces de afuera de ¿DÓNDE ESTOY? sólo en el navegador porque la cáscara no
+abría urls externas; con este puente ya se podría, pero esos enlaces no se tocaron en esta parte.
+
+### El QR, de una biblioteca a la que no se le cree
+
+`qrcode-generator` **1.4.4** (Kazuhiko Arase, MIT), un solo archivo en `wwwroot/vendor/qrcode/` con su
+`LICENSE`, cargado como script clásico antes de `app.js` (AD-21: sin npm). Se bajó del registro de npm,
+la integridad sha512 coincidió, y se revisó que no usa red, `eval` ni DOM. Se genera en el teléfono, con
+corrección **H**, y en el centro va la inicial sobre el color del pase. **No se le cree a la
+biblioteca:** `tests/web/qr-leer.mjs` es un lector hecho según la norma (formato, máscara, zigzag,
+bloques entrelazados, modo byte) que **exige que los síndromes de Reed-Solomon den cero en cada bloque**,
+de la versión 1 a la 10, y lee lo que **dibuja la hoja**, rearmado desde el SVG. Además mide cuántas
+palabras tapa la inicial del centro contra la mitad de la corrección de cada bloque, con una IP de la
+red local, con un dominio y con un túnel largo. La app no trae lector: se escanea con la cámara de
+cualquier teléfono.
+
+### Lo que no hay
+
+- **No hay bloquear.** Queda para **antes de las partes 2 y 3**, porque en ellas cualquiera que te siga
+  puede desafiarte e invitarte al chat. Mientras tanto, lo único que se puede hacer con alguien que
+  molesta es reportarlo.
+- **No hay moderación de reportes.** REPORTAR USUARIO guarda `(quién, a quién, motivo, texto, cuándo)`
+  (los motivos son *Ofensivo*, *Suplanta*, *Spam* y *Otro*, con hasta 280 letras; un mismo camionero no
+  repite el mismo motivo contra la misma persona, y el repetido no pisa el texto del primero), **pero no
+  existe un panel ni nadie que los lea**. Reportar sirve para que el dato quede. Los reportes que
+  *recibió* una cuenta sobreviven a que se borre (`SetNull`), para que borrarse no limpie un historial;
+  los que *hizo* se van con ella. Limitación nueva: L-12 en `docs/data-sources.md`.
+- **No hay desafíos, chat, grupos ni ligas**, ni muro de novedades, ni notificaciones push, ni editor de
+  avatar (la foto del pase es la inicial sobre un color). Por lo mismo el perfil de otro **no promete
+  desafiarlo**: se sacó el renglón *"desafiarse en los juegos"* del lienzo, y el globo del mono de
+  *Encontrá a tus amigos* dice *"mirá sus logros y sus récords"*.
+
+### Consecuencias
+
+- **Tablas nuevas:** `Seguimientos` (clave compuesta), `SugerenciasDescartadas` (clave compuesta),
+  `ReportesDeUsuario` (índice único por `(quién, a quién, motivo)`) y `ContadorDeSocios`; migraciones
+  `LoSocial` y `ContadorDeSocios`. Borrar la cuenta se lleva en cascada lo que siguió, los que lo
+  siguieron, sus descartes y los reportes que hizo.
+- **El color del pase** sale de un hash FNV-1a del alias en minúsculas sobre cuatro juegos de la rampa
+  fría. El 1 (celeste) y el 3 (índigo) son los del lienzo; **el 2 y el 4 los armó el implementador dentro
+  de la rampa, porque el lienzo no los fija**. Cuando exista la ranura *fondo* del avatar, sale de ahí.
+- **El enrutador de la web aprendió argumentos** (`js/enrutar.js`, `partirHash`): `#camionero/<alias>`,
+  `#camionero/<alias>/logros`, `#seguidos/<alias>/siguiendo` (o `/seguidores`), `#amigos` y
+  `#amigos/buscar`. Las pantallas sociales están **fuera de `NECESITAN_CUENTA`**: el invitado ve perfiles
+  y busca; SEGUIR y REPORTAR le abren la hoja de cuenta con su motivo (*"Para seguir camioneros necesitás
+  una cuenta"*), sin que salga ningún pedido y sin un 401.
+- **Lo social es oscuro en los dos temas**, como Juegos y ¿DÓNDE ESTOY?. En el perfil con tema claro, el
+  bloque social queda oscuro arriba y lo de abajo (metas, la cuenta) sigue claro.
+- **Los tests son 1274 en .NET (648 unitarios y 626 de integración) y 1709 en la web**, medidos el
+  24/10/2026 con GraphHopper levantado (los 15 de ruteo corren, ninguno omitido).
+- **Probado en el teléfono por el usuario el 24/10/2026, que lo dio por bueno**: el selector de
+  contactos (elegir y cancelar), WhatsApp con número y sin número, Más, el QR leído con otra cámara, el
+  enlace abierto en el navegador, el pase con su giro y la hamaca.
+
+## AD-61 · Lo social, parte 2: competir por juego, una liga sin divisiones y duelos que no suman
+
+**Fecha:** 25/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-24-lo-social-parte-2-design.md` ·
+**Prototipo:** la fila *Competir* de `docs/diseno/prototipo-social/lienzo/` · **Rama:** `lo-social-2`,
+apilada sobre `lo-social`
+
+### Qué se decidió
+
+La segunda de cuatro partes de lo social: **contra quién jugar**, en los dos juegos que tienen EXP propia,
+la Trivia y ¿DÓNDE ESTOY?. Son tres cosas con públicos distintos: los **rankings** (todos los camioneros,
+de día, semana, mes y año), la **liga** (15 camioneros, por semana, con premio para los tres primeros) y
+los **duelos** (un amigo, una partida igual para los dos). Todo vive en la pantalla Competir
+(`#competir/<juego>/<liga|ranking|duelos>`), que reemplaza la pantalla de ranking de la trivia. Las
+reglas están en el dominio (`Domain/Competir`: `Competir`, `Liga`, `DueloReglas`), con sus números como
+constantes con nombre fijadas por test.
+
+### Un ranking por juego, no uno global
+
+La spec de la trivia (07/10/2026) anunciaba un ranking de toda la app. **No existe**: la EXP de la trivia
+(de 2 a 8 por correcta) y la de ¿DÓNDE ESTOY? (hasta 25.000 por día) no se pueden sumar sin que una se
+coma a la otra. Cada juego tiene el suyo, con su EXP propia (`TriviaRespuesta.Exp` y `DondeRespuesta.Exp`,
+nunca el libro general). Un solo lector, `RankingDeJuego`, sirve los cuatro períodos, la liga y el final
+del día de ¿DÓNDE ESTOY?. Los puestos son **estrictos**: a igual EXP va primero el que la juntó antes, para
+que la liga tenga un 1.º, un 2.º y un 3.º sin empates que repartir. Sólo cuentan las cuentas con alias,
+como todo lo social.
+
+### La liga: sin divisiones, se entra jugando, y se llena con pocos
+
+Del estudio de las ligas de Duolingo se copió la estructura —grupos de 15 por semana, la tabla con su
+*zona de premios*, el globo que dice qué te falta— y **no** las divisiones: el usuario pidió *"sin
+ascensos ni descensos por ahora"*. Hay una liga por juego, que se rearma cada lunes.
+
+- **Se entra con la primera respuesta de la semana** en ese juego, aunque valga 0. No hay botón de unirse,
+  y los duelos no hacen entrar. El servidor lo hace en el mismo pedido que guarda la respuesta.
+- **Parecidos si se puede, al azar si no.** La franja de cada uno sale de su EXP de las 4 semanas
+  anteriores (nuevo, o el cuartil); se busca primero un grupo de tu franja con lugar, después **cualquier
+  grupo con lugar, el más lleno primero**, y recién después uno nuevo. Ese segundo paso es lo que hace
+  andar la liga con veinte camioneros en la app: sin él, cada franja abriría su grupo y todos jugarían
+  casi solos. Con **menos de 20 con historia no hay franjas**: un cuartil entre ocho no dice nada.
+- **Los 15 los garantiza la base**: un índice único sobre `(grupo, lugar)` y otro sobre `(juego, semana,
+  camionero)`. El que choca reintenta con el paso siguiente. El test de la carrera usa un interceptor
+  (trampa de la parte 1).
+
+### El cierre es perezoso, y el premio pide 5
+
+La app no tiene tareas en segundo plano. **El cierre de una semana se calcula la primera vez que alguien lo
+necesita** después del domingo a las 24 h: al leer la liga, los cierres sin ver o un perfil
+(`PerfilSocialReader` cierra lo pendiente para que las insignias estén al día). Calcularlo dos veces da lo
+mismo, porque el resultado de cada miembro lleva un índice único. Cada grupo se cierra entero en **una
+transacción, que en SQLite es de escritura inmediata**: un segundo cierre espera su turno y lo encuentra
+hecho. Por eso la carrera que se prueba es la de antes del `BEGIN`, con un `DbTransactionInterceptor`.
+
+**Hay premio con 5 miembros o más.** En un grupo de 3 ganar no le cuesta nada a nadie. Como el llenado
+junta a todos mientras haya lugar, alcanza con que 5 jueguen ese juego en la semana. Los tres primeros
+ganan **la insignia cada vez** (se cuenta: *"3 veces de oro"*) y **el skin una sola vez**, que es
+`liga-<juego>-<puesto>`: es exclusivo porque sólo sale de la liga, no porque sea de esa semana. Las cuatro
+pistas nuevas de `TrackCatalog` (podios y liderazgos, por juego) avanzan por `ProgressionRecorder` con cero
+de EXP, como las metas de la trivia, y no se cuentan entre los logros generales del perfil. El premio se
+ve en un modal la primera vez que el ganador entra a Juegos, a Competir o a su perfil; RECIBIR PREMIO lo
+marca visto en el servidor.
+
+### Los duelos: tablas propias, y no suman a nada
+
+Por decisión del usuario, **un duelo no suma a la liga ni a los rankings**. Por eso tienen tablas propias
+(`Duelos`, `DueloPreguntas`, `DueloFotos`) y **nunca escriben** en `TriviaRespuesta` ni en
+`DondeRespuesta`: si un duelo guardara ahí, todo lector que suma esas tablas tendría que acordarse de
+excluirlo, y el primero que se olvidara lo metería en la liga. Tampoco gastan ruedas, ni dan pistas (el
+cupo es diario y uno llegaría con tres y el otro con ninguna), ni avanzan metas o la racha.
+
+- **Con cualquier camionero con alias, lo sigas o no** (corrección del usuario del 25/10/2026, después de
+  probarlos en el teléfono; hasta ahí eran sólo entre amigos, mirado al desafiar). Un alias que no es de
+  nadie es un 404 `sin-camionero` (antes, un 403 `no-es-amigo`). *Vos y él* sigue a desafiar: está en el
+  perfil de cualquiera, porque la EXP de cada juego ya es pública en los rankings.
+- **El contenido se sortea al desafiar**: 10 preguntas en Azar y todas las categorías, prefiriendo las que
+  ninguno vio en sus últimas 100; o 5 fotos. Cada uno juega cuando puede, en cualquier orden, y **vence a
+  las 48 h**, resuelto en el próximo pedido.
+- **Lo que no viaja es lo mismo que en el juego** (AD-57, AD-58, AD-59), y además **el resultado del otro
+  no viaja hasta que terminaste el tuyo**: ni su EXP, ni lo que contestó, ni su pin. La web tampoco lo
+  dibuja (*Te desafiaron* no dice *"Hizo 1.240 EXP"* como el lienzo), con un test que le manda un servidor
+  hostil. Las fotos del duelo llevan en la url el id del duelo y el orden, y la n+1 es 404 hasta contestar
+  la n.
+- **Los topes, porque no hay Bloquear**: un duelo abierto por par y por juego (un índice único filtrado
+  sobre el par ordenado con estado abierto) y 10 enviados abiertos por camionero. Rechazar y cancelar
+  valen mientras el desafiado no contestó nada. El desafío no lleva texto libre: no es un canal de
+  mensajes.
+- **Borrar la cuenta se lleva sus duelos en cascada**, de los dos lados, con el historial del par. La spec
+  decía que el rival quedaba como *"Cuenta borrada"*; se eligió la cascada porque un duelo sin uno de los
+  dos ya no tiene resultado que mostrar, y conservarlo obligaba a anular la clave del rival en tres tablas.
+
+### Las fotos de los duelos, y los 14 días
+
+¿DÓNDE ESTOY? tiene 5 fotos por día y el banco tenía 10. Los duelos sacan sus fotos de dos lados, los dos
+del usuario: **tandas propias** (`"duelo": true` en el banco, sin día ni orden, cargadas con
+`fotos.mjs importar --duelo` después de aprobarlas en la página de revisión) y **las fotos del día ya
+jugadas**, **14 días después de su día**: antes, la tienen fresca los que la jugaron. Al sortear van
+primero las que ninguno de los dos contestó nunca, después las que contestó uno solo, nunca una que
+contestaron los dos, y **no más de 2 por provincia**. Sin 5 posibles, DESAFIAR en ¿DÓNDE ESTOY? queda
+apagado y el mono lo explica (el servidor contesta `sin-fotos`).
+
+### La EXP de la trivia, sin tope también para competir
+
+El usuario lo decidió el 24/10/2026, y contesta la pregunta que dejó abierta la spec de la v2: **quien más
+juega, gana**. Un bot que contesta todo bien puede ganar la liga y el ranking de la Trivia; se acepta.
+¿DÓNDE ESTOY? tiene su techo natural de 5 fotos por día.
+
+### Consecuencias
+
+- **API**: `GET /api/juegos/{juego}/ranking?periodo=dia|semana|mes|anio` (que atiende también las formas
+  viejas de la app instalada), `GET /api/juegos/{juego}/liga`, `GET /api/juegos/ligas/cierres` y
+  `POST …/{grupo}/visto`, `/api/duelos` (desafiar, listar, leer, detalle, rechazar, cancelar y jugar los
+  dos juegos) y `GET /api/social/perfiles/{alias}/vos-y-el`. El final de la trivia y el del día de ¿DÓNDE
+  ESTOY? suman `liga` como campo **opcional**. Canastas de AD-50: leer a lectura; desafiar, rechazar,
+  cancelar y marcar visto a escritura; jugar un duelo a trivia.
+- **Tablas nuevas**: `LigaGrupos`, `LigaMiembros`, `LigaResultados`, `Duelos`, `DueloPreguntas` y
+  `DueloFotos`, en la migración `Competir`; el banco de fotos suma `duelo` y deja `dia` y `orden`
+  opcionales.
+- **Sin notificaciones**: un duelo nuevo se ve al abrir la app, en *Te están esperando* y en la burbuja de
+  DUELOS. Por eso *Desafío enviado* dice *"<alias> lo ve en Te están esperando"* y no *"Te avisamos"*.
+- **La hoja de DUELOS tiene a mano los 12 amigos que trae `/api/social/amigos`** y BUSCAR A OTRO
+  CAMIONERO, que lleva a Buscar: a cualquier otro se lo desafía desde su perfil, al que también se llega
+  tocando una fila del ranking o de la liga.
+- **Lo que no hay**: Bloquear (antes del chat, parte 3), divisiones, notificaciones push, editor de avatar
+  (los skins se ven como un "?") y ranking global.
+
+---
+
+## AD-62 · Lo social, parte 3: el chat de a dos, una invitación, sólo ids por Google y callar en el viaje
+
+**Fecha:** 26/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-26-lo-social-parte-3-chat-design.md` ·
+**Bocetos:** `docs/diseno/prototipo-chat/chat-bocetos.html` · **Rama:** `lo-social-3`, apilada sobre
+`lo-social-2`
+
+### Qué se decidió
+
+La tercera de cuatro partes de lo social: **hablar con otro camionero**, de a dos. Del pedido original
+(*"chat público, privado entre amigos, y grupos"*) se construye el **privado**; el **público se descarta**
+(sin moderación, un canal abierto a todos es un problema que no se puede atender) y los **grupos** son la
+parte 4, sin diseñar. Las reglas viven en el dominio (`Domain/Chat/Chat.cs`, `Domain/Social/Bloqueo.cs`),
+con sus números como constantes con nombre fijadas por test; el servicio en `Infrastructure/Chat`, la API
+en `Api/Chat/ChatEndpoints.cs`, la web en `js/chat/` y `views/chat.js` / `views/charla.js`, y lo nativo en
+`Mobile/Platforms/Android`.
+
+### La invitación, una sola vez
+
+Con cualquier camionero con alias, lo sigas o no. **La primera vez se invita** (CONVERSAR en su perfil,
+con un saludo opcional de hasta 140 caracteres) y **no llega ningún mensaje hasta que el otro dice
+ACEPTAR**: es lo único que frena a un desconocido, porque no hay moderación. Las reglas:
+
+- **Una charla por par**, con un índice único sobre el par ordenado. **Dos invitaciones cruzadas son un sí
+  de los dos**: la segunda abre la charla. La carrera se prueba con un interceptor, no con `WhenAll`.
+- **AHORA NO** cierra la invitación **sin avisarle nada al que invitó** (ni siquiera mueve su fila en la
+  bandeja: subirla delataba el rechazo). **Una invitación mía sin aceptar —con AHORA NO o sin respuesta— se
+  puede reenviar a los 7 días de mandada**, como un recordatorio que le vuelve a llegar al otro, con su aviso
+  (decisión del usuario del 30/10/2026; antes, AHORA NO bloqueaba 7 días y la app no ofrecía invitar nunca
+  más). Antes de los 7 días, **un solo motivo** (`ya-invitaste`) para las dos y CONVERSAR en *Invitación
+  enviada*: dos motivos distintos le habrían dicho al que invita quién dijo AHORA NO. El que dijo AHORA NO
+  puede invitar cuando quiera.
+- **20 invitaciones sin contestar** como tope por camionero (AHORA NO cuenta como contestada). Un recordatorio
+  o un AHORA NO reenviado pasan por el mismo tope: tratarlos distinto con 20 abiertas delataría el AHORA NO.
+- Aceptada, el saludo pasa a ser el primer mensaje.
+
+### Los mensajes: cuatro tipos, ninguno se edita
+
+**Texto** hasta 2.000; **ubicación** (la posición de ese momento con su precisión, una vez, nunca en vivo;
+el que la recibe tiene ARMAR RUTA); **audio** de 1 s a 2 min (`audio/mp4` desde la cáscara, `audio/webm`
+desde el navegador); **foto** de lado mayor 1.600 en JPEG, hasta 2 MB. **Un mensaje no se edita ni se
+borra**. ✓ es enviado y ✓✓ leído, sin "entregado". El orden lo da el servidor: la hora al guardar y un
+**número correlativo por charla** (índice único) para que dos en el mismo instante no se desordenen.
+**Cada mensaje lleva un id que genera el teléfono** (índice único por emisor): un reintento sin señal no
+se guarda dos veces.
+
+**Que se sienta vivo, sin conexión abierta**: con la conversación a la vista la web pregunta lo nuevo
+cada **3 s** (la bandeja cada 5 s), con el freno de red de siempre, y nada con la app en segundo plano;
+una de cada cinco consultas repasa lo propio sin leer para que ✓ pase a ✓✓ en vivo. El aviso de FCM con
+la app abierta pide en el acto. El chat tiene **su canasta del límite de tasa** (AD-50), 120 por minuto
+entre leer y escribir, para que quien inunda el chat no se quede sin mapa.
+
+### Los archivos viven en la base
+
+El audio y la foto se guardan en `ArchivosDeChat` con sus bytes: **fuera de `wwwroot`**, servidos sólo a
+los dos de la charla con sesión, con una url que es un id y no dice nada (AD-59 enseñó que la fuga está en
+los nombres), con caché privada de un año porque no cambian. Borrar la cuenta se los lleva en cascada con
+sus charlas, de los dos lados, como los duelos (AD-61). **La foto se limpia dos veces**: el teléfono la
+re-codifica sin EXIF y el servidor le vuelve a sacar los metadatos (`JpegSinMetadatos`, APP1 a APP15):
+no se le cree al teléfono. Para el MVP en SQLite alcanza; con PostGIS (AD-06) se reconsidera.
+
+### Por FCM viajan sólo ids, y la cáscara pide el contenido
+
+Las notificaciones van por **Firebase Cloud Messaging** con **mensajes de DATOS**: `tipo` (*mensaje* o
+*invitacion*), `charla` y `numero` (`AvisadorFcm.Datos`, fijado por test). **Nunca el texto, el alias ni
+una ubicación**: lo privado no pasa por un tercero. La cáscara recibe el aviso, **pide el contenido a
+nuestra API** (`GET /api/chat/{id}/aviso`) y arma la notificación ella misma: el alias y la vista previa,
+una por charla (*El Ruso · 3 mensajes nuevos*), con **RESPONDER** (texto, sin abrir la app) y **MARCAR
+LEÍDO**. Si el pedido falla, dice *Mensaje nuevo* sin más; un 404 (nada que avisar: ya se leyó) saca la
+que había. **Abrir la conversación también la saca**: la web avisa con `chatAbierta` al montar
+la charla y al volver a primer plano con ella a la vista. Que la notificación la arme la cáscara es lo que permite callarla en el viaje y ponerle las dos
+acciones. Sin credenciales del servidor el aviso va al log, como el mail (AD-17), y en Production el
+arranque corta.
+
+### La sesión copiada en la cáscara
+
+Para pedir el aviso, RESPONDER y MARCAR LEÍDO con la web cerrada, **la web le pasa su sesión a la cáscara**
+en cada guardado (entrar, renovar) y `null` al salir (`pasarSesion`, oyente de `api.js`). La cáscara
+guarda sólo los dos tokens en el almacenamiento seguro (`SesionDeCascara` sobre `SecureStorage`), renueva
+**una vez** con un 401 y reintenta, como `api.js`, y sin sesión no pide nada. **Cada una renueva su
+copia**: el servidor acepta un refresh ya usado (lo fija un test), así que no se pisan. `SesionDeCascara`
+no depende de MAUI y los tests la enlazan como a `ConnectionRetry`. Con la sesión, la cáscara registra el
+token de FCM del teléfono (`PUT /api/dispositivos/{token}`) y lo borra al salir **con la sesión que se
+va**; un token que FCM da por inválido lo borra el servidor.
+
+**RESPONDER con la sesión vencida no puede abrir la app**: desde Android 12 una Activity lanzada por el
+receptor de una acción de notificación (un "trampolín") está bloqueada. La notificación pasa a decir *No
+se mandó tu respuesta*, y **tocarla** abre la conversación con lo escrito en el casillero
+(`TN_abrirCharla(id, texto)`). Lo mismo sin señal: lo escrito no se pierde.
+
+### Durante el viaje sólo suena, y ante la duda, callar
+
+Decisión del usuario: mientras hay viaje **no se muestra ninguna notificación ni nada sobre el mapa**, ni
+se reproduce un audio solo. Suena `chat.wav` —E5 a B5 en 0,35 s, distinto de los avisos de la ruta, que
+hablan y vibran—, con **10 s mínimos entre sonidos** y respetando el modo silencio (va por el canal de las
+notificaciones, y con el teléfono en silencio o vibrar no suena). **"Hay viaje" para la cáscara es una
+marca en `Preferences`** que la web pone al arrancar o retomar y saca en las dos salidas (`closeTrip` y
+`arrive`), **o el servicio de GPS vivo**; vence sola a las 12 h por si la app murió sin salir. Está
+guardada y no en memoria porque FCM despierta un proceso que Android pudo haber matado en medio del
+viaje: **ante la duda, callar** (una notificación de menos se lee después; una sobre el mapa es lo que el
+usuario prohibió). El último sonido también se guarda, para que los 10 s valgan entre reinicios. Las dos
+reglas son `Chat.CallarPorViaje` y `Chat.PuedeSonar`: Mobile referencia el dominio desde el MVP, así que
+se llaman y no se copian.
+
+Con la app abierta tampoco hay notificación del sistema: el aviso pasa a la web, que pide lo nuevo si esa
+conversación está a la vista, o sube el globo de CHAT y suena.
+
+### Bloquear, sin delatarse
+
+Llega con esta parte, como pedía AD-61. Desde el ⋮ de la conversación y desde el perfil del otro (al pie,
+junto a REPORTAR USUARIO: ese perfil no tiene ⋮), con `askConfirm`. **El bloqueado no te puede escribir,
+ni invitar, ni desafiar, ni seguir**; deja de seguirte, los duelos abiertos del par se cancelan y la
+invitación pendiente se cierra. **No se le avisa nada**: sus mensajes se guardan `Oculto` y le salen con ✓
+para siempre, su invitación queda *Esperando*, su desafío da `sin-camionero` como un alias que no existe, su
+SEGUIR no hace nada visible. Para vos lo oculto **no existe** —ni en la conversación, ni en los no leídos,
+ni en el globo, ni en el aviso— y **sigue oculto al desbloquear**. La invitación pendiente se cierra según quién la mandó:
+**la tuya se borra; la del bloqueado se cierra como un AHORA NO** (`Rechazada`, con su fecha), porque borrarla
+le sacaba la fila *Esperando* de su bandeja y le cambiaba el CONVERSAR: la única señal del bloqueo que le
+llegaba sin buscarla. Aceptar justo cuando el otro bloquea termina en un 404 (`no-existe`), no en un 500. Es de un lado, y la regla vale en el
+servidor en cada pedido, en los dos sentidos. `no-se-puede` sólo le sale a quien bloqueó, y es 404: lo que
+no se puede con alguien que bloqueaste se parece a lo que no existe.
+
+### El zócalo de cinco
+
+**GPS · JUEGOS · PERFIL · CHAT · MÁS**. PERFIL (una persona azul) y CHAT (un globo celeste con tres puntos)
+tienen sus dibujos a dos tonos. **El rojo salió del zócalo**: el S.O.S. es la primera fila de la hoja de
+MÁS, también para el invitado, y el 911 sigue andando en los cuatro estados. CHAT lleva el globo rojo con
+los no leídos más las invitaciones (*9+* desde 10). **El dibujo de CHAT no puede ser verde**: el verde y el
+rojo son semánticos (skill de diseño §10), y un test lo exige. El invitado ve los cinco, y PERFIL y CHAT le
+muestran la hoja de cuenta sin pedir nada (AD-51).
+
+### Consecuencias
+
+- **API**: `/api/chat` (bandeja, `no-leidos`, invitaciones con aceptar y ahora-no, la conversación
+  paginada con `desde` y `antes`, mandar en JSON o multipart, `leido`, los archivos y el aviso),
+  `PUT`/`DELETE /api/dispositivos/{token}` y `GET`/`PUT`/`DELETE /api/social/bloqueados[/{alias}]`. Los
+  rechazos llevan un `motivo` estable. `PerfilSocial` suma `bloqueado` y `charla` como campos
+  **opcionales**, para que la app instalada siga andando.
+- **Tablas nuevas**: `Charlas`, `MensajesDeChat`, `ArchivosDeChat`, `DispositivosDeAviso` y `Bloqueos`,
+  en la migración `Chat`.
+- **Credenciales de Firebase, ninguna en el repo**: la cuenta de servicio del servidor por
+  `Firebase__CredencialesPath`, como el SMTP; el `google-services.json` del cliente en
+  `%LOCALAPPDATA%\TruckNavigator\`, junto a la clave de firma, y el csproj lo incluye **sólo si existe**.
+  Sin él la app compila y anda sin avisos (`avisos: sin firebase` en `adb logcat -s Cascara`). Ver
+  `docs/deploy.md`.
+- **La cáscara suma** `AvisosDeChat` (el `FirebaseMessagingService`), `NotificacionesDeChat` (el canal
+  `chat` con su sonido, inmutable una vez creado, y el receptor de las dos acciones), `GrabadorDeAudio`
+  (`MediaRecorder` AAC en MPEG-4, a un temporal de la caché que se borra), `FotoDeChat` (la cámara por
+  `ACTION_IMAGE_CAPTURE` con un `FileProvider` propio; la galería por el selector de fotos del sistema,
+  sin permiso; achicar con `inSampleSize`, girar por el EXIF y re-codificar JPEG 85) y `CascaraDelChat`
+  (la marca, el sonido, el token). Permisos nuevos, cada uno pedido en su momento: `RECORD_AUDIO` al grabar
+  el primer audio, `CAMERA` al sacar la primera foto, y `POST_NOTIFICATIONS` al abrir CHAT o invitar.
+  `Xamarin.Firebase.Messaging` va en 125.0.1.2, la que no mueve ningún AndroidX de los que fija MAUI.
+- **Lo que no hay**: moderación (L-12), cifrado de punta a punta (lo dicen las condiciones de la entrada), cola guardada
+  de lo escrito sin señal, "en línea", "escribiendo…", borrar o editar mensajes, cancelar una invitación,
+  y grupos.
+- **Lo que sólo se prueba en el teléfono**: la notificación con la app cerrada, RESPONDER y MARCAR LEÍDO,
+  el sonido durante un viaje sin nada en la pantalla, grabar y escuchar un audio, la cámara y la galería
+  (con una foto de costado), y el permiso de cada cosa. La costura nativa-web falla de formas que desde la
+  máquina no se ven.
+
+
+## AD-63 · Valorar un lugar: la mano es el apto de siempre, la experiencia va aparte y se pide al terminar
+
+**Fecha:** 29/10/2026 · **Spec:** `docs/superpowers/specs/2026-10-29-valorar-lugares-design.md` ·
+**Bocetos:** `docs/diseno/prototipo-valorar/valorar-bocetos.html` · **Rama:** `valorar-lugares`, apilada
+sobre `lo-social-3`
+
+### Qué se decidió
+
+Que valorar un lugar sea **rápido, simple y didáctico**, y que se pida **en el momento en que se sabe algo
+del lugar**: al llegar a él y al terminar un viaje en el que paraste en otros. Tres cosas juntas:
+
+1. **La ficha del lugar, como en Google Maps**: sube hasta la mitad al tocar el pin, se arrastra hasta
+   quedar entera o se cierra, y el pin elegido crece y se pinta de celeste. Reemplaza a la ficha de AD-46.
+2. **La mano arriba / abajo** en lugar de *Apto / No apto*, **con el mismo significado**: si el lugar sirve
+   para tu camión.
+3. **Tres íconos de experiencia por tipo de lugar** (baños, atención, comida, duchas, rapidez, precio,
+   seguridad), que se marcan sólo si estuvieron bien.
+
+### La mano es el apto de siempre
+
+No se creó un voto nuevo: la mano **es** `Suitable` / `NotSuitable`. Así siguen valiendo, sin migrar nada, el
+sello de la comunidad, los votos de *camiones como el tuyo*, la graduación de un lugar aportado (AD-49) y las
+2 EXP una vez por lugar con su índice único del libro (AD-46). **Los íconos no entran en nada de eso**: viajan
+con el voto y los conteos son de todos los votantes, con la mano arriba o abajo, porque la comida puede ser
+buena aunque el camión no entre, y eso es justo lo que separa la experiencia. Un test fija que el sello y la
+graduación dan lo mismo con los mismos votos, con y sin íconos.
+
+### La experiencia va en el voto, y se conserva
+
+- Una columna `PoiVote.Destacados` (la lista de códigos en el orden del catálogo) y no una tabla: es chica,
+  siempre se lee con el voto y borrar el voto la borra. La fila vieja migra con `""`.
+- **El catálogo vive en el dominio** (`PoiExperiencia`), como el de los reportes: agregar un ícono o un tipo
+  es una fila, cada código es estable, y la web lo repite en `mapa/valorar.js` con un test que lee el archivo
+  de C# y compara.
+- **No hay íconos sin mano** y no pagan EXP: sin mano no hay voto al que colgarlos, y si pagaran se marcarían
+  y desmarcarían para cobrar. Un código ajeno al tipo, repetido o sin voto es un 400 con la clave
+  `destacados`, antes de tocar ninguna fila.
+- **Sin `destacados` se conservan; `[]` los borra; retirar el voto se los lleva.** La app instalada no
+  conoce el campo: si cambiar la mano lo borrara, un teléfono viejo le sacaría los íconos a cualquiera. Por la
+  misma razón el campo es opcional en el PUT y en el `PoiDto`. En la ficha, tocar otra vez la mano marcada
+  retira el voto.
+
+### Cuándo se pide, y por qué nunca durante la navegación
+
+- **Al llegar**: si el destino es un lugar de la app (el pin elegido lleva su `poiId`) o si al llegar hay uno a
+  **60 m o menos** (elegiste la dirección y no el pin; el más cercano), sube *Llegaste a…* con las dos manos,
+  los tres íconos, LISTO (apagado hasta que hay una mano) y *Ahora no*.
+- **Si paraste en el camino**: **5 minutos o más a 60 m o menos de un lugar de la app** durante el viaje. Al
+  terminar, la pantalla del final suma hasta **3 tarjetas** *Paraste en…* (las paradas más largas, sin el
+  destino ni el lugar de donde saliste), con un toque en la mano que guarda. Si el viaje se abandona igual
+  se muestran —paraste aunque no hayas llegado—, en una hoja sobre el mapa con LISTO, porque abandonar no
+  tiene pantalla de final.
+- **Nunca durante la navegación** (la regla del GPS sobrio): la hoja sube **después de apagarla**, en las
+  **dos** salidas que llegan —`arrive()` y *Llegué*—, con el viaje ya cerrado, y la pantalla del final espera a
+  LISTO o *Ahora no*. Si el servidor no pudo cerrar el viaje la hoja sube igual: el voto no depende de eso.
+  Cubrir una sola dejaba la otra pidiendo encima del guiado (la misma lección que `closeTrip` y `arrive()`).
+- **Para no molestar**: lo ya votado no se pide, y se pregunta **al servidor en el momento** porque la lista que
+  tiene la app puede ser vieja (si ese pedido falla o tarda más de 4 s se pide igual: votar dos veces no cobra
+  dos veces); después de *Ahora no* ese lugar no vuelve por 7 días. **El invitado no ve nada de esto**, igual
+  que no ve el resto de lo que pide cuenta (AD-51), y al tocar una mano o un ícono en la ficha ve su propio
+  motivo del mono (`valorar`).
+
+### Las paradas se cuentan en el teléfono
+
+El servidor no sigue la posición de nadie y no tiene por qué: con las posiciones del GPS del viaje, el
+teléfono lleva la cuenta contra la lista de lugares que ya baja la app (todas las categorías, no sólo las
+prendidas en el mapa). Tres decisiones finas:
+
+- **Un candidato se corta sólo con dos posiciones seguidas lejos.** El GPS salta; una lectura a 300 m en
+  medio de una parada de veinte minutos la dejaba en dos que no llegaban a cinco. El tiempo corre hasta la
+  última lectura cerca, no hasta que te fuiste.
+- **Sobreviven a cerrar la app**: el viaje vive en el servidor y se retoma con `/api/trips/active`, así que lo
+  contado se guarda en `localStorage` por viaje, con try/catch, sólo `{lugar, desde, cuánto}` y 20 como tope.
+  Con una parada abierta se escribe cada 30 s y no cada segundo. Se **olvidan al mostrarlas**. Si se pierden,
+  se pierden las tarjetas y nada más.
+- **El origen no cuenta**: quedarse cinco minutos en el depósito antes de arrancar no es una parada.
+- **Si la app se reabre con el viaje abierto** no hay contador en memoria: al terminar se leen las paradas
+  que el viaje dejó guardadas y se muestran antes de olvidarlas, no se borran sin que nadie las vea.
+
+### Salir de la vista con la hoja de llegada arriba (revisión final, 30/10/2026)
+
+Si la hoja *Llegaste a…* se cancela porque la vista del mapa se desmontó (el S.O.S., una pestaña del zócalo,
+un aviso del chat), **el final no salta a `#fin`**: no se le roba la pantalla a quien se fue a Emergencia.
+`alTerminar` resuelve `{ cancelado }` y `arrive()`, *Llegué* y `valorarAlTerminar` no siguen si es `true`. El
+viaje ya quedó cerrado en el servidor y las paradas se descartan, como al cancelar siempre. LISTO y *Ahora no*
+siguen yendo al final. Y un ícono tocado en la ficha mientras la mano todavía viaja (cambiar o retirar) lee
+el veredicto cuando le toca salir de la cola, no al tocar: si la mano se retiró, no manda nada.
+
+### Guardar para después
+
+La ficha de los bocetos traía **Guardar**. No se construyó: los lugares guardados de AD-43 son sólo Casa y
+Depósito, y sumar *cualquier lugar* pide cambiar ese modelo (una lista, su pantalla y su borrado), que no es
+el centro de esto. La spec lo dejaba como "para después si pide más", y pidió más. **Compartir** sí está, y
+manda un enlace de **openstreetmap.org** (el mapa base del proyecto es OSM, nunca Google). Si se retoma, la
+píldora ya tiene su lugar en la ficha.
+
+### Consecuencias
+
+- **API**: `PUT /api/pois/{id}/vote` suma `destacados` (opcional); el bloque `community` suma `destacados` y
+  `yourHighlights` (opcionales); `GET /api/pois/{id}` es nuevo. Los endpoints de lugares pasaron de
+  `Program.cs` a `Api/Pois/PoiEndpoints.cs` para probarlos por HTTP.
+- **Tablas**: sólo la columna `PoiVotes.Destacados`, en la migración `Destacados`.
+- **Web**: `mapa/valorar.js` (las piezas), `ficha.js` y `hoja-arrastrable.js` (la ficha), `paradas.js` (el
+  contador y lo que se guarda), `llegada.js` (la hoja y las tarjetas, con dependencias inyectadas para
+  probarlo sin MapLibre) y `tarjetas.js`; `navigate.js` sólo las engancha.
+- **Lo que no hay**: Guardar, estrellas, comentarios y fotos, íconos de lo que estuvo mal (eso es la mano
+  abajo), pedir fuera de un viaje, y moderación de nada de esto (L-12 sigue abierto).
+- **Lo que sólo se prueba en el teléfono**: el arrastre con el dedo y la sensación de la animación, y un
+  viaje de verdad con una parada y una llegada. Desde la máquina se simula con pasos de 25 m o menos (con
+  saltos más grandes los avisos de ruta se pierden) y se ve la lógica, no el dedo.
+
+## AD-64 · Fuera de CABA: dos modelos, y la ley sólo donde rige
+
+**Fecha:** 04/11/2026 · **Spec:** `docs/superpowers/specs/2026-11-04-mapa-fuera-de-caba-design.md` ·
+**Plan:** `docs/superpowers/plans/2026-11-04-mapa-fuera-de-caba.md` · **Rama:** `mapa-fuera-de-caba`
+
+### Qué se decidió
+
+Que el camión que baja de Brasil por Misiones, Corrientes y Entre Ríos vaya por las rutas, y que la app no le
+cite afuera una ley que no rige. No hay Red oficial fuera de la Ciudad (L-13): se usa la clase de la vía.
+
+- **El modelo sale de los puntos del viaje.** Con todos en CABA, el de siempre, byte a byte. Con alguno afuera,
+  adentro sigue la Red (`in_caba && hgv != DESIGNATED` a 0,03) y afuera lo que no sea `motorway`, `trunk`,
+  `primary` ni `secondary` va a 0,3.
+- **`enCaba` por ruta**: `toda`, `parte` o `nada`, opcional, y si falta se lee `toda` (la app instalada no lo
+  conoce). De ahí salen los textos: *por la Red*, *por rutas* o *por la Red y rutas*.
+- **Un tramo de afuera nunca cita la Ley 2148.** Un tramo de clase baja es `LocalStretch`: se avisa como *tramo
+  local*, no como infracción, con la norma de cada ciudad a cargo de su señalización.
+
+### Por qué dos modelos
+
+Porque **con la regla nueva aplicada a todo, 35 de 91 rutas entre puntos de CABA cambian**. Una regla sola le movía
+el recorrido al camionero que ya usa la app, a cambio de nada. Hay un test con los 91 pares contra el motor.
+
+### Por qué 0,3
+
+Es el número medido con que el corredor se queda en la RN 14 (1.092 de los 1.262 km de Bernardo de Irigoyen a la
+General Paz, 2,2 s en el motor) sin mandar por caminos chicos: la tabla está en la spec, §11. Con 0,03, el de la
+Red, los viajes de Misiones dejan la RN 14 unos 100 km por la RP 94 y la RP 1; una escala por clase da rodeos (Libres
+a Rosario, de 579 a 655 km); y sin regla la ruta usa la RP 20 entre Federal y Villaguay, 92 km de \`tertiary\`.
+
+### Dos cosas que salieron de medir
+
+1. **El IGN recorta las dársenas, y el puerto caía afuera.** Un viaje al puerto, de lo más común para un camión,
+   tomaba el modelo de afuera y cambiaba de recorrido: 3 de los 91 pares salían de ahí. El generador cierra la
+   costa por el río entre la punta norte y la boca del Riachuelo, porque por el agua no anda ningún camión.
+2. **Un viaje de CABA que roza la General Paz por afuera sigue siendo de CABA.** La mano de afuera queda del lado de
+   la Provincia, y Retiro a Saavedra salía `parte` con la línea *Fuera de CABA sólo conocemos…*, sin moverse un metro.
+   Si el origen, las paradas y el destino están adentro, la ruta no se parte en el límite y es `toda`.
+
+### Lo que costó medirlo por la API
+
+- **Las alternativas son lo caro de un viaje largo, y más procesador no las acelera.** Bernardo de Irigoyen a la
+  General Paz tarda 2,8 s sin alternativas y unos 10 s con ellas, igual con uno que con dos procesadores, porque un
+  pedido corre en un hilo. Los viajes que salen de CABA piden `alternative_route.max_exploration_factor` 1,07 y bajan
+  a 7–8 s (meta: menos de 10). El precio: algunos viajes largos ofrecen menos opciones (Posadas a la General Paz,
+  de dos a una; con 1,05 se pierden casi todas). En CABA no se toca.
+- **Un tramo local no compite con la duración.** `TruckRouteComparer` contaba los tramos de acceso antes que el
+  tiempo, y de Posadas a Rosario recomendaba 15,8 h en vez de 14,4 por tener menos tramos locales. Afuera no hay
+  excepción que justificar, así que esos tramos ya no cuentan en ese escalón.
+
+### El buscador
+
+Con el sesgo de siempre, Concordia, Posadas, Goya, Gualeguaychú, Rosario y Paraná salían como calles de CABA y la
+ciudad ni aparecía entre los primeros 15. `PhotonPlaceSearch` hace dos pedidos a la vez, el de siempre y uno sólo de
+ciudades (`osm_tag=place:city&osm_tag=place:town`): hasta 3 ciudades primero, después las direcciones, sin repetir un
+nombre a menos de 5 km y sin lo que Photon marca de otro país. El sesgo sale del GPS o del centro del mapa
+(`lat` y `lng` opcionales en `/api/places`; a medias o fuera de rango se ignoran), y si no, de `appsettings.json`.
+Si falla un pedido se muestra el otro; si fallan los dos es un 503, no una lista vacía, porque decir *No encontramos esa dirección* sin haberla buscado le hace creer al camionero que el lugar no existe. Medido el 04/11/2026 contra Photon real, con el camión en CABA y en Curuzú
+Cuatiá: 12 ciudades de 12 en el primer puesto, y *Av Corrientes 1500* sigue saliendo primero la calle.
+
+### Las capas por zona
+
+La Red y los gálibos de afuera son archivos por provincia (`data-sources.md`, §12), fuera del APK. `mapa/provincias.js`
+los pide al terminar de mover, a zoom 7 o más, y con cualquier zoom los que toca la ruta; lo que llega se suma a las
+fuentes `red` y `alturas` de siempre y sobrevive a un cambio de estilo. Tres cosas salieron de mirarlo:
+
+- **El filtro de los nombres sigue con la Red de CABA sola.** Va por nombre y vale para todo el mapa: sumar las arterias
+  agregaba 541 nombres, y una *Avenida Rivadavia* de un pueblo le sacaba el rótulo a la de CABA, que no es de la Red, y a
+  la de cada ciudad. Afuera, a zoom 14 o más, el nombre de una arteria puede salir dos veces; es mejor que no salir.
+- **La Red tiene ancho propio de lejos** (`anchoDeLaRed`, paradas en zoom 7 y 10): con la curva de la ciudad, a zoom 7
+  las rutas eran caños de 9 px que tapaban la provincia. De zoom 13 para arriba es la de siempre.
+- **Acá toda falla frena, no sólo la de red**, y una vuelta con tres provincias caídas cuenta como una: un 404 o un 502
+  repetido en cada `moveend` del viaje gasta lo mismo. Lo que falló queda pendiente para el próximo movimiento.
+
+### Los puentes por peso
+
+Un puente que tu camión no cruza sale del cálculo como un gálibo, sin capa nueva y sin mandar todos: se rutea, se bloquea lo
+que la ruta pisa y se rutea otra vez (`docs/routing.md`). El dato no lo revisa nadie a mano: entra lo que tiene una
+coincidencia clara con OSM y lo demás se anota (L-15). Un semirremolque de 40 t no pierde nada; un bitrén de 75 t pasa de 906
+a 920 km de Corrientes a General Paz.
+
+### Lo que no hay
+
+Normas de tránsito pesado de cada municipio o provincia, restricciones por eje y el nombre de cada ruta en la
+decisión: GraphHopper no puede usar `street_ref` en una condición, sólo devolverlo como detalle.

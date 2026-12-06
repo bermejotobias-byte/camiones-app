@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El chat — bocetos</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground:#0d1418; --surface:#151f26; --surface-2:#1e2b33; --surface-3:#27373f;
+    --ink:#eaf1f5; --ink-2:#a8bcc7; --ink-3:#6f8794; --rule:#24333c;
+    --brand:#35b8e8; --brand-ink:#8fdcf7; --brand-soft:#0f2f3f; --on-brand:#04222f;
+    --reward:#a97bf0; --ok:#43c98b; --danger:#f0736a; --indigo:#8a86f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#070b0e; color:var(--ink); font-family:'Nunito',system-ui,sans-serif; }
+  .pagina { max-width: 1640px; margin: 0 auto; padding: 28px 24px 60px; }
+  h1 { margin:0 0 4px; font-size:26px; font-weight:900; }
+  .bajada { margin:0 0 26px; color:var(--ink-2); font-size:15px; max-width: 880px; }
+  .fila { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+  .pieza { width:360px; }
+  .pieza > h3 { margin:0 0 4px; font-size:15px; font-weight:900; }
+  .pieza > p { margin:0 0 10px; font-size:12.5px; color:var(--ink-3); min-height:34px; }
+
+  /* el teléfono */
+  .tel { position:relative; width:360px; height:740px; border-radius:38px; overflow:hidden; background:var(--ground);
+         box-shadow: 0 0 0 9px #1a2026, 0 0 0 10px #2a333a, 0 30px 60px -20px rgba(0,0,0,.8); display:flex; flex-direction:column; }
+  .barra-estado { height:30px; flex:none; display:flex; justify-content:space-between; align-items:center; padding:0 22px; font-size:12px; font-weight:800; color:var(--ink-2); }
+
+  .luz { position:absolute; inset:0 0 auto 0; height:300px; pointer-events:none;
+         background: radial-gradient(70% 60% at 50% 0%, rgba(53,184,232,.30), transparent 70%), linear-gradient(180deg,#0f1c26 0%, #0d1418 80%); }
+  .cabeza { position:relative; display:flex; align-items:center; gap:10px; padding:8px 14px 10px; flex:none; }
+  .cabeza h2 { margin:0; font-size:24px; font-weight:900; letter-spacing:-.01em; flex:1; }
+  .fab { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.08);
+         border:1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); color:var(--ink); flex:none; }
+  .caps { margin:0; font-size:11.5px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3); }
+  .cara { flex:none; display:grid; place-items:center; color:#fff; font-weight:900; width:48px; height:48px; border-radius:15px; font-size:17px; }
+  .cara.chica { width:38px; height:38px; border-radius:12px; font-size:14px; }
+  .btn { min-height:44px; padding:0 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; border-radius:13px;
+         font-family:inherit; font-size:12.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; }
+  .celeste { background:var(--brand); color:var(--on-brand); border-bottom:4px solid #1a6f9a; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 22px -6px rgba(53,184,232,.8); }
+  .borde { background:transparent; color:var(--ink); border:2px solid var(--surface-3); border-bottom-width:4px; }
+  .mini { min-height:34px; border-radius:11px; font-size:11.5px; }
+  .satin { background:linear-gradient(180deg,#1b2830 0%, #151f26 100%); border:1px solid var(--rule); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+
+  /* bandeja */
+  .cuerpo { position:relative; flex:1; overflow:hidden; padding:0 16px; display:flex; flex-direction:column; gap:10px; }
+  .buscar { display:flex; align-items:center; gap:8px; height:44px; padding:0 14px; border-radius:14px; background:var(--surface-2); color:var(--ink-3); font-size:14px; font-weight:700; }
+  .invitacion { border-radius:18px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+  .invitacion .arriba { display:flex; gap:11px; align-items:center; }
+  .invitacion b { font-size:14.5px; display:block; }
+  .invitacion i { font-style:normal; font-size:12.5px; color:var(--ink-2); }
+  .invitacion .botones { display:flex; gap:8px; }
+  .invitacion .botones .btn { flex:1; }
+  .charla { display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--surface-2); }
+  .charla .texto { flex:1; min-width:0; }
+  .charla .texto b { display:block; font-size:15px; }
+  .charla .texto span { display:flex; align-items:center; gap:5px; font-size:13px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .charla.sin-leer .texto span { color:var(--ink); font-weight:800; }
+  .charla .lado { display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex:none; }
+  .charla .hora { font-size:11.5px; font-weight:800; color:var(--ink-3); }
+  .charla.sin-leer .hora { color:var(--brand-ink); }
+  .globo-n { min-width:22px; height:22px; padding:0 7px; border-radius:11px; background:var(--brand); color:var(--on-brand); font-size:12px; font-weight:900; display:grid; place-items:center; box-shadow:0 0 12px -2px rgba(53,184,232,.8); }
+  .espera { font-size:11px; font-weight:900; letter-spacing:.06em; color:var(--ink-3); text-transform:uppercase; border:1.5px solid var(--surface-3); border-radius:8px; padding:3px 7px; }
+
+  /* conversación */
+  .conv-cabeza { position:relative; display:flex; align-items:center; gap:10px; padding:6px 12px 10px; flex:none; border-bottom:1px solid var(--rule);
+                 background:linear-gradient(180deg,#14202a, #101920); }
+  .conv-cabeza .quien { flex:1; min-width:0; }
+  .conv-cabeza b { display:block; font-size:16px; }
+  .conv-cabeza span { font-size:12px; color:var(--ink-2); font-weight:700; }
+  .hilo { flex:1; overflow:hidden; padding:12px 12px 6px; display:flex; flex-direction:column; justify-content:flex-end; gap:6px;
+          background: radial-gradient(90% 40% at 50% 100%, rgba(53,184,232,.07), transparent 70%), var(--ground); }
+  .dia { align-self:center; margin:4px 0; font-size:11px; font-weight:900; letter-spacing:.1em; color:var(--ink-3); background:var(--surface); border:1px solid var(--rule); padding:4px 10px; border-radius:10px; }
+  .msj { max-width:78%; padding:8px 11px 6px; border-radius:16px; font-size:14.5px; line-height:1.3; position:relative; }
+  .msj small { display:block; text-align:right; font-size:10.5px; font-weight:800; margin-top:3px; opacity:.75; }
+  .suyo { align-self:flex-start; background:var(--surface-2); border-bottom-left-radius:5px; }
+  .mio  { align-self:flex-end; background:linear-gradient(180deg,#1f5f7d,#174c66); border:1px solid rgba(143,220,247,.25); border-bottom-right-radius:5px; }
+  .mio small { color:var(--brand-ink); opacity:1; }
+  .audio { display:flex; align-items:center; gap:9px; min-width:210px; }
+  .play { width:34px; height:34px; border-radius:50%; background:var(--brand); color:var(--on-brand); display:grid; place-items:center; flex:none; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  .suyo .play { background:var(--ink); color:var(--ground); }
+  .onda { flex:1; display:flex; align-items:center; gap:2px; height:26px; }
+  .onda i { width:3px; border-radius:2px; background:currentColor; opacity:.75; }
+  .dur { font-size:11.5px; font-weight:800; color:var(--ink-2); }
+  .foto { padding:4px; }
+  .foto .img { width:200px; height:140px; border-radius:12px; background:
+      linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.35)),
+      linear-gradient(160deg,#5d7a8c 0%, #8aa2ae 40%, #c9b48a 41%, #a08257 70%, #6b5536 100%); position:relative; overflow:hidden; }
+  .foto .img::after { content:''; position:absolute; left:30px; bottom:22px; width:120px; height:46px; border-radius:6px;
+      background:linear-gradient(180deg,#e7ecef,#b8c3c9); box-shadow: 92px 8px 0 -10px #2b3a44; }
+  .foto small { padding:0 6px 2px; }
+  .ubic { padding:4px; width:230px; }
+  .ubic .mapa { height:118px; border-radius:12px; overflow:hidden; position:relative; background:#16222a; }
+  .ubic .pie { padding:7px 6px 2px; }
+  .ubic .pie b { display:block; font-size:13.5px; }
+  .ubic .pie span { font-size:11.5px; color:var(--brand-ink); font-weight:800; }
+  .ubic .btn { width:100%; margin-top:7px; }
+  .escribir { flex:none; display:flex; align-items:center; gap:8px; padding:8px 10px 14px; background:#101920; border-top:1px solid var(--rule); }
+  .escribir .campo { flex:1; height:44px; border-radius:22px; background:var(--surface-2); display:flex; align-items:center; padding:0 14px; color:var(--ink-3); font-size:14px; font-weight:700; }
+  .redondo { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; flex:none; }
+  .mas-adj { background:var(--surface-2); color:var(--brand-ink); }
+  .mic { background:var(--brand); color:var(--on-brand); border-bottom:3px solid #1a6f9a; box-shadow:0 0 18px -4px rgba(53,184,232,.9); }
+
+  /* hoja adjuntar */
+  .velo { position:absolute; inset:0; background:rgba(4,8,10,.6); }
+  .hoja { position:absolute; left:0; right:0; bottom:0; padding:10px 16px 20px; border-radius:24px 24px 0 0; background:#151f26; border-top:1px solid #2a3a44; display:flex; flex-direction:column; gap:10px; }
+  .asa { align-self:center; width:40px; height:5px; border-radius:3px; background:var(--surface-3); }
+  .hoja h4 { margin:2px 0 0; font-size:18px; font-weight:900; }
+  .opciones { display:grid; grid-template-columns: repeat(3,1fr); gap:10px; }
+  .opcion { border-radius:16px; padding:14px 6px 12px; display:flex; flex-direction:column; align-items:center; gap:8px; font-size:12.5px; font-weight:900; }
+  .opcion .ico { width:46px; height:46px; border-radius:14px; display:grid; place-items:center; }
+
+  /* grabando */
+  .grabando { flex:none; display:flex; align-items:center; gap:10px; padding:8px 10px 14px; background:#101920; border-top:1px solid var(--rule); }
+  .punto { width:10px; height:10px; border-radius:50%; background:var(--danger); box-shadow:0 0 10px var(--danger); }
+  .grabando .t { font-size:15px; font-weight:900; font-variant-numeric: tabular-nums; }
+  .grabando .desl { flex:1; text-align:center; font-size:12.5px; font-weight:800; color:var(--ink-3); }
+  .mic.grande { width:64px; height:64px; margin:-14px 0 -6px; }
+
+  /* notificación de Android */
+  .android { padding:14px; background:linear-gradient(180deg,#2a3640,#1d272e); height:100%; }
+  .noti { border-radius:22px; background:#2c3339; padding:12px 14px; display:flex; gap:11px; margin-top:8px; }
+  .noti .app { font-size:11.5px; color:#b9c3c9; font-weight:700; display:flex; gap:6px; align-items:center; }
+  .noti .app i { width:16px; height:16px; border-radius:5px; background:var(--brand); display:inline-block; }
+  .noti b { font-size:14px; display:block; margin-top:3px; }
+  .noti span { font-size:13px; color:#d3dade; }
+  .noti .acciones { display:flex; gap:18px; margin-top:8px; font-size:13px; font-weight:800; color:var(--brand-ink); }
+
+  /* opciones A / B */
+  .elegir { display:flex; gap:28px; flex-wrap:wrap; margin-top:10px; }
+  .op { width:360px; border-radius:20px; padding:14px; background:#0d1418; border:2px solid #24333c; cursor:pointer; }
+  .op.selected { border-color:var(--brand); box-shadow:0 0 0 3px rgba(53,184,232,.25); }
+  .op h3 { margin:0 0 4px; font-size:16px; font-weight:900; }
+  .op p { margin:0 0 12px; font-size:12.5px; color:var(--ink-2); }
+  .zocalo { display:flex; justify-content:space-around; align-items:center; height:64px; border-top:1px solid #1d2a32; background:var(--ground); border-radius:0 0 14px 14px; }
+  .zocalo .tab { width:52px; height:52px; display:grid; place-items:center; border-radius:14px; position:relative; }
+  .zocalo .tab.activo { border:2.5px solid rgba(53,184,232,.55); background:var(--brand-soft); }
+  .zocalo .badge { position:absolute; top:3px; right:2px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--danger); color:#fff; font-size:11px; font-weight:900; display:grid; place-items:center; border:2px solid var(--ground); }
+  .menu-mas { border-radius:14px; background:#151f26; border:1px solid #24333c; overflow:hidden; }
+  .menu-mas .fila-m { display:flex; align-items:center; gap:12px; height:52px; padding:0 14px; border-bottom:1px solid #1e2b33; font-weight:900; font-size:14.5px; }
+  .menu-mas .fila-m:last-child { border-bottom:0; }
+  .menu-mas .fila-m em { margin-left:auto; font-style:normal; }
+  .nota-al-pie { margin-top:30px; color:var(--ink-3); font-size:13px; max-width:900px; }
+  section { margin-bottom: 46px; }
+  section > h2 { font-size:19px; font-weight:900; margin:0 0 4px; }
+  section > .sub { margin:0 0 18px; color:var(--ink-2); font-size:14px; }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <h1>El chat de a dos — bocetos</h1>
+  <p class="bajada">Con la estética de lo social y de Competir: el fondo de asfalto con la luz celeste, las tarjetas satinadas, las caras con su color y los botones con reborde. Son bocetos para reaccionar, no el diseño final: decime qué cambiarías.</p>
+
+  <section>
+    <h2>1 · La bandeja, la conversación y lo que se manda</h2>
+    <p class="sub">Arriba de la bandeja, las invitaciones que esperan respuesta. Después, las charlas con la más reciente primero y lo no leído en celeste.</p>
+    <div class="fila">
+
+      <!-- BANDEJA -->
+      <div class="pieza">
+        <h3>Charlas</h3>
+        <p>La bandeja. Una invitación pendiente arriba; abajo, cada charla con su último mensaje.</p>
+        <div class="tel">
+          <div class="luz"></div>
+          <div class="barra-estado"><span>14:32</span><span>▮▮▮ 78%</span></div>
+          <div class="cabeza">
+            <div class="fab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
+            <h2>Charlas</h2>
+            <div class="fab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
+          </div>
+          <div class="cuerpo">
+            <p class="caps">Te quieren escribir · 1</p>
+            <div class="invitacion satin">
+              <div class="arriba">
+                <div class="cara" style="background:linear-gradient(160deg,#f0a35a,#e2725b)">GR</div>
+                <div><b>Gringo quiere conversar</b><i>«¿Vos cargás en Zárate los martes?»</i></div>
+              </div>
+              <div class="botones"><button class="btn celeste mini">Aceptar</button><button class="btn borde mini">Ahora no</button></div>
+            </div>
+
+            <p class="caps" style="margin-top:6px">Tus charlas</p>
+            <div>
+              <div class="charla sin-leer">
+                <div class="cara" style="background:linear-gradient(160deg,#8a86f2,#5b5fd6)">ER</div>
+                <div class="texto"><b>El Ruso</b><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>Audio · 0:14</span></div>
+                <div class="lado"><span class="hora">14:30</span><span class="globo-n">3</span></div>
+              </div>
+              <div class="charla sin-leer">
+                <div class="cara" style="background:linear-gradient(160deg,#35b8e8,#5b9cf2)">LC</div>
+                <div class="texto"><b>La Chata</b><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>Ubicación · Mercado Central</span></div>
+                <div class="lado"><span class="hora">13:05</span><span class="globo-n">1</span></div>
+              </div>
+              <div class="charla">
+                <div class="cara" style="background:linear-gradient(160deg,#43c98b,#2e9e8f)">TA</div>
+                <div class="texto"><b>Tano</b><span>Vos: Dale, nos vemos en la balanza 👍</span></div>
+                <div class="lado"><span class="hora">Ayer</span></div>
+              </div>
+              <div class="charla">
+                <div class="cara" style="background:linear-gradient(160deg,#f0736a,#c94f6d)">CO</div>
+                <div class="texto"><b>Colorado</b><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>Foto</span></div>
+                <div class="lado"><span class="hora">Lun</span></div>
+              </div>
+              <div class="charla">
+                <div class="cara" style="background:linear-gradient(160deg,#e8b13c,#d9822b)">FL</div>
+                <div class="texto"><b>Flaca</b><span style="color:var(--ink-3)">Todavía no aceptó tu invitación</span></div>
+                <div class="lado"><span class="espera">Esperando</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONVERSACION -->
+      <div class="pieza">
+        <h3>La conversación</h3>
+        <p>Texto, audio, foto y ubicación. La ubicación trae ARMAR RUTA, que calcula la ruta para tu camión hasta ahí.</p>
+        <div class="tel">
+          <div class="barra-estado"><span>14:32</span><span>▮▮▮ 78%</span></div>
+          <div class="conv-cabeza">
+            <div class="fab" style="width:38px;height:38px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
+            <div class="cara chica" style="background:linear-gradient(160deg,#8a86f2,#5b5fd6)">ER</div>
+            <div class="quien"><b>El Ruso</b><span>Nivel 5 · Rutero</span></div>
+            <div class="fab" style="width:38px;height:38px"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></div>
+          </div>
+          <div class="hilo">
+            <span class="dia">HOY</span>
+            <div class="msj suyo">¿Cómo está la Panamericana a la altura de Pacheco?<small>13:58</small></div>
+            <div class="msj mio">Trabada desde la 197, 20 min fácil<small>14:01 ✓✓</small></div>
+            <div class="msj suyo ubic">
+              <div class="mapa">
+                <svg width="222" height="118" viewBox="0 0 222 118">
+                  <rect width="222" height="118" fill="#16222a"/>
+                  <path d="M-10 92 L80 70 L150 52 L240 26" stroke="#2c3f4a" stroke-width="9" fill="none"/>
+                  <path d="M-10 92 L80 70 L150 52 L240 26" stroke="#9fb6c3" stroke-width="4" fill="none" opacity=".55"/>
+                  <path d="M60 -5 L88 130" stroke="#24343e" stroke-width="6"/>
+                  <path d="M140 -5 L120 130" stroke="#24343e" stroke-width="5"/>
+                  <path d="M-5 30 L230 44" stroke="#1f2e37" stroke-width="4"/>
+                  <circle cx="114" cy="60" r="16" fill="rgba(53,184,232,.22)"/>
+                  <path d="M114 66s-9-8-9-15a9 9 0 0118 0c0 7-9 15-9 15z" fill="#35b8e8" stroke="#04222f" stroke-width="1.5"/>
+                  <circle cx="114" cy="51" r="3.2" fill="#04222f"/>
+                </svg>
+              </div>
+              <div class="pie"><b>Acá estoy parado</b><span>Panamericana km 32 · a 4,2 km de vos</span>
+                <button class="btn celeste mini"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l18-8-8 18-2-8z"/></svg>Armar ruta</button></div>
+              <small>14:02</small>
+            </div>
+            <div class="msj suyo audio">
+              <span class="play"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></span>
+              <span class="onda">
+                <i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:12px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:9px"></i><i style="height:18px"></i><i style="height:22px"></i><i style="height:11px"></i><i style="height:15px"></i><i style="height:7px"></i><i style="height:19px"></i><i style="height:13px"></i><i style="height:9px"></i><i style="height:17px"></i><i style="height:6px"></i><i style="height:12px"></i>
+              </span>
+              <span class="dur">0:14</span>
+            </div>
+            <div class="msj suyo foto"><div class="img"></div><small>14:30</small></div>
+          </div>
+          <div class="escribir">
+            <span class="redondo mas-adj"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+            <span class="campo">Escribí un mensaje</span>
+            <span class="redondo mic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADJUNTAR -->
+      <div class="pieza">
+        <h3>Mandar una foto o tu ubicación</h3>
+        <p>El + abre la hoja. MI UBICACIÓN manda tu posición GPS de ese momento.</p>
+        <div class="tel">
+          <div class="barra-estado"><span>14:32</span><span>▮▮▮ 78%</span></div>
+          <div class="conv-cabeza">
+            <div class="fab" style="width:38px;height:38px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
+            <div class="cara chica" style="background:linear-gradient(160deg,#8a86f2,#5b5fd6)">ER</div>
+            <div class="quien"><b>El Ruso</b><span>Nivel 5 · Rutero</span></div>
+          </div>
+          <div class="hilo">
+            <span class="dia">HOY</span>
+            <div class="msj suyo">¿Dónde estás parado?<small>14:31</small></div>
+          </div>
+          <div class="velo"></div>
+          <div class="hoja">
+            <span class="asa"></span>
+            <h4>Mandar</h4>
+            <div class="opciones">
+              <div class="opcion satin"><span class="ico" style="background:#0f2f3f;color:#8fdcf7"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg></span>Cámara</div>
+              <div class="opcion satin"><span class="ico" style="background:#241a3a;color:#c9a8ff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>Galería</div>
+              <div class="opcion satin"><span class="ico" style="background:#123227;color:#7fe0b0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></span>Mi ubicación</div>
+            </div>
+            <button class="btn borde" style="width:100%">Cancelar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRABANDO -->
+      <div class="pieza">
+        <h3>Grabando un audio</h3>
+        <p>Mantenés apretado el micrófono. Al soltar se manda; deslizando a la izquierda se cancela.</p>
+        <div class="tel">
+          <div class="barra-estado"><span>14:33</span><span>▮▮▮ 78%</span></div>
+          <div class="conv-cabeza">
+            <div class="fab" style="width:38px;height:38px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
+            <div class="cara chica" style="background:linear-gradient(160deg,#8a86f2,#5b5fd6)">ER</div>
+            <div class="quien"><b>El Ruso</b><span>Nivel 5 · Rutero</span></div>
+          </div>
+          <div class="hilo">
+            <span class="dia">HOY</span>
+            <div class="msj suyo">¿Dónde estás parado?<small>14:31</small></div>
+            <div class="msj mio">En la estación de Zárate, la de la entrada<small>14:32 ✓✓</small></div>
+          </div>
+          <div class="grabando">
+            <span class="punto"></span><span class="t">0:07</span>
+            <span class="desl">‹ Deslizá para cancelar</span>
+            <span class="redondo mic grande"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2 · La notificación, con la app cerrada</h2>
+    <p class="sub">Afuera del viaje, la notificación de siempre del teléfono. Durante el viaje no aparece nada sobre el mapa: suena un sonido corto propio, distinto de los avisos de la ruta.</p>
+    <div class="fila">
+      <div class="pieza">
+        <div class="tel">
+          <div class="android">
+            <div style="font-size:30px;font-weight:700;color:#e9eef1">14:30</div>
+            <div style="font-size:13px;color:#b9c3c9">domingo, 26 de octubre</div>
+            <div class="noti">
+              <div class="cara chica" style="background:linear-gradient(160deg,#8a86f2,#5b5fd6)">ER</div>
+              <div style="flex:1">
+                <div class="app"><i></i>Navegador de Tránsito Pesado · ahora</div>
+                <b>El Ruso</b>
+                <span>🎤 Audio (0:14)</span>
+                <div class="acciones"><span>RESPONDER</span><span>MARCAR LEÍDO</span></div>
+              </div>
+            </div>
+            <div class="noti">
+              <div class="cara chica" style="background:linear-gradient(160deg,#f0a35a,#e2725b)">GR</div>
+              <div style="flex:1">
+                <div class="app"><i></i>Navegador de Tránsito Pesado · 2 min</div>
+                <b>Gringo quiere conversar</b>
+                <span>«¿Vos cargás en Zárate los martes?»</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>3 · ¿Dónde vive el chat? Elegí uno (tocalo)</h2>
+    <p class="sub">Si se usa todo el tiempo, quizás merece su lugar en el zócalo. Hoy el zócalo tiene cuatro: GPS · JUEGOS · S.O.S. · MÁS, y Chat está en MÁS, apagado.</p>
+    <div class="elegir">
+      <div class="op" data-choice="zocalo" onclick="toggleSelect(this)">
+        <h3>A · Su propia pestaña en el zócalo</h3>
+        <p>Cinco íconos. El globo rojo dice cuántos mensajes sin leer hay, se vea la pantalla que se vea (menos durante el viaje, donde el zócalo no está).</p>
+        <div class="zocalo">
+          <span class="tab"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z" fill="#35b8e8"/><path d="M11 13l2 8 8-18z" fill="#1a6f9a"/></svg></span>
+          <span class="tab"><svg width="30" height="28" viewBox="0 0 30 24"><rect x="2" y="6" width="26" height="14" rx="7" fill="#a97bf0"/><rect x="2" y="9" width="26" height="11" rx="5.5" fill="#7b55c7"/><path d="M9 10v6M6 13h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="12" r="1.6" fill="#fff"/><circle cx="23" cy="15" r="1.6" fill="#fff"/></svg></span>
+          <span class="tab activo"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M3 5h18v12H9l-6 4z" fill="#35b8e8"/><path d="M3 9h18v8H9l-6 4z" fill="#1a6f9a" opacity=".55"/></svg><span class="badge">4</span></span>
+          <span class="tab"><svg width="28" height="28" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f0736a"/><circle cx="12" cy="12" r="5" fill="#0d1418"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="#fff" stroke-width="2.6"/></svg></span>
+          <span class="tab"><svg width="28" height="28" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.6" fill="#8a86f2"/><circle cx="12" cy="12" r="2.6" fill="#8a86f2"/><circle cx="19" cy="12" r="2.6" fill="#8a86f2"/></svg></span>
+        </div>
+      </div>
+      <div class="op" data-choice="mas" onclick="toggleSelect(this)">
+        <h3>B · Dentro de MÁS, con contador</h3>
+        <p>El zócalo queda de cuatro. MÁS lleva un punto cuando hay mensajes sin leer, y la fila Chat dice cuántos.</p>
+        <div class="menu-mas">
+          <div class="fila-m">👤 Perfil</div>
+          <div class="fila-m">💬 Chat <em><span class="globo-n">4</span></em></div>
+          <div class="fila-m">🚚 Mis camiones</div>
+          <div class="fila-m">⚙️ Configuración</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="nota-al-pie">Supuestos míos que se ven acá y podés corregir: el doble tilde ✓✓ de leído, el nivel debajo del nombre en la conversación, el buscador de la bandeja, “Esperando” para una invitación que mandaste y no aceptaron, y RESPONDER desde la notificación.</p>
+</div>
+</body>
+</html>

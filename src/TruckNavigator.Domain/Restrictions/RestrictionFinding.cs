@@ -15,7 +15,10 @@ public enum RestrictionKind
     /// El tramo no pertenece a la Red de Transito Pesado y el vehiculo supera el
     /// umbral a partir del cual la Red es obligatoria.
     /// </summary>
-    OutsideHeavyTrafficNetwork
+    OutsideHeavyTrafficNetwork,
+
+    /// <summary>Fuera de CABA, un tramo que deja las rutas para llegar. No es una infraccion.</summary>
+    LocalStretch
 }
 
 /// <summary>Origen de una regla o de un dato.</summary>

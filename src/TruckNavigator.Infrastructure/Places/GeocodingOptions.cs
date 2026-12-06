@@ -31,14 +31,14 @@ public sealed class GeocodingOptions
     public double BiasScale { get; set; } = 0.4;
 
     /// <summary>
-    /// Caja de recorte efectiva: se descartan los resultados de afuera. Cubre
-    /// el AMBA con holgura. El grafo de ruteo abarca el pais entero, asi que
-    /// esto se puede ampliar sin tocar nada mas.
+    /// Caja de recorte efectiva: se descartan los resultados de afuera. Es el
+    /// rectangulo del grafo y del mapa base, asi que todo lo que el buscador
+    /// encuentra se puede rutear. Un test cruza los cuatro archivos que lo repiten.
     /// </summary>
-    public double MinLongitude { get; set; } = -59.30;
-    public double MinLatitude { get; set; } = -35.20;
-    public double MaxLongitude { get; set; } = -57.90;
-    public double MaxLatitude { get; set; } = -34.00;
+    public double MinLongitude { get; set; } = -61;
+    public double MinLatitude { get; set; } = -35.2;
+    public double MaxLongitude { get; set; } = -53.5;
+    public double MaxLatitude { get; set; } = -25.4;
 
     public int MaxResults { get; set; } = 8;
 

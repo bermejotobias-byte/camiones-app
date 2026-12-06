@@ -385,7 +385,7 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
   capa.innerHTML = `
     ${bandaMarkup()}
     ${costadoMarkup(vozApagada)}
-    <div class="gps-calle" id="gps-calle" hidden></div>
+    <div class="gps-calle" id="gps-calle" hidden><span class="gps-calle-texto"></span></div>
     <div class="gps-aviso" id="gps-aviso" hidden role="status">
       <div class="gps-aviso-pin"></div>
       <div class="gps-aviso-texto"><b></b><span></span></div>
@@ -525,7 +525,7 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
       const pildora = q('#gps-calle');
       const texto = (nombre ?? '').trim();
       pildora.hidden = !texto;
-      poner('#gps-calle', texto);
+      poner('.gps-calle-texto', abreviarCalle(texto));
     },
 
     /** Banda compacta mientras hay una hoja abierta sobre el mapa. */

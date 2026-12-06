@@ -135,6 +135,19 @@ comunidad completa, no contradice.
 
 Leer no exige sesión, pero con sesión cada lugar trae `community.yourVote`.
 
+```
+GET /api/pois/{id}?truckId=<guid>
+```
+
+Un solo lugar, con el mismo `PoiDto` y la misma comunidad que la lista (la lista y este pedido comparten
+`PoiEndpoints.BuildAsync`, sin lógica duplicada). Anónimo; **404** si el lugar o el camión no existen. La
+app lo usa para tres cosas: refrescar la comunidad de un lugar después de retirar un voto (el DELETE no
+devuelve el lugar), volver a lo que dice el servidor si un ícono no se pudo guardar, y **leer tu voto en el
+momento** antes de pedir una valoración al terminar el viaje (la lista que tiene la app puede ser vieja).
+
+Los endpoints de lugares viven en `src/TruckNavigator.Api/Pois/PoiEndpoints.cs` (`app.MapPois()`), no en
+`Program.cs`, para probarlos por HTTP.
+
 ## La comunidad
 
 Desde el 15/09/2026 los usuarios **votan** un lugar como apto o no apto y
@@ -150,21 +163,29 @@ bloque aparte del DTO, para que la ficha marque distinto cada origen:
   "suitable": 3, "notSuitable": 1, "seal": "Recommended",
   "forYourTruck": { "truckClass": "SemiTrailer", "suitable": 3, "notSuitable": 0, "seal": "Recommended" },
   "yourVote": "Suitable",
-  "contributed": { "at": "2026-09-15", "byAlias": "demo" }
+  "contributed": { "at": "2026-09-15", "byAlias": "demo" },
+  "destacados": { "banos": 7, "comida": 4 },
+  "yourHighlights": ["banos"]
 }
 ```
+
+`destacados` y `yourHighlights` son **opcionales** (la app instalada no los conoce): los conteos de cada
+ícono de la experiencia (ver abajo), de **todos** los votos, con la mano arriba o abajo, en el orden del
+catálogo y sólo los que tienen al menos uno; y los tuyos, `null` sin sesión o sin voto.
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | `PoiVote` | `Domain/Pois/PoiVote.cs` | un voto por camionero y lugar, con el **tipo de camión** (`PoiSuitabilityField`, el mismo de la aptitud) y el veredicto. Se guarda el tipo y no el id del camión: borrar el camión no borra el voto |
 | `CommunityStanding` | `Domain/Pois/CommunityStanding.cs` | el sello, función pura: **recomendado** con al menos 3 aptos y el doble de aptos que no aptos; **en discusión** con al menos 3 votos y los no aptos igualando o superando; **sin votos** en el resto. Se calcula sobre todos y sobre los del tipo del camión que consulta |
 | `PoiContribution` | `Domain/Pois/PoiContribution.cs` | cómo nace un lugar aportado: `NotConfirmed`, evidencia `None`, los cuatro campos de aptitud en `null`, `ManagedByDataset = false` (el seed no lo toca), dentro de CABA y su anillo, con `contributedBy` |
+| `PoiExperiencia` | `Domain/Pois/PoiExperiencia.cs` | el catálogo de los **tres íconos de la experiencia de cada tipo de lugar** y la validación de una lista (uno ajeno al tipo o repetido no vale). Agregar un ícono o un tipo es una fila |
 | `PoiFilter` | `Domain/Pois/PoiFilter.cs` | qué deja pasar `suitableOnly` |
 | `GeoDistance` | `Domain/Pois/GeoDistance.cs` | los 25 m del duplicado, los mismos del candado del dataset |
 | `CommunityReader`, `PoiVoting`, `PoiContributing` | `Infrastructure/Pois/` | contar votos por lote; votar y retirar; agregar. Probados contra SQLite real |
 
 ```
-PUT    /api/pois/{id}/vote   { truckId, verdict: "Suitable" | "NotSuitable" }   → { community, earned }
+PUT    /api/pois/{id}/vote   { truckId, verdict: "Suitable" | "NotSuitable", destacados?: ["banos", …] }
+                                                                               → { community, earned }
 DELETE /api/pois/{id}/vote                                                     → 204
 POST   /api/pois             { name, category, latitude, longitude, address?, description?, truckId }
                              → 201 { poi, earned } · 400 con el motivo · 409 con existingId (misma categoría a < 25 m)
@@ -172,6 +193,26 @@ POST   /api/pois             { name, category, latitude, longitude, address?, de
 
 Votar y agregar piden sesión. **El aporte trae su primer voto**: quien carga un
 lugar vota apto con su camión en la misma operación.
+
+### La experiencia: tres íconos por tipo de lugar (desde el 29/10/2026)
+
+Además de la mano, quien vota puede marcar **lo que estuvo bien** en ese tipo de lugar. Spec en
+`docs/superpowers/specs/2026-10-29-valorar-lugares-design.md`, decisión en AD-63.
+
+| Tipo de lugar | Íconos (códigos estables) |
+|---|---|
+| Comida (`TruckFriendlyEatery`) | `banos` · `atencion` · `comida` |
+| Estación de servicio (`FuelStation`) | `banos` · `atencion` · `duchas` |
+| Gomería, taller y auxilio pesado (`TyreShop`, `RepairShop`, `HeavyRoadsideAssistance`) | `atencion` · `rapidez` · `precio` |
+| Playa de camiones (`TruckParking`) | `seguridad` · `banos` · `duchas` |
+
+- **La mano es el apto de siempre**: `Suitable` / `NotSuitable`. Alimenta el sello, los votos de camiones
+  como el tuyo y la graduación del lugar aportado. **Los íconos no entran en nada de eso.**
+- Los íconos se guardan **con el voto** (`PoiVote.Destacados`, una lista de códigos en el orden del catálogo)
+  y **no existen sin voto**: marcar uno sin mano es un 400, también en el servidor.
+- **Sin `destacados` en el PUT se conservan los que había; `[]` los borra; retirar el voto se los lleva.** Un
+  código ajeno al tipo o repetido es un 400 con la clave `destacados` y el motivo, y no toca nada.
+- **No pagan EXP**: si pagaran, se marcarían y desmarcarían para cobrar.
 
 ### Lo que paga, y por qué no se puede abusar del libro
 
@@ -182,6 +223,7 @@ los viajes: el cliente nunca informa lo que ganó.
 |---|---|---|
 | Agregar un lugar | 10 (`ExperienceScale.PlaceAdded`) | +1 |
 | Votar un lugar | 2 (`ExperienceScale.PlaceVote`), **una vez por lugar** | +1 |
+| Marcar o cambiar los íconos de la experiencia | 0 | — |
 | Completar un escalón de `lugares` | 100, como toda pista | recompensa `lugares-NN` (las skins) |
 
 El índice único del libro sobre `(camionero, motivo, lugar)` es lo que hace que
@@ -199,9 +241,33 @@ Vive en el mapa, en `wwwroot/js/mapa/`:
   se ven se eligen en los chips de la búsqueda o en la hoja de capas
   (`capas.js`), donde también está **"Sólo aptos para este camión"** con cuántos
   lugares oculta.
-- **La ficha y el voto** (`lugares.js`): tocar un pin en reposo abre la hoja
-  con lo verificado separado de lo comunitario, Apto / No apto (votar de nuevo
-  cambia el voto; tocar el que ya está lo retira), Llamar e Ir.
+- **La ficha, como en Google Maps** (`ficha.js`, `hoja-arrastrable.js` y
+  `lugares.js`; desde el 29/10/2026): tocar un pin en reposo lo agranda y lo pinta
+  de celeste, y la hoja **sube hasta la mitad** con una curva que arranca rápido y
+  frena suave (380 ms). Se **arrastra** desde la manija o la cabeza: hacia arriba
+  se abre entera, hacia abajo vuelve a la mitad o se cierra; una sacudida rápida
+  cuenta aunque haya recorrido poco. Tocar el mapa o la cruz la cierra. A medias
+  trae el nombre, *Categoría · distancia · dirección*, el resumen (*87 % apto · 38
+  camioneros*, o *Nadie la valoró todavía*), los íconos más marcados con cuántas
+  veces y las píldoras **Ir**, **Llamar** y **Compartir** (un enlace de
+  openstreetmap.org, nunca de Google). Entera suma lo verificado separado de lo
+  comunitario, los votos de camiones como el tuyo, *Aportado por la comunidad*, y
+  las dos manos y los tres íconos. **La mano es el voto de siempre** (votar de
+  nuevo cambia el voto; tocar la que ya está lo retira) y los íconos se marcan
+  después, de a uno, y guardan en el acto. Guardar no está: los lugares guardados
+  son sólo Casa y Depósito. El invitado que toca una mano ve la hoja del mono con
+  el motivo `valorar`, sin pedir nada.
+- **Al terminar el viaje** (`llegada.js`, `paradas.js` y `tarjetas.js`; AD-63): si
+  el destino es un lugar de la app, o al llegar hay uno a **60 m o menos** (elegiste
+  la dirección y no el pin), sube la hoja **Llegaste a…** con las dos manos y los
+  tres íconos; LISTO guarda (apagado hasta que hay una mano) y *Ahora no* cierra
+  sin guardar y no vuelve a pedir ese lugar por **7 días**. Si **paraste 5 minutos
+  o más a 60 m de un lugar** durante el viaje, la pantalla del final suma una
+  tarjeta *Paraste en…* por lugar (hasta 3, las más largas, sin el destino y sin el
+  lugar de donde saliste); un toque en la mano guarda. Al abandonar el viaje van en
+  una hoja sobre el mapa con LISTO. **Nunca durante la navegación**, no se pide lo
+  ya votado (se lee en el servidor en el momento; si falla, se pide igual) y al
+  invitado no se le pide nada.
 - **Aportar** (`aportar.js`): "¿Qué hay acá?" con las seis categorías, el pin
   fijo en el centro del mapa y el nombre; desde el botón amarillo del viaje y
   desde la hoja de capas. Un 409 ofrece votar el existente en vez de duplicarlo.

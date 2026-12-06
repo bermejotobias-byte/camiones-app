@@ -18,12 +18,20 @@
 import { CALCOMANIAS, calcomania, dibujo, pildora, flechaIr } from './piezas.js';
 import { escapeHtml } from '../ui.js';
 import { CATEGORIAS } from './buscar.js';
+import {
+  CATEGORIA_EN_SINGULAR, calcomaniaDeCategoria, resumenDeVotos, destacadosOrdenados, resumenMarkup, chipsDeExperiencia, bloqueDeValorar
+} from './valorar.js';
+
+export { calcomaniaDeCategoria };
 
 /* ---------------------------------------------------------------------------
    Que pin le toca a cada lugar
 --------------------------------------------------------------------------- */
 
-const ANILLO = { verificado: '#ffffff', comunidad: '#32ccfe', sin: '#8b949e' };
+const ANILLO = { verificado: '#ffffff', comunidad: '#32ccfe', sin: '#8b949e', elegido: '#ffffff' };
+
+/** El disco del pin: oscuro, salvo el del lugar elegido, que se pinta del celeste de accion (el boceto). */
+const DISCO = { elegido: '#32ccfe' };
 
 const votos = (poi) => (poi.community?.suitable ?? 0) + (poi.community?.notSuitable ?? 0);
 
@@ -46,22 +54,23 @@ export function contadorDelPin(poi) {
   return total > 0 ? total : null;
 }
 
-/** La calcomania de una categoria del servidor (PoiCategory); el pin generico si no la conoce. */
-export function calcomaniaDeCategoria(categoria) {
-  return CATEGORIAS.find((c) => c.categoria === categoria)?.calcomania ?? 'lugar';
-}
-
 /* ---------------------------------------------------------------------------
    Al mapa y al servidor
 --------------------------------------------------------------------------- */
 
-/** Los lugares como GeoJSON de puntos, con lo que la capa necesita para dibujar cada pin. */
-export function featuresDeLugares(pois) {
+/**
+ * Los lugares como GeoJSON de puntos, con lo que la capa necesita para dibujar cada pin.
+ * El lugar `elegido` (el de la ficha abierta) lleva el pin celeste y `elegido: true` para que la
+ * capa lo agrande; en los demas las propiedades son las de siempre.
+ */
+export function featuresDeLugares(pois, elegido = null) {
   return {
     type: 'FeatureCollection',
     features: (pois ?? []).map((poi) => {
       const estado = estadoDelPin(poi);
       const contador = contadorDelPin(poi);
+      const calcomania = calcomaniaDeCategoria(poi.category);
+      const esElegido = elegido !== null && poi.id === elegido;
 
       return {
         type: 'Feature',
@@ -69,9 +78,10 @@ export function featuresDeLugares(pois) {
         properties: {
           id: poi.id,
           nombre: poi.name,
-          icono: `pin-${calcomaniaDeCategoria(poi.category)}-${estado}`,
+          icono: `pin-${calcomania}-${esElegido ? 'elegido' : estado}`,
           estado,
-          contador: contador === null ? '' : String(contador)
+          contador: contador === null ? '' : String(contador),
+          ...(esElegido ? { elegido: true } : {})
         }
       };
     })
@@ -102,7 +112,7 @@ export function pinSvg(calcomania, estado) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PIN_ANCHO * 2}" height="${PIN_ALTO * 2}" viewBox="0 0 ${PIN_ANCHO} ${PIN_ALTO}">` +
     `<path d="M11 28l5 9 5-9z" fill="${anillo}"/>` +
     `<circle cx="16" cy="16" r="15.6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>` +
-    `<circle cx="16" cy="16" r="14.5" fill="#2b3035" stroke="${anillo}" stroke-width="3"/>` +
+    `<circle cx="16" cy="16" r="14.5" fill="${DISCO[estado] ?? '#2b3035'}" stroke="${anillo}" stroke-width="3"/>` +
     `<svg x="7" y="7" width="18" height="18" viewBox="0 0 32 32" overflow="visible">${inner}</svg>` +
     '</svg>';
 }
@@ -120,6 +130,11 @@ export function nombresDePines() {
     ...CATEGORIAS.flatMap((c) => ESTADOS.map((estado) => `pin-${c.calcomania}-${estado}`)),
     'lugar-badge'
   ];
+}
+
+/** Las imagenes del pin elegido: una por categoria. Se dibujan de antemano como las otras. */
+export function nombresDePinesElegidos() {
+  return CATEGORIAS.map((c) => `pin-${c.calcomania}-elegido`);
 }
 
 /* ---------------------------------------------------------------------------
@@ -158,7 +173,7 @@ function registrarImagen(map, nombre, svg) {
 function pedirImagen(map, id) {
   if (id === 'lugar-badge') return registrarImagen(map, id, badgeSvg());
 
-  const partes = /^pin-([a-z]+)-(verificado|comunidad|sin)$/i.exec(id);
+  const partes = /^pin-([a-z]+)-(verificado|comunidad|sin|elegido)$/i.exec(id);
   if (partes) registrarImagen(map, id, pinSvg(partes[1], partes[2]));
 }
 
@@ -178,7 +193,7 @@ export function instalarLugares(map) {
   // cada una al encontrarla, la carga tarda un instante y avisa por consola
   // "could not be loaded" (medido en el telefono el 18/09/2026). El oyente
   // queda de respaldo: un estilo nuevo pierde las imagenes.
-  for (const id of nombresDePines()) pedirImagen(map, id);
+  for (const id of [...nombresDePines(), ...nombresDePinesElegidos()]) pedirImagen(map, id);
 
   if (map.getSource(FUENTE)) return;
 
@@ -193,14 +208,15 @@ export function instalarLugares(map) {
     source: FUENTE,
     layout: {
       'icon-image': ['get', 'icono'],
-      'icon-size': 1,
+      // El lugar elegido (el de la ficha abierta) crece: se ve cual es.
+      'icon-size': ['case', ['==', ['get', 'elegido'], true], 1.3, 1],
       'icon-anchor': 'bottom',
       'icon-allow-overlap': true,
       'icon-ignore-placement': true
     },
     paint: {
-      // Lo que nadie confirmo se ve, pero apagado.
-      'icon-opacity': ['match', ['get', 'estado'], 'sin', 0.72, 1]
+      // Lo que nadie confirmo se ve, pero apagado; el elegido, nunca.
+      'icon-opacity': ['case', ['==', ['get', 'elegido'], true], 1, ['match', ['get', 'estado'], 'sin', 0.72, 1]]
     }
   });
 
@@ -210,7 +226,8 @@ export function instalarLugares(map) {
     minzoom: 13,
     type: 'symbol',
     source: FUENTE,
-    filter: ['!=', ['get', 'contador'], ''],
+    // El elegido crece y su contador quedaria suelto adentro del pin: no lo lleva.
+    filter: ['all', ['!=', ['get', 'contador'], ''], ['!=', ['get', 'elegido'], true]],
     layout: {
       'icon-image': 'lugar-badge',
       'icon-size': 1,
@@ -230,9 +247,9 @@ export function instalarLugares(map) {
   });
 }
 
-/** Pone estos lugares en el mapa (o ninguno). */
-export function mostrarLugares(map, pois) {
-  map?.getSource(FUENTE)?.setData(featuresDeLugares(pois));
+/** Pone estos lugares en el mapa (o ninguno), con el de la ficha abierta destacado si hay. */
+export function mostrarLugares(map, pois, elegido = null) {
+  map?.getSource(FUENTE)?.setData(featuresDeLugares(pois, elegido));
 }
 
 /* ---------------------------------------------------------------------------
@@ -246,15 +263,6 @@ export function mostrarLugares(map, pois) {
    camioneros con un camion como el tuyo lo recomiendan, el total y tu voto.
    Los votos nunca tocan lo verificado (AD-46).
 --------------------------------------------------------------------------- */
-
-const CATEGORIA_EN_SINGULAR = {
-  TyreShop: 'Gomería',
-  RepairShop: 'Taller',
-  FuelStation: 'Estación de servicio',
-  TruckFriendlyEatery: 'Comida',
-  HeavyRoadsideAssistance: 'Auxilio pesado',
-  TruckParking: 'Playa de camiones'
-};
 
 const EVIDENCIA = {
   Operator: 'Lo declara el comercio',
@@ -276,6 +284,14 @@ export function metrosEntre(a, b) {
   const dLng = (b.lng - a.lng) * rad;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Si dos puntos son el mismo lugar para un viaje. El numero es el de navigation.js
+ * (ARRIVAL_METERS): a menos de eso el guiado daria por llegado al arrancar.
+ */
+export function mismoLugar(a, b) {
+  return Boolean(a && b) && metrosEntre(a, b) <= 35;
 }
 
 const distanciaLegible = (metros) => (metros < 1000
@@ -389,41 +405,59 @@ export function fichaDeLugar(poi, { camion = null, desde = null } = {}) {
     comunidad: bloqueComunidad(poi),
     voto: poi.community?.yourVote ?? null,
     pregunta: camion ? `¿Es apto para ${camion.name}?` : '¿Es apto para tu camión?',
-    telefono: poi.phone ?? null
+    telefono: poi.phone ?? null,
+
+    // Valorar un lugar (29/10/2026): el resumen de la comunidad, los iconos mas marcados con su
+    // conteo y los que marcaste vos.
+    categoria: poi.category,
+    resumen: resumenDeVotos(poi.community),
+    destacados: destacadosOrdenados(poi.community, poi.category),
+    tusDestacados: poi.community?.yourHighlights ?? []
   };
 }
 
-/** La ficha dibujada; navigate.js la engancha por data-accion. */
-export function fichaLugar(f) {
-  const voto = (veredicto, texto) => pildora(texto, {
-    clase: f.voto === veredicto ? 'celeste chica' : 'chica',
-    icono: f.voto === veredicto ? dibujo('check', 16, 3) : '',
-    datos: `data-accion="votar" data-veredicto="${veredicto}"`
-  });
+/**
+ * La ficha dibujada; navigate.js la engancha por data-accion (el boceto 1 de valorar un lugar).
+ *
+ * A medias —lo que se ve al tocar el pin— son la cabecera, el resumen, los iconos mas marcados y
+ * las acciones. Entera suma lo verificado, lo que dice la comunidad, quien lo aporto y la
+ * valoracion: las dos manos y los iconos para marcar. La hoja se muestra a medias recortada en alto
+ * (js/mapa/hoja-arrastrable.js), no redibujada: por eso la app dibuja SIEMPRE la entera y arrastrar
+ * solo revela lo que ya esta.
+ *
+ * @param {object} f                       lo de fichaDeLugar
+ * @param {{estado?: 'medio'|'entera'}} o
+ */
+export function fichaLugar(f, { estado = 'entera' } = {}) {
+  const resto = estado === 'entera' ? `
+  <div class="gps-ficha-resto">
+    ${f.aportado ? `<div class="gps-etiqueta-comunidad">${calcomania('comunidad', 16)}<span>${escapeHtml(f.aportado)}</span></div>` : ''}
+    ${f.verificado ? `
+    <div class="gps-bloque gps-bloque-${f.verificado.nivel}">
+      <div class="gps-bloque-titulo"><i>${dibujo(f.verificado.nivel === 'no-apto' ? 'cerrar' : 'check', 14, 3.2)}</i><b>${escapeHtml(f.verificado.titulo)}</b></div>
+      <span>${escapeHtml(f.verificado.sub)}</span>
+    </div>` : ''}
+    <div class="gps-bloque gps-bloque-comunidad">
+      <div class="gps-bloque-titulo">${calcomania('comunidad', 20)}<b>${escapeHtml(f.comunidad.titulo)}</b></div>
+      <span>${escapeHtml(f.comunidad.sub)}</span>
+    </div>
+    ${bloqueDeValorar({ categoria: f.categoria, voto: f.voto, destacados: f.tusDestacados, pregunta: f.pregunta })}
+  </div>` : '';
 
   return `
-  <div class="gps-manija"></div>
-  <div class="gps-ficha-cabeza">
-    <div class="gps-ficha-ico">${calcomania(f.calcomania, 32)}</div>
-    <div class="gps-ficha-titulo"><b>${escapeHtml(f.nombre)}</b><span>${escapeHtml(f.sub)}</span></div>
-    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 22, 2.4)}</button>
-  </div>
-  ${f.aportado ? `<div class="gps-etiqueta-comunidad">${calcomania('comunidad', 16)}<span>${escapeHtml(f.aportado)}</span></div>` : ''}
-  ${f.verificado ? `
-  <div class="gps-bloque gps-bloque-${f.verificado.nivel}">
-    <div class="gps-bloque-titulo"><i>${dibujo(f.verificado.nivel === 'no-apto' ? 'cerrar' : 'check', 14, 3.2)}</i><b>${escapeHtml(f.verificado.titulo)}</b></div>
-    <span>${escapeHtml(f.verificado.sub)}</span>
-  </div>` : ''}
-  <div class="gps-bloque gps-bloque-comunidad">
-    <div class="gps-bloque-titulo">${calcomania('comunidad', 20)}<b>${escapeHtml(f.comunidad.titulo)}</b></div>
-    <span>${escapeHtml(f.comunidad.sub)}</span>
-  </div>
-  <div class="gps-voto">
-    <span>${escapeHtml(f.pregunta)}</span>
-    <div class="gps-voto-botones">${voto('Suitable', 'Apto')}${voto('NotSuitable', 'No apto')}</div>
-  </div>
-  <div class="gps-acciones">
-    ${f.telefono ? pildora('Llamar', { icono: dibujo('telefono', 18, 2.4), datos: 'data-accion="llamar"' }) : ''}
-    ${pildora('Ir', { clase: 'celeste', icono: flechaIr(16), datos: 'data-accion="ir"' })}
-  </div>`;
+  <div class="gps-ficha-medio">
+    <div class="gps-manija"></div>
+    <div class="gps-ficha-cabeza">
+      <div class="gps-ficha-ico">${calcomania(f.calcomania, 32)}</div>
+      <div class="gps-ficha-titulo"><b>${escapeHtml(f.nombre)}</b><span>${escapeHtml(f.sub)}</span></div>
+      <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 22, 2.4)}</button>
+    </div>
+    ${resumenMarkup(f.resumen)}
+    ${chipsDeExperiencia(f.destacados)}
+    <div class="gps-acciones">
+      ${pildora('Ir', { clase: 'celeste', icono: flechaIr(16), datos: 'data-accion="ir"' })}
+      ${f.telefono ? pildora('Llamar', { icono: dibujo('telefono', 18, 2.4), datos: 'data-accion="llamar"' }) : ''}
+      ${pildora('Compartir', { icono: dibujo('compartir', 18, 2.4), datos: 'data-accion="compartir"' })}
+    </div>
+  </div>${resto}`;
 }

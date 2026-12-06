@@ -181,6 +181,25 @@ export function bboxDeRuta(coords, margenMetros = 500) {
 }
 
 /** El recuadro visible, de los límites del mapa (`getBounds()` o `{west, south, east, north}`). */
+/**
+ * El recuadro de los reportes durante el viaje. En uno corto, la ruta entera. En uno largo, un cuadrado alrededor del
+ * camion: el servidor recorta lo que pasa de 0,25 grados a un cuadrado en su centro, y el centro de la ruta de Irigoyen a
+ * General Paz cae en la frontera con Uruguay, lejos de la RN 14. Alcanza unos 12 km para cada lado, y se pide cada 60 s.
+ */
+export function bboxDelViaje(coords, posicion, margenMetros = 500) {
+  const entera = bboxDeRuta(coords, margenMetros);
+  const [oeste, sur, este, norte] = entera.split(',').map(Number);
+
+  if (este - oeste <= LADO_EN_VIAJE && norte - sur <= LADO_EN_VIAJE) return entera;
+
+  const lng = posicion?.lng ?? coords[0][0];
+  const lat = posicion?.lat ?? coords[0][1];
+
+  return [lng - LADO_EN_VIAJE / 2, lat - LADO_EN_VIAJE / 2, lng + LADO_EN_VIAJE / 2, lat + LADO_EN_VIAJE / 2].map(formatear).join(',');
+}
+
+const LADO_EN_VIAJE = 0.24;
+
 export function bboxVisible(bounds) {
   const west = typeof bounds.getWest === 'function' ? bounds.getWest() : bounds.west;
   const south = typeof bounds.getSouth === 'function' ? bounds.getSouth() : bounds.south;

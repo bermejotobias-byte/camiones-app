@@ -1,0 +1,6 @@
+const R=require("./rutas.json").elements.filter(w=>/^RN/.test((w.tags.ref||"").replace(/\s/g,"")));
+const k=Math.cos(31.5*Math.PI/180);
+const segd=(p,a,b)=>{const ax=a.lon*k,ay=a.lat,bx=b.lon*k,by=b.lat,px=p[0]*k,py=p[1];const dx=bx-ax,dy=by-ay;const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-ax-t*dx,py-ay-t*dy)*111000};
+const near=p=>{let best=[1e9,""];for(const w of R){const g=w.geometry;for(let i=1;i<g.length;i++){const d=segd(p,g[i-1],g[i]);if(d<best[0])best=[d,w.tags.ref]}}return best};
+const boxes=["-64.55,-31.25,-64.40,-31.05","-64.20,-31.05,-64.00,-30.85","-64.40,-33.20,-64.20,-33.00","-63.30,-32.50,-63.10,-32.30","-64.60,-31.70,-64.40,-31.50","-65.20,-31.95,-64.95,-31.75"];
+(async()=>{for(const b of boxes){const r=await fetch(`https://api.panoramax.xyz/api/search?bbox=${b}&limit=200`);const j=await r.json();let best=null;for(const f of j.features||[]){const n=near(f.geometry.coordinates);if(!best||n[0]<best.n[0])best={n,f}}if(best)console.log(b,"->",best.n[0].toFixed(0)+" m",best.n[1],best.f.assets.sd.href,best.f.geometry.coordinates.map(x=>x.toFixed(5)).join(","),best.f.properties["geovisio:producer"],(best.f.properties.datetime||"").slice(0,10));else console.log(b,"sin fotos")}})();

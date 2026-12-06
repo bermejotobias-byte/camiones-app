@@ -9,7 +9,8 @@
  *
  * Los colores son FIJOS a proposito y no salen de tokens del tema: un icono
  * ilustrado es un dibujo, no texto, y tiene que leerse igual de dia y de noche.
- * El rojo del S.O.S. es el unico semantico, porque es emergencia.
+ * El rojo del S.O.S. es el unico semantico, porque es emergencia (ya no esta en el zocalo: es
+ * la primera fila de MAS).
  *
  * Los nueve del zocalo estaban aca desde el 12/09/2026, dibujados para el
  * zocalo y aprobados asi; se mudaron sin tocarlos. Los demas vienen del
@@ -98,10 +99,6 @@ const DEL_ZOCALO = {
     <circle cx="16" cy="16" r="12" fill="#6b64d9"/>
     <circle cx="10" cy="16" r="2.1" fill="#fff"/><circle cx="16" cy="16" r="2.1" fill="#fff"/><circle cx="22" cy="16" r="2.1" fill="#fff"/>`,
 
-  perfil: `
-    <circle cx="16" cy="11" r="6" fill="#1a6f9a" transform="translate(0 1.5)"/><circle cx="16" cy="11" r="6" fill="#35b8e8"/>
-    <path d="M5 27c0-6 5-9 11-9s11 3 11 9z" fill="#1a6f9a" transform="translate(0 1.5)"/><path d="M5 27c0-6 5-9 11-9s11 3 11 9z" fill="#35b8e8"/>`,
-
   carnet: `
     <rect x="3" y="8" width="26" height="18" rx="4" fill="#3f3aa0" transform="translate(0 1.5)"/><rect x="3" y="8" width="26" height="18" rx="4" fill="#6b64d9"/>
     <circle cx="10.5" cy="16" r="3.2" fill="#fff"/><path d="M17 13h8M17 17.5h8M17 22h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
@@ -110,12 +107,55 @@ const DEL_ZOCALO = {
     <path d="M3 9h15v12H3zM18 13h6l4 4v4h-10z" fill="#1a6f9a" transform="translate(0 1.5)"/><path d="M3 9h15v12H3zM18 13h6l4 4v4h-10z" fill="#35b8e8"/>
     <circle cx="8" cy="23" r="2.8" fill="#0d1418"/><circle cx="22" cy="23" r="2.8" fill="#0d1418"/>`,
 
-  chat: `
-    <path d="M28 15a10 10 0 0 1-10 10H6l3-4a10 10 0 1 1 19-6z" fill="#6d46c4" transform="translate(0 1.5)"/><path d="M28 15a10 10 0 0 1-10 10H6l3-4a10 10 0 1 1 19-6z" fill="#a97bf0"/>`,
-
   configuracion: `
     <circle cx="16" cy="16" r="10" fill="#4a6070" transform="translate(0 1.5)"/><circle cx="16" cy="16" r="10" fill="#8aa3b3"/>
     <circle cx="16" cy="16" r="3.5" fill="#fff"/><path d="M16 4v4M16 24v4M4 16h4M24 16h4" stroke="#8aa3b3" stroke-width="3.5" stroke-linecap="round"/>`
+};
+
+/* ---------------------------------------------------------------------------
+   Valorar un lugar (29/10/2026): las dos manos y los siete iconos de la experiencia.
+
+   A diferencia del resto NO son de dos tonos ni llevan color fijo: son un solo trazo en
+   `currentColor`, porque cambian de color con el estado —gris de pildora, celeste de accion
+   cuando estan marcados, verde o rojo en las manos—. Los pinta el CSS (`.gps-mano`,
+   `.gps-exp-op`), no el dibujo. Dibujos propios en la caja de 32, no emojis: se ven iguales en
+   todos los telefonos.
+--------------------------------------------------------------------------- */
+
+/** La mano: el pulgar de la caja de 24 de la referencia aprobada, llevado a 32. */
+const MANO = `<path d="M2 21h3V9H2zm20-11a2 2 0 00-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 002 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7z"/>`;
+
+/** Un trazo de 2,6 sin relleno, redondeado, en el color del texto. */
+const trazo = (formas) => `<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${formas}</g>`;
+
+const DE_LA_EXPERIENCIA = {
+  // Dos figuras separadas por una raya: el cartel de los baños.
+  'exp-banos': trazo(
+    '<path d="M16 5v22"/><circle cx="8.5" cy="7" r="2.2"/><path d="M5 27V16a3.5 3.5 0 0 1 7 0v11M8.5 19v8"/>' +
+    '<circle cx="23.5" cy="7" r="2.2"/><path d="M23.5 12l-4 9h8zM21.5 21v6M25.5 21v6"/>'),
+
+  // La campanilla del mostrador: la atencion.
+  'exp-atencion': trazo('<path d="M6 22a10 10 0 0 1 20 0z"/><path d="M4 26h24M16 8v3M13 7h6"/>'),
+
+  // Un plato hondo con vapor.
+  'exp-comida': trazo('<path d="M4 15h24c0 6-5 11-12 11S4 21 4 15z"/><path d="M11 5c-1.4 1.8 1.4 3 0 5M17 5c-1.4 1.8 1.4 3 0 5M23 5c-1.4 1.8 1.4 3 0 5"/>'),
+
+  // La rosa de la ducha con sus gotas.
+  'exp-duchas': trazo('<path d="M5 28V11a6 6 0 0 1 6-6h5"/><path d="M13 13a7 7 0 0 1 14 0z"/><path d="M15 18v2M20 17v4M25 18v2M17.5 24v2M22.5 24v2"/>'),
+
+  // El rayo, lleno: lo rapido.
+  'exp-rapidez': '<path d="M18 3L7 18h8l-2 11 12-16h-8z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+
+  // Una moneda con el signo pesos.
+  'exp-precio': trazo('<circle cx="16" cy="16" r="12"/><path d="M20.5 12.3c0-1.9-2.1-3-4.5-3s-4.5 1.1-4.5 3.2 2 2.9 4.5 3.6 4.5 1.4 4.5 3.6-2.1 3.2-4.5 3.2-4.5-1.1-4.5-3M16 6.5v2.8M16 22.7v2.8"/>'),
+
+  // Un escudo con tilde: lo seguro.
+  'exp-seguridad': trazo('<path d="M16 3l11 4v9c0 6-5 10-11 13C10 26 5 22 5 16V7z"/><path d="M11 16l3.5 3.5L21 12.5"/>')
+};
+
+const DE_LAS_MANOS = {
+  'mano-arriba': `<g fill="currentColor" transform="translate(2.67 2.67) scale(1.1111)">${MANO}</g>`,
+  'mano-abajo': `<g fill="currentColor" transform="rotate(180 16 16) translate(2.67 2.67) scale(1.1111)">${MANO}</g>`
 };
 
 /* ---------------------------------------------------------------------------
@@ -144,14 +184,29 @@ const DIBUJOS = {
   ranking:   ilu(F.bandera, '#5b9cf2', '#2a5fb0'),
   agregar:   ilu(F.circulo, '#35b8e8', '#1a6f9a', `<path d="M16 10v12M10 16h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
   config:    ilu(F.engranaje, '#8aa3b3', '#4a6070', `<circle cx="16" cy="16" r="3.5" fill="#fff"/>`),
+  bloqueados: ilu(F.circulo, '#8aa3b3', '#4a6070', `<path d="M9.5 9.5l13 13" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
+
+  // Iniciar sesion del invitado: una puerta con la flecha entrando, en el azul de
+  // cuenta (hermano de 'salir', que es la misma puerta con la flecha saliendo).
+  acceso:    ilu('<path fill="currentColor" d="M15 4h13v24H15z"/>', '#5b9cf2', '#2a5fb0', `<path d="M4 16h12M12 12l4 4-4 4" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`),
 
   // Las dos filas del menu MAS que salieron sin dibujo: el progreso en el
   // violeta de nivel y EXP, y el reporte en el ambar de su chapa.
   resumen:   ilu(F.barras, '#a97bf0', '#6d46c4'),
   reportes:  ilu(F.triangulo, '#f5a524', '#9a6508', `<path d="M16 13v5.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="16" cy="22.8" r="1.7" fill="#fff"/>`),
 
+  // PERFIL y CHAT del zocalo de cinco (26/10/2026): a dos tonos, con la sombra corrida 2 px como
+  // los demas y en la paleta fria. El globo de dialogo va en el celeste del boceto aprobado
+  // (chat-bocetos.html, opcion A). El verde y el rojo son SEMANTICOS (exito, emergencia) y no van
+  // en un dibujo decorativo del zocalo.
+  perfil:    ilu(F.persona, '#5b9cf2', '#2a5fb0'),
+  chat:      ilu(F.chat, '#35b8e8', '#1a6f9a', `<circle cx="12" cy="15" r="1.7" fill="#fff"/><circle cx="17.5" cy="15" r="1.7" fill="#fff"/><circle cx="23" cy="15" r="1.7" fill="#fff"/>`),
+
   // Los del zocalo, tal como estaban.
-  ...Object.fromEntries(Object.entries(DEL_ZOCALO).map(([nombre, trazos]) => [nombre, (t) => caja(trazos, t)]))
+  ...Object.fromEntries(Object.entries(DEL_ZOCALO).map(([nombre, trazos]) => [nombre, (t) => caja(trazos, t)])),
+
+  // Valorar un lugar: monocromos, el color lo pone el estado.
+  ...Object.fromEntries(Object.entries({ ...DE_LA_EXPERIENCIA, ...DE_LAS_MANOS }).map(([nombre, trazos]) => [nombre, (t) => caja(trazos, t)]))
 };
 
 /** Los nombres que existen. Hay un test que los cruza con lo que usan las pantallas. */

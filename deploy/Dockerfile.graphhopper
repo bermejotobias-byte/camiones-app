@@ -4,9 +4,8 @@
 # levanta en segundos, la imagen es inmutable y no hace falta montar un volumen
 # para el grafo ni cargar el .pbf en produccion.
 #
-# Requiere routing/amba-latest.osm.pbf, que genera routing/crop-amba.ps1 a partir
-# del extract de Geofabrik. Son 44 MB contra los 408 MB del pais entero, y el
-# grafo resultante baja de 337 MB a 42 MB.
+# Requiere routing/servicio-latest.osm.pbf, que genera routing/crop-servicio.ps1 a
+# partir del extract de Geofabrik: el rectangulo que va del AMBA a Misiones.
 
 FROM eclipse-temurin:21-jre AS import
 WORKDIR /gh
@@ -14,7 +13,7 @@ WORKDIR /gh
 COPY routing/graphhopper-web-11.0.jar ./
 COPY routing/config-truck.yml ./
 COPY routing/custom_models/ ./custom_models/
-COPY routing/amba-latest.osm.pbf ./
+COPY routing/servicio-latest.osm.pbf ./
 
 RUN java -Xmx3g -jar graphhopper-web-11.0.jar import config-truck.yml
 
@@ -37,6 +36,6 @@ COPY --from=import /gh/graph-cache/ ./graph-cache/
 
 EXPOSE 8989
 
-# Medido con el grafo del AMBA: 533 MB de memoria privada. 1 GB deja margen y
-# entra en la VM mas barata.
+# Medido con el grafo del rectangulo de servicio y un procesador: 674 MB. 1 GB
+# deja margen y entra en una VM de 2 GB (docs/deploy.md).
 ENTRYPOINT ["java", "-Xmx1g", "-jar", "graphhopper-web-11.0.jar", "server", "config-truck.yml"]
