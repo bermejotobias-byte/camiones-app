@@ -464,6 +464,18 @@ Presupuesto: un subconjunto latino en `woff2` ronda los 30–60 KB por fuente.
 
 ## 12. La mascota — el mono camionero. Pilar del diseño y la gamificación
 
+> **Desde el 03/12/2026 hay CUATRO mascotas oficiales, aprobadas por el usuario:**
+> el **Mono TBF** (anfitrión), el **Mandril** (competir), el **Orangután** (paradas
+> y comida) y el **Gorila mecánico** (camión, metas y nivel), en busto pixel art con
+> muecas animadas a lo Street Fighter 2. **Todo lo que se construya con ellas sale de
+> `docs/diseno/mascotas/`** —el README con las reglas, las hojas, la página aprobada, el
+> motor, las herramientas y los textos de ChatGPT—, y esa carpeta manda sobre lo que
+> sigue en esta sección cuando choquen. Lo central: se mueve **sólo la cabeza**, por su
+> contorno; nunca estirar ni aplastar; sin logos ajenos; nunca en el GPS. Esas hojas las
+> generó ChatGPT con aprobación del usuario: "no dibujarlo nosotros" (abajo) sigue
+> valiendo para dibujos hechos a mano en el código, no para ese camino. El mono de abajo
+> es el de septiembre; el Mono TBF lo rediseña con la misma ropa, más anteojos negros.
+
 **El brief del usuario está textual en `references/mascota.md`** (12/09/2026) y
 es un pilar: leerlo entero antes de dibujar, animar o diseñar un logro. Las seis
 imágenes están en `docs/referencias/mascota/`. Lo que sigue es el análisis.
