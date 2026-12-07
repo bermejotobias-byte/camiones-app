@@ -43,24 +43,30 @@ export function nombreValido(nombre) {
   return null;
 }
 
-/** "¿Qué ves?": reportar arriba, agregar un lugar abajo. */
+/** "¿Qué ves?" (GPS sobrio): agregar un lugar arriba, con sus seis categorías; los reportes abajo. */
 export function hojaAportar() {
   return `
   <div class="gps-manija"></div>
   <div class="gps-aportar-titulo">
     <b>¿Qué ves?</b>
-    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 24, 2.4)}</button>
+    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 16, 2.4)}</button>
   </div>
-  ${seccionReportar()}
-  <p class="gps-seccion-titulo">Agregar un lugar</p>
-  <div class="gps-redondos">
-    ${CATEGORIAS.map((c) => `
-    <button type="button" class="gps-redondo-grande" data-accion="categoria" data-id="${c.id}">
-      <span class="gps-redondo-ico">${calcomania(c.calcomania, 40)}</span>
-      <span>${escapeHtml(EN_SINGULAR[c.id] ?? c.nombre)}</span>
-    </button>`).join('')}
+  <p class="gps-aportar-sub">Se marca donde estás ahora</p>
+  <div class="gps-agrega">
+    <div class="gps-agrega-cabeza">
+      <span class="gps-agrega-ico">${dibujo('pinMas', 24, 2.2)}</span>
+      <span><b>Agregar un lugar</b><small>Se guarda como aporte de la comunidad, con tu voto. <em class="gps-premio">+10 EXP</em></small></span>
+    </div>
+    <div class="gps-redondos">
+      ${CATEGORIAS.map((c) => `
+      <button type="button" class="gps-redondo-grande" data-accion="categoria" data-id="${c.id}">
+        <span class="gps-redondo-ico">${calcomania(c.calcomania, 32)}</span>
+        <span>${escapeHtml(EN_SINGULAR[c.id] ?? c.nombre)}</span>
+      </button>`).join('')}
+    </div>
   </div>
-  <p class="gps-pie">Se guarda como aporte de la comunidad, con tu voto. <b>+10 EXP</b></p>`;
+  <div class="gps-sep"></div>
+  ${seccionReportar()}`;
 }
 
 /**

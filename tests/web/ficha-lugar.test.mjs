@@ -68,6 +68,35 @@ function montar({ puede = true, camion = CAMION, api: cambios = {}, compartir = 
    Abrir y cerrar
 --------------------------------------------------------------------------- */
 
+test('GPS sobrio: la ficha dice la nota en volantes, pregunta por tu camión con dos manos sin texto, e Ir va arriba', () => {
+  const { hoja, ficha } = montar();
+  ficha.abrir(lugar({ community: { ...sinVotar, forYourTruck: { suitable: 2, notSuitable: 0 } } }));
+  const html = hoja.innerHTML;
+
+  // 3 de 4 aptos: 3,8 volantes.
+  assert.ok(html.includes('aria-label="3,8 de 5 volantes"'));
+  assert.ok(html.includes('2 como el tuyo lo recomiendan'));
+  assert.ok(html.includes('¿Es apto para tu camión?'));
+
+  const manos = hoja.querySelectorAll('[data-accion="mano"]');
+  assert.deepEqual(manos.map((m) => m.attrs['aria-label']), ['Apto', 'No apto']);
+  assert.ok(manos.every((m) => !/[A-Za-z]/.test(m.textContent)), 'las manos no llevan texto a la vista');
+
+  // La hoja dibuja siempre la entera y a medias es un recorte: Ir tiene que estar en la parte de arriba.
+  const medio = hoja.querySelector('.gps-ficha-medio');
+  assert.ok(medio.querySelector('[data-accion="ir"]'));
+  assert.ok(medio.querySelector('[data-accion="mano"]'));
+});
+
+test('GPS sobrio: sin votos no hay volantes ni la línea de los camiones como el tuyo (RF 3)', () => {
+  const { hoja, ficha } = montar();
+  ficha.abrir(lugar({ community: { ...sinVotar, suitable: 0, notSuitable: 0, forYourTruck: { suitable: 0, notSuitable: 0 } } }));
+
+  assert.ok(!hoja.innerHTML.includes('volantes'));
+  assert.ok(!hoja.innerHTML.includes('como el tuyo lo recomiendan'));
+  assert.ok(hoja.innerHTML.includes('Nadie la valoró todavía'));
+});
+
 test('tocar un pin dibuja la ficha, la sube a la mitad y destaca el pin', () => {
   const { hoja, ficha, eventos } = montar();
   ficha.abrir(lugar());
@@ -288,7 +317,8 @@ test('el ícono se ve marcado al tocarlo, antes de que conteste el servidor, y s
   hoja.tocar('destacado', { codigo: 'banos' });
 
   assert.ok(/aria-pressed="true"/.test(hoja.innerHTML.match(/<button[^>]*data-codigo="banos"[^>]*>/)[0]), 'ya marcado');
-  assert.ok(hoja.innerHTML.includes('data-chip="banos"'), 'y ya cuenta entre los chips');
+  // GPS sobrio: el conteo va adentro del ícono, no en chips aparte.
+  assert.match(hoja.innerHTML.split('data-codigo="banos"')[1].split('</button>')[0], /<b>\d+<\/b>/, 'y ya cuenta en su ícono');
 
   await vaciar();
   responder({ community: { ...sinVotar, yourVote: 'Suitable', yourHighlights: ['banos'], destacados: { comida: 2, banos: 1 } }, earned: null });

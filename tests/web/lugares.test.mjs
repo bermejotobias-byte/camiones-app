@@ -128,7 +128,8 @@ test('un lugar verificado: la cabecera, el bloque verde con la evidencia y su fe
   assert.deepEqual(ficha.comunidad, { titulo: '3 camioneros con un camión como el tuyo lo recomiendan', sub: '5 en total · nadie lo desaconseja' });
   assert.equal(ficha.voto, 'Suitable');
   assert.equal(ficha.telefono, '11 4444-5555');
-  assert.equal(ficha.pregunta, '¿Es apto para El Rayo?');
+  // GPS sobrio: la pregunta no nombra el camión (el lienzo; un nombre largo no entra al lado de las manos).
+  assert.equal(ficha.pregunta, '¿Es apto para tu camión?');
 });
 
 test('lo que recibe se dice por tipo, y la evidencia por su clase', () => {

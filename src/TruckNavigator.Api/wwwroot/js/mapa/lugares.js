@@ -15,12 +15,13 @@
  * fijos. Al final, la ficha y el voto; navigate.js los engancha.
  */
 
-import { CALCOMANIAS, calcomania, dibujo, pildora, flechaIr } from './piezas.js';
+import { CALCOMANIAS, calcomania, dibujo } from './piezas.js';
 import { escapeHtml } from '../ui.js';
 import { CATEGORIAS } from './buscar.js';
 import {
-  CATEGORIA_EN_SINGULAR, calcomaniaDeCategoria, resumenDeVotos, destacadosOrdenados, resumenMarkup, chipsDeExperiencia, bloqueDeValorar
+  CATEGORIA_EN_SINGULAR, calcomaniaDeCategoria, resumenDeVotos, destacadosOrdenados, manosMarkup, experienciaMarkup, EXPERIENCIA
 } from './valorar.js';
+import { volantesMarkup } from './volantes.js';
 
 export { calcomaniaDeCategoria };
 
@@ -400,11 +401,18 @@ export function fichaDeLugar(poi, { camion = null, desde = null } = {}) {
     calcomania: calcomaniaDeCategoria(poi.category),
     nombre: poi.name,
     sub: partes.join(' · '),
+    // GPS sobrio: arriba en celeste la categoria y la direccion; la distancia, debajo del nombre.
+    ojo: [CATEGORIA_EN_SINGULAR[poi.category] ?? 'Lugar', poi.address].filter(Boolean).join(' · '),
+    distancia: desde ? distanciaLegible(metrosEntre(desde, { lat: poi.latitude, lng: poi.longitude })) : null,
+    comunidadCruda: poi.community ?? null,
+    comoElTuyo: poi.community?.forYourTruck?.suitable ?? 0,
+    conteos: poi.community?.destacados ?? null,
     aportado: aporte ? `Aportado por la comunidad · @${aporte.byAlias ?? 'anónimo'} · ${fechaLegible(aporte.at)}` : null,
     verificado: bloqueVerificado(poi),
     comunidad: bloqueComunidad(poi),
     voto: poi.community?.yourVote ?? null,
-    pregunta: camion ? `¿Es apto para ${camion.name}?` : '¿Es apto para tu camión?',
+    // GPS sobrio: la pregunta no nombra el camion; el nombre largo no entra al lado de las manos.
+    pregunta: '¿Es apto para tu camión?',
     telefono: poi.phone ?? null,
 
     // Valorar un lugar (29/10/2026): el resumen de la comunidad, los iconos mas marcados con su
@@ -417,21 +425,28 @@ export function fichaDeLugar(poi, { camion = null, desde = null } = {}) {
 }
 
 /**
- * La ficha dibujada; navigate.js la engancha por data-accion (el boceto 1 de valorar un lugar).
+ * La ficha dibujada; navigate.js la engancha por data-accion (el boceto 1 de valorar un lugar,
+ * vuelto a dibujar en el GPS sobrio: vistas/Ficha.jpg y FichaEntera.jpg).
  *
- * A medias —lo que se ve al tocar el pin— son la cabecera, el resumen, los iconos mas marcados y
- * las acciones. Entera suma lo verificado, lo que dice la comunidad, quien lo aporto y la
- * valoracion: las dos manos y los iconos para marcar. La hoja se muestra a medias recortada en alto
- * (js/mapa/hoja-arrastrable.js), no redibujada: por eso la app dibuja SIEMPRE la entera y arrastrar
- * solo revela lo que ya esta.
+ * A medias —lo que se ve al tocar el pin— son la categoria y la direccion, el nombre, los
+ * volantes, Ir · Llamar · Compartir y ¿Es apto? con las dos manos. Entera suma lo verificado, lo
+ * que dice la comunidad, los iconos de la experiencia con cuantos los marcaron y quien lo aporto.
+ * La hoja se muestra a medias recortada en alto (js/mapa/hoja-arrastrable.js), no redibujada: por
+ * eso la app dibuja SIEMPRE la entera, arrastrar solo revela lo que ya esta, y cada cosa se dibuja
+ * una sola vez (las acciones no se repiten al pie de la entera, como en el lienzo).
  *
  * @param {object} f                       lo de fichaDeLugar
  * @param {{estado?: 'medio'|'entera'}} o
  */
 export function fichaLugar(f, { estado = 'entera' } = {}) {
+  const nota = volantesMarkup(f.comunidadCruda, {
+    sub: f.comoElTuyo > 0 ? `${f.comoElTuyo} como el tuyo lo ${f.comoElTuyo === 1 ? 'recomienda' : 'recomiendan'}` : null
+  });
+  const hayIconos = (EXPERIENCIA[f.categoria] ?? []).length > 0;
+
   const resto = estado === 'entera' ? `
   <div class="gps-ficha-resto">
-    ${f.aportado ? `<div class="gps-etiqueta-comunidad">${calcomania('comunidad', 16)}<span>${escapeHtml(f.aportado)}</span></div>` : ''}
+    <div class="gps-sep"></div>
     ${f.verificado ? `
     <div class="gps-bloque gps-bloque-${f.verificado.nivel}">
       <div class="gps-bloque-titulo"><i>${dibujo(f.verificado.nivel === 'no-apto' ? 'cerrar' : 'check', 14, 3.2)}</i><b>${escapeHtml(f.verificado.titulo)}</b></div>
@@ -441,23 +456,33 @@ export function fichaLugar(f, { estado = 'entera' } = {}) {
       <div class="gps-bloque-titulo">${calcomania('comunidad', 20)}<b>${escapeHtml(f.comunidad.titulo)}</b></div>
       <span>${escapeHtml(f.comunidad.sub)}</span>
     </div>
-    ${bloqueDeValorar({ categoria: f.categoria, voto: f.voto, destacados: f.tusDestacados, pregunta: f.pregunta })}
+    ${hayIconos ? `
+    <div class="gps-valorar">
+      <div class="gps-valorar-titulo">Valorá tu experiencia <small>opcional</small></div>
+      <div class="gps-exp">${experienciaMarkup({ categoria: f.categoria, voto: f.voto, destacados: f.tusDestacados, conteos: f.conteos })}</div>
+    </div>` : ''}
+    ${f.aportado ? `<div class="gps-etiqueta-comunidad">${calcomania('comunidad', 16)}<span>${escapeHtml(f.aportado)}</span></div>` : ''}
   </div>` : '';
 
   return `
   <div class="gps-ficha-medio">
     <div class="gps-manija"></div>
+    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 16, 2.4)}</button>
     <div class="gps-ficha-cabeza">
-      <div class="gps-ficha-ico">${calcomania(f.calcomania, 32)}</div>
-      <div class="gps-ficha-titulo"><b>${escapeHtml(f.nombre)}</b><span>${escapeHtml(f.sub)}</span></div>
-      <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 22, 2.4)}</button>
+      <p class="gps-eyebrow centro">${calcomania(f.calcomania, 18)}<span>${escapeHtml(f.ojo ?? f.sub)}</span></p>
+      <b class="gps-titulo">${escapeHtml(f.nombre)}</b>
+      ${f.distancia ? `<p class="gps-bajada">${escapeHtml(f.distancia)}</p>` : ''}
     </div>
-    ${resumenMarkup(f.resumen)}
-    ${chipsDeExperiencia(f.destacados)}
-    <div class="gps-acciones">
-      ${pildora('Ir', { clase: 'celeste', icono: flechaIr(16), datos: 'data-accion="ir"' })}
-      ${f.telefono ? pildora('Llamar', { icono: dibujo('telefono', 18, 2.4), datos: 'data-accion="llamar"' }) : ''}
-      ${pildora('Compartir', { icono: dibujo('compartir', 18, 2.4), datos: 'data-accion="compartir"' })}
+    ${nota || '<p class="gps-valo-vacio">Nadie la valoró todavía</p>'}
+    <div class="gps-ficha-acciones">
+      <button type="button" class="gps-btn-uno" data-accion="ir">${dibujo('flecha', 20, 2.4)}<span>Ir</span></button>
+      ${f.telefono ? `<button type="button" class="gps-btn-dos gps-btn-ico" data-accion="llamar" aria-label="Llamar">${dibujo('telefono', 22, 2.2)}</button>` : ''}
+      <button type="button" class="gps-btn-dos gps-btn-ico" data-accion="compartir" aria-label="Compartir">${dibujo('compartir', 22, 2.2)}</button>
+    </div>
+    <div class="gps-sep"></div>
+    <div class="gps-ficha-apto">
+      <span>${escapeHtml(f.pregunta)}</span>
+      ${manosMarkup(f.voto)}
     </div>
   </div>${resto}`;
 }

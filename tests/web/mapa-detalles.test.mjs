@@ -81,16 +81,24 @@ test('sin tramos afuera sigue siendo "Toda"', () => {
 });
 
 test('con una sola opción la hoja mide lo suyo, no deja un hueco abajo de la fila', () => {
+  // GPS sobrio: la hoja flota a 12 px del borde y deja lugar a la cabecera
+  // de 50 con su aire (12 + 50 + 24 = 86).
   const hoja = regla('.gps-hoja-rutas');
   assert.doesNotMatch(hoja, /\btop:/);
-  assert.match(hoja, /bottom:\s*0/);
-  assert.match(hoja, /max-height:\s*calc\(100% - 172px\)/);
+  assert.match(hoja, /bottom:\s*calc\(12px \+ var\(--safe-bottom\)\)/);
+  assert.match(hoja, /max-height:\s*calc\(100% - 86px - var\(--safe-bottom\)\)/);
   assert.match(regla('.gps-rutas'), /flex:\s*0 1 auto/);
 });
 
-test('la ruta se encuadra debajo de la píldora del camión, que también tapa el mapa', () => {
+test('la ruta se encuadra entre la cabecera y la hoja que flota, sin la píldora suelta', () => {
+  // GPS sobrio: la píldora del camión vive adentro de la hoja de rutas, y
+  // Detalles no tiene cabecera; lo que tapa el mapa es la hoja medida.
   const encuadre = navigate.slice(navigate.indexOf('function encuadreEntre'));
-  assert.match(encuadre.slice(0, 700), /\.gps-pildora-camion/);
+  const cuerpo = encuadre.slice(0, encuadre.indexOf('\n  }\n'));
+  assert.doesNotMatch(cuerpo, /\.gps-pildora-camion/);
+  assert.match(cuerpo, /\.gps-cabecera/);
+  assert.match(navigate, /encuadreEntre\('\.gps-hoja-rutas'\)/);
+  assert.match(navigate, /encuadreEntre\('\.gps-hoja-detalles'\)/);
 });
 
 /* ---------------------------------------------------------------------------
@@ -133,8 +141,10 @@ test('la flecha del camión queda arriba de la píldora de la calle', () => {
   const corrimiento = Number(/VEHICLE_SCREEN_OFFSET = ([\d.]+)/.exec(mapa)[1]);
   const alto = 767;
 
+  // El pie de la píldora sale del CSS: si la píldora sube, el test lo ve.
+  const pie = Number(/bottom:\s*calc\((\d+)px/.exec(regla('.gps-calle'))[1]);
   const abajoDeLaFlecha = alto * (0.5 + corrimiento) + 25;
-  const arribaDeLaPildora = alto - 155 - 63;
+  const arribaDeLaPildora = alto - pie - 63;
 
   assert.ok(abajoDeLaFlecha < arribaDeLaPildora, `${abajoDeLaFlecha} contra ${arribaDeLaPildora}`);
 });

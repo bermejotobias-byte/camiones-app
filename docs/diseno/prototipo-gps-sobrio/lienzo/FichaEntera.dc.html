@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ficha entera</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tel noche">
+  <img class="mapa fade-b" style="top: -160px" src="./m-ficha.jpg" alt="El lugar elegido en el mapa">
+  <span class="pin elegido" style="left: 289px; top: 19px"><i class="k k-gomeria"></i></span>
+
+  <section class="hoja flota gen det fic entera">
+    <i class="manija"></i>
+    <button class="tecla chica cerrar-hoja" aria-label="Cerrar"><i class="t t-cerrar"></i></button>
+    <p class="det-eye"><i class="k k-gomeria"></i>Gomería · Av. Sáenz 1200</p>
+    <b class="det-dest">Gomería El Rulo</b>
+
+    <p class="det-via">1,4 km · 4 min</p>
+
+    <div class="valo">
+      <div class="vols" role="img" aria-label="4,4 de 5 volantes">
+        <span class="vol"><i class="t t-volante fondo"></i><i class="t t-volante lleno"></i></span>
+        <span class="vol"><i class="t t-volante fondo"></i><i class="t t-volante lleno"></i></span>
+        <span class="vol"><i class="t t-volante fondo"></i><i class="t t-volante lleno"></i></span>
+        <span class="vol"><i class="t t-volante fondo"></i><i class="t t-volante lleno"></i></span>
+        <span class="vol"><i class="t t-volante fondo"></i><i class="t t-volante lleno" style="--r: 65%"></i></span>
+      </div>
+      <p class="valo-tx"><b>4,4</b> de 5<i>·</i>38 camioneros</p>
+    </div>
+
+    <div class="det-sep"></div>
+    <div class="duo">
+      <div class="duo-c ok">
+        <i class="t t-chequeo"></i>
+        <b>Verificado</b>
+        <span>Dueño · 15/09/2026</span>
+      </div>
+      <div class="duo-c co">
+        <i class="t t-gente"></i>
+        <b>12</b>
+        <span>como el tuyo lo recomiendan</span>
+      </div>
+    </div>
+    <div class="aptos"><span>Pesados</span><span>Semis</span><span>Acoplados</span></div>
+
+    <div class="det-sep"></div>
+    <div class="val-c">
+      <p class="val-t">¿Es apto para tu camión?</p>
+      <div class="val-par">
+        <button class="mano" aria-label="Apto"><i class="t t-mano-arriba"></i></button>
+        <button class="mano no" aria-label="No apto"><i class="t t-mano-abajo"></i></button>
+      </div>
+    </div>
+
+    <p class="rep-tit">Valorá tu experiencia<small>opcional</small></p>
+    <div class="experiencia">
+      <button class="exp si"><span class="cifra"><i class="t t-atencion"></i>21</span>Atención</button>
+      <button class="exp"><span class="cifra"><i class="t t-rapidez"></i>14</span>Rapidez</button>
+      <button class="exp"><span class="cifra"><i class="t t-precio"></i>6</span>Precio</button>
+    </div>
+
+    <div class="acciones">
+      <button class="btn uno" style="flex: 1"><i class="t t-flecha"></i>Ir</button>
+      <button class="btn dos ce" style="flex: 0 0 60px" aria-label="Llamar"><i class="t t-tel"></i></button>
+      <button class="btn dos ce" style="flex: 0 0 60px" aria-label="Compartir"><i class="t t-compartir"></i></button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":767}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

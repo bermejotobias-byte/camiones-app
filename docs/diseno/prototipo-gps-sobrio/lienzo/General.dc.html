@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Viaje, vista general</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tel noche">
+  <img class="mapa fade-b" style="top: -122px" src="./m-general.jpg" alt="La ruta entera desde Liniers a Puerto Madero">
+
+  <div class="conmutador vidrio">
+    <span class="si">Mapa</span>
+    <span>Lista</span>
+  </div>
+
+  <div class="costado" style="top: 74px">
+    <button class="tecla" aria-label="Voz"><i class="t t-voz"></i></button>
+    <button class="tecla sos" aria-label="Emergencia">S.O.S.</button>
+  </div>
+
+  <span class="chapa" style="left: 203px; top: 202px; width: 30px; height: 30px; border-radius: 9px"><i class="k k-galibo" style="width: 21px; height: 21px"></i></span>
+
+  <span class="destino" style="left: 338px; top: 199px"></span>
+
+  <svg class="camion" style="left: 50px; top: 305px; width: 60px; height: 60px" viewBox="0 0 84 84" aria-label="Tu camión" role="img">
+    <circle cx="42" cy="42" r="36" fill="#35b8e8" opacity=".13"></circle>
+    <path d="M42 16 L60 60 L42 51 L24 60 Z" fill="#1a6f9a" transform="translate(0 3)"></path>
+    <path d="M42 16 L60 60 L42 51 L24 60 Z" fill="#35b8e8" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"></path>
+    <path d="M42 18 L42 51 L25.500 59 Z" fill="#8fdcf7" opacity=".55"></path>
+  </svg>
+
+  <section class="hoja flota gen det gral">
+    <i class="manija"></i>
+    <p class="det-eye">Llegás a Rodolfo Walsh</p>
+    <div class="ruta-top"><b>16:50</b><span class="tag">23 min · 18,1 km</span></div>
+    <div class="det-sep"></div>
+    <div class="det-nota">
+      <i class="k k-galibo-claro"></i>
+      <div><b>Gálibo de 4,50 m<em>Pasás</em></b><span>Tu camión 3,20 m · sobra 1,30 m · a 9,1 km</span></div>
+    </div>
+    <div class="acciones">
+      <button class="btn dos" style="flex: 0 0 110px">Salir</button>
+      <button class="btn uno"><i class="t t-flecha"></i>Seguir viaje</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":767}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

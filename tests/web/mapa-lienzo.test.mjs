@@ -66,3 +66,16 @@ test('el encuadre de la ruta cuenta lo que tapa el zocalo', () => {
   // Y sin hoja medida, el aire de abajo suma el zocalo si esta a la vista.
   assert.match(mapa, /getElementById\('dock'\)\?\.offsetHeight/);
 });
+
+const viaje = leer('js/mapa/viaje.js');
+
+test('GPS sobrio: la banda y el pie del viaje son de vidrio', () => {
+  assert.match(regla('.gps-banda'), /background:\s*var\(--gps-vidrio\)/);
+  assert.match(viaje, /class="gps-hoja-viaje gps-vidrio"/);
+});
+
+test('GPS sobrio: el aviso es callado, de vidrio y sin fondo de peligro', () => {
+  const aviso = regla('.gps-aviso');
+  assert.match(aviso, /background:\s*var\(--gps-vidrio\)/);
+  assert.doesNotMatch(aviso, /--danger|--gps-rojo/);
+});

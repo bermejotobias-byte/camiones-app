@@ -11,7 +11,8 @@ import assert from 'node:assert/strict';
 
 import { readFileSync } from 'node:fs';
 
-import { seccionesDeBusqueda, tituloDeBusqueda, CATEGORIAS, cercaDeLaBusqueda } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/buscar.js';
+import { seccionesDeBusqueda, tituloDeBusqueda, CATEGORIAS, cercaDeLaBusqueda, hojaBuscar, cuerpoDeBusqueda } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/buscar.js';
+import { hojaReposo } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/reposo.js';
 
 const base = { texto: '', casa: null, deposito: null, recientes: [], sugerencias: null };
 
@@ -71,16 +72,16 @@ test('las dos búsquedas de navigate.js piden cerca de la posición', () => {
 test('sin escribir nada: categorías, Casa y Depósito, recientes si hay, y más opciones', () => {
   const secciones = seccionesDeBusqueda({ ...base, recientes: [{ label: 'Puerto' }] });
 
-  assert.deepEqual(secciones, ['categorias', 'lugares', 'recientes', 'mas']);
+  assert.deepEqual(secciones, ['lugares', 'categorias', 'recientes', 'mas']);
 });
 
 test('sin recientes, esa sección no aparece', () => {
-  assert.deepEqual(seccionesDeBusqueda(base), ['categorias', 'lugares', 'mas']);
+  assert.deepEqual(seccionesDeBusqueda(base), ['lugares', 'categorias', 'mas']);
 });
 
 test('con tres letras o más solo se ven las sugerencias', () => {
   assert.deepEqual(seccionesDeBusqueda({ ...base, texto: 'Sáe', sugerencias: [] }), ['sugerencias']);
-  assert.deepEqual(seccionesDeBusqueda({ ...base, texto: 'Sá' }), ['categorias', 'lugares', 'mas']);
+  assert.deepEqual(seccionesDeBusqueda({ ...base, texto: 'Sá' }), ['lugares', 'categorias', 'mas']);
 });
 
 test('buscando la Casa o el Depósito no se ofrecen atajos ni categorías: solo dónde queda', () => {
@@ -104,4 +105,58 @@ test('las seis categorías llevan la categoría del servidor y su calcomanía', 
 
   assert.equal(CATEGORIAS.find((c) => c.id === 'gomeria').categoria, 'TyreShop');
   assert.equal(CATEGORIAS.find((c) => c.id === 'playa').categoria, 'TruckParking');
+});
+
+/* ---------------------------------------------------------------------------
+   El GPS sobrio (08/11/2026): Buscar es una hoja de vidrio con la identidad de
+   Reparto —título, bajada y cruz—, y Reposo suma el camión y el último reciente.
+--------------------------------------------------------------------------- */
+
+test('buscar es una hoja con su título, su bajada y la cruz para cerrar', () => {
+  const html = hojaBuscar({ ...base, objetivo: 'destination' });
+
+  assert.match(html, /class="gps-titulo"[^>]*>¿Adónde vas\?</);
+  assert.ok(html.includes('class="gps-bajada"'));
+  assert.match(html, /data-accion="volver"[^>]*aria-label="Cerrar"/);
+  assert.ok(html.includes('id="gps-buscar-texto"'));
+
+  // Buscando la Casa el título dice qué se busca.
+  assert.match(hojaBuscar({ ...base, objetivo: 'Home' }), /class="gps-titulo"[^>]*>¿Dónde queda tu casa\?</);
+});
+
+test('las categorías van en una grilla de tres, después de Casa y Depósito', () => {
+  const html = cuerpoDeBusqueda({ ...base, objetivo: 'destination', categorias: ['taller'] });
+
+  assert.ok(html.includes('class="gps-cats"'));
+  assert.ok(html.includes('Lugares para tu camión'));
+  assert.equal(html.match(/class="gps-chip-cat[^"]*"/g)?.length, CATEGORIAS.length);
+  assert.ok(html.indexOf('data-kind="Home"') < html.indexOf('class="gps-cats"'));
+});
+
+test('reposo: el camión arriba, la búsqueda, los atajos y el último reciente', () => {
+  const html = hojaReposo({
+    camion: { name: 'Camión <b>liviano</b>' },
+    reciente: { label: 'Rodolfo Walsh, Puerto Madero, CABA' }
+  });
+
+  assert.match(html, /data-accion="camion"[\s\S]*Camión &lt;b&gt;liviano&lt;\/b&gt;/);
+  assert.ok(html.includes('¿Adónde vas?'));
+  assert.match(html, /data-accion="reciente" data-indice="0"[\s\S]*<b>Rodolfo Walsh<\/b>[\s\S]*Puerto Madero, CABA/);
+  assert.ok(html.includes('class="gps-sep"'));
+});
+
+test('reposo sin camión ni recientes no deja huecos', () => {
+  const html = hojaReposo({});
+
+  assert.ok(!html.includes('data-accion="camion"'));
+  assert.ok(!html.includes('data-accion="reciente"'));
+  assert.ok(!html.includes('class="gps-sep"'));
+});
+
+test('las hojas de antes de salir son de vidrio (el nodo lo pone navigate.js)', () => {
+  const nav = readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/views/navigate.js', import.meta.url), 'utf8');
+
+  for (const clase of ['gps-hoja-reposo gps-vidrio', 'gps-hoja-buscar gps-vidrio', 'gps-hoja-reparto gps-vidrio']) {
+    assert.ok(nav.includes(`sheetAs('${clase}')`), `falta sheetAs('${clase}')`);
+  }
 });

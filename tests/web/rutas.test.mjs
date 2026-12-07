@@ -7,9 +7,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import {
-  porDonde, lineaDeTiempo, opcionesDeRuta, elegirAlternativa, mismaRuta, textoDeEstado, chipsDeRuta,
+  porDonde, opcionesDeRuta, elegirAlternativa, mismaRuta, textoDeEstado, chipsDeRuta,
+  porcentajeEnRed, barraDeLaRedMarkup, tarjetaDeRutaMarkup,
   nombreCorto, textoDelCamion, medidasDelCamion, cabeceraDeRutas, hojaRutas,
   loQueImporta, filasDelCamino, fuentesDeLaRuta, hojaDetalles, cabeceraSimple, fueraDeCaba, avisoFueraDeCaba
 } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/rutas.js';
@@ -120,54 +122,72 @@ test('sin nombres no hay "Por"', () => {
 });
 
 /* ---------------------------------------------------------------------------
-   La línea de tiempo
+   La barra de la Red (el GPS sobrio, 08/11/2026): reemplaza la línea de tiempo.
+   Un solo degradado, azul adentro y magenta afuera, con el medio en el porcentaje.
 --------------------------------------------------------------------------- */
 
-// Una ruta de 1000 m en diez vértices de 100 m.
-const preparada = { cumulative: Array.from({ length: 11 }, (_, i) => i * 100), totalMeters: 1000 };
-
-test('cada aviso cae en la línea según a qué altura del recorrido está', () => {
-  const { marcas } = lineaDeTiempo(preparada, {
-    alerts: [{ tipo: 'radar', at: 250 }, { tipo: 'galibo', at: 500 }, { tipo: 'paso', at: 900 }]
-  });
-
-  assert.deepEqual(marcas, [
-    { pos: 25, icono: 'radar' },
-    { pos: 50, icono: 'galiboOk' },
-    { pos: 90, icono: 'paso' }
-  ]);
+test('porcentajeEnRed es lo que va por la Red, entero de 0 a 100', () => {
+  // El mismo dato que ya usa textoDeEstado ("85% por la Red").
+  assert.equal(porcentajeEnRed(ruta(84.6)), 85);
+  assert.equal(porcentajeEnRed(ruta(100)), 100);
+  assert.equal(porcentajeEnRed(ruta(100.4)), 100);
+  assert.equal(porcentajeEnRed(ruta(-1)), 0);
+  assert.equal(porcentajeEnRed({}), 0);
+  assert.equal(textoDeEstado(ruta(85.4), true), 'Mejor ruta, 85% por la Red');
 });
 
-test('lo ya recorrido queda afuera y el resto se mide sobre lo que falta', () => {
-  const { marcas } = lineaDeTiempo(preparada, {
-    travelled: 500,
-    alerts: [{ tipo: 'radar', at: 250 }, { tipo: 'radar', at: 750 }]
-  });
+test('la barra de la Red es un solo degradado, sin tramos ni calcomanías (RF 4)', () => {
+  const barra = barraDeLaRedMarkup(85);
+  assert.match(barra, /class="gps-barra-red"/);
+  assert.ok(barra.includes('style="--p: 85%"'));
+  assert.doesNotMatch(barra, /<i|<em/);
 
-  assert.deepEqual(marcas, [{ pos: 50, icono: 'radar' }]);
+  assert.ok(barraDeLaRedMarkup(0).includes('--p: 0%'));
+  assert.ok(barraDeLaRedMarkup(100).includes('--p: 100%'));
+  assert.ok(barraDeLaRedMarkup(140).includes('--p: 100%'));
+  assert.ok(barraDeLaRedMarkup(Number.NaN).includes('--p: 0%'));
 });
 
-test('los tramos fuera de la Red se pintan amarillos por su parte del recorrido', () => {
-  const { tramos } = lineaDeTiempo(preparada, {
-    accessLegs: [{ fromPointIndex: 0, toPointIndex: 2 }, { fromPointIndex: 8, toPointIndex: 10 }]
-  });
-
-  assert.deepEqual(tramos, [[0, 20], [80, 100]]);
+test('la tarjeta de ruta lleva la barra, no la línea de tiempo', () => {
+  const html = tarjetaDeRutaMarkup({ tiempo: '25 min', hora: '16:52', km: '20 km', por: 'Por Av. X', accion: 'Ir', red: 79 });
+  assert.ok(html.includes('gps-barra-red') && html.includes('--p: 79%'));
+  assert.ok(!html.includes('gps-lt'));
 });
 
-test('un tramo fuera de la Red que ya se pasó en parte se recorta', () => {
-  const { tramos } = lineaDeTiempo(preparada, {
-    travelled: 100,
-    accessLegs: [{ fromPointIndex: 0, toPointIndex: 4 }]
-  });
+test('cambiar de ruta: la tarjeta entera se toca, dice cuánto va por la Red y la que se sigue dice "Tu ruta"', () => {
+  const html = tarjetaDeRutaMarkup({ tiempo: '23 min', km: '18,1 km', por: 'Av. Dorrego', red: 79, elegida: true, datos: 'data-accion="reanudar"' });
+  assert.match(html, /^\s*<button type="button" class="gps-tarjeta-ruta elegida" data-accion="reanudar">/);
+  assert.match(html, /<b>79 %<\/b> por la Red/);
+  assert.match(html, /Tu ruta/);
+  assert.doesNotMatch(html, /gps-pildora/);
 
-  // Faltan 900 m; del tramo quedan 300 (de 100 a 400): el primer tercio.
-  assert.deepEqual(tramos, [[0, 33.3]]);
+  const otra = tarjetaDeRutaMarkup({ tiempo: '24 min', km: '19 km', red: 43, datos: 'data-accion="ir" data-indice="1"' });
+  assert.doesNotMatch(otra, /Tu ruta/);
+  assert.match(otra, /data-indice="1"/);
 });
 
-test('sin ruta no hay línea', () => {
-  assert.deepEqual(lineaDeTiempo(null, {}), { marcas: [], tramos: [] });
-  assert.deepEqual(lineaDeTiempo({ cumulative: [0], totalMeters: 0 }, {}), { marcas: [], tramos: [] });
+/* Revision final: cambiar de ruta en el viaje habia perdido lo que hay en cada camino; sin eso
+   el camionero elige a ciegas entre una que pasa un galibo y otra que sale de la Red. */
+test('cambiar de ruta: cada tarjeta dice sus avisos con los chips de siempre', () => {
+  const chips = [{ color: '#f9c531', texto: 'Fuera de la Red' }, { color: '#888', texto: 'Gálibo 4,50 · pasás' }];
+  const html = tarjetaDeRutaMarkup({ tiempo: '24 min', km: '19 km', red: 0, chips, datos: 'data-accion="ir" data-indice="1"' });
+  assert.match(html, /class="gps-ruta-chips"/);
+  assert.match(html, /Fuera de la Red/);
+  assert.match(html, /Gálibo 4,50 · pasás/);
+
+  const sinAvisos = tarjetaDeRutaMarkup({ tiempo: '24 min', km: '19 km', red: 100 });
+  assert.doesNotMatch(sinAvisos, /gps-ruta-chips/);
+});
+
+test('cambiar de ruta: navigate le calcula los avisos a cada alternativa y a la que se sigue', () => {
+  const nav = fs.readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/js/views/navigate.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const cuerpo = (cabecera) => { const d = nav.indexOf(cabecera); assert.ok(d >= 0, cabecera); return nav.slice(d, nav.indexOf('\n  }\n', d)); };
+  assert.match(cuerpo('function tarjetaDeOpcion('), /chips:\s*chipsDeRuta\(avisos, opcion\)/);
+  assert.match(cuerpo('function tarjetaDeLaRutaActual('), /chips:\s*chipsDeRuta\(/);
+  // Los avisos de cada alternativa se cruzan una vez, al llegar las opciones; no en cada latido.
+  assert.match(nav, /vistaGeneral\.opciones = opcionesDeRuta\(respuesta\)[\s\S]{0,400}avisos: alertsAlongRoute\(prepareRoute\(o\.ruta\), datasetsConReportes\(\)\)/);
+  assert.match(nav, /tarjetaDeOpcion\(ruta, indice, avisos\)/);
+  assert.doesNotMatch(cuerpo('function tarjetaDeOpcion('), /alertsAlongRoute/);
 });
 
 /* ---------------------------------------------------------------------------
@@ -230,6 +250,11 @@ test('la hoja de rutas: una fila por ruta, la elegida marcada, sus chips, y Cont
   assert.ok(html.includes('class="gps-chip"'));
   assert.ok(html.includes('2 radares'));
   assert.ok(html.includes('Continuar') && html.includes('data-accion="detalles"'));
+
+  // El GPS sobrio: el título, la barra de la Red en cada fila y el botón que manda.
+  assert.ok(html.includes('Elegí la ruta'));
+  assert.equal(html.match(/class="gps-barra-red"/g)?.length, 2);
+  assert.match(html, /class="gps-btn-uno"[^>]*data-accion="detalles"/);
 
   // Desde la lista no se entra al viaje: todo arranque pasa por Detalles,
   // que es donde se revisa la ruta antes de salir.
@@ -365,17 +390,23 @@ test('toda por la Red y sin avisos, la fuente es la Red misma', () => {
   assert.ok(fuentes[0].sub.includes('OpenStreetMap'));
 });
 
-test('la hoja de detalles: el camión, las cifras, el mono, el camino, las fuentes, Volver y Comenzar viaje', () => {
+test('la hoja de detalles: el camión, las cifras, lo que importa, el camino, las fuentes, Volver y Comenzar viaje', () => {
   const html = hojaDetalles({
     camion: 'Semirremolque · 4,20 m · 40 t',
-    tiempo: '39 min', hora: 'llegás 20:06', km: '32 km', red: '85% por la Red',
-    mono: { momento: 'alerta', titulo: 'Ojo: 3 tramos fuera de la Red', texto: 'Son 9,3 km.' },
+    destino: 'Rodolfo Walsh', por: 'Por Av. General Paz',
+    tiempo: '39 min', hora: 'llegás 20:06', km: '32 km', red: '85% por la Red', redPct: 85,
+    importa: { momento: 'alerta', titulo: 'Ojo: 3 tramos fuera de la Red', texto: 'Son 9,3 km.' },
     camino: [{ icono: 'radar', titulo: '2 radares de velocidad', sub: 'Av. X km 3' }],
     fuentes: [{ titulo: 'Ley 2148', sub: 'OSM' }]
   });
 
   assert.ok(html.includes('39 min') && html.includes('llegás 20:06') && html.includes('32 km') && html.includes('85% por la Red'));
-  assert.ok(html.includes('/img/mascota/binoculares.png'));
+  // El GPS sobrio: sin el mono (spec), el destino como título, la barra y el botón que manda.
+  assert.ok(!html.includes('/img/mascota/'));
+  assert.match(html, /class="gps-titulo"[^>]*>Rodolfo Walsh</);
+  assert.ok(html.includes('Por Av. General Paz'));
+  assert.ok(html.includes('--p: 85%'));
+  assert.match(html, /class="gps-btn-uno"[^>]*data-accion="arrancar"/);
   assert.ok(html.includes('Ojo: 3 tramos fuera de la Red'));
   assert.ok(html.includes('En el camino') && html.includes('2 radares de velocidad'));
   assert.ok(html.includes('Fuentes') && html.includes('Ley 2148'));
@@ -390,7 +421,7 @@ test('la hoja de detalles: el camión, las cifras, el mono, el camino, las fuent
 test('al invitado Detalles le dice, antes de arrancar, que el viaje no se guarda', () => {
   const html = hojaDetalles({
     tiempo: '4 min', hora: 'llegás 21:36', km: '2,4 km', red: 'Fuera de la Red',
-    mono: { momento: 'ruta', titulo: 'Todo en orden', texto: '' },
+    importa: { momento: 'ruta', titulo: 'Todo en orden', texto: '' },
     nota: 'Como invitado, este viaje no se guarda.'
   });
 
@@ -398,7 +429,7 @@ test('al invitado Detalles le dice, antes de arrancar, que el viaje no se guarda
 });
 
 test('sin nada en el camino la hoja lo dice en vez de dejar la sección vacía', () => {
-  const html = hojaDetalles({ tiempo: '1 min', hora: '', km: '1 km', red: '', mono: { momento: 'ruta', titulo: 'Todo en orden', texto: '' }, camino: [], fuentes: [] });
+  const html = hojaDetalles({ tiempo: '1 min', hora: '', km: '1 km', red: '', importa: { momento: 'ruta', titulo: 'Todo en orden', texto: '' }, camino: [], fuentes: [] });
 
   assert.ok(html.includes('Nada que avisar'));
   assert.ok(!html.includes('Fuentes'));
@@ -500,7 +531,7 @@ test('la línea fija de Detalles sale cuando la ruta deja CABA', () => {
   assert.equal(avisoFueraDeCaba(rutaEn('parte')), linea);
   assert.equal(avisoFueraDeCaba(rutaEn('toda')), null);
 
-  const base = { tiempo: '1 h', hora: 'llegás 10:00', km: '10 km', red: 'r', mono: { momento: 'ruta', titulo: 't', texto: 'x' } };
+  const base = { tiempo: '1 h', hora: 'llegás 10:00', km: '10 km', red: 'r', importa: { momento: 'ruta', titulo: 't', texto: 'x' } };
   assert.ok(hojaDetalles({ ...base, aviso: linea }).includes('puentes bajos'));
   assert.ok(!hojaDetalles(base).includes('puentes bajos'));
 });
@@ -520,7 +551,7 @@ test('adentro de CABA sigue diciendo todo en orden', () => {
 });
 
 test('fuera de CABA, la sección vacía no dice que no hay radares ni pasos a nivel', () => {
-  const base = { tiempo: '1 min', hora: '', km: '1 km', red: '', mono: { momento: 'ruta', titulo: 't', texto: '' }, camino: [], fuentes: [] };
+  const base = { tiempo: '1 min', hora: '', km: '1 km', red: '', importa: { momento: 'ruta', titulo: 't', texto: '' }, camino: [], fuentes: [] };
   const afuera = hojaDetalles({ ...base, aviso: 'Fuera de CABA sólo conocemos los puentes bajos que alguien declaró: mirá la señalización.' });
 
   assert.ok(!afuera.includes('Nada que avisar'));

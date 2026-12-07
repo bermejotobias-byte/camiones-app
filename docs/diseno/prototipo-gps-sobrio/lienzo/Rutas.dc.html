@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Elegir ruta</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tel noche">
+  <img class="mapa fade-b" style="top: -250px" src="./m-rutas.jpg" alt="Dos rutas de Liniers a Puerto Madero">
+
+  <header class="cabeza vidrio halo">
+    <button aria-label="Volver"><i class="t t-atras"></i></button>
+    <span>Liniers</span><i class="t t-flecha flechita"></i><div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Rodolfo Walsh</div>
+  </header>
+
+  <span class="destino" style="left: 28px; top: 208px; background: var(--accion); border-color: #fff"></span>
+  <span class="destino" style="left: 338px; top: 71px"></span>
+
+  <section class="hoja flota">
+    <i class="manija"></i>
+    <div class="titulo-hoja">
+      <b>Elegí la ruta</b>
+      <button class="camion-chip tarjeta"><i class="t t-camion"></i>Camión liviano<i class="t t-abajo" style="width: 14px; height: 14px"></i></button>
+    </div>
+
+    <div class="rutas-hoja">
+      <article class="ruta elegida">
+        <div class="ruta-top"><b>25 min</b><span>20,1 km</span><span class="tag">Mejor ruta</span></div>
+        <p class="ruta-via">Av. General César Díaz · Av. Dorrego</p>
+        <div class="barra" style="--p: 79%"><i class="red" style="width: 79%"></i><i class="fuera" style="width: 21%"></i></div><div class="barra-tx"><span class="l-red"><b>79 %</b> por la Red</span><span class="pasas">Gálibo 4,50 · pasás</span></div>
+        </article>
+
+      <article class="ruta">
+        <div class="ruta-top"><b>25 min</b><span>21,0 km</span></div>
+        <p class="ruta-via">Av. Rivadavia · Av. 9 de Julio</p>
+        <div class="barra" style="--p: 43%"><i class="red" style="width: 43%"></i><i class="fuera" style="width: 57%"></i></div><div class="barra-tx"><span class="l-red"><b>43 %</b> por la Red</span><span class="l-fuera">Sale 12,0 km</span></div>
+        </article>
+
+      <article class="ruta">
+        <div class="ruta-top"><b>26 min</b><span>18,6 km</span></div>
+        <p class="ruta-via">Av. Rivadavia · Av. Santa Fe</p>
+        <div class="barra" style="--p: 0%"><i class="fuera" style="width: 100%"></i></div><div class="barra-tx"><span class="l-fuera">Sale de la Red 18,6 km</span></div>
+        </article>
+    </div>
+
+    <div class="acciones" style="margin-top: 12px">
+      <button class="btn uno">Continuar</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":767}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Los conceptos</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+<link rel="stylesheet" href="./dibujos.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.lamina { display: grid; grid-template-columns: 500px 1fr; gap: 44px; padding: 34px 36px; height: 600px; }
+.tit { font-size: 28px; font-weight: 700; letter-spacing: -.024em; margin: 0 0 6px; }
+.baj { font-size: 15px; font-weight: 400; color: var(--ink-2); line-height: 1.38; margin: 0 0 22px; }
+.reglas { display: grid; gap: 15px; margin: 0; padding: 0; list-style: none; }
+.reglas li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; }
+.reglas i { font-style: normal; font-size: 15px; font-weight: 600; color: var(--celeste); line-height: 1.3; }
+.reglas b { display: block; font-size: 16.5px; font-weight: 600; letter-spacing: -.016em; line-height: 1.25; }
+.reglas span { display: block; font-size: 14px; font-weight: 400; color: var(--ink-2); line-height: 1.38; margin-top: 2px; }
+.camino { padding: 15px 16px 16px; border-radius: 16px; background: var(--plano); border: 1px solid var(--plano-filo); margin-bottom: 14px; }
+.camino b { display: block; font-size: 16.5px; font-weight: 600; letter-spacing: -.016em; }
+.camino p { font-size: 13.5px; font-weight: 400; color: var(--ink-2); margin: 2px 0 12px; line-height: 1.35; }
+.tira { display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: 8px 4px; align-items: end; justify-items: center; }
+.tira .k { width: 34px; height: 34px; }
+.tira + .tira { margin-top: 12px; }
+.dib { display: block; width: 38px; height: 38px; background-image: var(--d); background-repeat: no-repeat; background-size: contain; background-position: center; }
+.gl { display: block; width: 42px; height: 49px; background-image: var(--d), var(--globo, var(--gl-azul)); background-repeat: no-repeat; background-position: 50% 28%, center; background-size: 68% auto, 100% 100%; }
+.nota { font-size: 13px; font-weight: 400; color: var(--ink-3); line-height: 1.36; margin: 0; }
+</style>
+</helmet>
+<div class="tel noche" style="width: 1100px">
+  <div class="lamina">
+    <div>
+      <h1 class="tit">El GPS, redefinido</h1>
+      <p class="baj">La base es la primera versión, con el toque iOS encima. Siete reglas y nada más.</p>
+      <ol class="reglas">
+        <li><i>1</i><div><b>El mapa manda</b><span>La interfaz es una capa fina encima: vidrio oscuro que deja ver las calles.</span></div></li>
+        <li><i>2</i><div><b>Un solo color para actuar</b><span>El celeste. Lo demás es blanco sobre vidrio neutro, con el borde nítido. La luz, un halo suave, es sólo para lo que se marca.</span></div></li>
+        <li><i>3</i><div><b>Un botón manda en cada pantalla</b><span>Lleno y con el reborde fino de la app. Los otros llevan apenas un borde.</span></div></li>
+        <li><i>4</i><div><b>Letra recta y liviana</b><span>Inter. El dato va fuerte; el detalle, fino y sin mayúsculas.</span></div></li>
+        <li><i>5</i><div><b>El color significa algo</b><span>Verde pasás, ámbar ojo, rojo te frena. Nunca de adorno.</span></div></li>
+        <li><i>6</i><div><b>Marcas e íconos, a lo iOS</b><span>Planos, de un solo tono y con trazo redondeado. Sin degradados ni brillos: eso queda sólo para el botón principal.</span></div></li>
+        <li><i>7</i><div><b>Callado manejando, con voz al parar</b><span>En el viaje, lo justo. La ficha del lugar y la llegada sí llevan color, con el camión quieto.</span></div></li>
+      </ol>
+    </div>
+    <div>
+      <h2 class="tit" style="font-size: 22px">Los íconos, para elegir</h2>
+      <p class="baj" style="margin-bottom: 16px">Las pantallas van con A, como la primera versión. Si preferís B, lo cambio en todas.</p>
+      <div class="camino">
+        <b>A · Simples</b>
+        <p>Los de la primera versión: se leen de reojo y no compiten con el mapa.</p>
+        <div class="tira">
+          <i class="k k-gomeria"></i><i class="k k-taller"></i><i class="k k-estacion"></i><i class="k k-comer"></i><i class="k k-auxilio"></i><i class="k k-playa"></i><i class="k k-casa"></i><i class="k k-deposito"></i>
+        </div>
+        <div class="tira">
+          <i class="k k-galibo-claro"></i><i class="k k-galibo-no"></i><i class="k k-cerrada"></i><i class="k k-obra"></i><i class="k k-policia"></i><i class="k k-camara"></i><i class="k k-radar"></i><i class="k k-peligro"></i>
+        </div>
+      </div>
+      <div class="camino">
+        <b>B · Dibujados, con globo</b>
+        <p>Con volumen y colores reales. El contorno del globo dice cuánto te afecta.</p>
+        <div class="tira">
+          <i class="dib s-gomeria"></i><i class="dib s-taller"></i><i class="dib s-estacion"></i><i class="dib s-comer"></i><i class="dib s-auxilio"></i><i class="dib s-playa"></i><i class="dib s-casa"></i><i class="dib s-deposito"></i>
+        </div>
+        <div class="tira">
+          <i class="gl s-galibo-claro"></i><i class="gl s-galibo-no"></i><i class="gl s-cerrada"></i><i class="gl s-obra"></i><i class="gl s-policia"></i><i class="gl s-camara"></i><i class="gl s-radar"></i><i class="gl s-peligro"></i>
+        </div>
+      </div>
+      <p class="nota">Con B, sobre el mapa irían quietos para no distraer manejando. El movimiento quedaría para las hojas.</p>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

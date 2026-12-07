@@ -128,12 +128,17 @@ async function lanzar(m, datos) {
    La hoja "Llegaste a…"
 --------------------------------------------------------------------------- */
 
+/** GPS sobrio: "Llegaste a" va arriba en chico y el nombre del lugar debajo, en grande. */
+const llegoA = (html, nombre) => new RegExp(`Llegaste a</p>\\s*<b[^>]*>${nombre}</b>`).test(html);
+
 test('al llegar a un lugar sin voto sube la hoja y la pantalla espera: nada pasa hasta LISTO o Ahora no', async () => {
   const m = montar();
   const { promesa, terminado } = await lanzar(m, alLlegarA('gomeria'));
 
-  assert.ok(m.hoja.innerHTML.includes('Llegaste a Lugar gomeria'));
-  assert.ok(m.hoja.innerHTML.includes('Valorá tu experiencia'));
+  assert.ok(llegoA(m.hoja.innerHTML, 'Lugar gomeria'));
+  assert.ok(m.hoja.innerHTML.includes('¿Es apto para tu camión?'));
+  assert.match(m.hoja.innerHTML, /¿Es apto para tu camión\?[\s\S]*\+2 EXP/);
+  assert.ok(m.hoja.innerHTML.includes('¿Cómo te fue?'));
   assert.equal(terminado.listo, false, 'el final espera');
   assert.deepEqual(m.eventos, ['abrir', 'nodo']);
 
@@ -236,7 +241,7 @@ test('sin destino que sea un lugar, pero a 60 m de uno, tambien sube (el destino
   const cerca = { lat: GOMERIA.latitude + 30 / 111_320, lng: GOMERIA.longitude };
   const { promesa } = await lanzar(m, alLlegarA(undefined, { destino: cerca }));
 
-  assert.ok(m.hoja.innerHTML.includes('Llegaste a Lugar gomeria'));
+  assert.ok(llegoA(m.hoja.innerHTML, 'Lugar gomeria'));
   m.hoja.tocar('ahora-no');
   await promesa;
 });
@@ -280,7 +285,7 @@ test('si el servidor falla al preguntar por tu voto, se pide igual', async () =>
   const m = montar({ api: { poi: async () => { throw new Error('caido'); } } });
   const { promesa } = await lanzar(m, alLlegarA('gomeria'));
 
-  assert.ok(m.hoja.innerHTML.includes('Llegaste a Lugar gomeria'));
+  assert.ok(llegoA(m.hoja.innerHTML, 'Lugar gomeria'));
   m.hoja.tocar('ahora-no');
   await promesa;
 });
@@ -291,7 +296,7 @@ test('si el servidor tarda mas de la espera, se pide igual (la pantalla del fina
   await new Promise((r) => setTimeout(r, 60));
   await vaciar();
 
-  assert.ok(m.hoja.innerHTML.includes('Llegaste a Lugar gomeria'));
+  assert.ok(llegoA(m.hoja.innerHTML, 'Lugar gomeria'));
   m.hoja.tocar('ahora-no');
   await promesa;
 });
@@ -383,7 +388,7 @@ test('llegaste pero el servidor no cerro el viaje: la hoja sube igual y las para
   const m = montar();
   const { promesa } = await lanzar(m, alLlegarA('gomeria', { modo: 'llego-sin-cerrar', contador }));
 
-  assert.ok(m.hoja.innerHTML.includes('Llegaste a Lugar gomeria'));
+  assert.ok(llegoA(m.hoja.innerHTML, 'Lugar gomeria'));
   m.hoja.tocar('ahora-no');
   await promesa;
 
@@ -725,13 +730,13 @@ test('la ficha del invitado explica el motivo valorar y no el de los reportes', 
   assert.ok(!/pedirCuenta:[^\n]*hojaDeCuenta\('votar'\)/.test(NAVIGATE));
 });
 
-test('hay una hoja de llegada clavada abajo en el CSS, con la manija y la sombra de las otras', () => {
+test('hay una hoja de llegada clavada abajo en el CSS, de vidrio y flotando como las otras (GPS sobrio)', () => {
   const css = fs.readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/app.css', import.meta.url), 'utf8');
   const regla = css.match(/\.gps-hoja-llegada\s*\{[^}]*\}/)?.[0] ?? '';
 
   assert.match(regla, /position:\s*absolute/);
-  assert.match(regla, /bottom:\s*0/);
+  assert.match(regla, /bottom:\s*calc\(12px \+ var\(--safe-bottom\)\)/);
   assert.match(regla, /overflow-y:\s*auto/);
-  assert.match(regla, /var\(--gps-hoja\)/);
+  assert.ok(NAVIGATE.includes("sheetAs('gps-hoja-llegada gps-vidrio')"), 'el vidrio lo pone navigate.js');
   assert.match(css, /\.fin-paradas\s*\{/);
 });

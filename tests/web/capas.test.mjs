@@ -72,6 +72,20 @@ test('la hoja: un cuadro por capa y por categoría, el prendido marcado, el inte
   assert.ok(html.includes('data-accion="aportar"'));
 });
 
+test('GPS sobrio: la hoja se titula ¿En qué te ayudo? y cada sección dice cuántas tiene prendidas', () => {
+  const html = hojaCapas({
+    capas: { galibo: false, paso: true, radar: true, zona: false, reporte: true },
+    categorias: ['gomeria'],
+    soloAptos: false,
+    camion: { name: 'El Rayo' },
+    ocultos: 0
+  });
+
+  assert.ok(html.includes('¿En qué te ayudo?'));
+  assert.ok(html.includes('3 de 5'), 'tres capas prendidas de cinco');
+  assert.ok(html.includes('1 de 6'), 'una categoría de lugar de seis');
+});
+
 test('sin camión el interruptor queda deshabilitado', () => {
   const html = hojaCapas({ capas: capasActivas({}), categorias: [], soloAptos: false, camion: null, ocultos: null });
   assert.ok(/data-accion="solo-aptos"[^>]*disabled/.test(html));

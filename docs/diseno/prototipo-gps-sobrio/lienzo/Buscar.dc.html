@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Buscar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tel noche">
+  <img class="mapa" src="./m-reposo.jpg" alt="La Ciudad con la Red de Tránsito Pesado">
+
+  <section class="hoja flota gen reposo repa buscar" style="top: 12px">
+    <i class="manija"></i>
+    <button class="tecla chica cerrar-hoja" aria-label="Cerrar"><i class="t t-cerrar"></i></button>
+    <b class="det-dest">¿Adónde vas?</b>
+    <p class="det-via">Buscá una dirección o un lugar</p>
+
+    <div class="campo neon" style="margin-top: 16px"><i class="t t-lupa"></i><i class="cursor"></i><span>Dirección o lugar</span></div>
+
+    <div class="atajos">
+      <button class="atajo"><i class="k k-casa"></i><span>Casa</span></button>
+      <button class="atajo"><i class="k k-deposito"></i><span>Depósito</span></button>
+      <button class="atajo nuevo"><i class="t t-mas"></i><span>Nuevo</span></button>
+    </div>
+
+    <div class="det-sep"></div>
+    <p class="cap-tit">Lugares para tu camión</p>
+    <div class="cats">
+      <button class="cat"><i class="k k-gomeria"></i>Gomerías</button>
+      <button class="cat"><i class="k k-taller"></i>Talleres</button>
+      <button class="cat"><i class="k k-estacion"></i>Estaciones</button>
+      <button class="cat"><i class="k k-comer"></i>Comer</button>
+      <button class="cat"><i class="k k-auxilio"></i>Auxilio</button>
+      <button class="cat"><i class="k k-playa"></i>Playas</button>
+    </div>
+
+    <div class="det-sep"></div>
+    <p class="cap-tit" style="margin-bottom: 4px">Recientes</p>
+    <div class="fila sin-filo">
+      <span class="mosaico"><i class="k k-reciente"></i></span>
+      <div class="fila-tx"><b>Rodolfo Walsh</b><span>Puerto Madero</span></div>
+    </div>
+    <div class="fila">
+      <span class="mosaico"><i class="k k-reciente"></i></span>
+      <div class="fila-tx"><b>Mercado Central</b><span>Tapiales, Buenos Aires</span></div>
+    </div>
+    <div class="fila">
+      <span class="mosaico"><i class="k k-reciente"></i></span>
+      <div class="fila-tx"><b>Bernardo de Irigoyen</b><span>Misiones</span></div>
+    </div>
+    <div class="fila">
+      <span class="mosaico" style="color: var(--celeste)"><i class="t t-ubicar"></i></span>
+      <div class="fila-tx"><b>Marcar en el mapa</b><span>Tocá el punto al que vas</span></div>
+      <i class="t t-der fila-der"></i>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":767}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

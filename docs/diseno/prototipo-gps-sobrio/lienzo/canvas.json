@@ -1,0 +1,222 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-05T07:00:00Z"
+  },
+  "title": "GPS sobrio: rediseño",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 384,
+      "h": 767,
+      "title": "Viaje"
+    },
+    "Aviso.dc.html": {
+      "x": 464,
+      "y": 0,
+      "w": 384,
+      "h": 767,
+      "title": "Viaje · aviso de gálibo"
+    },
+    "Movido.dc.html": {
+      "x": 928,
+      "y": 0,
+      "w": 384,
+      "h": 767,
+      "title": "Viaje · mapa movido"
+    },
+    "General.dc.html": {
+      "x": 1392,
+      "y": 0,
+      "w": 384,
+      "h": 767,
+      "title": "Viaje · vista general"
+    },
+    "Lista.dc.html": {
+      "x": 1856,
+      "y": 0,
+      "w": 384,
+      "h": 767,
+      "title": "Viaje · cambiar de ruta"
+    },
+    "Reposo.dc.html": {
+      "x": 0,
+      "y": 1150,
+      "w": 384,
+      "h": 767,
+      "title": "Reposo"
+    },
+    "Buscar.dc.html": {
+      "x": 464,
+      "y": 1150,
+      "w": 384,
+      "h": 767,
+      "title": "Buscar"
+    },
+    "Rutas.dc.html": {
+      "x": 928,
+      "y": 1150,
+      "w": 384,
+      "h": 767,
+      "title": "Elegir ruta"
+    },
+    "Detalles.dc.html": {
+      "x": 1392,
+      "y": 1150,
+      "w": 384,
+      "h": 767,
+      "title": "Detalles de la ruta"
+    },
+    "Reparto.dc.html": {
+      "x": 1856,
+      "y": 1150,
+      "w": 384,
+      "h": 767,
+      "title": "Reparto"
+    },
+    "Reanudar.dc.html": {
+      "x": 2320,
+      "y": 1150,
+      "w": 384,
+      "h": 767,
+      "title": "Reanudar"
+    },
+    "Ficha.dc.html": {
+      "x": 0,
+      "y": 2300,
+      "w": 384,
+      "h": 767,
+      "title": "Ficha a medias"
+    },
+    "FichaEntera.dc.html": {
+      "x": 464,
+      "y": 2300,
+      "w": 384,
+      "h": 767,
+      "title": "Ficha entera"
+    },
+    "Llegada.dc.html": {
+      "x": 928,
+      "y": 2300,
+      "w": 384,
+      "h": 767,
+      "title": "Llegaste a…"
+    },
+    "Capas.dc.html": {
+      "x": 1392,
+      "y": 2300,
+      "w": 384,
+      "h": 767,
+      "title": "Capas"
+    },
+    "Aportar.dc.html": {
+      "x": 1856,
+      "y": 2300,
+      "w": 384,
+      "h": 767,
+      "title": "¿Qué ves?"
+    },
+    "DiaReposo.dc.html": {
+      "x": 0,
+      "y": 3450,
+      "w": 384,
+      "h": 767,
+      "title": "Día · reposo"
+    },
+    "DiaViaje.dc.html": {
+      "x": 464,
+      "y": 3450,
+      "w": 384,
+      "h": 767,
+      "title": "Día · viaje"
+    },
+    "Sistema.dc.html": {
+      "x": 928,
+      "y": 3450,
+      "w": 1000,
+      "h": 767,
+      "title": "Las piezas"
+    },
+    "Hoy.dc.html": {
+      "x": 2008,
+      "y": 3450,
+      "w": 700,
+      "h": 767,
+      "title": "Hoy, para comparar"
+    },
+    "Conceptos.dc.html": {
+      "x": 0,
+      "y": -1150,
+      "w": 1100,
+      "h": 600,
+      "title": "Los conceptos"
+    }
+  },
+  "order": [
+    "Conceptos.dc.html",
+    "Main.dc.html",
+    "Aviso.dc.html",
+    "Movido.dc.html",
+    "General.dc.html",
+    "Lista.dc.html",
+    "Reposo.dc.html",
+    "Buscar.dc.html",
+    "Rutas.dc.html",
+    "Detalles.dc.html",
+    "Reparto.dc.html",
+    "Reanudar.dc.html",
+    "Ficha.dc.html",
+    "FichaEntera.dc.html",
+    "Llegada.dc.html",
+    "Capas.dc.html",
+    "Aportar.dc.html",
+    "DiaReposo.dc.html",
+    "DiaViaje.dc.html",
+    "Sistema.dc.html",
+    "Hoy.dc.html"
+  ],
+  "notes": {
+    "fila-viaje": {
+      "x": 0,
+      "y": -240,
+      "text": "Manejando",
+      "kind": "title1",
+      "maxW": 2240
+    },
+    "fila-antes": {
+      "x": 0,
+      "y": 910,
+      "text": "Antes de salir",
+      "kind": "title1",
+      "maxW": 2704
+    },
+    "fila-lugares": {
+      "x": 0,
+      "y": 2060,
+      "text": "Los lugares",
+      "kind": "title1",
+      "maxW": 2240
+    },
+    "fila-dia": {
+      "x": 0,
+      "y": 3210,
+      "text": "De día, las piezas y lo de hoy",
+      "kind": "title1",
+      "maxW": 2708
+    },
+    "fila-conceptos": {
+      "x": 0,
+      "y": -1390,
+      "text": "Qué manda ahora",
+      "kind": "title1",
+      "maxW": 1100
+    }
+  },
+  "designSystems": []
+}

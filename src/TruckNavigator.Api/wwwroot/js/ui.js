@@ -255,8 +255,9 @@ export function formatDistance(meters) {
   if (meters === null || meters === undefined) return '—';
   if (meters < 1000) return `${Math.round(meters)} m`;
 
+  // Coma decimal, como el resto de la app y el lienzo del GPS: "1,3 km", no "1.3 km".
   const km = meters / 1000;
-  return `${km.toFixed(km < 10 ? 1 : 0)} km`;
+  return `${km.toFixed(km < 10 ? 1 : 0).replace('.', ',')} km`;
 }
 
 export function formatDuration(seconds) {

@@ -918,7 +918,51 @@ nada brilla; **el mono habla, no decora** — una pose por momento, siempre la
 misma; **el vacío vende la próxima acción** — el mono pregunta, el botón
 responde; **los números cuentan la historia** — grandes, tabulares, con unidad.
 
-## 17. El GPS, medido sobre Waze — 16/09/2026, construido el 17–18/09
+## 17. El GPS — sobrio desde el 08/11/2026, sobre las medidas de Waze
+
+> **Desde el 08/11/2026 rige el GPS sobrio** (spec
+> `docs/superpowers/specs/2026-11-08-gps-sobrio-design.md`, lienzo y vistas en
+> `docs/diseno/prototipo-gps-sobrio/vistas/`, AD-65). **Reemplaza la piel de
+> Waze** —negros planos, píldoras grises, Roboto— y **conserva lo que Waze
+> enseñó del viaje**: que la banda, la hora y la calle se lean de reojo, y
+> dónde va cada cosa. Lo de abajo de este recuadro es la historia y las medidas
+> de partida; donde chocan, manda esto.
+>
+> **Los siete criterios** (el tablero «Los conceptos»):
+> 1. **El mapa manda**: hojas de **vidrio** que flotan a **12 px** de los bordes
+>    (`.gps-vidrio`: radio 26, `blur(16px)`, borde nítido y una línea de luz
+>    arriba que se apaga en las puntas; `.gps-flota` las clava abajo). Sin
+>    `backdrop-filter` hay respaldo sólido, y un test lo exige.
+> 2. **Un solo color para actuar: el celeste.** La luz (`--gps-luz`, el halo
+>    bajo) sólo para lo que se marca.
+> 3. **Un botón manda por pantalla**: `.gps-btn-uno`, **una sola regla** (un
+>    test la cuenta): 58 de alto, 18/600, radio 14, degradado `#52c8f4 →
+>    #24a8e2`. El secundario es `.gps-btn-dos`, plano y con borde.
+> 4. **Inter**, vendorizada (`wwwroot/fonts/inter/`, OFL) y primera en
+>    `--gps-ui`: el dato fuerte, el detalle fino. Nunito sigue en el resto.
+> 5. **El color significa algo**: verde pasás o está prendido, ámbar ojo, rojo
+>    te frena. Nunca de adorno.
+> 6. **Íconos planos de un tono y trazo redondeado** (`dibujo()` de `piezas.js`).
+> 7. **Callado manejando**: en el viaje lo justo; la ficha y la llegada llevan
+>    color con el camión quieto.
+>
+> **Las piezas nuevas**: la **barra de la Red** (un degradado sin cortes, azul
+> adentro de la Red y el violeta-magenta afuera, con el porcentaje debajo:
+> reemplazó la línea de tiempo de las tarjetas de ruta); los **volantes** (la
+> nota de la comunidad de 0 a 5, `aptos / votos × 5` a un decimal, verdes,
+> `mapa/volantes.js`); el **halo celeste** del camión (`--gps-halo`); y la
+> ficha del lugar centrada, con *Ir* y *¿Es apto?* siempre a la vista a medias
+> (el nombre en 24 px y dos renglones como tope).
+>
+> **Día**: cada token `--gps-*` tiene su par en `:root[data-theme="light"]`, y
+> `gps-sobrio-css.test.mjs` prohíbe en las secciones del GPS un blanco literal
+> sin par o sin fondo propio. Al recorrerlo de día salieron tres cosas que esa
+> regla no ve —las tarjetas de la ficha y el velo de la lista eran oscuros
+> fijos—, y están en el mismo test. **Una regla nueva del GPS con un color
+> oscuro fijo se mira de día antes de darla por buena.**
+>
+> **Pendiente**: el color de «fuera de la Red» sobre la ruta del mapa (hoy
+> amarillo, la barra es magenta) y el orden fino de la ficha entera.
 
 **Es la excepción de §2 hecha sistema.** El usuario aprobó el prototipo del
 mapa (`docs/diseno/prototipo-gps/`, generado por `gps.mjs`; lienzo

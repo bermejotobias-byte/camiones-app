@@ -9,7 +9,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { estadoDeBanda, resumenRestante, textoDeAviso, preguntaDeReanudar, tarjetaReanudar, preguntaDeSalida } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/viaje.js';
+import { estadoDeBanda, resumenRestante, textoDeAviso, preguntaDeReanudar, tarjetaReanudar, preguntaDeSalida, montarViaje, proximoAviso, partirLlegada } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/viaje.js';
+import { Nodo } from './dom-falso.mjs';
 import { ICONOS, dibujo } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/piezas.js';
 import { arrivalTime } from '../../src/TruckNavigator.Api/wwwroot/js/ui.js';
 
@@ -53,7 +54,7 @@ test('sin próxima maniobra se sigue derecho por la ruta', () => {
   assert.equal(estado.tipo, 'maniobra');
   assert.equal(estado.kind, 'Continue');
   assert.equal(estado.calle, 'Seguí la ruta');
-  assert.equal(estado.distancia, '1.2 km');
+  assert.equal(estado.distancia, '1,2 km', 'la coma decimal, como el lienzo');
 });
 
 test('si la calle no tiene nombre, la banda usa el texto de la instrucción', () => {
@@ -175,13 +176,25 @@ test('la pregunta nombra el destino en corto; sin nombre, pregunta igual', () =>
   assert.equal(preguntaDeReanudar({ destinationLabel: null }), '¿Seguís con el viaje que quedó abierto?');
 });
 
-test('la tarjeta: la pregunta, la "i", y las píldoras No y Continuar viaje', () => {
+test('la tarjeta: la pregunta, la "i", y los botones No y Continuar viaje', () => {
   const html = tarjetaReanudar({ destinationLabel: 'Puerto <b>x</b>' });
 
-  assert.ok(html.includes('¿Seguís yendo a Puerto &lt;b&gt;x&lt;/b&gt;?'));
+  // El GPS sobrio: una sola jerarquía, la pregunta arriba y el destino como título.
+  assert.match(html, /class="gps-eyebrow[^"]*"[^>]*>¿Seguís yendo a…</);
+  assert.match(html, /class="gps-titulo"[^>]*>Puerto &lt;b&gt;x&lt;\/b&gt;</);
+  assert.ok(html.includes('aria-label="¿Seguís yendo a Puerto &lt;b&gt;x&lt;/b&gt;?"'));
   assert.ok(html.includes('data-accion="info"'));
-  assert.ok(html.includes('data-accion="no"'));
-  assert.ok(html.includes('data-accion="continuar"'));
+  assert.match(html, /class="gps-btn-dos[^"]*"[^>]*data-accion="no"/);
+  assert.match(html, /class="gps-btn-uno"[^>]*data-accion="continuar"/);
+  assert.ok(!html.includes('mascota'));
+});
+
+test('reanudar sin destino pregunta igual, y un destino largo va entero en el título (RF 1)', () => {
+  assert.match(tarjetaReanudar({ destinationLabel: null }), /class="gps-titulo"[^>]*>¿Seguís con el viaje que quedó abierto\?</);
+
+  const largo = 'Centro de Transferencia de Cargas del Mercado Central Tapial';
+  assert.equal(largo.length, 60);
+  assert.ok(tarjetaReanudar({ destinationLabel: `${largo}, La Matanza` }).includes(`>${largo}<`));
 });
 
 /* ---------------------------------------------------------------------------
@@ -253,4 +266,144 @@ test('al invitado no se le prometen kilómetros: su viaje no se guarda', () => {
   assert.deepEqual(p.options.map((o) => o.id), ['arrived', 'abandon', 'stay']);
   assert.doesNotMatch(p.message, /acredit/);
   assert.match(p.message, /no se guarda/);
+});
+
+/* ---------------------------------------------------------------------------
+   Manejando (el GPS sobrio): los cuatro estados de la pantalla del viaje
+--------------------------------------------------------------------------- */
+
+/** Monta la pantalla sobre el DOM de juguete. */
+function montar() {
+  globalThis.document = { createElement: (tag) => new Nodo(tag) };
+  const host = new Nodo('div');
+  return { host, viaje: montarViaje(host, {}) };
+}
+
+/** Oculto por el atributo del marcado o por la propiedad que puso el código. */
+const oculto = (n) => (n.hidden !== undefined ? n.hidden : 'hidden' in n.attrs);
+
+/** Hay al menos uno que se ve: ni él ni nadie arriba suyo está oculto. */
+function seVe(host, selector) {
+  return host.querySelectorAll(selector).some((n) => {
+    for (let x = n; x && x !== host; x = x.padre) if (oculto(x)) return false;
+    return true;
+  });
+}
+
+const GENERAL = { modo: 'mapa', destino: 'Rodolfo Walsh', hora: '16:50', resto: '23 min • 18,1 km', tarjetas: [] };
+
+test('la vista general dice adónde llegás y no lleva la barra', () => {
+  const { host, viaje } = montar();
+  viaje.general(GENERAL);
+
+  const hoja = host.querySelector('#gps-general-hoja');
+  assert.ok(seVe(host, '#gps-general-hoja'));
+  assert.match(hoja.innerHTML, /Llegás a Rodolfo Walsh/);
+  assert.match(hoja.innerHTML, /16:50/);
+  assert.doesNotMatch(hoja.innerHTML, /gps-barra-red/);
+  assert.match(hoja.innerHTML, /data-accion="reanudar"[^>]*>.*Seguir viaje/s);
+});
+
+test('la vista general muestra lo próximo del camino, si hay', () => {
+  const { host, viaje } = montar();
+  viaje.general({ ...GENERAL, proximo: { calcomania: 'galiboOk', titulo: 'Gálibo de 4,50 m en 9,1 km', sub: 'Pasás' } });
+  assert.match(host.querySelector('#gps-general-hoja').innerHTML, /Gálibo de 4,50 m en 9,1 km/);
+});
+
+/* Revision final: en los viajes del corredor (AD-64) la hora trae el dia, y el pie decia
+   "Llegás a las mañana 14:30"; la cifra grande de la vista general se salia de la hoja. */
+test('la llegada se parte en etiqueta y hora: la cifra grande es siempre HH:MM', () => {
+  assert.deepEqual(partirLlegada('14:30'), { etiqueta: 'Llegás a las', hora: '14:30', dia: '' });
+  assert.deepEqual(partirLlegada('mañana 06:40'), { etiqueta: 'Llegás mañana a las', hora: '06:40', dia: 'mañana' });
+  assert.deepEqual(partirLlegada('09/11 14:30'), { etiqueta: 'Llegás el 09/11 a las', hora: '14:30', dia: 'el 09/11' });
+  assert.deepEqual(partirLlegada('—'), { etiqueta: 'Llegás', hora: '—', dia: '' });
+  assert.deepEqual(partirLlegada(null), { etiqueta: 'Llegás', hora: '—', dia: '' });
+});
+
+test('con la llegada mañana, la general y el pie de la lista no dicen "a las mañana"', () => {
+  const general = montar();
+  general.viaje.general({ ...GENERAL, hora: 'mañana 06:40' });
+  const hoja = general.host.querySelector('#gps-general-hoja').innerHTML;
+  assert.match(hoja, /Llegás a Rodolfo Walsh mañana/);
+  assert.match(hoja, /<b>06:40<\/b>/);
+
+  const lista = montar();
+  lista.viaje.general({ ...GENERAL, modo: 'lista', hora: 'mañana 06:40' });
+  assert.equal(lista.host.querySelector('#gps-lista-pie-llegas').textContent, 'Llegás mañana a las');
+  assert.equal(lista.host.querySelector('#gps-lista-pie-hora').textContent, '06:40');
+});
+
+test('la hoja del viaje: con la llegada mañana dice "Llegás mañana a las" y la hora sola', () => {
+  const { host, viaje } = montar();
+  viaje.hoja({ segundos: 20 * 3600, metros: 1_200_000, progreso: 0 });
+  const hora = host.querySelector('#gps-hora').textContent;
+  const llegas = host.querySelector('#gps-llegas').textContent;
+  assert.match(hora, /^\d{2}:\d{2}$/);
+  assert.match(llegas, /^Llegás (mañana |el \d{2}\/\d{2} )?a las$/);
+});
+
+test('la cruz y el S.O.S. siguen en los tres estados (y en la lista)', () => {
+  const estados = {
+    siguiendo: () => {},
+    movido: (v) => v.movido(true),
+    general: (v) => v.general(GENERAL),
+    lista: (v) => v.general({ ...GENERAL, modo: 'lista' })
+  };
+
+  for (const [nombre, poner] of Object.entries(estados)) {
+    const { host, viaje } = montar();
+    poner(viaje);
+    assert.ok(seVe(host, '[data-accion="salir"]'), `${nombre}: falta la salida`);
+    assert.ok(seVe(host, '[data-accion="sos"]'), `${nombre}: falta el S.O.S.`);
+  }
+});
+
+test('al volver de la vista general la cruz vuelve a su lugar y la hoja de la general se va', () => {
+  const { host, viaje } = montar();
+  viaje.general(GENERAL);
+  viaje.general(null);
+  assert.ok(seVe(host, '#stop-nav'));
+  assert.ok(!seVe(host, '#gps-general-hoja'));
+  assert.ok(seVe(host, '#gps-hoja'));
+});
+
+test('la lista apila las rutas con su barra; la que se sigue dice "Tu ruta"', () => {
+  const { host, viaje } = montar();
+  viaje.general({
+    ...GENERAL,
+    modo: 'lista',
+    tarjetas: [
+      { accion: 'reanudar', tiempo: '23 min', km: '18,1 km', por: 'Av. Dorrego', red: 79 },
+      { accion: 'ir', indice: 1, tiempo: '24 min', km: '19 km', por: 'Av. Rivadavia', red: 43 }
+    ]
+  });
+
+  assert.ok(seVe(host, '#gps-lista'));
+  assert.ok(!seVe(host, '#gps-general-hoja'));
+  const tarjetas = host.querySelectorAll('.gps-tarjeta-ruta');
+  assert.equal(tarjetas.length, 2);
+  assert.equal(host.querySelectorAll('.gps-barra-red').length, 2);
+  assert.match(tarjetas[0].innerHTML, /Tu ruta/);
+  assert.equal(tarjetas[1].attrs['data-indice'], '1');
+});
+
+test('el pie dice cuánto se anduvo con una raya que avanza', () => {
+  const { host, viaje } = montar();
+  viaje.hoja({ segundos: 1380, metros: 18100, progreso: 0.25 });
+  assert.equal(host.querySelector('#gps-riel').style.width, '25%');
+  viaje.hoja({ segundos: 1380, metros: 18100, progreso: 7 });
+  assert.equal(host.querySelector('#gps-riel').style.width, '100%');
+});
+
+test('lo próximo del camino es el primer aviso que todavía no se pasó', () => {
+  const avisos = [{ tipo: 'radar', at: 100 }, { tipo: 'galibo', at: 900, metres: 4.5 }];
+  assert.deepEqual(proximoAviso(avisos, 300), { tipo: 'galibo', at: 900, metres: 4.5, meters: 600 });
+  assert.equal(proximoAviso(avisos, 1000), null);
+  assert.equal(proximoAviso([], 0), null);
+});
+
+test('un aviso lejano se dice en km', () => {
+  const t = textoDeAviso({ tipo: 'galibo', metres: 4.5, meters: 9100 });
+  assert.match(t.titulo, /en 9,1 km$/);
+  assert.match(textoDeAviso({ tipo: 'galibo', metres: 4.5, meters: 190 }).titulo, /en 190 m$/);
 });

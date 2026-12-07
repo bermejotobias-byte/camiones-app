@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hoy, para comparar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tel noche" style="width: 700px; display: flex; gap: 10px; background: #0d1418">
+  <img src="./hoy-viaje.png" alt="La pantalla del viaje de hoy, en el teléfono" style="width: 345px; height: 767px; display: block">
+  <img src="./hoy-reposo.png" alt="El mapa en reposo de hoy, en el teléfono" style="width: 345px; height: 767px; display: block">
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":700,"height":767}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

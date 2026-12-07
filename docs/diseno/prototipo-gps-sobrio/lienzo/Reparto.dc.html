@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reparto</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tel noche">
+  <img class="mapa" src="./m-reposo.jpg" alt="La Ciudad con la Red de Tránsito Pesado">
+
+  <section class="hoja flota gen reposo repa" style="top: 120px">
+    <i class="manija"></i>
+    <button class="tecla chica cerrar-hoja" aria-label="Cerrar"><i class="t t-cerrar"></i></button>
+    <b class="det-dest">Reparto</b>
+    <p class="det-via">El orden de las paradas lo resolvemos nosotros</p>
+
+    <div class="det-sep"></div>
+    <p class="cap-tit">Salís de</p>
+    <div class="fila sin-filo" style="min-height: 52px; padding: 4px 0 0">
+      <span class="mosaico"><i class="k k-deposito"></i></span>
+      <div class="fila-tx"><b>Depósito</b><span>Av. Rivadavia 11200</span></div>
+    </div>
+
+    <div class="det-sep"></div>
+    <p class="cap-tit">Paradas<small>3</small></p>
+    <div class="fila sin-filo" style="min-height: 52px; padding: 4px 0">
+      <span class="mosaico num">1</span>
+      <div class="fila-tx"><b>Mercado de Liniers</b><span>Lisandro de la Torre 2406</span></div>
+      <button aria-label="Sacar parada" class="sacar"><i class="t t-cerrar"></i></button>
+    </div>
+    <div class="fila" style="min-height: 52px; padding: 4px 0">
+      <span class="mosaico num">2</span>
+      <div class="fila-tx"><b>Av. Warnes 2100</b><span>La Paternal</span></div>
+      <button aria-label="Sacar parada" class="sacar"><i class="t t-cerrar"></i></button>
+    </div>
+    <div class="fila" style="min-height: 52px; padding: 4px 0">
+      <span class="mosaico num">3</span>
+      <div class="fila-tx"><b>Rodolfo Walsh</b><span>Puerto Madero</span></div>
+      <button aria-label="Sacar parada" class="sacar"><i class="t t-cerrar"></i></button>
+    </div>
+
+    <div class="repa-pie">
+      <button class="agregar"><i class="t t-mas"></i>Agregar parada</button>
+      <button class="btn uno" style="flex: none; width: 100%"><i class="t t-flecha"></i>Calcular reparto</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":767}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

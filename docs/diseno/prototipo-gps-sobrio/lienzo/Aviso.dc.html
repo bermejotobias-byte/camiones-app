@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Viaje, aviso de gálibo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./gps.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tel noche">
+  <img class="mapa en-viaje" src="./m-aviso.jpg" alt="Avenida con la ruta celeste y un puente adelante">
+
+  <section class="banda vidrio">
+    <svg class="banda-fl" viewBox="0 0 44 52" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 48V30c0-3 1-5 3-7l15-14"></path><path d="M20 7h11v11"></path></svg>
+    <div class="banda-tx"><b class="banda-d">2,7 km</b><span class="banda-c">Avenida Dorrego</span></div>
+  </section>
+
+  <div class="costado" style="top: 108px">
+    <button class="tecla" aria-label="Voz"><i class="t t-voz"></i></button>
+    <button class="tecla sos" aria-label="Emergencia">S.O.S.</button>
+  </div>
+
+  <span class="chapa" style="left: 174px; top: 318px"><i class="k k-galibo"></i></span>
+
+  <svg class="camion" viewBox="0 0 84 84" aria-label="Tu camión" role="img">
+    <circle cx="42" cy="42" r="36" fill="#35b8e8" opacity=".13"></circle>
+    <path d="M42 16 L60 60 L42 51 L24 60 Z" fill="#1a6f9a" transform="translate(0 3)"></path>
+    <path d="M42 16 L60 60 L42 51 L24 60 Z" fill="#35b8e8" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"></path>
+    <path d="M42 18 L42 51 L25.500 59 Z" fill="#8fdcf7" opacity=".55"></path>
+  </svg>
+
+  <section class="aviso vidrio alerta" style="top: 108px; right: 70px; bottom: auto">
+    <div class="alerta-cab">
+      <div><span class="etq">Gálibo de 4,50 m</span><b class="alerta-d">190 m</b></div>
+      <span class="pasas">Pasás</span>
+    </div>
+    <div class="barra gal"><i class="ok" style="width: 71%"></i><s></s></div>
+    <div class="barra-tx"><span class="l-ok">Tu camión 3,20 m</span><span class="l-mas">Sobra 1,30 m</span></div>
+  </section>
+
+  <div class="calle vidrio">Avenida Juan B. Justo</div>
+  <button class="tecla aportar" aria-label="Aportar"><i class="t t-pinmas"></i></button>
+
+  <section class="pie vidrio">
+    <div class="pie-fila">
+      <button class="tecla" aria-label="Salir del viaje"><i class="t t-cerrar"></i></button>
+      <div class="pie-tx"><small>Llegás a las</small><b>16:50</b><span>11 min · 9,3 km</span></div>
+      <button class="tecla" aria-label="Otras rutas"><i class="t t-ramas"></i></button>
+    </div>
+    <span class="riel"><i style="width: 54%"></i></span>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":767}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
