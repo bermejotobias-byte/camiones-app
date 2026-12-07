@@ -6,6 +6,8 @@
  * envía. El número del contacto nunca sale del teléfono: sólo arma este enlace.
  */
 
+import { t } from '../i18n.js';
+
 /** Los dígitos de un número argentino sin el país ni el 9 de celular: área sin 0 y número sin 15. */
 const DIGITOS_NACIONALES = 10;
 
@@ -69,6 +71,6 @@ export function enlaceDeWhatsApp({ numero = null, texto = '' } = {}) {
  */
 export function mensajeDeInvitacion(alias, enlace, { esVos = true } = {}) {
   return esVos
-    ? `Te paso mi perfil de camionero para que me sigas: ${enlace}`
-    : `Te paso el perfil de camionero de @${alias} para que lo sigas: ${enlace}`;
+    ? t('Te paso mi perfil de camionero para que me sigas: {enlace}', { enlace })
+    : t('Te paso el perfil de camionero de @{alias} para que lo sigas: {enlace}', { alias, enlace });
 }

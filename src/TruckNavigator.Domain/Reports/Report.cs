@@ -1,5 +1,6 @@
 using System.Globalization;
 using TruckNavigator.Domain.Pois;
+using TruckNavigator.Domain.Textos;
 
 namespace TruckNavigator.Domain.Reports;
 
@@ -36,6 +37,9 @@ public enum ReportStatus
 /// </remarks>
 public sealed class Report
 {
+    /// <summary>El texto de los metros del galibo, como plantilla para el traductor de la API.</summary>
+    public const string PlantillaMetrosDelGalibo = "El galibo necesita los metros, entre {min} y {max}.";
+
     /// <summary>Por debajo de esto el vehiculo esta parado y el rumbo se descarta.</summary>
     public const double MovingSpeedMps = 2.0;
 
@@ -132,7 +136,7 @@ public sealed class Report
             var max = range.Max.ToString("0.0", CultureInfo.InvariantCulture);
 
             throw new ArgumentException(
-                $"El galibo necesita los metros, entre {min} y {max}.",
+                TextoConValores.De(PlantillaMetrosDelGalibo, ("min", min), ("max", max)).ToString(),
                 nameof(value));
         }
 

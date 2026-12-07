@@ -6,6 +6,8 @@
  * siempre (CLAUDE.md). Lo descargado se suma a las fuentes de siempre desde layers.js (`sumarProvincia`).
  */
 
+import { t } from '../i18n.js';
+
 export const ZOOM_MINIMO = 7;
 
 /** Lo que cubre el mapa base (oeste, sur, este, norte): el `Bounds` de data/build-basemap.ps1 y L-17. */
@@ -25,8 +27,8 @@ export function avisoDelMapa({ zoom, bounds, faltaRed }) {
   const lat = (bounds.getSouth() + bounds.getNorth()) / 2;
   const [oeste, sur, este, norte] = RECTANGULO;
 
-  if (lng < oeste || lng > este || lat < sur || lat > norte) return 'Esta zona todavía no está en el mapa';
-  if (zoom < ZOOM_MINIMO && faltaRed) return 'Acercá el mapa para ver la Red';
+  if (lng < oeste || lng > este || lat < sur || lat > norte) return t('Esta zona todavía no está en el mapa');
+  if (zoom < ZOOM_MINIMO && faltaRed) return t('Acercá el mapa para ver la Red');
 
   return null;
 }

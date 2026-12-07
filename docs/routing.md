@@ -169,6 +169,11 @@ Respuesta:
   es informativo —un gálibo más bajo que el camión no llega a la ruta— (AD-47).
   Campo opcional.
 
+**El idioma sale de `Accept-Language`** (26/11/2026): si el tag de mayor `q` es `pt`, el servidor
+contesta en portugués —hallazgos, `attribution`, errores— y le pide a GraphHopper `locale=pt_BR`; sin
+cabecera, o con cualquier otro idioma, el texto es byte a byte el de siempre y el locale `es`. Los juegos
+(`/api/juegos`, `/api/duelos`) quedan en español.
+
 **Una ruta con un tramo prohibido para el camión no se ofrece.** Las alternativas
 que lo tengan se descartan; si la recomendada lo tiene, la respuesta es `422` con
 el hallazgo (`RouteOffer`, AD-47).

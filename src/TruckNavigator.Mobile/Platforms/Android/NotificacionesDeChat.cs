@@ -4,6 +4,7 @@ using Android.App;
 using Android.Content;
 using AndroidX.Core.App;
 using TruckNavigator.Mobile.Services;
+using static TruckNavigator.Mobile.Services.IdiomaDeCascara;
 using AndroidUri = Android.Net.Uri;
 
 namespace TruckNavigator.Mobile.Platforms.Android;
@@ -52,9 +53,12 @@ internal static class NotificacionesDeChat
             return;
         }
 
-        var canal = new NotificationChannel(Canal, "Chat", NotificationImportance.High)
+        // El nombre y la descripcion salen en el idioma de la cascara. Crear un canal que ya existe con el
+        // MISMO id actualiza su nombre y su descripcion (la doc de createNotificationChannel lo indica para un
+        // cambio de idioma); el sonido y la importancia quedan como se crearon, y el id no cambia nunca.
+        var canal = new NotificationChannel(Canal, T("Chat"), NotificationImportance.High)
         {
-            Description = "Mensajes e invitaciones del chat. Durante un viaje no se muestran: sólo suena."
+            Description = T("Mensajes e invitaciones del chat. Durante un viaje no se muestran: sólo suena.")
         };
 
         canal.SetSound(CascaraDelChat.UriDelSonido(contexto), CascaraDelChat.AtributosDelSonido());
@@ -93,17 +97,20 @@ internal static class NotificacionesDeChat
 
         if (aviso is null || string.IsNullOrWhiteSpace(aviso.Alias))
         {
-            titulo = invitacion ? "Invitación nueva" : "Mensaje nuevo";
+            titulo = invitacion ? T("Invitación nueva") : T("Mensaje nuevo");
             texto = null;
         }
         else if (invitacion)
         {
-            titulo = $"{aviso.Alias} te invita a conversar";
-            texto = string.IsNullOrWhiteSpace(aviso.Vista) ? "Tocá para ver la invitación." : aviso.Vista;
+            // El saludo (la vista) lo escribio una persona: va tal cual.
+            titulo = T("{alias} te invita a conversar", ("alias", aviso.Alias));
+            texto = string.IsNullOrWhiteSpace(aviso.Vista) ? T("Tocá para ver la invitación.") : aviso.Vista;
         }
         else
         {
-            titulo = aviso.NoLeidos > 1 ? $"{aviso.Alias} · {aviso.NoLeidos} mensajes nuevos" : aviso.Alias!;
+            titulo = aviso.NoLeidos > 1
+                ? T("{alias} · {n} mensajes nuevos", ("alias", aviso.Alias), ("n", aviso.NoLeidos))
+                : aviso.Alias!;
             texto = aviso.Vista;
         }
 
@@ -123,16 +130,16 @@ internal static class NotificacionesDeChat
         if (!invitacion)
         {
             var campo = new AndroidX.Core.App.RemoteInput.Builder(ClaveDeLaRespuesta);
-            campo.SetLabel("Escribí tu respuesta");
+            campo.SetLabel(T("Escribí tu respuesta"));
 
             var responder = new NotificationCompat.Action.Builder(
-                global::Android.Resource.Drawable.IcMenuSend, "RESPONDER", Accion(contexto, AccionResponder, charla, mutable: true));
+                global::Android.Resource.Drawable.IcMenuSend, T("RESPONDER"), Accion(contexto, AccionResponder, charla, mutable: true));
             responder.AddRemoteInput(campo.Build());
             responder.SetAllowGeneratedReplies(false);
 
             constructor.AddAction(responder.Build());
             constructor.AddAction(
-                global::Android.Resource.Drawable.CheckboxOnBackground, "MARCAR LEÍDO",
+                global::Android.Resource.Drawable.CheckboxOnBackground, T("MARCAR LEÍDO"),
                 Accion(contexto, AccionMarcarLeido, charla, mutable: false));
         }
 
@@ -147,10 +154,10 @@ internal static class NotificacionesDeChat
     public static void RespuestaSinMandar(Context contexto, string charla, string texto, bool sinSesion)
     {
         var aviso = Base(contexto);
-        aviso.SetContentTitle("No se mandó tu respuesta");
+        aviso.SetContentTitle(T("No se mandó tu respuesta"));
         aviso.SetContentText(sinSesion
-            ? "Tu sesión venció. Tocá para abrir la conversación."
-            : "Sin conexión. Tocá para abrir la conversación.");
+            ? T("Tu sesión venció. Tocá para abrir la conversación.")
+            : T("Sin conexión. Tocá para abrir la conversación."));
         aviso.SetContentIntent(Abrir(contexto, charla, "mensaje", texto));
 
         // La primera vez ya sono: esta es la misma charla, no un mensaje nuevo.

@@ -18,6 +18,7 @@ import {
   ZOOM_LEJOS, ZOOM_MINIMO, tamanoDeSena, MAXIMO_SENAS, elegirVisibles, distanciaALaRuta
 } from './holograma-reglas.js';
 import { partesDelTrazo } from './piezas.js';
+import { t, localeIntl } from '../i18n.js';
 import { calcomaniaDeCategoria } from './valorar.js';
 
 const CAPA = 'holograma';
@@ -769,30 +770,30 @@ const caraPin = (nombre, hex, anillo, contador) => cara(`p|${nombre}|${anillo}|$
  * oscuro, la flecha fina, la medida grande en Inter con dos decimales y METROS chico debajo.
  * El número se achica sólo si no entra en 184 px; nunca toca los bordes de la placa.
  */
-const caraGalibo = (metros) => cara(`g|${metros}`, 256, 224, (g, w, h) => {
+const caraGalibo = (metros) => cara(`g|${metros}|${localeIntl()}`, 256, 224, (g, w, h) => {
   const cx = w / 2, cy = h / 2;
   g.fillStyle = 'rgba(8,12,18,0.62)';
   g.beginPath(); g.roundRect(22, 22, w - 44, h - 44, 30); g.fill();
   g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 2;
   g.beginPath(); g.roundRect(23, 23, w - 46, h - 46, 29); g.stroke();
-  const texto = metros.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const texto = metros.toLocaleString(localeIntl(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.font = '700 76px Inter, system-ui, sans-serif';
   const tamano = Math.min(76, 76 * 184 / g.measureText(texto).width);
   g.font = `700 ${tamano}px Inter, system-ui, sans-serif`;
   g.fillStyle = '#ffffff'; g.fillText(texto, cx, cy + 32);
   g.font = '600 22px Inter, system-ui, sans-serif'; g.letterSpacing = '6px';
-  g.fillStyle = 'rgba(255,255,255,0.78)'; g.fillText('METROS', cx + 3, cy + 66);
+  g.fillStyle = 'rgba(255,255,255,0.78)'; g.fillText(t('METROS'), cx + 3, cy + 66);
   g.letterSpacing = '0px';
   g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath(); g.moveTo(cx - 16, cy - 58); g.lineTo(cx, cy - 72); g.lineTo(cx + 16, cy - 58); g.stroke();
 });
 
-const caraRadar = () => cara('r', 256, 224, (g, w, h) => {
+const caraRadar = () => cara(`r|${localeIntl()}`, 256, 224, (g, w, h) => {
   const cx = w / 2, cy = h / 2;
   g.beginPath(); g.arc(cx, cy, 100, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.96)'; g.fill();
   trazo(g, 'radar', '#1d2733', cx - 62, cy - 74, 124);
-  g.fillStyle = '#1d2733'; g.textAlign = 'center'; g.font = '800 30px Inter, system-ui, sans-serif'; g.fillText('RADAR', cx, cy + 66);
+  g.fillStyle = '#1d2733'; g.textAlign = 'center'; g.font = '800 30px Inter, system-ui, sans-serif'; g.fillText(t('RADAR'), cx, cy + 66);
 });
 
 /* ---------------------------------------------------------------------------

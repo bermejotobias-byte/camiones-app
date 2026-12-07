@@ -48,6 +48,7 @@ inglés como el resto del código; la correspondencia con los campos pedidos es:
 | web | `Website` | `string?` |
 | horario | `OpeningHours` | `string?` |
 | descripción | `Description` | `string?` |
+| descripción en portugués | `DescriptionPt` | `string?` — sólo los lugares del dataset; ver *Idioma* en API |
 | servicios | `Services` | `IReadOnlyList<string>` |
 | apto_camion_liviano | `SuitableForLightTruck` | `bool?` |
 | apto_camion_pesado | `SuitableForHeavyTruck` | `bool?` |
@@ -134,6 +135,13 @@ regla es `PoiFilter.PassesSuitableOnly`, en el dominio, con sus ocho casos: un
 comunidad completa, no contradice.
 
 Leer no exige sesión, pero con sesión cada lugar trae `community.yourVote`.
+
+**Idioma** (desde el 01/12/2026): `description` sigue siendo un solo campo. Con `Accept-Language` en portugués
+(`Traductor.PedidoEnPortugues`) manda `DescriptionPt` si el lugar la tiene, y si no la de siempre; sin cabecera o
+en español, byte a byte lo de antes. `descriptionPt` vive al lado de `description` en los tres `pois-*.json`, con
+un candado (`PoiDescripcionPtTests`): toda descripción tiene la suya, distinta del español salvo *Operador: X*
+(la arma `fetch-caba-pois.ps1` y se escribe igual), y los nombres propios —calles, barrios, marcas, *Rede de
+Trânsito Pesado*— conservan su forma. Lo que aporta la comunidad no tiene portuguesa: lo escribió una persona.
 
 ```
 GET /api/pois/{id}?truckId=<guid>

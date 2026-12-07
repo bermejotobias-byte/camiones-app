@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using TruckNavigator.Domain.Chat;
 
 namespace TruckNavigator.Infrastructure.Chat;
@@ -91,7 +92,16 @@ public sealed record ConversacionVista(
 /// Lo que la cascara pide para armar la notificacion: <see cref="Tipo"/> es "mensaje" o "invitacion",
 /// <see cref="Vista"/> el texto previo (el saludo, o el mensaje con su icono si no es de texto).
 /// </summary>
-public sealed record AvisoDeCharla(string Tipo, string Alias, int NoLeidos, string Vista);
+public sealed record AvisoDeCharla(string Tipo, string Alias, int NoLeidos, string Vista)
+{
+    /// <summary>
+    /// El tipo del ultimo mensaje sin leer, o nulo en una invitacion (la vista es el saludo). No viaja: con el
+    /// la API decide si la vista la armo el servidor (audio, foto, ubicacion) y se traduce, o la escribio una
+    /// persona y va tal cual, aunque diga lo mismo que una vista del servidor.
+    /// </summary>
+    [JsonIgnore]
+    public TipoDeMensaje? TipoDelUltimo { get; init; }
+}
 
 /// <summary>
 /// Un mensaje por mandar. <see cref="IdDelTelefono"/> lo genera el telefono para que un reintento no lo

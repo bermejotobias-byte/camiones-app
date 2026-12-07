@@ -14,6 +14,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// Un teléfono en español: sin idioma elegido, la web habla el del teléfono (i18n.js).
+import './telefono-es.mjs';
 import { readFileSync } from 'node:fs';
 
 /* --- el andamio: dos instancias de platform.js, una en la cáscara y otra en un navegador ------------ */
@@ -219,8 +221,10 @@ test('al_arrancar_la_cascara_recibe_la_sesion_que_ya_estaba_guardada', () => enN
   w.TN_setConfig('http://servidor.test');
   await arranque;
 
-  assert.deepEqual(enviados[0], { action: 'ready' });
-  assert.equal(enviados[1].action, 'sesion', 'y a continuación la sesión, para que tenga el token sin esperar a un guardado');
+  // El idioma va antes de 'ready' (platform-idioma.test.mjs); después, 'ready' y la sesión.
+  assert.deepEqual(enviados[0], { action: 'idioma', codigo: 'es' });
+  assert.deepEqual(enviados[1], { action: 'ready' });
+  assert.equal(enviados[2].action, 'sesion', 'y a continuación la sesión, para que tenga el token sin esperar a un guardado');
 }));
 
 /* --- sonarChat y el permiso de avisos ---------------------------------------------------------------- */

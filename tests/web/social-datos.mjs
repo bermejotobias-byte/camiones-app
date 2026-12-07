@@ -20,7 +20,8 @@ const fuentes = {
 /** Los campos de un record de C#, en camelCase y en orden. */
 export function camposDe(record) {
   for (const texto of Object.values(fuentes)) {
-    const m = texto.match(new RegExp(`record ${record}\\(([\\s\\S]*?)\\);`));
+    // Termina en `);` o en `)` seguido del cuerpo `{`: lo del cuerpo no son campos posicionales.
+    const m = texto.match(new RegExp(`record ${record}\\(([\\s\\S]*?)\\)\\s*[;{]`));
     if (!m) continue;
     return m[1]
       .split(',')

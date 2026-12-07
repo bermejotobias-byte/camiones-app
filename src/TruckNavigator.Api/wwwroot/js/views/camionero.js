@@ -15,6 +15,7 @@
  */
 
 import { api } from '../api.js';
+import { t } from '../i18n.js';
 import { hojaDeCuenta } from '../cuenta.js';
 import { rutaA } from '../enrutar.js';
 import { state } from '../store.js';
@@ -23,7 +24,7 @@ import { montarPase } from '../social/pase.js';
 import { crearSeguir } from '../social/seguir.js';
 import { abrirHojaDeCompartir } from '../social/compartir.js';
 import {
-  cargando, fallo, hojaDeReporte, logrosAjenos, perfilAjeno, LARGO_DEL_REPORTE
+  cargando, fallo, hojaDeReporte, logrosAjenos, perfilAjeno, LARGO_DEL_REPORTE, MOTIVO_OTRO
 } from '../social/pantallas.js';
 import {
   hojaDeDesafiar, hojaEnviado, vosYEl, botonDeDesafiar
@@ -106,9 +107,9 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
     if (estado === 'cargando') {
       host.innerHTML = cargando();
     } else if (estado === 'no-existe') {
-      host.innerHTML = fallo(`No encontramos a @${alias}.`, { reintentar: false });
+      host.innerHTML = fallo(t('No encontramos a @{alias}.', { alias }), { reintentar: false });
     } else if (estado === 'sin-red') {
-      host.innerHTML = fallo('No se pudo traer el perfil. Revisá la conexión.');
+      host.innerHTML = fallo(t('No se pudo traer el perfil. Revisá la conexión.'));
     } else if (enLogros) {
       host.innerHTML = logrosAjenos(perfil);
     } else {
@@ -289,7 +290,7 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
       }
 
       perfil = { ...perfil, charla: { estado: 'invitaste', charlaId: charla?.id ?? null } };
-      d.avisarOk('Invitación enviada');
+      d.avisarOk(t('Invitación enviada'));
 
       // La primera invitación que se manda es la otra puerta del permiso de notificaciones (chat §7): sin
       // él, quien invita no se entera de que le aceptaron. La misma hoja y la misma marca que al abrir CHAT.
@@ -344,9 +345,9 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
 
     const alias = perfil.alias;
     const si = await d.confirmar({
-      title: `¿Bloquear a ${alias}?`,
-      message: 'No te va a poder escribir, ni invitar, ni desafiar. No se le avisa nada.',
-      confirmLabel: 'Bloquear',
+      title: t('¿Bloquear a {alias}?', { alias }),
+      message: t('No te va a poder escribir, ni invitar, ni desafiar. No se le avisa nada.'),
+      confirmLabel: t('Bloquear'),
       danger: true
     });
     if (!si || !vivo || cambiandoBloqueo) return;
@@ -355,7 +356,7 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
     try {
       await api.bloquear(alias);
       if (!vivo) return;
-      d.avisarOk(`Bloqueaste a ${alias}.`);
+      d.avisarOk(t('Bloqueaste a {alias}.', { alias }));
       await refrescarPerfil();
     } catch (error) {
       if (vivo) d.avisar(mensajeDeRechazo(error));
@@ -372,7 +373,7 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
       const alias = perfil.alias;
       await api.desbloquear(alias);
       if (!vivo) return;
-      d.avisarOk(`Desbloqueaste a ${alias}.`);
+      d.avisarOk(t('Desbloqueaste a {alias}.', { alias }));
       await refrescarPerfil();
     } catch (error) {
       if (vivo) d.avisar(mensajeDeRechazo(error));
@@ -398,17 +399,17 @@ export function camioneroView(host, { go, puede, args = [], deps = {} }) {
     dibujar();
 
     try {
-      const texto = hoja.elegido === 'Otro' ? hoja.texto.trim().slice(0, LARGO_DEL_REPORTE) : null;
+      const texto = hoja.elegido === MOTIVO_OTRO ? hoja.texto.trim().slice(0, LARGO_DEL_REPORTE) : null;
       await api.socialReportar(perfil.alias, hoja.elegido, texto);
       hoja = null;
-      d.avisarOk('Listo, quedó reportado. Gracias por avisar.');
+      d.avisarOk(t('Listo, quedó reportado. Gracias por avisar.'));
     } catch (error) {
       if (error?.problem?.codigo === 'repetido') {
         hoja = null;
-        d.avisar('Ya lo reportaste por esto');
+        d.avisar(t('Ya lo reportaste por esto'));
       } else {
         hoja = { ...hoja, enviando: false };
-        d.avisar(error?.message || 'No se pudo mandar el reporte.');
+        d.avisar(error?.message || t('No se pudo mandar el reporte.'));
       }
     }
 

@@ -18,6 +18,7 @@
  */
 
 import { alCambiarLaSesion, currentSession } from './api.js';
+import { alCambiarElIdioma, idioma, localeIntl, t } from './i18n.js';
 
 /**
  * Hosts virtuales que usan los WebView embebidos para servir los assets.
@@ -94,7 +95,7 @@ export async function initPlatform() {
   // Sin puente no hay forma de recibir la direccion del backend. Se corta acá
   // con un motivo claro en vez de dejar que cada pedido falle por su cuenta.
   if (bridgeMissing) {
-    return { apiBase: null, reason: 'El puente con la aplicación no cargó.' };
+    return { apiBase: null, reason: t('El puente con la aplicación no cargó.') };
   }
 
   // Se avisa que la pagina esta lista y recien ahi la cascara contesta.
@@ -107,6 +108,10 @@ export async function initPlatform() {
   //
   // Pidiendola desde acá no hay carrera posible: cuando se pide, la pagina ya
   // esta.
+  //
+  // El idioma va ANTES: el cartel de "Conectando con…" que la cascara muestra
+  // al recibir 'ready' ya sale en el idioma de la web.
+  pasarIdioma();
   send({ action: 'ready' });
 
   // La sesion que ya estaba guardada: la cascara la necesita para registrar el telefono en los avisos
@@ -119,7 +124,7 @@ export async function initPlatform() {
       gaveUp = true;
       resolve({
         apiBase: null,
-        reason: 'La aplicación no informó la dirección del servidor.'
+        reason: t('La aplicación no informó la dirección del servidor.')
       });
     }, 12_000);
   });
@@ -157,7 +162,7 @@ window.TN_setPosition = (lat, lng, accuracy, speed, heading) => {
 
 /** La cascara avisa cuando no pudo leer la ubicacion. */
 window.TN_locationFailed = (reason) => {
-  positionWaiters.forEach(({ reject }) => reject(new Error(reason || 'Sin ubicación')));
+  positionWaiters.forEach(({ reject }) => reject(new Error(reason || t('Sin ubicación'))));
   positionWaiters = [];
 };
 
@@ -172,7 +177,7 @@ const trackingListeners = new Set();
  * quedaba quieta para siempre sin decir por que.
  */
 window.TN_trackingFailed = (reason) => {
-  const message = reason || 'No se pudo seguir tu ubicación.';
+  const message = reason || t('No se pudo seguir tu ubicación.');
   trackingListeners.forEach((fn) => fn(message));
 };
 
@@ -196,7 +201,7 @@ export function getPosition() {
     return new Promise((resolve, reject) => {
       // El puente no garantiza respuesta: si el permiso quedo denegado, la
       // cascara puede no contestar nunca. El reloj se apaga con la respuesta.
-      const espera = setTimeout(() => reject(new Error('La ubicación tardó demasiado.')), 15_000);
+      const espera = setTimeout(() => reject(new Error(t('La ubicación tardó demasiado.'))), 15_000);
 
       positionWaiters.push({
         resolve: (coords) => { clearTimeout(espera); resolve(coords); },
@@ -208,7 +213,7 @@ export function getPosition() {
 
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error('Este dispositivo no informa la ubicación.'));
+      reject(new Error(t('Este dispositivo no informa la ubicación.')));
       return;
     }
 
@@ -265,14 +270,14 @@ export function watchPosition(onMove, destination) {
 
 function describeGeolocationError(error) {
   if (error.code === error.PERMISSION_DENIED) {
-    return 'No diste permiso de ubicación. Revisalo en los ajustes.';
+    return t('No diste permiso de ubicación. Revisalo en los ajustes.');
   }
 
   if (error.code === error.POSITION_UNAVAILABLE) {
-    return 'No se pudo determinar tu ubicación.';
+    return t('No se pudo determinar tu ubicación.');
   }
 
-  return 'La ubicación tardó demasiado.';
+  return t('La ubicación tardó demasiado.');
 }
 
 /* ---------------------------------------------------------------------------
@@ -433,8 +438,16 @@ export function speak(text) {
 
   if (!('speechSynthesis' in window)) return;
 
+  const voces = window.speechSynthesis.getVoices?.() ?? [];
+  const { habla, voz } = vozDelNavegador(voces, idioma());
+  if (!habla) {
+    avisarSinVoz();
+    return;
+  }
+
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'es-AR';
+  utterance.lang = localeIntl();
+  if (voz) utterance.voice = voz;
   utterance.rate = 1.05;
 
   // Una indicacion vieja que sigue sonando mientras aparece la siguiente es
@@ -443,8 +456,100 @@ export function speak(text) {
   window.speechSynthesis.speak(utterance);
 }
 
+/**
+ * La voz del navegador, con la misma regla que la cáscara (`TextosDeCascara.VozParaHablar`): en español
+ * la de siempre (`voz: null`); en portugués una de Brasil, si no otro portugués (también `por-BRA`, como
+ * informan algunos motores), y si no hay ninguna, `habla: false`: nunca una voz española leyendo
+ * portugués. Con la lista vacía —Chrome la carga después— no se sabe, y se habla con el idioma puesto.
+ */
+export function vozDelNavegador(voces, codigo) {
+  if (codigo !== 'pt' || !voces?.length) return { habla: true, voz: null };
+
+  const partes = (v) => String(v?.lang ?? '').split(/[-_]/);
+  const portuguesas = voces.filter((v) => ['pt', 'por'].includes(partes(v)[0].toLowerCase()));
+  if (portuguesas.length === 0) return { habla: false, voz: null };
+
+  const deBrasil = portuguesas.find((v) => ['br', 'bra'].includes((partes(v)[1] ?? '').toLowerCase()));
+  return { habla: true, voz: deBrasil ?? portuguesas[0] };
+}
+
 /** Si el dispositivo puede hablar. */
 export const canSpeak = () => isNative || 'speechSynthesis' in window;
+
+/* ---------------------------------------------------------------------------
+   El idioma de la cascara (spec 2026-11-26-portugues, "La cascara")
+
+     web -> cascara                     cascara -> web
+     {action:'idioma', codigo}          TN_sinVoz()  (en portugues no hay voz en portugues: calla)
+
+   La cascara guarda el codigo en Preferences y con el pone sus notificaciones,
+   su voz y el Accept-Language de sus pedidos. Sin idioma guardado (la app
+   instalada antes), español.
+--------------------------------------------------------------------------- */
+
+/**
+ * Le pasa el idioma a la cascara: al montar (`initPlatform`, antes de 'ready') y
+ * en cada cambio (`alCambiarElIdioma`, que avisa `cambiarIdioma`).
+ */
+export function pasarIdioma(codigo = idioma()) {
+  if (!isNative) return;
+  send({ action: 'idioma', codigo });
+}
+
+alCambiarElIdioma(pasarIdioma);
+
+const CLAVE_SIN_VOZ = 'tn.voz.sin-portugues.avisado';
+let oyenteSinVoz = null;
+let sinVozPendiente = false;
+
+/** El aviso de la voz, en el idioma activo. */
+export const textoSinVoz = () =>
+  t('Tu teléfono no tiene la voz en portugués y la app no va a hablar: quedan el texto y la vibración. Para instalarla, buscá «Salida de texto a voz» en los ajustes del teléfono y bajá Portugués (Brasil).');
+
+/**
+ * Quien muestra el aviso de la voz (app.js, con un toast). Si la cascara ya avisó
+ * antes de que se registrara —al montar, el idioma viaja antes que la pantalla—,
+ * se muestra ahora.
+ */
+export function alFaltarLaVoz(oyente) {
+  oyenteSinVoz = oyente;
+  if (oyente && sinVozPendiente) {
+    sinVozPendiente = false;
+    avisarSinVoz();
+  }
+}
+
+/**
+ * La cascara no tiene voz en portugues: se dice UNA vez en total, con cómo
+ * instalarla (queda anotado en `localStorage`). Sin `localStorage` usable se
+ * dice igual, una vez por sesion de la cascara. En español no se dice nada: ahí
+ * habla la voz de siempre. Devuelve si lo mostró.
+ */
+export function avisarSinVoz(almacen = globalThis.localStorage) {
+  if (idioma() !== 'pt') return false;
+
+  if (!oyenteSinVoz) {
+    sinVozPendiente = true;
+    return false;
+  }
+
+  try {
+    if (almacen?.getItem(CLAVE_SIN_VOZ)) return false;
+  } catch {
+    // Sin almacenamiento se avisa: mejor dos veces que ninguna.
+  }
+
+  try {
+    almacen?.setItem(CLAVE_SIN_VOZ, new Date().toISOString());
+  } catch {
+    // Idem.
+  }
+
+  oyenteSinVoz(textoSinVoz());
+  return true;
+}
+
+window.TN_sinVoz = () => avisarSinVoz();
 
 /* ---------------------------------------------------------------------------
    Vibracion
@@ -661,7 +766,7 @@ export const canPickContact = isNative;
 export function pickContact() {
   if (!isNative) {
     return Promise.reject(
-      new Error('La libreta de contactos sólo está disponible en la aplicación del teléfono.'));
+      new Error(t('La libreta de contactos sólo está disponible en la aplicación del teléfono.')));
   }
 
   if (contactWaiter) {
@@ -818,7 +923,7 @@ export async function compartirTexto(texto) {
 
   if (await copiar(texto)) return 'copiado';
 
-  throw new Error('No se pudo compartir ni copiar el texto.');
+  throw new Error(t('No se pudo compartir ni copiar el texto.'));
 }
 
 /* ---------------------------------------------------------------------------
@@ -878,7 +983,7 @@ function reloj(f, ms) {
  */
 export function marcarViaje(on) {
   if (!isNative) return;
-  rastro(`viaje ${on ? 'en curso' : 'terminado'}`);
+  /* no-traducir */ rastro(`viaje ${on ? 'en curso' : 'terminado'}`);
   send({ action: 'viaje', on: Boolean(on) });
 }
 
@@ -950,7 +1055,7 @@ function grabarAudioDeLaCascara() {
       g.parada = true;
       rastro('grabarAudio termina');
       send({ action: 'grabarAudio', on: false });
-      g.reloj = reloj(() => g.fallar(new Error('No se pudo cerrar la grabación.')), ESPERA_DE_CERRAR_UNA_GRABACION_MS);
+      g.reloj = reloj(() => g.fallar(new Error(t('No se pudo cerrar la grabación.'))), ESPERA_DE_CERRAR_UNA_GRABACION_MS);
     }
     return g.promesa;
   };
@@ -986,13 +1091,13 @@ function grabarAudioDelNavegador() {
 
   const listo = (async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      throw new Error('Este navegador no puede grabar audio.');
+      throw new Error(t('Este navegador no puede grabar audio.'));
     }
 
     try {
       flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      throw new Error('No diste permiso para usar el micrófono. Revisalo en los ajustes.');
+      throw new Error(t('No diste permiso para usar el micrófono. Revisalo en los ajustes.'));
     }
 
     grabador = new MediaRecorder(flujo);
@@ -1013,7 +1118,7 @@ function grabarAudioDelNavegador() {
           soltar();
           resolve({ blob: new Blob(trozos, { type: 'audio/webm' }), tipo: 'audio/webm', duracionMs: Date.now() - inicio });
         };
-        g.onerror = () => { soltar(); reject(new Error('No se pudo grabar el audio.')); };
+        g.onerror = () => { soltar(); reject(new Error(t('No se pudo grabar el audio.'))); };
         if (g.state === 'inactive') g.onstop();
         else g.stop();
       });
@@ -1094,7 +1199,8 @@ async function recodificarFoto(archivo) {
   bitmap.close?.();
 
   const blob = await new Promise((resolve) => lienzo.toBlob(resolve, 'image/jpeg', CALIDAD_DE_LA_FOTO));
-  if (!blob) throw new Error('sin blob');
+  // Nunca se ve: quien llama lo cambia por "No se pudo leer la foto.".
+  if (!blob) throw new Error(/* no-traducir */ 'sin blob');
 
   return { blob, tipo: 'image/jpeg' };
 }
@@ -1113,7 +1219,7 @@ function elegirFotoDelNavegador(origen) {
       try {
         resolve(await recodificarFoto(archivo));
       } catch {
-        reject(new Error('No se pudo leer la foto.'));
+        reject(new Error(t('No se pudo leer la foto.')));
       }
     });
 
@@ -1131,7 +1237,7 @@ function elegirFotoDelNavegador(origen) {
  */
 export function elegirFoto(origen) {
   if (origen !== 'camara' && origen !== 'galeria') {
-    return Promise.reject(new Error('El origen de la foto tiene que ser la cámara o la galería.'));
+    return Promise.reject(new Error(t('El origen de la foto tiene que ser la cámara o la galería.')));
   }
 
   if (!isNative) return elegirFotoDelNavegador(origen);

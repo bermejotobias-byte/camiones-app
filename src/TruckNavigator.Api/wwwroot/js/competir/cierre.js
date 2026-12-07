@@ -21,6 +21,7 @@
 
 import { api as apiReal } from '../api.js';
 import { toastError } from '../ui.js';
+import { t } from '../i18n.js';
 import { abrirHojaDeCompartir } from '../social/compartir.js';
 import { pantallaCierre } from './pantallas.js';
 import { mensajeDelCierre } from './reglas.js';
@@ -84,7 +85,7 @@ export async function mostrarCierres({ puede, api = apiReal, deps = {} } = {}) {
       await api.cierreVisto(cierres[indice].grupoId);
     } catch {
       // Sin red el premio sigue ahí: que lo reintente. Pasar al siguiente lo dejaría sin marcar.
-      d.avisar('No se pudo marcar el premio. Revisá la conexión y probá de nuevo.');
+      d.avisar(t('No se pudo marcar el premio. Revisá la conexión y probá de nuevo.'));
       recibiendo = false;
       return;
     }
@@ -104,7 +105,7 @@ export async function mostrarCierres({ puede, api = apiReal, deps = {} } = {}) {
       const perfil = await api.socialPerfil(yo.alias);
       d.compartir(perfil, { mensaje: (enlace) => mensajeDelCierre(cierre, enlace) });
     } catch {
-      d.avisar('No se pudo abrir el menú de compartir. Revisá la conexión.');
+      d.avisar(t('No se pudo abrir el menú de compartir. Revisá la conexión.'));
     }
   }
 

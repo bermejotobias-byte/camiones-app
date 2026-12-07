@@ -10,6 +10,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// Un teléfono en español: sin idioma elegido, la web habla el del teléfono (i18n.js).
+import './telefono-es.mjs';
 
 import { crearFicha, enlaceDelLugar, textoParaCompartir } from '../../src/TruckNavigator.Api/wwwroot/js/mapa/ficha.js';
 import { anfitrion, vaciar } from './dom-falso.mjs';

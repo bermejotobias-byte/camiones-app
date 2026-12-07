@@ -29,6 +29,7 @@ import { iconoDeManiobra, calcomania, circulo, dibujo } from './piezas.js';
 import { formatDistance, formatDuration, arrivalTime, escapeHtml } from '../ui.js';
 import { tarjetaDeRutaMarkup, nombreCorto } from './rutas.js';
 import { tipoDeReporte } from './reportes.js';
+import { t, clave } from '../i18n.js';
 
 /* ---------------------------------------------------------------------------
    Que dice la banda
@@ -52,17 +53,17 @@ export function estadoDeBanda({ recalculando = false, esperandoGps = false, prob
 
   if (esperandoGps && !nav) {
     return problema
-      ? { tipo: 'buscando', titulo: problema, sub: 'El viaje quedó abierto: podés cerrarlo desde Salir.' }
-      : { tipo: 'buscando', titulo: 'Buscando señal de GPS…', sub: 'Bajo techo puede tardar. Al aire libre engancha enseguida.' };
+      ? { tipo: 'buscando', titulo: problema, sub: t('El viaje quedó abierto: podés cerrarlo desde Salir.') }
+      : { tipo: 'buscando', titulo: t('Buscando señal de GPS…'), sub: t('Bajo techo puede tardar. Al aire libre engancha enseguida.') };
   }
 
   const proxima = nav?.next ?? null;
 
   return {
     tipo: 'maniobra',
-    kind: proxima?.kind ?? 'Continue',
+    kind: proxima?.kind ?? /* no-traducir */ 'Continue',
     distancia: nav ? formatDistance(nav.distanceToManeuver) : '—',
-    calle: proxima ? (proxima.streetName || proxima.text) : 'Seguí la ruta'
+    calle: proxima ? (proxima.streetName || proxima.text) : t('Seguí la ruta')
   };
 }
 
@@ -80,6 +81,8 @@ export function resumenRestante(segundos, metros) {
    donde; el mapa los dibuja.
 --------------------------------------------------------------------------- */
 
+/* Los nombres de las calles son nombres propios: se abrevian igual en cualquier idioma. */
+/* no-traducir:desde */
 const ABREVIATURAS = [
   [/^Avenida\b/, 'Av.'],
   [/^Diagonal\b/, 'Diag.'],
@@ -94,6 +97,7 @@ const ABREVIATURAS = [
   [/\bCoronel\b/, 'Cnel.'],
   [/\bCapitán\b/, 'Cap.']
 ];
+/* no-traducir:hasta */
 
 /** El nombre como en los carteles: "Av. Gral. Paz". Solo el tipo de via y los titulos. */
 export function abreviarCalle(nombre) {
@@ -165,11 +169,11 @@ export function globosDeRuta(route, navState) {
 --------------------------------------------------------------------------- */
 
 const BARRERAS = {
-  no: 'Sin barrera',
-  yes: 'Con barrera',
-  full: 'Con barrera completa',
-  half: 'Con media barrera',
-  double_half: 'Con doble media barrera'
+  no: clave('Sin barrera'),
+  yes: clave('Con barrera'),
+  full: clave('Con barrera completa'),
+  half: clave('Con media barrera'),
+  double_half: clave('Con doble media barrera')
 };
 
 const metrosConComa = (valor) => Number(valor).toFixed(2).replace('.', ',');
@@ -185,17 +189,17 @@ export function textoDeAviso(alerta, camion = null) {
   // Lo de la vista general puede estar a kilometros: "en 9100 m" no se lee.
   const metros = Math.round(alerta.meters ?? 0);
   const distancia = metros >= 1000
-    ? `en ${(metros / 1000).toFixed(1).replace('.', ',')} km`
-    : `en ${metros} m`;
+    ? t('en {n} km', { n: (metros / 1000).toFixed(1).replace('.', ',') })
+    : t('en {n} m', { n: metros });
+
+  const medida = camion?.name ? { camion: camion.name, altura: metrosConComa(camion.heightMeters) } : null;
 
   if (alerta.tipo === 'galibo') {
-    const pasa = camion?.name
-      ? `Pasás: ${camion.name} mide ${metrosConComa(camion.heightMeters)} m`
-      : 'Pasás';
+    const pasa = medida ? t('Pasás: {camion} mide {altura} m', medida) : t('Pasás');
 
     return {
       calcomania: 'galiboOk',
-      titulo: `Gálibo de ${metrosConComa(alerta.metres)} m ${distancia}`,
+      titulo: t('Gálibo de {altura} m {distancia}', { altura: metrosConComa(alerta.metres), distancia }),
       sub: alerta.name ? `${pasa} · ${alerta.name}` : pasa
     };
   }
@@ -205,16 +209,16 @@ export function textoDeAviso(alerta, camion = null) {
 
     return {
       calcomania: 'paso',
-      titulo: `Paso a nivel ${distancia}`,
-      sub: barrera ? `${barrera} · Bajá la velocidad` : 'Bajá la velocidad'
+      titulo: t('Paso a nivel {distancia}', { distancia }),
+      sub: barrera ? `${t(barrera)} · ${t('Bajá la velocidad')}` : t('Bajá la velocidad')
     };
   }
 
   if (alerta.tipo === 'radar') {
     return {
       calcomania: 'radar',
-      titulo: `Radar de velocidad ${distancia}`,
-      sub: alerta.ubicacion || 'Controlá la velocidad'
+      titulo: t('Radar de velocidad {distancia}', { distancia }),
+      sub: alerta.ubicacion || t('Controlá la velocidad')
     };
   }
 
@@ -227,13 +231,13 @@ export function textoDeAviso(alerta, camion = null) {
     if (alerta.subtipo === 'LowClearance' && Number.isFinite(alerta.value)) {
       const noPasa = alerta.forYourTruck === 'incompatible';
       const veredicto = noPasa
-        ? (camion?.name ? `No pasás: ${camion.name} mide ${metrosConComa(camion.heightMeters)} m` : 'No pasás')
-        : (camion?.name ? `Pasás: ${camion.name} mide ${metrosConComa(camion.heightMeters)} m` : 'Pasás');
-      const confirmado = alerta.validated ? 'Confirmado' : 'Sin confirmar';
+        ? (medida ? t('No pasás: {camion} mide {altura} m', medida) : t('No pasás'))
+        : (medida ? t('Pasás: {camion} mide {altura} m', medida) : t('Pasás'));
+      const confirmado = alerta.validated ? t('Confirmado') : t('Sin confirmar');
 
       return {
         calcomania: tipo.calcomania,
-        titulo: `Gálibo reportado de ${metrosConComa(alerta.value)} m ${distancia}`,
+        titulo: t('Gálibo reportado de {altura} m {distancia}', { altura: metrosConComa(alerta.value), distancia }),
         sub: [veredicto, confirmado, calle].filter(Boolean).join(' · ')
       };
     }
@@ -241,15 +245,15 @@ export function textoDeAviso(alerta, camion = null) {
     if (alerta.subtipo === 'RoadClosed') {
       return {
         calcomania: tipo.calcomania,
-        titulo: `Calle cerrada ${distancia}`,
-        sub: [alerta.validated ? 'Confirmada por la comunidad' : 'Sin confirmar todavía', calle].filter(Boolean).join(' · ')
+        titulo: t('Calle cerrada {distancia}', { distancia }),
+        sub: [alerta.validated ? t('Confirmada por la comunidad') : t('Sin confirmar todavía'), calle].filter(Boolean).join(' · ')
       };
     }
 
     return {
       calcomania: tipo.calcomania,
       titulo: `${tipo.nombre} ${distancia}`,
-      sub: [calle, alerta.fixed ? 'Dato de la app' : 'Reportado por la comunidad'].filter(Boolean).join(' · ')
+      sub: [calle, alerta.fixed ? t('Dato de la app') : t('Reportado por la comunidad')].filter(Boolean).join(' · ')
     };
   }
 
@@ -279,7 +283,7 @@ export function proximoAviso(alerts, travelled) {
 /** "¿Seguís yendo a Puerto de Buenos Aires?", con el destino en corto. */
 export function preguntaDeReanudar(trip) {
   const destino = nombreCorto(trip?.destinationLabel);
-  return destino ? `¿Seguís yendo a ${destino}?` : '¿Seguís con el viaje que quedó abierto?';
+  return destino ? t('¿Seguís yendo a {destino}?', { destino }) : t('¿Seguís con el viaje que quedó abierto?');
 }
 
 /**
@@ -293,15 +297,15 @@ export function tarjetaReanudar(trip) {
 
   return `
   <div class="gps-manija ancha"></div>
-  <button type="button" class="gps-cerrar gps-pregunta-info" data-accion="info" aria-label="Qué es esto">${dibujo('info', 18, 2.2)}</button>
+  <button type="button" class="gps-cerrar gps-pregunta-info" data-accion="info" aria-label="${t('Qué es esto')}">${dibujo('info', 18, 2.2)}</button>
   <div class="gps-reanudar" aria-label="${escapeHtml(preguntaDeReanudar(trip))}">
     ${destino
-      ? `<p class="gps-eyebrow centro">¿Seguís yendo a…</p><b class="gps-titulo">${escapeHtml(destino)}</b>`
+      ? `<p class="gps-eyebrow centro">${t('¿Seguís yendo a…')}</p><b class="gps-titulo">${escapeHtml(destino)}</b>`
       : `<b class="gps-titulo">${escapeHtml(preguntaDeReanudar(trip))}</b>`}
   </div>
   <div class="gps-acciones">
-    <button type="button" class="gps-btn-dos celeste" data-accion="no">No</button>
-    <button type="button" class="gps-btn-uno" data-accion="continuar">${dibujo('flecha', 21, 2.4)}Continuar viaje</button>
+    <button type="button" class="gps-btn-dos celeste" data-accion="no">${t('No')}</button>
+    <button type="button" class="gps-btn-uno" data-accion="continuar">${dibujo('flecha', 21, 2.4)}${t('Continuar viaje')}</button>
   </div>`;
 }
 
@@ -316,14 +320,14 @@ export function tarjetaReanudar(trip) {
 
 export function preguntaDeSalida({ invitado = false } = {}) {
   return {
-    title: '¿Salís del viaje?',
+    title: t('¿Salís del viaje?'),
     message: invitado
-      ? 'Como invitado, tu viaje no se guarda. Si llegaste, te muestro lo que anduviste.'
-      : 'Si llegaste, se acreditan los kilómetros. Si lo abandonás, no suma nada.',
+      ? t('Como invitado, tu viaje no se guarda. Si llegaste, te muestro lo que anduviste.')
+      : t('Si llegaste, se acreditan los kilómetros. Si lo abandonás, no suma nada.'),
     options: [
-      { id: 'arrived', label: 'Llegué a destino', kind: 'primary' },
-      { id: 'abandon', label: 'Abandonar el viaje', kind: 'danger' },
-      { id: 'stay', label: 'Seguir viaje', kind: 'ghost' }
+      { id: 'arrived', label: t('Llegué a destino'), kind: 'primary' },
+      { id: 'abandon', label: t('Abandonar el viaje'), kind: 'danger' },
+      { id: 'stay', label: t('Seguir viaje'), kind: 'ghost' }
     ]
   };
 }
@@ -343,8 +347,8 @@ const bandaMarkup = () => `
 
 const costadoMarkup = (vozApagada) => `
   <div class="gps-costado">
-    <button type="button" class="gps-tecla${vozApagada ? ' apagado' : ''}" id="gps-voz" aria-label="${vozApagada ? 'Activar la voz' : 'Silenciar la voz'}">${dibujo(vozApagada ? 'sonidoApagado' : 'sonido', 22)}</button>
-    <button type="button" class="gps-tecla sos" id="gps-sos" data-accion="sos" aria-label="Emergencia">S.O.S.</button>
+    <button type="button" class="gps-tecla${vozApagada ? ' apagado' : ''}" id="gps-voz" aria-label="${vozApagada ? t('Activar la voz') : t('Silenciar la voz')}">${dibujo(vozApagada ? 'sonidoApagado' : 'sonido', 22)}</button>
+    <button type="button" class="gps-tecla sos" id="gps-sos" data-accion="sos" aria-label="${t('Emergencia')}">S.O.S.</button>
   </div>`;
 
 /**
@@ -355,10 +359,10 @@ const costadoMarkup = (vozApagada) => `
 const recentrarMarkup = () => `
   <div class="gps-recentrar gps-vidrio" id="gps-recentrar" hidden>
     <div class="gps-recentrar-fila">
-      <button type="button" class="gps-btn-uno" id="gps-recentrar-boton">${dibujo('centrar', 21, 2.2)}Volver a centrar</button>
+      <button type="button" class="gps-btn-uno" id="gps-recentrar-boton">${dibujo('centrar', 21, 2.2)}${t('Volver a centrar')}</button>
       <span class="gps-hueco-salir" aria-hidden="true"></span>
     </div>
-    <button type="button" class="gps-recentrar-general" id="gps-recentrar-general">Vista general</button>
+    <button type="button" class="gps-recentrar-general" id="gps-recentrar-general">${t('Vista general')}</button>
   </div>`;
 
 /**
@@ -369,8 +373,8 @@ const recentrarMarkup = () => `
  */
 const generalMarkup = () => `
   <div class="gps-conmutador" id="gps-conmutador" hidden>
-    <button type="button" data-modo="mapa" class="is-on">Mapa</button>
-    <button type="button" data-modo="lista">Lista</button>
+    <button type="button" data-modo="mapa" class="is-on">${t('Mapa')}</button>
+    <button type="button" data-modo="lista">${t('Lista')}</button>
   </div>
   <div class="gps-lista" id="gps-lista" hidden>
     <p class="gps-lista-cab"><b id="gps-lista-destino"></b><span id="gps-lista-hora"></span></p>
@@ -378,21 +382,22 @@ const generalMarkup = () => `
   </div>
   <div class="gps-general gps-vidrio gps-flota" id="gps-general-hoja" hidden></div>
   <div class="gps-lista-pie gps-vidrio gps-flota" id="gps-lista-pie" hidden>
-    <button type="button" class="gps-tecla" data-accion="salir" aria-label="Salir del viaje">${dibujo('cerrar', 20, 2.4)}</button>
-    <div class="gps-eta"><small id="gps-lista-pie-llegas">Llegás a las</small><b id="gps-lista-pie-hora"></b><span id="gps-lista-pie-resto"></span></div>
-    <button type="button" class="gps-tecla sos" data-accion="sos" aria-label="Emergencia">S.O.S.</button>
+    <button type="button" class="gps-tecla" data-accion="salir" aria-label="${t('Salir del viaje')}">${dibujo('cerrar', 20, 2.4)}</button>
+    <div class="gps-eta"><small id="gps-lista-pie-llegas">${t('Llegás a las')}</small><b id="gps-lista-pie-hora"></b><span id="gps-lista-pie-resto"></span></div>
+    <button type="button" class="gps-tecla sos" data-accion="sos" aria-label="${t('Emergencia')}">S.O.S.</button>
   </div>`;
 
 /**
  * Parte la hora de llegada (`arrivalTime`: "14:30", "mañana 06:40", "09/11 14:30") en la etiqueta
  * y la cifra. La cifra grande es sólo la hora: con el día adentro decía "Llegás a las mañana 06:40".
+ * En portugués `arrivalTime` dice "amanhã": se lee igual que "mañana".
  */
 export function partirLlegada(hora) {
   const texto = String(hora ?? '').trim();
-  const m = /^(?:(mañana|\d{2}\/\d{2})\s+)?(\d{1,2}:\d{2})$/.exec(texto);
-  if (!m) return { etiqueta: 'Llegás', hora: texto || '—', dia: '' };
-  const dia = !m[1] ? '' : m[1] === 'mañana' ? 'mañana' : `el ${m[1]}`;
-  return { etiqueta: `Llegás ${dia ? `${dia} ` : ''}a las`, hora: m[2], dia };
+  const m = /^(?:(mañana|amanhã|\d{2}\/\d{2})\s+)?(\d{1,2}:\d{2})$/.exec(texto);
+  if (!m) return { etiqueta: t('Llegás'), hora: texto || '—', dia: '' };
+  const dia = !m[1] ? '' : /\d/.test(m[1]) ? t('el {fecha}', { fecha: m[1] }) : t('mañana');
+  return { etiqueta: dia ? t('Llegás {dia} a las', { dia }) : t('Llegás a las'), hora: m[2], dia };
 }
 
 /** La hoja de la vista general en modo Mapa. Sin la barra: aca importa adonde y cuando. */
@@ -401,7 +406,7 @@ function generalHojaMarkup({ destino = '', hora = '—', resto = '', proximo = n
   const cuando = llegada.dia ? ` ${llegada.dia}` : '';
   return `
     <div class="gps-manija ancha"></div>
-    <p class="gps-general-a">${destino ? `Llegás a ${escapeHtml(destino)}${cuando}` : `Llegás${cuando}`}</p>
+    <p class="gps-general-a">${destino ? t('Llegás a {destino}{cuando}', { destino: escapeHtml(destino), cuando }) : t('Llegás{cuando}', { cuando })}</p>
     <div class="gps-general-cifras"><b>${escapeHtml(llegada.hora)}</b>${resto ? `<em class="gps-tag">${escapeHtml(resto)}</em>` : ''}</div>
     ${proximo ? `
       <div class="gps-sep"></div>
@@ -410,8 +415,8 @@ function generalHojaMarkup({ destino = '', hora = '—', resto = '', proximo = n
         <span class="gps-fila-texto"><b>${escapeHtml(proximo.titulo)}</b>${proximo.sub ? `<span class="gris">${escapeHtml(proximo.sub)}</span>` : ''}</span>
       </div>` : ''}
     <div class="gps-acciones">
-      <button type="button" class="gps-btn-dos" data-accion="salir">Salir</button>
-      <button type="button" class="gps-btn-uno" data-accion="reanudar">${dibujo('flecha', 21, 2.4)}Seguir viaje</button>
+      <button type="button" class="gps-btn-dos" data-accion="salir">${t('Salir')}</button>
+      <button type="button" class="gps-btn-uno" data-accion="reanudar">${dibujo('flecha', 21, 2.4)}${t('Seguir viaje')}</button>
     </div>`;
 }
 
@@ -427,14 +432,14 @@ function generalHojaMarkup({ destino = '', hora = '—', resto = '', proximo = n
  * sube a la fila del conmutador, porque abajo estan las tarjetas.
  */
 const salirMarkup = () => `
-  <button type="button" class="gps-tecla gps-salir" id="stop-nav" data-accion="salir" aria-label="Salir del viaje">${dibujo('cerrar', 20, 2.4)}</button>`;
+  <button type="button" class="gps-tecla gps-salir" id="stop-nav" data-accion="salir" aria-label="${t('Salir del viaje')}">${dibujo('cerrar', 20, 2.4)}</button>`;
 
 const hojaMarkup = () => `
   <div class="gps-hoja-viaje gps-vidrio" id="gps-hoja">
     <div class="gps-hoja-viaje-fila">
       <span class="gps-hueco-salir" aria-hidden="true"></span>
-      <div class="gps-eta"><small id="gps-llegas">Llegás a las</small><b id="gps-hora"></b><span id="gps-restante"></span></div>
-      <button type="button" class="gps-tecla" id="gps-general" aria-label="Vista general">${dibujo('rutas', 22)}</button>
+      <div class="gps-eta"><small id="gps-llegas">${t('Llegás a las')}</small><b id="gps-hora"></b><span id="gps-restante"></span></div>
+      <button type="button" class="gps-tecla" id="gps-general" aria-label="${t('Vista general')}">${dibujo('rutas', 22)}</button>
     </div>
     <div class="gps-riel"><i id="gps-riel"></i></div>
   </div>`;
@@ -456,9 +461,9 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
     <div class="gps-aviso" id="gps-aviso" hidden role="status">
       <div class="gps-aviso-pin"></div>
       <div class="gps-aviso-texto"><b></b><span></span></div>
-      ${circulo(dibujo('cerrar', 22), { clase: 'chico plano', id: 'gps-aviso-cerrar', etiqueta: 'Cerrar el aviso' })}
+      ${circulo(dibujo('cerrar', 22), { clase: /* no-traducir */ 'chico plano', id: 'gps-aviso-cerrar', etiqueta: t('Cerrar el aviso') })}
     </div>
-    <button type="button" class="gps-aportar" id="gps-aportar" aria-label="Aportar un lugar">${dibujo('pinMas', 28, 2.2)}</button>
+    <button type="button" class="gps-aportar" id="gps-aportar" aria-label="${t('Aportar un lugar')}">${dibujo('pinMas', 28, 2.2)}</button>
     ${recentrarMarkup()}
     ${generalMarkup()}
     ${hojaMarkup()}
@@ -548,8 +553,8 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
         poner('.gps-banda-distancia', estado.distancia);
         poner('.gps-banda-calle', estado.calle);
       } else if (estado.tipo === 'recalculando') {
-        poner('.gps-banda-distancia', 'Recalculando…');
-        poner('.gps-banda-calle', 'Te saliste de la ruta. Buscando otra.');
+        poner('.gps-banda-distancia', t('Recalculando…'));
+        poner('.gps-banda-calle', t('Te saliste de la ruta. Buscando otra.'));
       } else {
         poner('.gps-banda-distancia', estado.titulo);
         poner('.gps-banda-calle', estado.sub);
@@ -607,15 +612,15 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
       }
 
       poner('#gps-lista-destino', estado.destino ?? '');
-      poner('#gps-lista-hora', estado.hora ? `llegás ${estado.hora}` : '');
+      poner('#gps-lista-hora', estado.hora ? t('llegás {hora}', { hora: estado.hora }) : '');
       const llegada = partirLlegada(estado.hora);
       poner('#gps-lista-pie-llegas', llegada.etiqueta);
       poner('#gps-lista-pie-hora', llegada.hora);
       poner('#gps-lista-pie-resto', estado.resto ?? '');
-      q('#gps-tarjetas').innerHTML = (estado.tarjetas ?? []).map((t) => tarjetaDeRutaMarkup({
-        ...t,
-        elegida: t.accion === 'reanudar',
-        datos: t.accion === 'reanudar' ? 'data-accion="reanudar"' : `data-accion="ir" data-indice="${t.indice}"`
+      q('#gps-tarjetas').innerHTML = (estado.tarjetas ?? []).map((tarjeta) => tarjetaDeRutaMarkup({
+        ...tarjeta,
+        elegida: tarjeta.accion === 'reanudar',
+        datos: tarjeta.accion === 'reanudar' ? 'data-accion="reanudar"' : `data-accion="ir" data-indice="${tarjeta.indice}"`
       })).join('');
     },
 
@@ -646,7 +651,7 @@ export function montarViaje(host, { alSalir, alVistaGeneral, alAportar, alSos, a
       const boton = q('#gps-voz');
       if (!boton) return;
       boton.innerHTML = dibujo(apagada ? 'sonidoApagado' : 'sonido', 22);
-      boton.setAttribute('aria-label', apagada ? 'Activar la voz' : 'Silenciar la voz');
+      boton.setAttribute('aria-label', apagada ? t('Activar la voz') : t('Silenciar la voz'));
       boton.classList.toggle('apagado', Boolean(apagada));
     },
 

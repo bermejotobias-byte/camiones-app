@@ -1,3 +1,5 @@
+using TruckNavigator.Domain.Textos;
+
 namespace TruckNavigator.Domain.Users;
 
 /// <summary>
@@ -55,6 +57,9 @@ public static class EmergencyContactRules
 {
     public const int MaxNameLength = 80;
 
+    /// <summary>El texto del largo, como plantilla para el traductor de la API.</summary>
+    public const string PlantillaNombreLargo = "El nombre no puede pasar de {n} caracteres.";
+
     public const int MaxPhoneLength = 40;
 
     /// <summary>
@@ -93,7 +98,7 @@ public static class EmergencyContactRules
         if (cleanName.Length > MaxNameLength)
         {
             return ContactValidation.Invalid(
-                $"El nombre no puede pasar de {MaxNameLength} caracteres.");
+                TextoConValores.De(PlantillaNombreLargo, ("n", MaxNameLength.ToString())).ToString());
         }
 
         if (string.IsNullOrWhiteSpace(phone))

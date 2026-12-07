@@ -11,12 +11,13 @@
  */
 
 import { html, raw, render, wire } from '../ui.js';
+import { t, clave } from '../i18n.js';
 import { fondoDeNoche, NEON } from '../rebranding.js';
 
 const PROMESAS = [
-  { texto: 'Ruta según tu camión', color: NEON.cian },
-  { texto: 'Gálibos y Red pesada', color: NEON.magenta },
-  { texto: 'Cada viaje suma', color: NEON.aqua }
+  { texto: clave('Ruta según tu camión'), color: NEON.cian },
+  { texto: clave('Gálibos y Red pesada'), color: NEON.magenta },
+  { texto: clave('Cada viaje suma'), color: NEON.aqua }
 ];
 
 export function bienvenidaView(host, { onEmpezar, onYaTengoCuenta }) {
@@ -27,27 +28,27 @@ export function bienvenidaView(host, { onEmpezar, onYaTengoCuenta }) {
       ${raw(fondoDeNoche({ piso: true }))}
 
       <div class="rb-cuerpo rb-centrado">
-        <span class="rb-marca">Navegador de tránsito pesado</span>
+        <span class="rb-marca">${t('Navegador de tránsito pesado')}</span>
 
         <div class="rb-escena">
-          <div class="rb-globo">Hola, compañero. Yo te acompaño. Vos manejás.</div>
+          <div class="rb-globo">${t('Hola, compañero. Yo te acompaño. Vos manejás.')}</div>
           <img class="rb-foto rb-reflejo rb-mono-grande" src="img/rebranding/mono-mapa.webp" alt="" decoding="async">
         </div>
 
         <div>
-          <h1 class="rb-titulo rb-cromo">El GPS de los<br>camioneros</h1>
-          <p class="rb-bajada">Rutas por donde tu camión puede pasar. Y kilómetros que suman.</p>
+          <h1 class="rb-titulo rb-cromo">${raw(t('El GPS de los<br>camioneros'))}</h1>
+          <p class="rb-bajada">${t('Rutas por donde tu camión puede pasar. Y kilómetros que suman.')}</p>
         </div>
 
         <div class="rb-chips">
-          ${raw(PROMESAS.map((p) => `<span class="rb-chip" style="--c:${p.color}"><i></i>${p.texto}</span>`).join(''))}
+          ${raw(PROMESAS.map((p) => `<span class="rb-chip" style="--c:${p.color}"><i></i>${t(p.texto)}</span>`).join(''))}
         </div>
       </div>
 
       <div class="rb-acciones">
-        <button class="gps-btn-uno" id="empezar">Empezar</button>
-        <button class="rb-enlace" id="ya-tengo">Ya tengo una cuenta</button>
-        <p class="rb-legal">Ley 2148 en la Ciudad · Mapa de OpenStreetMap</p>
+        <button class="gps-btn-uno" id="empezar">${t('Empezar')}</button>
+        <button class="rb-enlace" id="ya-tengo">${t('Ya tengo una cuenta')}</button>
+        <p class="rb-legal">${t('Ley 2148 en la Ciudad · Mapa de OpenStreetMap')}</p>
       </div>
     </div>
   `);

@@ -36,11 +36,16 @@
  * y mas; places trae neighbourhood, macrohood, locality.
  */
 
+import { t } from '../i18n.js';
+
 /** De donde sale el archivo de tiles. Lo sirve la API fuera de wwwroot. */
 export const BASEMAP_URL = 'tiles/servicio.pmtiles';
 
 const token = (name) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/* Afuera de buildBasemapStyle: adentro, `t` es la tabla de colores del tema. */
+const atribucion = () => t('© colaboradores de OpenStreetMap');
 
 /**
  * Registra el protocolo `pmtiles://` en MapLibre.
@@ -235,7 +240,7 @@ export function buildBasemapStyle(apiBase = '') {
       base: {
         type: 'vector',
         url: `pmtiles://${url}`,
-        attribution: '© colaboradores de OpenStreetMap'
+        attribution: atribucion()
       }
     },
 

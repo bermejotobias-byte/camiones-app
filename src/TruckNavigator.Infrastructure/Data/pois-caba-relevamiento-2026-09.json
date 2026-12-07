@@ -14,6 +14,7 @@
       "website": null,
       "openingHours": "Abre 7:00 (Lu-Sa, segun ficha)",
       "description": "Gomeria y recapados sobre Av. Amancio Alcorta, corredor de la Red de Transito Pesado, atendida por sus dueños.",
+      "descriptionPt": "Borracharia e recapagem na Av. Amancio Alcorta, corredor da Rede de Trânsito Pesado, atendida pelos donos.",
       "services": [
         "Cubiertas para camion",
         "Recapado",
@@ -41,6 +42,7 @@
       "website": null,
       "openingHours": "24 horas",
       "description": "Gomeria sobre la colectora de la General Paz a la altura de Villa Celina, del lado de provincia. Abierta las 24 horas.",
+      "descriptionPt": "Borracharia na marginal da General Paz, na altura de Villa Celina, do lado da província. Aberta 24 horas.",
       "services": [
         "Reparacion de neumaticos",
         "Atencion 24 horas"
@@ -67,6 +69,7 @@
       "website": null,
       "openingHours": "Casi 24 horas (cierra 7:00-8:00)",
       "description": "Gomeria de Carapachay sobre Montes de Oca, a pocas cuadras de la General Paz, abierta casi todo el dia.",
+      "descriptionPt": "Borracharia de Carapachay na Montes de Oca, a poucas quadras da General Paz, aberta quase o dia todo.",
       "services": [
         "Reparacion de neumaticos",
         "Neumaticos usados",
@@ -94,6 +97,7 @@
       "website": "https://ombuneumaticos.com.ar/",
       "openingHours": "Lu-Vi 07:00-18:00; Sa 08:00-13:00",
       "description": "Sucursal de Ombu Neumaticos sobre la colectora de la General Paz, en el limite Liniers-Ciudadela.",
+      "descriptionPt": "Filial da Ombú Neumáticos na marginal da General Paz, no limite entre Liniers e Ciudadela.",
       "services": [
         "Cubiertas para camion",
         "Alineacion y balanceo"
@@ -120,6 +124,7 @@
       "website": "https://ombuneumaticos.com.ar/",
       "openingHours": "Lu-Vi 07:30-17:30; Sa 08:00-13:00",
       "description": "Sucursal de Ombu Neumaticos en la entrada principal del Mercado Central, sobre la Riccheri. UBICACION APROXIMADA: el marcador esta en la entrada principal del predio.",
+      "descriptionPt": "Filial da Ombú Neumáticos na entrada principal do Mercado Central, na Riccheri. LOCALIZAÇÃO APROXIMADA: o marcador está na entrada principal do complexo.",
       "services": [
         "Cubiertas para camion",
         "Alineacion y balanceo"
@@ -146,6 +151,7 @@
       "website": "https://www.calzetta.com.ar/truck-center",
       "openingHours": "Lu-Vi 07:30-18:30; Sa 08:00-13:00",
       "description": "Truck Center de Calzetta: centro dedicado a camiones y semirremolques, con elevador y alineadora para pesados, a metros de la General Paz.",
+      "descriptionPt": "Truck Center da Calzetta: centro dedicado a caminhões e semirreboques, com elevador e alinhador para pesados, a poucos metros da General Paz.",
       "services": [
         "Cubiertas para camion",
         "Alineacion 3D de chasis y acoplado",
@@ -176,6 +182,7 @@
       "website": "https://www.calzetta.com.ar/",
       "openingHours": "Lu-Vi 08:00-19:00; Sa 08:00-13:00",
       "description": "Sucursal de Calzetta en San Martin; la cadena declara asistencia tecnica para vehiculos pesados.",
+      "descriptionPt": "Filial da Calzetta em San Martín; a empresa declara assistência técnica para veículos pesados.",
       "services": [
         "Cubiertas para camion",
         "Alineacion y balanceo"
@@ -202,6 +209,7 @@
       "website": null,
       "openingHours": "Abre 7:00 (segun ficha)",
       "description": "Gomeria de barrio en San Martin que se presenta como de auto y camion; abre temprano. UBICACION APROXIMADA: el marcador esta sobre la calle, no en el numero exacto.",
+      "descriptionPt": "Borracharia de bairro em San Martín que se apresenta como de carro e caminhão; abre cedo. LOCALIZAÇÃO APROXIMADA: o marcador está na rua, não no número exato.",
       "services": [
         "Reparacion de neumaticos"
       ],
@@ -227,6 +235,7 @@
       "website": "http://www.storinoneumaticos.com/",
       "openingHours": "07:00-12:00 y 13:00-17:00",
       "description": "Planta de reconstruccion de neumaticos para el transporte publico y de carga, en Parque Chacabuco. Dos generaciones en el oficio; reconstruccion, reparacion por vulcanizado y venta de reconstruidos con garantia.",
+      "descriptionPt": "Fábrica de reforma de pneus para o transporte público e de carga, em Parque Chacabuco. Duas gerações no ofício; reforma, conserto por vulcanização e venda de pneus reformados com garantia.",
       "services": [
         "Reconstruccion de neumaticos",
         "Vulcanizado",
@@ -254,6 +263,7 @@
       "website": null,
       "openingHours": "Abre 7:00 (segun ficha)",
       "description": "Planta de reconstruccion de neumaticos en Barracas, a metros del Riachuelo y de la autopista. Fundada en 1985.",
+      "descriptionPt": "Fábrica de reforma de pneus em Barracas, a poucos metros do Riachuelo e da autopista. Fundada em 1985.",
       "services": [
         "Reconstruccion de neumaticos",
         "Cubiertas para camion"
@@ -280,6 +290,7 @@
       "website": null,
       "openingHours": "Abre 8:30 (segun ficha)",
       "description": "Casa de recapados en Lomas del Mirador, cerca de la General Paz y la Riccheri. Entrega a domicilio.",
+      "descriptionPt": "Loja de recapagem em Lomas del Mirador, perto da General Paz e da Riccheri. Entrega a domicílio.",
       "services": [
         "Recapado",
         "Neumaticos reconstruidos",
@@ -307,6 +318,7 @@
       "website": "https://ombuneumaticos.com.ar/",
       "openingHours": "Lu-Vi 08:00-18:00; Sa 08:00-13:00",
       "description": "Sucursal de Ombu Neumaticos en Ciudadela, a pocas cuadras de la General Paz. UBICACION APROXIMADA: el marcador esta en la esquina de Diaz Velez y Ombu.",
+      "descriptionPt": "Filial da Ombú Neumáticos em Ciudadela, a poucas quadras da General Paz. LOCALIZAÇÃO APROXIMADA: o marcador está na esquina da Díaz Vélez com a Ombú.",
       "services": [
         "Cubiertas para camion",
         "Alineacion y balanceo"
@@ -333,6 +345,7 @@
       "website": null,
       "openingHours": "24 horas",
       "description": "Taller de camiones y auxilio mecanico pesado en Villa Lugano, abierto las 24 horas. Es de los pocos prestadores de auxilio pesado con base dentro de la Ciudad.",
+      "descriptionPt": "Oficina de caminhões e guincho pesado em Villa Lugano, aberta 24 horas. É um dos poucos prestadores de guincho pesado com base dentro da Cidade.",
       "services": [
         "Auxilio mecanico pesado",
         "Taller de camiones",
@@ -360,6 +373,7 @@
       "website": null,
       "openingHours": "Abre 8:00 (segun ficha)",
       "description": "Gomeria en Dock Sud, sobre Debenedetti, en la zona del puerto y el polo petroquimico.",
+      "descriptionPt": "Borracharia em Dock Sud, na Debenedetti, na região do porto e do polo petroquímico.",
       "services": [
         "Reparacion de neumaticos"
       ],
@@ -385,6 +399,7 @@
       "website": "https://www.recapados.com/",
       "openingHours": "Abre 8:00 (segun ficha)",
       "description": "Planta de renovado de neumaticos de Distribuidora Martelli en Villa Martelli, a pocas cuadras de la General Paz. Servicio puerta a puerta y disposicion final de neumaticos.",
+      "descriptionPt": "Fábrica de reforma de pneus da Distribuidora Martelli em Villa Martelli, a poucas quadras da General Paz. Serviço porta a porta e destinação final de pneus.",
       "services": [
         "Recapado con certificacion INTI",
         "Reparacion y vulcanizado de todas las medidas",
@@ -413,6 +428,7 @@
       "website": "https://www.recapados.com/",
       "openingHours": "Abre 8:00 (segun ficha)",
       "description": "Punto de venta y servicios de recapados.com para transporte pesado, en Villa Adelina, cerca de la Panamericana y la General Paz.",
+      "descriptionPt": "Ponto de venda e serviços da recapados.com para transporte pesado, em Villa Adelina, perto da Panamericana e da General Paz.",
       "services": [
         "Cubiertas para camion",
         "Recapados",
@@ -440,6 +456,7 @@
       "website": "https://www.neumatex.com.ar/",
       "openingHours": "Abre 8:00 (segun ficha)",
       "description": "Casa central de Neumatex sobre la colectora de la General Paz, con la planta Recamic de reconstruccion de neumaticos de camion en el mismo predio. Alineacion 3D para transportes.",
+      "descriptionPt": "Matriz da Neumatex na marginal da General Paz, com a fábrica Recamic de reforma de pneus de caminhão no mesmo terreno. Alinhamento 3D para transportadoras.",
       "services": [
         "Cubiertas para camion",
         "Recapado de cubiertas de camion (Recamic)",
@@ -470,6 +487,7 @@
       "website": null,
       "openingHours": "24 horas (segun ficha)",
       "description": "Estacion YPF sobre Av. Coronel Roca, tramo de la Red de Transito Pesado, en Villa Lugano. Surtidor propio de Azul 32 (urea) para vehiculos pesados, gasoil grado 3 y GNC.",
+      "descriptionPt": "Posto YPF na Av. Coronel Roca, trecho da Rede de Trânsito Pesado, em Villa Lugano. Bomba própria de Azul 32 (ureia) para veículos pesados, diesel grau 3 e GNV.",
       "services": [
         "Gasoil grado 2",
         "Gasoil grado 3",
@@ -498,6 +516,7 @@
       "website": null,
       "openingHours": "24 horas (segun ficha)",
       "description": "Estacion YPF sobre la General Paz en el acceso a la autopista Riccheri, frente al Mercado Central. Surtidor propio de Azul 32 (urea) para vehiculos pesados y gasoil grado 3.",
+      "descriptionPt": "Posto YPF na General Paz, no acesso à Autopista Riccheri, em frente ao Mercado Central. Bomba própria de Azul 32 (ureia) para veículos pesados e diesel grau 3.",
       "services": [
         "Gasoil grado 2",
         "Gasoil grado 3",
@@ -526,6 +545,7 @@
       "website": null,
       "openingHours": "24 horas (segun el directorio de Shell)",
       "description": "Estacion Shell (Tuin S.R.L.) sobre Edison, en el acceso al puerto de Dock Sud. El directorio oficial de Shell la marca con playa de estacionamiento para camiones.",
+      "descriptionPt": "Posto Shell (Tuin S.R.L.) na Edison, no acesso ao porto de Dock Sud. O diretório oficial da Shell o indica com estacionamento para caminhões.",
       "services": [
         "Gasoil grado 2",
         "Gasoil grado 3",
@@ -555,6 +575,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Avenida Amancio Alcorta, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Amancio Alcorta, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -583,6 +604,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre General Hornos, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na General Hornos, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -612,6 +634,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación Axion sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Axion na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -640,6 +663,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -668,6 +692,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Teniente General Luis Dellepiane, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Teniente General Luis Dellepiane, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -697,6 +722,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación Shell sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -726,6 +752,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Avenida Juan Bautista Alberdi, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Juan Bautista Alberdi, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -755,6 +782,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Axion sobre Avenida Intendente Francisco Rabanal, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Axion na Avenida Intendente Francisco Rabanal, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -784,6 +812,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Teniente General Luis Dellepiane, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Teniente General Luis Dellepiane, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -813,6 +842,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación sin bandera sobre Avenida de los Constituyentes, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto sem bandeira na Avenida de los Constituyentes, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "GNC"
       ],
@@ -838,6 +868,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Avenida Perito Moreno, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Perito Moreno, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -866,6 +897,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -894,6 +926,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Teniente General Luis Dellepiane, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Teniente General Luis Dellepiane, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -922,6 +955,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación sin bandera sobre Autopista 25 de Mayo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto sem bandeira na Autopista 25 de Mayo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "GNC"
       ],
@@ -947,6 +981,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Axion sobre Avenida Warnes, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Axion na Avenida Warnes, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -976,6 +1011,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Puma sobre Avenida Lacarra, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Puma na Avenida Lacarra, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "GNC",
@@ -1004,6 +1040,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Avenida San Martín, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida San Martín, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1032,6 +1069,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Córdoba, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Córdoba, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1060,6 +1098,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Francisco Beiró, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Francisco Beiró, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1088,6 +1127,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación sin bandera sobre Avenida Álvarez Thomas, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto sem bandeira na Avenida Álvarez Thomas, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "GNC"
       ],
@@ -1113,6 +1153,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Axion sobre Avenida Triunvirato, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Axion na Avenida Triunvirato, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1142,6 +1183,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación Shell sobre Avenida Francisco Beiró, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Francisco Beiró, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1170,6 +1212,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1199,6 +1242,7 @@
       "website": "https://www.ypf.com",
       "openingHours": null,
       "description": "Estación YPF sobre Avenida de los Incas, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida de los Incas, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1227,6 +1271,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Teniente General Luis Dellepiane, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Teniente General Luis Dellepiane, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1255,6 +1300,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida San Martín, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida San Martín, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1283,6 +1329,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Paseo del Bajo - Presidente Dr. Raúl R. Alfonsín, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell no Paseo del Bajo - Presidente Dr. Raúl R. Alfonsín, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1311,6 +1358,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación sin bandera sobre Avenida Francisco Beiró, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto sem bandeira na Avenida Francisco Beiró, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "GNC"
       ],
@@ -1336,6 +1384,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Murguiondo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Murguiondo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1364,6 +1413,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación sin bandera sobre Avenida Australia, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto sem bandeira na Avenida Australia, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1393,6 +1443,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Teniente General Luis Dellepiane, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Teniente General Luis Dellepiane, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1421,6 +1472,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1449,6 +1501,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida General Francisco Fernández de La Cruz, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida General Francisco Fernández de La Cruz, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1478,6 +1531,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación sin bandera sobre Avenida del Barco Centenera, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto sem bandeira na Avenida del Barco Centenera, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Nafta súper"
@@ -1504,6 +1558,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación YPF (ACA) sobre Avenida Vélez Sársfield, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF (ACA) na Avenida Vélez Sársfield, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1532,6 +1587,7 @@
       "website": "https://www.ypf.com",
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Doctor Ricardo Balbín, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Doctor Ricardo Balbín, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1561,6 +1617,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación sin bandera sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto sem bandeira na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "GNC"
       ],
@@ -1586,6 +1643,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Avenida Amancio Alcorta, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Amancio Alcorta, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "GNC"
       ],
@@ -1611,6 +1669,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Puma sobre Avenida Vélez Sársfield, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Puma na Avenida Vélez Sársfield, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1640,6 +1699,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Francisco Beiró, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Francisco Beiró, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1668,6 +1728,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación sin bandera sobre Oliden, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto sem bandeira na Oliden, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "GNC"
       ],
@@ -1693,6 +1754,7 @@
       "website": null,
       "openingHours": "Mo-Su 00:00-24:00",
       "description": "Estación Axion sobre Avenida Córdoba, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Axion na Avenida Córdoba, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1722,6 +1784,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Axion sobre Avenida Eva Perón, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Axion na Avenida Eva Perón, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1751,6 +1814,7 @@
       "website": "https://www.ypf.com",
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1779,6 +1843,7 @@
       "website": "https://www.ypf.com",
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Doctor Ricardo Balbín, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Doctor Ricardo Balbín, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1808,6 +1873,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Juan Bautista Alberdi, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Juan Bautista Alberdi, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1836,6 +1902,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Eva Perón, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Eva Perón, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1865,6 +1932,7 @@
       "website": "https://www.ypf.com",
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida San Martín, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida San Martín, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1893,6 +1961,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación Shell sobre Avenida Nazca, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Nazca, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 3",
         "GNC",
@@ -1921,6 +1990,7 @@
       "website": "https://www.ypf.com",
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida de los Constituyentes, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida de los Constituyentes, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1949,6 +2019,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -1977,6 +2048,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Coronel Roca, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Coronel Roca, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2006,6 +2078,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida de los Incas, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida de los Incas, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2034,6 +2107,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Axion sobre Avenida Francisco Beiró, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Axion na Avenida Francisco Beiró, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2062,6 +2136,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Avenida Elcano, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Elcano, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2090,6 +2165,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación YPF (ACA) sobre Avenida Coronel Roca, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF (ACA) na Avenida Coronel Roca, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2119,6 +2195,7 @@
       "website": "https://www.ypf.com",
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Juan Bautista Justo, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Juan Bautista Justo, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2147,6 +2224,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación Shell sobre Avenida San Martín, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida San Martín, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2175,6 +2253,7 @@
       "website": "https://find.shell.com/ar/fuel/AR_10038316-acenaf-s-r-l",
       "openingHours": null,
       "description": "Estación Shell sobre Avenida de los Constituyentes, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida de los Constituyentes, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 3",
         "Nafta premium",
@@ -2202,6 +2281,7 @@
       "website": "https://ypf.com/",
       "openingHours": "24/7",
       "description": "Estación YPF sobre Avenida Escalada, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Escalada, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2230,6 +2310,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación Puma sobre Avenida Eva Perón, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Puma na Avenida Eva Perón, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 3",
         "GNC",
@@ -2258,6 +2339,7 @@
       "website": null,
       "openingHours": "24/7",
       "description": "Estación YPF (ACA) sobre Avenida Francisco Beiró, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF (ACA) na Avenida Francisco Beiró, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2286,6 +2368,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Avenida Lisandro de la Torre, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Lisandro de la Torre, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2314,6 +2397,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación YPF sobre Avenida Eva Perón, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto YPF na Avenida Eva Perón, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2343,6 +2427,7 @@
       "website": "https://www.axionenergy.com/",
       "openingHours": "24/7",
       "description": "Estación Axion sobre Galván, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Axion na Galván, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2372,6 +2457,7 @@
       "website": null,
       "openingHours": null,
       "description": "Estación Shell sobre Avenida Isidro Lorea, tramo de la Red de Tránsito Pesado. Aptitud para camiones sin verificar: entra por estar sobre la Red, no por evidencia.",
+      "descriptionPt": "Posto Shell na Avenida Isidro Lorea, trecho da Rede de Trânsito Pesado. Aptidão para caminhões não verificada: foi incluído por estar na Rede, não por evidência.",
       "services": [
         "Gasoil Grado 2",
         "Gasoil Grado 3",
@@ -2400,6 +2486,7 @@
       "website": null,
       "openingHours": "24 horas (segun ficha)",
       "description": "YPF Full de autopista sobre la Riccheri, mano hacia Capital, a la altura del Mercado Central. Figura en el Acta Compromiso Transporte (Ministerio de Transporte, YPF y Camioneros, 24/03/2020) entre las estaciones que se comprometen a atender a los transportistas: descanso, comida las 24 horas y baños. Cafeteria amplia.",
+      "descriptionPt": "YPF Full de autopista na Riccheri, sentido Capital, na altura do Mercado Central. Consta da Acta Compromiso Transporte (Ministerio de Transporte, YPF e Camioneros, 24/03/2020) entre os postos que se comprometem a atender os caminhoneiros: descanso, comida 24 horas e banheiros. Cafeteria ampla.",
       "services": [
         "Gasoil grado 2",
         "Gasoil grado 3",
@@ -2429,6 +2516,7 @@
       "website": null,
       "openingHours": "24 horas (segun ficha)",
       "description": "YPF Full de autopista sobre la Riccheri, mano hacia Ezeiza, a la altura del Mercado Central. Figura en el Acta Compromiso Transporte (Ministerio de Transporte, YPF y Camioneros, 24/03/2020) entre las estaciones que se comprometen a atender a los transportistas: descanso, comida las 24 horas y baños.",
+      "descriptionPt": "YPF Full de autopista na Riccheri, sentido Ezeiza, na altura do Mercado Central. Consta da Acta Compromiso Transporte (Ministerio de Transporte, YPF e Camioneros, 24/03/2020) entre os postos que se comprometem a atender os caminhoneiros: descanso, comida 24 horas e banheiros.",
       "services": [
         "Gasoil grado 2",
         "Gasoil grado 3",
@@ -2458,6 +2546,7 @@
       "website": null,
       "openingHours": "Horario de operacion del Mercado (segun ficha, sin horario declarado)",
       "description": "Comedor dentro del predio del Mercado Central de Buenos Aires, adonde entran unos 700 camiones por dia por sus dos accesos (el norte, mixto, desde la salida 17 de la Riccheri; el sur, de carga). Comida economica, facturas y sandwiches. UBICACION APROXIMADA: el marcador esta sobre la calle interna De la Huerta.",
+      "descriptionPt": "Restaurante dentro do complexo do Mercado Central de Buenos Aires, onde entram uns 700 caminhões por dia pelos seus dois acessos (o norte, misto, pela saída 17 da Riccheri; o sul, de carga). Comida barata, doces de padaria e sanduíches. LOCALIZAÇÃO APROXIMADA: o marcador está na rua interna De la Huerta.",
       "services": [
         "Comida economica",
         "Desayuno y almuerzo",
@@ -2485,6 +2574,7 @@
       "website": "https://www.baisurmotor.com.ar/",
       "openingHours": "Lu-Vi hasta 18:00 (segun ficha)",
       "description": "Concesionario oficial Scania para la zona sur de la Ciudad y 38 partidos del conurbano, en Barracas: venta, repuestos y taller. Sala para choferes que esperan.",
+      "descriptionPt": "Concessionária oficial Scania para a zona sul da Cidade e 38 municípios da Grande Buenos Aires, em Barracas: venda, peças e oficina. Sala de espera para motoristas.",
       "services": [
         "Taller oficial Scania",
         "Repuestos Scania",
@@ -2512,6 +2602,7 @@
       "website": "https://canovasautomotores.com/",
       "openingHours": "Lu-Vi hasta 18:00 (segun ficha)",
       "description": "Concesionario de camiones Agrale y utilitarios Foton en Avellaneda; el sector de repuestos y servicios esta en el 884, a metros de la venta (834).",
+      "descriptionPt": "Concessionária de caminhões Agrale e utilitários Foton em Avellaneda; o setor de peças e serviços fica no 884, a poucos metros da área de vendas (834).",
       "services": [
         "Service y posventa Agrale y Foton",
         "Repuestos para camiones"
@@ -2538,6 +2629,7 @@
       "website": "https://www.alencosaic.com/",
       "openingHours": "Lu-Vi 08:00-18:00",
       "description": "Concesionario oficial de Mercedes-Benz Camiones y Buses en Parque Patricios, sobre Amancio Alcorta (corredor de la Red de Transito Pesado): taller, repuestos y venta.",
+      "descriptionPt": "Concessionária oficial da Mercedes-Benz Camiones y Buses em Parque Patricios, na Amancio Alcorta (corredor da Rede de Trânsito Pesado): oficina, peças e venda.",
       "services": [
         "Taller oficial Mercedes-Benz camiones y buses",
         "Repuestos Mercedes-Benz"
@@ -2564,6 +2656,7 @@
       "website": null,
       "openingHours": "Lu-Vi 08:00-18:00",
       "description": "Concesionario oficial de Mercedes-Benz Camiones y Buses en Villa Lugano, sobre Av. Eva Peron (Red de Transito Pesado).",
+      "descriptionPt": "Concessionária oficial da Mercedes-Benz Camiones y Buses em Villa Lugano, na Av. Eva Perón (Rede de Trânsito Pesado).",
       "services": [
         "Taller oficial Mercedes-Benz camiones y buses",
         "Repuestos Mercedes-Benz"
@@ -2590,6 +2683,7 @@
       "website": null,
       "openingHours": "Lu-Vi 08:00-18:00",
       "description": "Segunda sede de Armando J. Rios en Villa Lugano, a una cuadra de la de Av. Eva Peron: taller oficial Mercedes-Benz.",
+      "descriptionPt": "Segunda unidade da Armando J. Ríos em Villa Lugano, a uma quadra da unidade da Av. Eva Perón: oficina oficial Mercedes-Benz.",
       "services": [
         "Taller oficial Mercedes-Benz camiones y buses"
       ],
@@ -2615,6 +2709,7 @@
       "website": null,
       "openingHours": "Lu-Vi 08:00-17:00; Sa 07:00-12:00 (Saladillo)",
       "description": "Concesionario oficial de Mercedes-Benz Camiones y Buses en Mataderos, a metros de la General Paz, con carroceria de buses (Ugarte). Dos entradas: Alberdi 7334 y Saladillo 2080.",
+      "descriptionPt": "Concessionária oficial da Mercedes-Benz Camiones y Buses em Mataderos, a poucos metros da General Paz, com carroceria de ônibus (Ugarte). Duas entradas: Alberdi 7334 e Saladillo 2080.",
       "services": [
         "Taller oficial Mercedes-Benz camiones y buses",
         "Repuestos Mercedes-Benz",
@@ -2642,6 +2737,7 @@
       "website": null,
       "openingHours": "Lu-Vi 08:00-17:30",
       "description": "Concesionario oficial de Mercedes-Benz Camiones y Buses en Barracas, sobre Montes de Oca.",
+      "descriptionPt": "Concessionária oficial da Mercedes-Benz Camiones y Buses em Barracas, na Montes de Oca.",
       "services": [
         "Taller oficial Mercedes-Benz camiones y buses",
         "Repuestos Mercedes-Benz"
@@ -2668,6 +2764,7 @@
       "website": null,
       "openingHours": "Lu-Vi 07:30-16:30; Sa 07:00-13:00",
       "description": "Repuestos y servicios de la red oficial de Mercedes-Benz Camiones y Buses, en Flores.",
+      "descriptionPt": "Peças e serviços da rede oficial da Mercedes-Benz Camiones y Buses, em Flores.",
       "services": [
         "Taller y repuestos Mercedes-Benz camiones y buses"
       ],
@@ -2693,6 +2790,7 @@
       "website": null,
       "openingHours": "Lu-Vi 08:00-18:00",
       "description": "Concesionario oficial de Mercedes-Benz Camiones y Buses en el cruce de la Riccheri y Camino de Cintura, en el borde sur del anillo. UBICACION APROXIMADA: el marcador esta en el cruce.",
+      "descriptionPt": "Concessionária oficial da Mercedes-Benz Camiones y Buses no cruzamento da Riccheri com o Camino de Cintura, na borda sul do anel. LOCALIZAÇÃO APROXIMADA: o marcador está no cruzamento.",
       "services": [
         "Taller oficial Mercedes-Benz camiones y buses",
         "Repuestos Mercedes-Benz"
@@ -2719,6 +2817,7 @@
       "website": "https://www.ivecam.com.ar/",
       "openingHours": "Lu-Vi hasta 18:00 (segun ficha)",
       "description": "Sede central de Ivecam, concesionario Iveco, sobre Balbin a metros de la General Paz: venta y servicio de la gama liviana, mediana y pesada.",
+      "descriptionPt": "Matriz da Ivecam, concessionária Iveco, na Balbín, a poucos metros da General Paz: venda e serviço das linhas leve, média e pesada.",
       "services": [
         "Taller oficial Iveco (gama liviana, mediana y pesada)",
         "Repuestos Iveco",
@@ -2746,6 +2845,7 @@
       "website": "https://www.navicam.com.ar/",
       "openingHours": "Lu-Vi hasta 18:00 (segun ficha)",
       "description": "Sucursal Mataderos de Navicam, concesionario Iveco, sobre Av. Eva Peron (Red de Transito Pesado): taller y repuestos para las gamas liviana, mediana y pesada.",
+      "descriptionPt": "Filial Mataderos da Navicam, concessionária Iveco, na Av. Eva Perón (Rede de Trânsito Pesado): oficina e peças para as linhas leve, média e pesada.",
       "services": [
         "Taller oficial Iveco (gama liviana, mediana y pesada)",
         "Repuestos Iveco"
@@ -2772,6 +2872,7 @@
       "website": null,
       "openingHours": "Lu-Vi (segun ficha)",
       "description": "Daily Center de Iveco en Chacarita: venta y servicio de la gama liviana (Daily). No atiende camiones medianos ni pesados.",
+      "descriptionPt": "Daily Center da Iveco em Chacarita: venda e serviço da linha leve (Daily). Não atende caminhões médios nem pesados.",
       "services": [
         "Taller oficial Iveco Daily (gama liviana)",
         "Azul 32"
@@ -2798,6 +2899,7 @@
       "website": null,
       "openingHours": "Lu-Vi hasta 17:00 (segun ficha)",
       "description": "Concesionario Ford Camiones en Piñeyro, Avellaneda: venta, repuestos y posventa; tambien Foton.",
+      "descriptionPt": "Concessionária Ford Camiones em Piñeyro, Avellaneda: venda, peças e pós-venda; também Foton.",
       "services": [
         "Service y posventa Ford Camiones",
         "Repuestos",
@@ -2825,6 +2927,7 @@
       "website": "https://www.buswagen.com.ar/",
       "openingHours": "Lu-Vi 08:00-17:00",
       "description": "Concesionario de Volkswagen Camiones y Buses en Villa Tranquila, Avellaneda, cerca del Riachuelo y el puerto: venta, repuestos y service. UBICACION APROXIMADA: el marcador esta sobre la calle.",
+      "descriptionPt": "Concessionária da Volkswagen Camiones y Buses em Villa Tranquila, Avellaneda, perto do Riachuelo e do porto: venda, peças e revisão. LOCALIZAÇÃO APROXIMADA: o marcador está na rua.",
       "services": [
         "Service Volkswagen Camiones y Buses",
         "Repuestos"
@@ -2851,6 +2954,7 @@
       "website": "https://www.thermodyne.com.ar/",
       "openingHours": "Lu-Vi hasta 18:00 (segun ficha)",
       "description": "Representante oficial de Mack Trucks y de maquinaria vial en Barracas, con servicio de posventa y repuestos originales. Desde 1947.",
+      "descriptionPt": "Representante oficial da Mack Trucks e de máquinas rodoviárias em Barracas, com serviço de pós-venda e peças originais. Desde 1947.",
       "services": [
         "Posventa y taller Mack Trucks",
         "Repuestos originales",
@@ -2878,6 +2982,7 @@
       "website": "https://www.perronehnos.com.ar/",
       "openingHours": "Lu-Vi 08:00-12:00 y 14:00-18:00; Sa 08:00-13:00",
       "description": "Taller habilitado para modificaciones y reparaciones de camiones y semirremolques en Valentin Alsina: agregado de ejes, suspensiones, cambios de paso, chasis, ABS, plataformas de carga, hidraulica.",
+      "descriptionPt": "Oficina habilitada para modificações e consertos de caminhões e semirreboques em Valentín Alsina: inclusão de eixos, suspensões, alteração de entre-eixos, chassi, ABS, plataformas de carga, hidráulica.",
       "services": [
         "Reparacion de chasis",
         "Ejes y suspensiones",
@@ -2908,6 +3013,7 @@
       "website": null,
       "openingHours": "Lu-Vi hasta 19:00 (segun ficha)",
       "description": "Taller de camiones en Barracas, atendido por sus dueños, con años de trayectoria.",
+      "descriptionPt": "Oficina de caminhões em Barracas, atendida pelos donos, com anos de experiência.",
       "services": [
         "Mecanica pesada",
         "Reparacion de camiones"
@@ -2934,6 +3040,7 @@
       "website": null,
       "openingHours": "Lu-Vi hasta 18:30 (segun ficha)",
       "description": "Taller diesel en Lomas del Mirador, cerca de la General Paz, atendido por sus dueños.",
+      "descriptionPt": "Oficina de motores diesel em Lomas del Mirador, perto da General Paz, atendida pelos donos.",
       "services": [
         "Mecanica diesel pesada",
         "Reparacion de camiones"
@@ -2960,6 +3067,7 @@
       "website": null,
       "openingHours": "Lu-Vi hasta 18:00 (segun ficha)",
       "description": "Taller de camiones sobre Mariano Acosta, entre Flores y Villa Soldati.",
+      "descriptionPt": "Oficina de caminhões na Mariano Acosta, entre Flores e Villa Soldati.",
       "services": [
         "Reparacion de camiones"
       ],
@@ -2985,6 +3093,7 @@
       "website": null,
       "openingHours": "Lu-Vi hasta 16:00 (segun ficha)",
       "description": "Taller de camiones en Villa Lugano, cerca de Av. Escalada y la Red de Transito Pesado.",
+      "descriptionPt": "Oficina de caminhões em Villa Lugano, perto da Av. Escalada e da Rede de Trânsito Pesado.",
       "services": [
         "Mecanica diesel",
         "Reparacion de camiones"
@@ -3011,6 +3120,7 @@
       "website": null,
       "openingHours": "Lu-Vi hasta 24:00 (segun ficha)",
       "description": "Taller mecanico en Villa Ballester que atiende autos y mecanica pesada, con horario extendido. UBICACION APROXIMADA: interpolada sobre la cuadra.",
+      "descriptionPt": "Oficina mecânica em Villa Ballester que atende carros e mecânica pesada, com horário estendido. LOCALIZAÇÃO APROXIMADA: interpolada ao longo da quadra.",
       "services": [
         "Mecanica pesada",
         "Mecanica de autos"
@@ -3037,6 +3147,7 @@
       "website": null,
       "openingHours": "Lu-Vi hasta 18:00 (segun ficha)",
       "description": "Taller de mecanica integral de camiones en Villa Granaderos, San Martin, a pocas cuadras de la General Paz. UBICACION APROXIMADA: interpolada sobre la cuadra.",
+      "descriptionPt": "Oficina de mecânica geral de caminhões em Villa Granaderos, San Martín, a poucas quadras da General Paz. LOCALIZAÇÃO APROXIMADA: interpolada ao longo da quadra.",
       "services": [
         "Mecanica integral de camiones"
       ],

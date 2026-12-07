@@ -7,7 +7,8 @@
  */
 
 import { api, ApiError } from '../api.js';
-import { html, raw, icon, wire, q, withBusy, toastOk, toastError } from '../ui.js';
+import { html, raw, icon, wire, q, withBusy, toastOk, toastError, escapeHtml } from '../ui.js';
+import { t } from '../i18n.js';
 
 /**
  * El ALTA de una cuenta, y el "revisa tu correo" que la sigue.
@@ -36,22 +37,20 @@ export function authView(host, { onSignedIn, onVolverAEntrar }) {
     <div class="scroll" style="gap:18px">
       <div class="stack-sm" style="padding-top:24px">
         <div style="color:var(--brand)">${raw(icon('info', 40))}</div>
-        <h1>Revisá tu correo</h1>
+        <h1>${t('Revisá tu correo')}</h1>
         <p class="hint" style="font-size:15px">
-          Le mandamos un enlace a <b>${pendingEmail}</b>. Tocalo para activar la
-          cuenta y después volvé acá para entrar.
+          ${raw(t('Le mandamos un enlace a {correo}. Tocalo para activar la cuenta y después volvé acá para entrar.', { correo: `<b>${escapeHtml(pendingEmail)}</b>` }))}
         </p>
       </div>
 
       <div class="card">
         <p class="hint">
-          Sin confirmar el correo la cuenta no se activa. Si no llega, fijate en la
-          carpeta de spam.
+          ${t('Sin confirmar el correo la cuenta no se activa. Si no llega, fijate en la carpeta de spam.')}
         </p>
       </div>
 
-      <button class="btn btn-block" id="resend">Reenviar el enlace</button>
-      <button class="btn btn-primary btn-block" id="to-signin">Ya lo confirmé, entrar</button>
+      <button class="btn btn-block" id="resend">${t('Reenviar el enlace')}</button>
+      <button class="btn btn-primary btn-block" id="to-signin">${t('Ya lo confirmé, entrar')}</button>
     </div>
   `;
 
@@ -62,36 +61,36 @@ export function authView(host, { onSignedIn, onVolverAEntrar }) {
       <div class="scroll" style="gap:18px">
         <div class="stack-sm" style="padding-top:24px">
           <div style="color:var(--brand)">${raw(icon('truck', 40))}</div>
-          <h1>Creá tu cuenta</h1>
+          <h1>${t('Creá tu cuenta')}</h1>
           <p class="hint" style="font-size:15px">
-            Con una cuenta se guardan tus camiones, tus viajes y tus kilómetros.
+            ${t('Con una cuenta se guardan tus camiones, tus viajes y tus kilómetros.')}
           </p>
         </div>
 
         <form class="stack" id="form" novalidate>
           <div class="field">
-            <label for="email">Correo</label>
+            <label for="email">${t('Correo')}</label>
             <input class="input" id="email" type="email" inputmode="email"
-                   autocomplete="email" placeholder="vos@ejemplo.com" required>
+                   autocomplete="email" placeholder="${t('vos@ejemplo.com')}" required>
           </div>
 
           <div class="field">
-            <label for="password">Contraseña</label>
+            <label for="password">${t('Contraseña')}</label>
             <input class="input" id="password" type="password"
                    autocomplete="new-password"
-                   placeholder="Al menos 8 caracteres y un número" required>
-            <p class="hint">Mínimo 8 caracteres, con al menos un número. No hacen falta símbolos ni mayúsculas.</p>
+                   placeholder="${t('Al menos 8 caracteres y un número')}" required>
+            <p class="hint">${t('Mínimo 8 caracteres, con al menos un número. No hacen falta símbolos ni mayúsculas.')}</p>
           </div>
 
           <p class="error" id="error" hidden></p>
 
           <button class="btn btn-primary btn-duo btn-block brillo" type="submit" id="submit">
-            Crear cuenta
+            ${t('Crear cuenta')}
           </button>
         </form>
 
         <button class="btn btn-ghost btn-block" id="switch">
-          Ya tengo cuenta
+          ${t('Ya tengo cuenta')}
         </button>
       </div>
     `;
@@ -111,10 +110,10 @@ export function authView(host, { onSignedIn, onVolverAEntrar }) {
     if (mode === 'check-inbox') {
       wire(host, {
         '#resend': async (event) => {
-          await withBusy(event.currentTarget, 'Enviando', async () => {
+          await withBusy(event.currentTarget, t('Enviando'), async () => {
             try {
               await api.resendConfirmation(pendingEmail);
-              toastOk('Listo, te lo mandamos de nuevo.');
+              toastOk(t('Listo, te lo mandamos de nuevo.'));
             } catch (error) {
               toastError(error.message);
             }
@@ -140,11 +139,11 @@ export function authView(host, { onSignedIn, onVolverAEntrar }) {
         q(host, '#error').hidden = true;
 
         if (!email || !password) {
-          showError('Completá el correo y la contraseña.');
+          showError(t('Completá el correo y la contraseña.'));
           return;
         }
 
-        await withBusy(button, 'Creando', async () => {
+        await withBusy(button, t('Creando'), async () => {
           try {
             await api.register(email, password);
             pendingEmail = email;
@@ -178,31 +177,31 @@ export function mensajeDeIngreso(error, mode) {
   const body = JSON.stringify(error.problem ?? '');
 
   if (body.includes('NotAllowed')) {
-    return 'Todavía no confirmaste el correo. Buscá el enlace que te mandamos.';
+    return t('Todavía no confirmaste el correo. Buscá el enlace que te mandamos.');
   }
 
   if (body.includes('LockedOut')) {
-    return 'Demasiados intentos fallidos. Probá de nuevo en 15 minutos.';
+    return t('Demasiados intentos fallidos. Probá de nuevo en 15 minutos.');
   }
 
   if (error.status === 401) {
-    return 'El correo o la contraseña no coinciden.';
+    return t('El correo o la contraseña no coinciden.');
   }
 
   if (body.includes('DuplicateUserName') || body.includes('DuplicateEmail')) {
-    return 'Ya existe una cuenta con ese correo. Probá entrando.';
+    return t('Ya existe una cuenta con ese correo. Probá entrando.');
   }
 
   if (body.includes('PasswordTooShort')) {
-    return 'La contraseña necesita al menos 8 caracteres.';
+    return t('La contraseña necesita al menos 8 caracteres.');
   }
 
   if (body.includes('PasswordRequiresDigit')) {
-    return 'La contraseña necesita al menos un número.';
+    return t('La contraseña necesita al menos un número.');
   }
 
   if (mode === 'signup' && error.status === 400) {
-    return error.message || 'Revisá el correo y la contraseña.';
+    return error.message || t('Revisá el correo y la contraseña.');
   }
 
   return error.message;

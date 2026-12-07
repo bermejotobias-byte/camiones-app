@@ -881,6 +881,10 @@ namespace TruckNavigator.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DescriptionPt")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsSampleData")
                         .HasColumnType("INTEGER");
 

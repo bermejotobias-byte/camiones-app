@@ -569,7 +569,10 @@ public sealed class ChatService(AppDbContext db, BloqueoService bloqueos, IAvisa
 
         return persona is null
             ? null
-            : new AvisoDeCharla("mensaje", persona.Alias, cuantos, ReglasDeChat.VistaPrevia(ultimo.Tipo, ultimo.Texto, ultimo.DuracionMs));
+            : new AvisoDeCharla("mensaje", persona.Alias, cuantos, ReglasDeChat.VistaPrevia(ultimo.Tipo, ultimo.Texto, ultimo.DuracionMs))
+            {
+                TipoDelUltimo = ultimo.Tipo
+            };
     }
 
     private async Task<Charla> CharlaAbiertaAsync(Guid yo, Guid charlaId, CancellationToken ct) =>

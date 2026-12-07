@@ -8,10 +8,10 @@
  */
 
 import { api, isSignedIn, signOut, setApiBase } from './api.js';
-import { initPlatform, call, pickContact, canPickContact } from './platform.js';
+import { initPlatform, call, pickContact, canPickContact, alFaltarLaVoz } from './platform.js';
 import { prefs, state, setState, subscribe, applyTheme, savePrefs, dejarBorrador } from './store.js';
 import {
-  html, raw, icon, wire, q, qa, render, toastError, toastOk,
+  html, raw, icon, wire, q, qa, render, toast, toastError, toastOk,
   askConfirm, withBusy, escapeHtml
 } from './ui.js';
 
@@ -21,7 +21,9 @@ import { entradaView } from './entrada/entrada.js';
 import { hojaDeCuenta } from './cuenta.js';
 import { icono } from './iconos.js';
 import { fondoDeNoche, teja, NEON } from './rebranding.js';
-import { idiomaView } from './entrada/idioma.js';
+import { idiomaView, nombreDelIdioma } from './entrada/idioma.js';
+import { t, clave, idioma } from './i18n.js';
+import { cambiarIdioma, conservarRuta } from './cambiar-idioma.js';
 import { reportesView } from './views/reportes.js';
 import { authView } from './views/auth.js';
 import { navigateView } from './views/navigate.js';
@@ -153,13 +155,19 @@ const ROUTES = {
   // De donde salen los datos. Hasta el 30/09/2026 era la puerta de la app.
   fuentes: (host) => fuentesView(host, { alVolver: () => history.back() }),
 
-  // El idioma, fuera de la entrada: la misma pantalla, con lo elegido puesto.
+  // El idioma, fuera de la entrada: la misma pantalla, con lo elegido puesto. Con un idioma nuevo se
+  // vuelve a pedir el viaje abierto, como al abrir la app: su ruta trae los textos del servidor en el
+  // idioma de antes, y el mapa lo retoma al montarse (Review Focus 2 de la spec del portugués).
   idioma: (host) => idiomaView(host, {
     chip: null,
-    onContinuar: (elegido) => {
-      savePrefs({ idioma: elegido });
-      history.back();
-    }
+    onContinuar: (elegido) => cambiarIdioma(elegido, {
+      anterior: prefs.idioma,
+      guardar: (idioma) => savePrefs({ idioma }),
+      retomarViaje: isSignedIn() ? retomarViajeAbierto : undefined,
+      // Con el atrás de Android en medio del pedido ya se volvió: otro history.back() saldría de más.
+      sigueAca: () => partirHash(location.hash).nombre === 'idioma',
+      volver: () => history.back()
+    })
   })
 };
 
@@ -347,12 +355,12 @@ document.addEventListener('visibilitychange', () => {
 let drawerNodes = null;
 
 const MENU = [
-  { name: 'mapa', label: 'Navegar', icon: 'route' },
-  { name: 'camiones', label: 'Mis camiones', icon: 'truck' },
-  { name: 'perfil', label: 'Mi perfil', icon: 'user' },
-  { name: 'carnet', label: 'Mi carnet', icon: 'carnet' },
-  { name: 'chat', label: 'Chat', icon: 'chat' },
-  { name: 'configuracion', label: 'Configuración', icon: 'settings' }
+  { name: 'mapa', label: clave('Navegar'), icon: 'route' },
+  { name: 'camiones', label: clave('Mis camiones'), icon: 'truck' },
+  { name: 'perfil', label: clave('Mi perfil'), icon: 'user' },
+  { name: 'carnet', label: clave('Mi carnet'), icon: 'carnet' },
+  { name: 'chat', label: clave('Chat'), icon: 'chat' },
+  { name: 'configuracion', label: clave('Configuración'), icon: 'settings' }
 ];
 
 function openDrawer() {
@@ -371,10 +379,10 @@ function openDrawer() {
       <div class="avatar">${profile?.avatarId ? avatarGlyph(profile.avatarId) : '🧢'}</div>
       <div class="grow" style="min-width:0">
         <b class="truncate" style="display:block">
-          ${profile?.firstName || 'Camionero'}
+          ${profile?.firstName || t('Camionero')}
         </b>
         <span class="muted truncate" style="display:block">
-          ${profile?.alias ? `@${profile.alias}` : 'Completá tu perfil'}
+          ${profile?.alias ? `@${profile.alias}` : t('Completá tu perfil')}
         </span>
       </div>
     </div>
@@ -384,16 +392,16 @@ function openDrawer() {
         <button data-go="${item.name}" class="${item.name === current ? 'active' : ''}"
                 ${item.soon ? 'data-soon="1"' : ''}>
           ${icon(item.icon)}
-          <span class="grow">${item.label}</span>
-          ${item.soon ? '<span class="pill pill-brand">Pronto</span>' : ''}
+          <span class="grow">${t(item.label)}</span>
+          ${item.soon ? `<span class="pill pill-brand">${t('Pronto')}</span>` : ''}
         </button>
       `).join(''))}
     </nav>
 
     <div class="drawer-foot">
       <p class="note-source">
-        Datos © colaboradores de OpenStreetMap (ODbL).<br>
-        Restricciones en CABA según la Ley 2148.
+        ${t('Datos © colaboradores de OpenStreetMap (ODbL).')}<br>
+        ${t('Restricciones en CABA según la Ley 2148.')}
       </p>
     </div>
   `;
@@ -409,7 +417,7 @@ function openDrawer() {
 
     if (button.dataset.soon) {
       closeDrawer();
-      toastError('El chat todavía no está. Llega con la comunidad.');
+      toastError(t('El chat todavía no está. Llega con la comunidad.'));
       return;
     }
 
@@ -468,19 +476,19 @@ function emergencyView(host, { go }) {
 
         <div class="rb-cuerpo">
           <div class="rb-cabecera">
-            <button class="gps-vidrio rb-volver" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
-            <h2>Emergencia</h2>
+            <button class="gps-vidrio rb-volver" id="back" aria-label="${t('Volver')}">${raw(icon('back', 20))}</button>
+            <h2>${t('Emergencia')}</h2>
           </div>
 
           <div class="rb-scroll rb-scroll-libre">
             <div class="rb-reflejo rb-sos-caja">
-              <button class="rb-sos" id="call-911"><small>Tocá para llamar</small>911</button>
+              <button class="rb-sos" id="call-911"><small>${t('Tocá para llamar')}</small>911</button>
             </div>
 
-            <span class="rb-etiqueta">Mis contactos${loading || !puede().contactos ? '' : ` · ${contacts.length} de 3`}</span>
+            <span class="rb-etiqueta">${loading || !puede().contactos ? t('Mis contactos') : t('Mis contactos · {n} de 3', { n: contacts.length })}</span>
 
             <div class="gps-vidrio rb-lista">
-              ${loading ? raw('<p class="hint rb-fila">Buscando tus contactos…</p>') : raw(`
+              ${loading ? raw(`<p class="hint rb-fila">${t('Buscando tus contactos…')}</p>`) : raw(`
                 ${contacts.length ? contacts.map((c, i) => `
                   <div class="rb-fila rb-contacto">
                     <button class="rb-contacto-llamar" data-llamar="${escapeHtml(c.phone)}" type="button">
@@ -489,11 +497,10 @@ function emergencyView(host, { go }) {
                       <span class="rb-llamar">${teja('tel', 'var(--ok)', { chica: true })}</span>
                     </button>
                     <button class="rb-quitar" data-borrar="${c.id}" type="button"
-                            aria-label="Borrar a ${escapeHtml(c.name)}">${icon('close', 16)}</button>
+                            aria-label="${t('Borrar a {nombre}', { nombre: escapeHtml(c.name) })}">${icon('close', 16)}</button>
                   </div>`).join('') : `
                   <p class="hint rb-fila">
-                    Todavía no cargaste ninguno. Poné hasta tres personas a las que
-                    quieras poder llamar de un toque.
+                    ${t('Todavía no cargaste ninguno. Poné hasta tres personas a las que quieras poder llamar de un toque.')}
                   </p>`}
               `)}
 
@@ -501,45 +508,45 @@ function emergencyView(host, { go }) {
                 ${adding ? `
                   <div class="stack rb-alta">
                     <div class="field">
-                      <label for="c-name">Nombre</label>
-                      <input class="input" id="c-name" placeholder="Mi vieja"
+                      <label for="c-name">${t('Nombre')}</label>
+                      <input class="input" id="c-name" placeholder="${t('Mi vieja')}"
                              autocomplete="off" maxlength="80">
                     </div>
 
                     <div class="field">
-                      <label for="c-phone">Teléfono</label>
+                      <label for="c-phone">${t('Teléfono')}</label>
                       <input class="input" id="c-phone" placeholder="11 4567-8900"
                              inputmode="tel" autocomplete="off" maxlength="40">
                       <p class="hint">
-                        Como lo tengas anotado. Los espacios y guiones no molestan.
+                        ${t('Como lo tengas anotado. Los espacios y guiones no molestan.')}
                       </p>
                     </div>
 
-                    <button class="gps-btn-uno" id="c-save">Guardar</button>
-                    <button class="gps-btn-dos" id="c-cancel">Cancelar</button>
+                    <button class="gps-btn-uno" id="c-save">${t('Guardar')}</button>
+                    <button class="gps-btn-dos" id="c-cancel">${t('Cancelar')}</button>
                   </div>` : `
                   ${canPickContact ? `
                     <button class="rb-fila" id="c-agenda">
                       ${teja('agenda', NEON.indigo, { chica: true })}
-                      <span class="rb-fila-txt"><b class="rb-celeste">Elegir de la agenda</b></span>
+                      <span class="rb-fila-txt"><b class="rb-celeste">${t('Elegir de la agenda')}</b></span>
                       ${icon('chevron', 18)}
                     </button>` : ''}
                   <button class="rb-fila" id="c-manual">
                     ${teja('lapiz', NEON.cian, { chica: true })}
-                    <span class="rb-fila-txt"><b class="rb-celeste">Escribirlo a mano</b></span>
+                    <span class="rb-fila-txt"><b class="rb-celeste">${t('Escribirlo a mano')}</b></span>
                     ${icon('chevron', 18)}
                   </button>`}
               `)}
 
               ${lleno ? raw(`
                 <p class="hint rb-fila">
-                  Llegaste a los tres. Borrá uno si querés cambiarlo.
+                  ${t('Llegaste a los tres. Borrá uno si querés cambiarlo.')}
                 </p>`) : ''}
             </div>
 
             <div class="gps-vidrio rb-pronto">
-              <span class="rb-pronto-chapa">Pronto</span>
-              <span>Compartir el viaje en tiempo real por WhatsApp</span>
+              <span class="rb-pronto-chapa">${t('Pronto')}</span>
+              <span>${t('Compartir el viaje en tiempo real por WhatsApp')}</span>
             </div>
           </div>
         </div>
@@ -612,7 +619,7 @@ function emergencyView(host, { go }) {
 
       if (!elegido) return;
 
-      await withBusy(button, 'Guardando', () => alta(elegido.name, elegido.phone));
+      await withBusy(button, t('Guardando'), () => alta(elegido.name, elegido.phone));
     } catch (error) {
       toastError(error.message);
     }
@@ -622,7 +629,7 @@ function emergencyView(host, { go }) {
     const name = q(host, '#c-name')?.value ?? '';
     const phone = q(host, '#c-phone')?.value ?? '';
 
-    await withBusy(button, 'Guardando', () => alta(name, phone));
+    await withBusy(button, t('Guardando'), () => alta(name, phone));
   }
 
   async function alta(name, phone) {
@@ -636,7 +643,7 @@ function emergencyView(host, { go }) {
       // "Guardaste a X" y no "X quedó guardado": el nombre lo escribe el usuario
       // y puede ser de cualquier genero — "Mi vieja quedo guardado" se lee mal.
       // Esta forma no concuerda con el nombre, asi que no puede fallar.
-      toastOk(`Guardaste a ${guardado.name}.`);
+      toastOk(t('Guardaste a {nombre}.', { nombre: guardado.name }));
     } catch (error) {
       // El servidor valida con las mismas reglas del dominio, asi que su mensaje
       // ya viene escrito para mostrarse. No se duplica la validacion aca.
@@ -650,9 +657,9 @@ function emergencyView(host, { go }) {
     // askConfirm y no confirm(): el WebView de Android no dibuja los dialogos de
     // JavaScript y confirm() devuelve false sin mostrar nada. Ver AD-28.
     const seguro = await askConfirm({
-      title: 'Borrar contacto',
-      message: `¿Sacamos a ${contacto?.name ?? 'este contacto'} de tus contactos de emergencia?`,
-      confirmLabel: 'Borrar',
+      title: t('Borrar contacto'),
+      message: t('¿Sacamos a {nombre} de tus contactos de emergencia?', { nombre: contacto?.name ?? t('este contacto') }),
+      confirmLabel: t('Borrar'),
       danger: true
     });
 
@@ -677,17 +684,17 @@ function settingsView(host, { go }) {
 
   host.innerHTML = html`
     <div class="topbar">
-      <button class="fab" id="back" aria-label="Volver">${raw(icon('back', 20))}</button>
-      <h2>Configuración</h2>
+      <button class="fab" id="back" aria-label="${t('Volver')}">${raw(icon('back', 20))}</button>
+      <h2>${t('Configuración')}</h2>
     </div>
     <div class="scroll">
       <button class="fila" id="cfg-idioma">
         ${raw(icono('idioma', 32))}
         <div class="grow">
-          <b>Idioma</b>
-          <span class="sub">Los otros tres están en camino</span>
+          <b>${t('Idioma')}</b>
+          <span class="sub">${t('Inglés y guaraní están en camino')}</span>
         </div>
-        <span class="pill pill-brand">Español</span>
+        <span class="pill pill-brand">${nombreDelIdioma(idioma())}</span>
         ${raw(icon('chevron', 18))}
       </button>
 
@@ -695,8 +702,8 @@ function settingsView(host, { go }) {
       <button class="fila" id="cfg-bloqueados">
         ${icono('bloqueados', 32)}
         <div class="grow">
-          <b>Bloqueados</b>
-          <span class="sub">Los camioneros que bloqueaste</span>
+          <b>${t('Bloqueados')}</b>
+          <span class="sub">${t('Los camioneros que bloqueaste')}</span>
         </div>
         ${icon('chevron', 18)}
       </button>` : '')}
@@ -704,8 +711,8 @@ function settingsView(host, { go }) {
       <button class="fila" id="cfg-fuentes">
         ${raw(icono('fuentes', 32))}
         <div class="grow">
-          <b>De dónde salen los datos</b>
-          <span class="sub">La Ley 2148, OpenStreetMap y lo que la app no sabe</span>
+          <b>${t('De dónde salen los datos')}</b>
+          <span class="sub">${t('La Ley 2148, OpenStreetMap y lo que la app no sabe')}</span>
         </div>
         ${raw(icon('chevron', 18))}
       </button>
@@ -719,9 +726,8 @@ function settingsView(host, { go }) {
     // la puerta volviera a aparecer.
     '#cfg-fuentes': () => go('fuentes'),
 
-    // La misma pantalla del paso 2 de la entrada. Hoy solo se puede elegir
-    // español, y esa es justamente la razon de mostrarla: que se vea que el
-    // lugar existe y que los otros tres estan en camino.
+    // La misma pantalla del paso 2 de la entrada: español o portugués, y los
+    // otros dos en camino (spec del portugués, 26/11/2026).
     '#cfg-idioma': () => go('idioma'),
 
     // Con "?": el invitado no tiene la fila.
@@ -798,6 +804,17 @@ async function loadActiveTrip() {
 }
 
 /**
+ * Vuelve a pedir el viaje abierto (al cambiar de idioma), sin dejarlo sin ruta: si el servidor
+ * devuelve el mismo viaje sin ruta, se queda la que estaba en memoria.
+ */
+async function retomarViajeAbierto() {
+  const antes = { trip: state.activeTrip, route: state.activeRoute };
+  await loadActiveTrip();
+  const ruta = conservarRuta(antes, { trip: state.activeTrip, route: state.activeRoute });
+  if (ruta !== state.activeRoute) setState({ activeRoute: ruta });
+}
+
+/**
  * Arranque.
  *
  * Primero se resuelve la plataforma, porque hasta no saber la URL del backend no
@@ -811,9 +828,9 @@ async function loadActiveTrip() {
     root.innerHTML = html`
       <div class="center-note">
         <div class="stack-sm">
-          <b>No se pudo contactar al servidor</b>
-          <p class="hint">${reason ?? 'La aplicación no recibió la dirección del backend.'}</p>
-          <p class="hint">Cerrá la aplicación y volvé a abrirla.</p>
+          <b>${t('No se pudo contactar al servidor')}</b>
+          <p class="hint">${reason ?? t('La aplicación no recibió la dirección del backend.')}</p>
+          <p class="hint">${t('Cerrá la aplicación y volvé a abrirla.')}</p>
         </div>
       </div>
     `;
@@ -824,4 +841,10 @@ async function loadActiveTrip() {
 
   await boot();
   mount();
+
+  // En portugues, sin voz en portugues la cascara calla: se dice una vez, con cómo instalarla, y se deja
+  // leer con tiempo (platform.js, avisarSinVoz). Recién ahora: antes, el panel nativo de "Conectando…"
+  // tapa la web y el aviso de una sola vez se gastaría sin que nadie lo vea. Lo que la cáscara avisó
+  // antes quedó pendiente y sale acá.
+  alFaltarLaVoz((mensaje) => toast(mensaje, 'info', 14_000));
 })();

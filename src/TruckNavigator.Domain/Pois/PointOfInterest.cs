@@ -125,6 +125,13 @@ public sealed class PointOfInterest
 
     public string? Description { get; set; }
 
+    /// <summary>
+    /// La descripcion en portugues de Brasil, solo para los lugares del dataset (la escribio el proyecto).
+    /// Lo que aporta la comunidad no la tiene: lo escribio una persona y no se traduce. La API la manda en
+    /// <c>description</c> si el pedido es en portugues, y si falta cae al español.
+    /// </summary>
+    public string? DescriptionPt { get; set; }
+
     /// <summary>Servicios declarados: playa cubierta, balanza, grua, etc.</summary>
     public IReadOnlyList<string> Services { get; set; } = [];
 

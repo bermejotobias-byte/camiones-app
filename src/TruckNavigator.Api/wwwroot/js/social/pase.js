@@ -18,6 +18,7 @@
  */
 
 import { escapeHtml } from '../ui.js';
+import { t, localeIntl } from '../i18n.js';
 import { CAMIONES_3D, fotoDeCamion, tipoDeCamion } from '../rebranding.js';
 
 /**
@@ -134,7 +135,7 @@ export function iniciales(nombre) {
   return (letras || '?').toUpperCase();
 }
 
-const numero = (n) => Number(n ?? 0).toLocaleString('es-AR');
+const numero = (n) => Number(n ?? 0).toLocaleString(localeIntl());
 
 const variables = (color) =>
   `--pase-cinta1:${color.cinta1};--pase-cinta2:${color.cinta2};--pase-fondo:${color.fondo};`
@@ -153,11 +154,11 @@ export function pase(perfil) {
 
   const color = colorDelPase(perfil.alias);
   const e = escapeHtml;
-  const camion = perfil.camion?.nombre ? perfil.camion.nombre : 'Sin camión';
+  const camion = perfil.camion?.nombre ? perfil.camion.nombre : t('Sin camión');
 
   // La patente es SOLO del dueño. La de otro no se dibuja aunque llegue.
   const patente = perfil.esVos
-    ? `<span class="pase-mono" aria-label="Patente">${e(perfil.camion?.patente || '—')}</span>`
+    ? `<span class="pase-mono" aria-label="${t('Patente')}">${e(perfil.camion?.patente || '—')}</span>`
     : '';
 
   // La vitrina del dorso (rebranding del 19/11/2026): el camión que exhibís, en 3D sobre su
@@ -168,17 +169,17 @@ export function pase(perfil) {
     ? `<span class="pase-dorso-tipo"><i></i>${foto.nombre}</span>
        <img class="pase-dorso-foto pase-dorso-${tipoDeCamion(perfil.camion)}" src="${foto.imagen}" alt="" decoding="async">`
     : `<img class="pase-dorso-foto pase-dorso-silueta" src="${CAMIONES_3D.liviano.imagen}" alt="" decoding="async">
-       ${perfil.esVos ? '<span class="pase-dorso-falta">Elegí tu camión en<br>Datos de la cuenta</span>' : ''}`;
+       ${perfil.esVos ? `<span class="pase-dorso-falta">${t('Elegí tu camión en<br>Datos de la cuenta')}</span>` : ''}`;
 
   const barras = barrasDelNumero(perfil.numeroDeSocio)
     .map((b) => `<i class="pase-barra${b.oscuro ? '' : ' es-hueco'}" style="width:${b.w}px"></i>`)
     .join('');
 
   const cifras = [
-    [perfil.siguiendo, 'SIGUE'],
-    [perfil.seguidores, 'SEGUIDORES'],
-    [perfil.viajes, 'VIAJES'],
-    [perfil.logros, 'LOGROS']
+    [perfil.siguiendo, t('SIGUE')],
+    [perfil.seguidores, t('SEGUIDORES')],
+    [perfil.viajes, t('VIAJES')],
+    [perfil.logros, t('LOGROS')]
   ].map(([v, etiqueta]) => `<div class="pase-dorso-cifra"><b>${numero(v)}</b><span>${etiqueta}</span></div>`).join('');
 
   return `
@@ -186,20 +187,20 @@ export function pase(perfil) {
       <div class="pase-cinta"></div>
       <div class="pase-colgado">
         <div class="pase-mosqueton"></div>
-        <button type="button" class="pase-tarjeta" aria-label="Dar vuelta el pase">
+        <button type="button" class="pase-tarjeta" aria-label="${t('Dar vuelta el pase')}">
           <div class="pase-giro">
             <div class="pase-cara pase-frente">
               <div class="pase-ranura"></div>
-              <p class="pase-titulo">PASE DE CAMIONERO</p>
+              <p class="pase-titulo">${t('PASE DE CAMIONERO')}</p>
               <div class="pase-foto"><span class="pase-inicial">${e(iniciales(perfil.nombreAMostrar))}</span></div>
               <div class="pase-datos">
                 <b class="pase-nombre">${e(perfil.nombreAMostrar)}</b>
                 <span class="pase-nivel"><span class="pase-nivel-numero">${e(perfil.nivel)}</span>${e(perfil.nivelNombre)}</span>
-                <span class="pase-usuario">@${e(perfil.alias)} · desde ${e(perfil.desde)}</span>
+                <span class="pase-usuario">${t('@{alias} · desde {anio}', { alias: e(perfil.alias), anio: e(perfil.desde) })}</span>
               </div>
               <div class="pase-pie">
                 <span class="pase-barras" aria-hidden="true">${barras}</span>
-                <span class="pase-numero">N.º ${e(perfil.numeroDeSocio)}</span>
+                <span class="pase-numero">${t('N.º {numero}', { numero: e(perfil.numeroDeSocio) })}</span>
               </div>
             </div>
             <div class="pase-cara pase-dorso" style="--camion:${foto?.color ?? '#5f7486'}">
@@ -207,13 +208,13 @@ export function pase(perfil) {
               <div class="pase-dorso-vitrina">${vitrina}</div>
               <div class="pase-dorso-camion"><b>${e(camion)}</b>${patente}</div>
               <div class="pase-dorso-cifras">${cifras}</div>
-              <div class="pase-dorso-km"><span>Kilómetros</span><b>${numero(perfil.kilometros)}</b></div>
+              <div class="pase-dorso-km"><span>${t('Kilómetros')}</span><b>${numero(perfil.kilometros)}</b></div>
               <p class="pase-mrz" aria-hidden="true">${e(lineaTipoPasaporte(perfil))}</p>
             </div>
           </div>
         </button>
       </div>
-      <p class="pase-pista"><span class="pase-pista-frente">Tocá el pase para darlo vuelta</span><span class="pase-pista-dorso">Tocalo otra vez para ver el frente</span></p>
+      <p class="pase-pista"><span class="pase-pista-frente">${t('Tocá el pase para darlo vuelta')}</span><span class="pase-pista-dorso">${t('Tocalo otra vez para ver el frente')}</span></p>
     </div>`;
 }
 
@@ -227,11 +228,11 @@ function paseSinAlias(perfil) {
         <div class="pase-mosqueton"></div>
         <div class="pase-cara pase-frente">
           <div class="pase-ranura"></div>
-          <p class="pase-titulo">PASE DE CAMIONERO</p>
+          <p class="pase-titulo">${t('PASE DE CAMIONERO')}</p>
           <div class="pase-foto"><span class="pase-inicial">${escapeHtml(iniciales(perfil?.nombreAMostrar))}</span></div>
           <div class="pase-datos">
-            <p class="pase-falta">Elegí tu alias para que te encuentren</p>
-            <button type="button" class="pase-elegir" data-accion="elegir-alias">Elegir alias</button>
+            <p class="pase-falta">${t('Elegí tu alias para que te encuentren')}</p>
+            <button type="button" class="pase-elegir" data-accion="elegir-alias">${t('Elegir alias')}</button>
           </div>
         </div>
       </div>

@@ -1,3 +1,5 @@
+using TruckNavigator.Domain.Textos;
+
 namespace TruckNavigator.Domain.Pois;
 
 /// <summary>
@@ -26,6 +28,12 @@ public static class PoiContribution
 
     public const int NameMinLength = 3;
     public const int NameMaxLength = 80;
+
+    /// <summary>Los textos con valores, como plantilla para el traductor de la API.</summary>
+    public const string PlantillaLargoDelNombre = "El nombre tiene que tener entre {min} y {max} caracteres.";
+
+    /// <summary>La fuente de un lugar aportado. Queda guardada en la base: se traduce al leerla.</summary>
+    public const string PlantillaFuente = "Aporte de la comunidad ({fecha})";
 
     /// <summary>
     /// Huso de la Ciudad de Buenos Aires, fijo porque Argentina no aplica horario de
@@ -56,7 +64,7 @@ public static class PoiContribution
         if (cleanName.Length < NameMinLength || cleanName.Length > NameMaxLength)
         {
             throw new ArgumentException(
-                $"El nombre tiene que tener entre {NameMinLength} y {NameMaxLength} caracteres.",
+                TextoConValores.De(PlantillaLargoDelNombre, ("min", NameMinLength.ToString()), ("max", NameMaxLength.ToString())).ToString(),
                 nameof(name));
         }
 
@@ -79,7 +87,7 @@ public static class PoiContribution
             Address = Clean(address),
             Description = Clean(description),
             Services = [],
-            Source = $"Aporte de la comunidad ({local:dd/MM/yyyy})",
+            Source = TextoConValores.De(PlantillaFuente, ("fecha", local.ToString("dd/MM/yyyy"))).ToString(),
             SourceRetrievedOn = DateOnly.FromDateTime(local.DateTime),
             VerificationLevel = VerificationLevel.NotConfirmed,
             SuitabilityEvidenceKind = SuitabilityEvidenceKind.None,

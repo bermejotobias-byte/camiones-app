@@ -152,6 +152,37 @@ public class SesionDeCascaraTests
         Assert.Equal($"{Base}/api/chat/abc/mensajes", api.Pedidos[2].Url);
     }
 
+    [Fact]
+    public async Task Manda_el_idioma_que_le_paso_la_web_tambien_al_renovar()
+    {
+        // Sin Accept-Language el servidor contesta en español: el aviso de la notificacion saldria asi.
+        var idiomas = new List<string>();
+        var api = new ApiFalsa(pedido =>
+        {
+            idiomas.Add(pedido.Headers.AcceptLanguage.ToString());
+            return pedido switch
+            {
+                { RequestUri.AbsolutePath: "/api/auth/refresh" } =>
+                    Respuesta(HttpStatusCode.OK, """{"accessToken":"nuevo","refreshToken":"r2"}"""),
+                _ when Bearer(pedido) == "viejo" => Respuesta(HttpStatusCode.Unauthorized),
+                _ => Respuesta(HttpStatusCode.OK, "{}")
+            };
+        });
+
+        var idioma = "pt";
+        var sesion = new SesionDeCascara(new HttpClient(api), new AlmacenEnMemoria(), () => Base, () => TextosDeCascara.Cabecera(idioma));
+        await sesion.GuardarAsync("""{"accessToken":"viejo","refreshToken":"r1"}""");
+
+        await sesion.PedirAsync(HttpMethod.Get, "/api/chat/abc/aviso");
+        Assert.Equal(["pt-BR", "pt-BR", "pt-BR"], idiomas);
+
+        // En español, como siempre: sin cabecera. El idioma se lee en cada pedido, no al construir.
+        idioma = "es";
+        idiomas.Clear();
+        await sesion.PedirAsync(HttpMethod.Get, "/api/chat/abc/aviso");
+        Assert.Equal([""], idiomas);
+    }
+
     /* ------------------------------------------------------------------ ayudas */
 
     private static SesionDeCascara Sesion(ApiFalsa api, AlmacenEnMemoria almacen) =>

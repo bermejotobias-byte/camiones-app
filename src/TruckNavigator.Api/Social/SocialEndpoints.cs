@@ -228,6 +228,9 @@ public static class SocialEndpoints
         // que mide el limite de tasa (RateLimitPlan).
         app.MapGet("/u/{numero:long}", async (long numero, HttpContext http, PerfilSocialReader perfiles, CancellationToken ct) =>
         {
+            // Sale en el idioma del navegador que la abre (AD-71): una cache adelante tiene que saberlo.
+            http.Response.Headers.Vary = "Accept-Language";
+
             if (await perfiles.LeerPorNumeroAsync(numero, ct) is not { } perfil)
             {
                 return Results.Content(PaginaPublica.NoExiste(), Html, statusCode: StatusCodes.Status404NotFound);

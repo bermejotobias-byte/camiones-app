@@ -14,6 +14,8 @@ using TruckNavigator.Infrastructure.Juegos;
 using TruckNavigator.Infrastructure.Pois;
 using TruckNavigator.Infrastructure.Reports;
 
+using TruckNavigator.Api.Idioma;
+
 namespace TruckNavigator.Api.Contracts;
 
 public sealed record TruckProfileDto(
@@ -47,7 +49,9 @@ public sealed record TruckProfileDto(
 {
     public static TruckProfileDto From(TruckProfile truck) => new(
         truck.Id,
-        truck.Name,
+        // El nombre de una plantilla del catalogo es del servidor y va en el idioma del pedido; el de un
+        // camion propio lo escribio su dueño y no se toca.
+        truck.NombreVisible(),
         truck.GrossWeightKg,
         truck.HeightMeters,
         truck.WidthMeters,
@@ -225,6 +229,11 @@ public sealed record CommunityDto(
 /// dice o no se indico camion. Lo calcula el servidor a proposito, para que el cliente
 /// no tenga que reimplementar la regla.
 /// </param>
+/// <param name="Description">
+/// Una sola, en el idioma del pedido: la portuguesa del dataset si el pedido es en portugues y la
+/// hay, y si no la de siempre. Sin cabecera, byte a byte lo que lee la app instalada. Lo que aporto
+/// la comunidad no tiene portuguesa y viaja tal cual.
+/// </param>
 /// <param name="Community">
 /// Lo que la comunidad dice, aparte de lo verificado. Nunca falta: un lugar sin
 /// votos trae ceros y el sello "NoVotesYet".
@@ -266,7 +275,7 @@ public sealed record PoiDto(
         poi.Phone,
         poi.Website,
         poi.OpeningHours,
-        poi.Description,
+        Traductor.PedidoEnPortugues && !string.IsNullOrWhiteSpace(poi.DescriptionPt) ? poi.DescriptionPt : poi.Description,
         poi.Services,
         poi.SuitableForLightTruck,
         poi.SuitableForHeavyTruck,
@@ -526,7 +535,7 @@ public sealed record DriverProfileDto(
         profile.AvatarId,
         profile.Nationality,
         profile.ActiveTruckId,
-        activeTruck?.Name,
+        activeTruck?.NombreVisible(),
         activeTruck?.VehicleType,
         profile.BirthDate,
         user.Email,

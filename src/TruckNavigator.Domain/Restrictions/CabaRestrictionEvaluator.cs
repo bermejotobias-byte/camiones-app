@@ -1,4 +1,5 @@
 using System.Globalization;
+using TruckNavigator.Domain.Textos;
 using TruckNavigator.Domain.Trucks;
 
 namespace TruckNavigator.Domain.Restrictions;
@@ -21,6 +22,30 @@ namespace TruckNavigator.Domain.Restrictions;
 /// </remarks>
 public sealed class CabaRestrictionEvaluator : IRestrictionEvaluator
 {
+    // Los textos de los hallazgos. Son plantillas con nombre y no $"…" porque el traductor de la API
+    // las busca por aca (idioma, 26/11/2026); armadas dan exactamente el texto de siempre.
+
+    public const string PlantillaPeso = "Peso maxima {limite} t; el vehiculo declara {camion} t.";
+
+    public const string PlantillaPesoConExcepcion =
+        "Peso maxima {limite} t; el vehiculo declara {camion} t. Rige con excepcion declarada ({excepcion}).";
+
+    public const string PlantillaAltura = "Altura maxima {limite} m; el vehiculo declara {camion} m.";
+
+    public const string PlantillaAncho = "Ancho maxima {limite} m; el vehiculo declara {camion} m.";
+
+    public const string PlantillaLongitud = "Longitud maxima {limite} m; el vehiculo declara {camion} m.";
+
+    /// <summary>La cita de un limite fisico: la etiqueta de OSM con su valor.</summary>
+    public const string PlantillaReferenciaOsm = "OpenStreetMap, etiqueta {etiqueta}={limite}";
+
+    public const string TextoCamionesProhibidos = "Circulacion de camiones prohibida en este tramo.";
+
+    public const string ReferenciaCamionesProhibidos = "OpenStreetMap, etiqueta hgv=no";
+
+    /// <summary>El dato del tramo prohibido. El tramo sin nombre queda "tramo sin nombre": la web lo filtra asi.</summary>
+    public const string PlantillaDatoCamionesProhibidos = "OSM hgv=no en {tramo}";
+
     public RestrictionVerdict Evaluate(
         RoadSegmentAttributes segment,
         TruckProfile truck,
@@ -44,15 +69,15 @@ public sealed class CabaRestrictionEvaluator : IRestrictionEvaluator
                 requiresAccessException = true;
                 findings.Add(PhysicalLimit(
                     RestrictionKind.MaxWeight, "maxweight", "t",
-                    maxWeight, truck.GrossWeightTons, "Peso",
-                    $" Rige con excepcion declarada ({segment.MaxWeightExcept})."));
+                    maxWeight, truck.GrossWeightTons, PlantillaPesoConExcepcion,
+                    segment.MaxWeightExcept));
             }
             else
             {
                 isAllowed = false;
                 findings.Add(PhysicalLimit(
                     RestrictionKind.MaxWeight, "maxweight", "t",
-                    maxWeight, truck.GrossWeightTons, "Peso"));
+                    maxWeight, truck.GrossWeightTons, PlantillaPeso));
             }
         }
 
@@ -61,7 +86,7 @@ public sealed class CabaRestrictionEvaluator : IRestrictionEvaluator
             isAllowed = false;
             findings.Add(PhysicalLimit(
                 RestrictionKind.MaxHeight, "maxheight", "m",
-                maxHeight, truck.HeightMeters, "Altura"));
+                maxHeight, truck.HeightMeters, PlantillaAltura));
         }
 
         if (segment.MaxWidthMeters is { } maxWidth && truck.WidthMeters > maxWidth)
@@ -69,7 +94,7 @@ public sealed class CabaRestrictionEvaluator : IRestrictionEvaluator
             isAllowed = false;
             findings.Add(PhysicalLimit(
                 RestrictionKind.MaxWidth, "maxwidth", "m",
-                maxWidth, truck.WidthMeters, "Ancho"));
+                maxWidth, truck.WidthMeters, PlantillaAncho));
         }
 
         if (segment.MaxLengthMeters is { } maxLength && truck.TotalLengthMeters > maxLength)
@@ -77,7 +102,7 @@ public sealed class CabaRestrictionEvaluator : IRestrictionEvaluator
             isAllowed = false;
             findings.Add(PhysicalLimit(
                 RestrictionKind.MaxLength, "maxlength", "m",
-                maxLength, truck.TotalLengthMeters, "Longitud"));
+                maxLength, truck.TotalLengthMeters, PlantillaLongitud));
         }
 
         // --- Prohibicion explicita de camiones (fuente: OSM) ---
@@ -87,13 +112,13 @@ public sealed class CabaRestrictionEvaluator : IRestrictionEvaluator
             isAllowed = false;
             findings.Add(new RestrictionFinding(
                 RestrictionKind.HgvProhibited,
-                "Circulacion de camiones prohibida en este tramo.",
+                TextoCamionesProhibidos,
                 LimitValue: null,
                 Unit: null,
                 RuleSource: RestrictionSourceType.Osm,
-                RuleReference: "OpenStreetMap, etiqueta hgv=no",
+                RuleReference: ReferenciaCamionesProhibidos,
                 DataSource: RestrictionSourceType.Osm,
-                DataReference: $"OSM hgv=no en {segment.DisplayName}"));
+                DataReference: TextoConValores.De(PlantillaDatoCamionesProhibidos, ("tramo", segment.DisplayName)).ToString()));
         }
 
         // --- Red de Transito Pesado (fuente de la regla: normativa CABA) ---
@@ -147,20 +172,21 @@ public sealed class CabaRestrictionEvaluator : IRestrictionEvaluator
         string unit,
         double limit,
         double truckValue,
-        string label,
-        string suffix = "")
+        string plantilla,
+        string? excepcion = null)
     {
         var limitText = Format(limit);
         var truckText = Format(truckValue);
 
         return new RestrictionFinding(
             kind,
-            $"{label} maxima {limitText} {unit}; el vehiculo declara {truckText} {unit}.{suffix}",
+            TextoConValores.De(plantilla, ("limite", limitText), ("camion", truckText), ("excepcion", excepcion ?? string.Empty)).ToString(),
             limit,
             unit,
             RuleSource: RestrictionSourceType.Osm,
-            RuleReference: $"OpenStreetMap, etiqueta {osmTag}={limitText}",
+            RuleReference: TextoConValores.De(PlantillaReferenciaOsm, ("etiqueta", osmTag), ("limite", limitText)).ToString(),
             DataSource: RestrictionSourceType.Osm,
+            // Etiqueta y valor de OSM: se leen igual en cualquier idioma.
             DataReference: $"OSM {osmTag}={limitText}");
     }
 

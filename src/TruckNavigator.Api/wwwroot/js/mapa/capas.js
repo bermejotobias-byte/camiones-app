@@ -13,14 +13,23 @@
 import { calcomania, dibujo } from './piezas.js';
 import { CATEGORIAS } from './buscar.js';
 import { escapeHtml } from '../ui.js';
+import { t, tn, clave } from '../i18n.js';
 
-/** Las capas de datos para el camion, en el orden de la grilla. */
+/**
+ * Las capas de datos para el camion, en el orden de la grilla. El nombre y la nota son getters
+ * sobre la clave: el catálogo se arma al cargar y se lee en el idioma del momento.
+ */
+const capa = (datos, nombre, nota = null) => Object.defineProperties(datos, {
+  nombre: { get: () => t(nombre), enumerable: true },
+  ...(nota ? { nota: { get: () => t(nota), enumerable: true } } : {})
+});
+
 export const CAPAS_DEL_CAMION = [
-  { id: 'galibo', calcomania: 'galiboOk', nombre: 'Gálibos' },
-  { id: 'paso', calcomania: 'paso', nombre: 'Pasos a nivel', nota: 'sólo en viaje' },
-  { id: 'radar', calcomania: 'radar', nombre: 'Radares' },
-  { id: 'zona', calcomania: 'zona', nombre: 'Zonas peligrosas', nota: 'comunidad' },
-  { id: 'reporte', calcomania: 'reporte', nombre: 'Reportes', nota: 'comunidad' }
+  capa({ id: 'galibo', calcomania: 'galiboOk' }, clave('Gálibos')),
+  capa({ id: 'paso', calcomania: 'paso' }, clave('Pasos a nivel'), clave('sólo en viaje')),
+  capa({ id: 'radar', calcomania: 'radar' }, clave('Radares')),
+  capa({ id: 'zona', calcomania: 'zona' }, clave('Zonas peligrosas'), clave('comunidad')),
+  capa({ id: 'reporte', calcomania: 'reporte' }, clave('Reportes'), clave('comunidad'))
 ];
 
 /**
@@ -48,13 +57,13 @@ export function capasActivas(prefs = {}) {
 
 /** Lo que dice el interruptor de "solo aptos". */
 export function textoDeSoloAptos({ camion, ocultos }) {
-  if (!camion) return { titulo: 'Sólo aptos para tu camión', sub: 'Elegí un camión para filtrar' };
+  if (!camion) return { titulo: t('Sólo aptos para tu camión'), sub: t('Elegí un camión para filtrar') };
 
-  const titulo = `Sólo aptos para ${camion.name}`;
+  const titulo = t('Sólo aptos para {camion}', { camion: camion.name });
 
-  if (ocultos === null || ocultos === undefined) return { titulo, sub: 'Lo que la fuente o la comunidad no confirman, no se muestra' };
-  if (ocultos === 0) return { titulo, sub: 'No oculta ninguno de los que se ven' };
-  return { titulo, sub: `Oculta ${ocultos} ${ocultos === 1 ? 'lugar' : 'lugares'} sin dato` };
+  if (ocultos === null || ocultos === undefined) return { titulo, sub: t('Lo que la fuente o la comunidad no confirman, no se muestra') };
+  if (ocultos === 0) return { titulo, sub: t('No oculta ninguno de los que se ven') };
+  return { titulo, sub: tn('Oculta {n} lugar sin dato', 'Oculta {n} lugares sin dato', ocultos) };
 }
 
 const cuadro = (accion, id, calco, nombre, activo, nota = '') => `
@@ -77,16 +86,16 @@ export function hojaCapas({ capas, categorias = [], soloAptos = false, camion = 
   return `
   <div class="gps-manija"></div>
   <div class="gps-capas-titulo">
-    <b>¿En qué te ayudo?</b>
-    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 16, 2.4)}</button>
+    <b>${t('¿En qué te ayudo?')}</b>
+    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="${t('Cerrar')}">${dibujo('cerrar', 16, 2.4)}</button>
   </div>
-  <p class="gps-capas-seccion">Para tu camión<small>${prendidas} de ${CAPAS_DEL_CAMION.length}</small></p>
+  <p class="gps-capas-seccion">${t('Para tu camión')}<small>${prendidas} de ${CAPAS_DEL_CAMION.length}</small></p>
   <div class="gps-cuadros">
     ${CAPAS_DEL_CAMION.map((c) => cuadro('capa', c.id, c.calcomania, c.nombre, !!capas[c.id], c.nota)).join('')}
   </div>
-  <p class="gps-capas-nota">Radares, pasos a nivel y zonas: sólo en CABA.</p>
+  <p class="gps-capas-nota">${t('Radares, pasos a nivel y zonas: sólo en CABA.')}</p>
   <div class="gps-sep"></div>
-  <p class="gps-capas-seccion">Lugares<small>${lugares} de ${CATEGORIAS.length}</small></p>
+  <p class="gps-capas-seccion">${t('Lugares')}<small>${lugares} de ${CATEGORIAS.length}</small></p>
   <div class="gps-cuadros">
     ${CATEGORIAS.map((c) => cuadro('categoria', c.id, c.calcomania, c.nombre, activas.has(c.id))).join('')}
   </div>
@@ -96,6 +105,6 @@ export function hojaCapas({ capas, categorias = [], soloAptos = false, camion = 
     <i class="gps-interruptor-perilla${soloAptos ? ' is-on' : ''}"></i>
   </button>
   <div class="gps-acciones">
-    <button type="button" class="gps-btn-dos celeste" data-accion="aportar">${dibujo('pinMas', 22, 2.2)}<span>Aportar un lugar</span></button>
+    <button type="button" class="gps-btn-dos celeste" data-accion="aportar">${dibujo('pinMas', 22, 2.2)}<span>${t('Aportar un lugar')}</span></button>
   </div>`;
 }

@@ -14,6 +14,11 @@
     Shell.NavBarIsVisible="False"
     BackgroundColor="#0d1418">
 
+    <!--
+        Los textos de aca son el español de siempre; en portugues los pone el codigo
+        (PonerTextosNativos, con el idioma guardado de la cascara). Si se cambia uno,
+        cambiar tambien su T("…") en AppPage.xaml.cs y su entrada en TextosDeCascara.
+    -->
     <Grid>
 
         <HybridWebView
@@ -50,6 +55,7 @@
                 <VerticalStackLayout x:Name="ServerSetup" IsVisible="False" Spacing="12">
 
                     <Label
+                        x:Name="ServerLabel"
                         Text="Dirección del servidor"
                         TextColor="#6f8794"
                         FontSize="12"
@@ -64,6 +70,7 @@
                         BackgroundColor="#1e2b33" />
 
                     <Button
+                        x:Name="RetryButton"
                         Text="Reintentar"
                         Clicked="OnRetry"
                         BackgroundColor="#35b8e8"
@@ -77,6 +84,7 @@
                         la original, y la app queda inutilizable.
                     -->
                     <Button
+                        x:Name="FactoryButton"
                         Text="Usar la dirección de fábrica"
                         Clicked="OnUseFactoryUrl"
                         BackgroundColor="Transparent"
@@ -86,6 +94,7 @@
                         HeightRequest="46" />
 
                     <Label
+                        x:Name="ServerHelp"
                         TextColor="#6f8794"
                         FontSize="12.5"
                         LineHeight="1.35"

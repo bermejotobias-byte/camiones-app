@@ -15,6 +15,7 @@
 import { abreviarCalle } from './viaje.js';
 import { calcomania, chip, dibujo } from './piezas.js';
 import { escapeHtml } from '../ui.js';
+import { t, tn, clave } from '../i18n.js';
 
 /* ---------------------------------------------------------------------------
    Las opciones que devuelve el servidor
@@ -102,7 +103,7 @@ export function porDonde(instrucciones, desde = 0) {
 
   if (principales.length === 0) return '';
 
-  return 'Por ' + orden.filter((n) => principales.includes(n)).map(abreviarCalle).join('; ');
+  return t('Por {calles}', { calles: orden.filter((n) => principales.includes(n)).map(abreviarCalle).join('; ') });
 }
 
 /* ---------------------------------------------------------------------------
@@ -128,14 +129,14 @@ export const fueraDeCaba = (route) => (route.enCaba ?? 'toda') !== 'toda';
 
 export function porLaRed(route) {
   const enCaba = route.enCaba ?? 'toda';
-  if (enCaba === 'nada') return 'por rutas';
-  return enCaba === 'parte' ? 'por la Red y rutas' : 'por la Red';
+  if (enCaba === 'nada') return t('por rutas');
+  return enCaba === 'parte' ? t('por la Red y rutas') : t('por la Red');
 }
 
 /** La linea fija de Detalles: sin ella, la ruta parece prometer mas de lo que sabe. */
 export function avisoFueraDeCaba(route) {
   return fueraDeCaba(route)
-    ? 'Fuera de CABA sólo conocemos los puentes bajos que alguien declaró: mirá la señalización.'
+    ? t('Fuera de CABA sólo conocemos los puentes bajos que alguien declaró: mirá la señalización.')
     : null;
 }
 
@@ -155,15 +156,19 @@ export function textoDeEstado(route, esRecomendada) {
   // "Toda" al lado de un chip con siete tramos locales se contradice: el porcentaje se
   // redondea para arriba y los tramos pueden ser pocos kilometros en mil.
   if (share >= 99.5) {
-    if (metros <= 0) return `Toda ${por}`;
-    return `Casi toda ${por}, ${metrosLegibles(metros)} ${fueraDeCaba(route) ? 'locales' : 'fuera'}`;
+    if (metros <= 0) return t('Toda {por}', { por });
+    const distancia = metrosLegibles(metros);
+    return fueraDeCaba(route)
+      ? t('Casi toda {por}, {distancia} locales', { por, distancia })
+      : t('Casi toda {por}, {distancia} fuera', { por, distancia });
   }
 
-  if (esRecomendada) return `Mejor ruta, ${Math.round(share)}% ${por}`;
+  if (esRecomendada) return t('Mejor ruta, {p}% {por}', { p: Math.round(share), por });
 
   if (metros <= 0) return `${Math.round(share)}% ${por}`;
 
-  return `${fueraDeCaba(route) ? 'Deja las rutas' : 'Sale de la Red'} ${metrosLegibles(metros)}`;
+  const distancia = metrosLegibles(metros);
+  return fueraDeCaba(route) ? t('Deja las rutas {distancia}', { distancia }) : t('Sale de la Red {distancia}', { distancia });
 }
 
 /**
@@ -177,21 +182,20 @@ export function textoDeEstado(route, esRecomendada) {
 export function chipsDeRuta(alerts, route) {
   const chips = [];
   const cuantos = (tipo) => alerts.filter((a) => a.tipo === tipo).length;
-  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
-  if ((route.accessLegs ?? []).length) chips.push({ color: COLOR_CHIP.red, texto: fueraDeCaba(route) ? 'Tramo local' : 'Fuera de la Red' });
+  if ((route.accessLegs ?? []).length) chips.push({ color: COLOR_CHIP.red, texto: fueraDeCaba(route) ? t('Tramo local') : t('Fuera de la Red') });
 
   const radares = cuantos('radar');
-  if (radares) chips.push({ color: COLOR_CHIP.radar, texto: plural(radares, 'radar', 'radares') });
+  if (radares) chips.push({ color: COLOR_CHIP.radar, texto: tn('{n} radar', '{n} radares', radares) });
 
   const galibos = alerts.filter((a) => a.tipo === 'galibo');
   if (galibos.length) {
     const masBajo = Math.min(...galibos.map((g) => g.metres));
-    chips.push({ color: COLOR_CHIP.galibo, texto: `Gálibo ${masBajo.toFixed(2).replace('.', ',')} · pasás` });
+    chips.push({ color: COLOR_CHIP.galibo, texto: t('Gálibo {altura} · pasás', { altura: masBajo.toFixed(2).replace('.', ',') }) });
   }
 
   const pasos = cuantos('paso');
-  if (pasos) chips.push({ color: COLOR_CHIP.paso, texto: plural(pasos, 'paso a nivel', 'pasos a nivel') });
+  if (pasos) chips.push({ color: COLOR_CHIP.paso, texto: tn('{n} paso a nivel', '{n} pasos a nivel', pasos) });
 
   return chips;
 }
@@ -215,7 +219,7 @@ export function porcentajeEnRed(route) {
 /** La barra dibujada; el porcentaje se recorta a 0–100 y lo que no es numero vale 0. */
 export function barraDeLaRedMarkup(porcentaje) {
   const p = Number.isFinite(porcentaje) ? Math.min(100, Math.max(0, Math.round(porcentaje))) : 0;
-  return `<div class="gps-barra-red" style="--p: ${p}%" role="img" aria-label="${p} % por la Red"></div>`;
+  return `<div class="gps-barra-red" style="--p: ${p}%" role="img" aria-label="${escapeHtml(t('{p} % por la Red', { p }))}"></div>`;
 }
 
 /* ---------------------------------------------------------------------------
@@ -236,10 +240,10 @@ export function tarjetaDeRutaMarkup({ tiempo, km, por, datos = '', red = 0, eleg
   const p = Number.isFinite(red) ? Math.round(Math.min(100, Math.max(0, red))) : 0;
   return `
   <button type="button" class="gps-tarjeta-ruta${elegida ? ' elegida' : ''}" ${datos}>
-    <span class="gps-ruta-cabeza"><b>${escapeHtml(tiempo)}</b><span>${escapeHtml(km ?? '')}</span>${elegida ? '<em class="gps-tag">Tu ruta</em>' : ''}</span>
+    <span class="gps-ruta-cabeza"><b>${escapeHtml(tiempo)}</b><span>${escapeHtml(km ?? '')}</span>${elegida ? `<em class="gps-tag">${t('Tu ruta')}</em>` : ''}</span>
     ${por ? `<span class="gps-ruta-por">${escapeHtml(por)}</span>` : ''}
     ${barraDeLaRedMarkup(p)}
-    <span class="gps-barra-tx"><span class="gps-ruta-estado"><b>${p} %</b> por la Red</span></span>
+    <span class="gps-barra-tx"><span class="gps-ruta-estado"><b>${p} %</b> ${t('por la Red')}</span></span>
     ${chips.length ? `<span class="gps-ruta-chips">${chips.map((c) => chip(c.color, c.texto)).join('')}</span>` : ''}
   </button>`;
 }
@@ -264,7 +268,7 @@ const toneladasDe = (camion) => (camion.grossWeightKg / 1000).toFixed(1).replace
 
 /** "El Rayo · 40 t": la pildora que flota sobre la tira de mapa. */
 export function textoDelCamion(camion) {
-  if (!camion) return 'Elegí un camión';
+  if (!camion) return t('Elegí un camión');
   return `${camion.name} · ${toneladasDe(camion)} t`;
 }
 
@@ -277,7 +281,7 @@ export function textoDelCamion(camion) {
  * queda el peso solo.
  */
 export function medidasDelCamion(camion) {
-  if (!camion) return 'Elegí un camión';
+  if (!camion) return t('Elegí un camión');
 
   const alto = Number.parseFloat(camion.heightMeters);
   return Number.isFinite(alto) && alto > 0
@@ -294,12 +298,12 @@ export function medidasDelCamion(camion) {
  * @param {{origen: {label: string, actual?: boolean}|null, destino: {label: string}|null}} puntos
  */
 export function cabeceraDeRutas({ origen, destino }) {
-  const desde = origen?.actual ? 'Mi ubicación' : nombreCorto(origen?.label);
+  const desde = origen?.actual ? t('Mi ubicación') : nombreCorto(origen?.label);
   const hasta = nombreCorto(destino?.label);
 
   return `
   <div class="gps-cabecera">
-    <button type="button" class="gps-cabecera-volver" data-accion="volver" aria-label="Volver">${dibujo('atras', 22, 2.4)}</button>
+    <button type="button" class="gps-cabecera-volver" data-accion="volver" aria-label="${t('Volver')}">${dibujo('atras', 22, 2.4)}</button>
     <div class="gps-cabecera-titulo"><span>${escapeHtml(desde)}</span><i>→</i><span>${escapeHtml(hasta)}</span></div>
   </div>`;
 }
@@ -317,11 +321,12 @@ export function pildoraDelCamion(camion) {
  */
 function filaDeRuta({ tiempo, km, por = '', estado = '', chips = [], red = 0 }, indice, elegida) {
   const mejor = indice === 0;
-  const leyenda = mejor ? estado.replace(/^Mejor ruta, /, '') : estado;
+  const prefijo = `${t('Mejor ruta')}, `;
+  const leyenda = mejor && estado.startsWith(prefijo) ? estado.slice(prefijo.length) : estado;
 
   return `
   <button type="button" class="gps-ruta${elegida ? ' elegida' : ''}" data-accion="elegir" data-indice="${indice}">
-    <span class="gps-ruta-cabeza"><b>${escapeHtml(tiempo)}</b><span>${escapeHtml(km)}</span>${mejor ? '<em class="gps-tag">Mejor ruta</em>' : ''}</span>
+    <span class="gps-ruta-cabeza"><b>${escapeHtml(tiempo)}</b><span>${escapeHtml(km)}</span>${mejor ? `<em class="gps-tag">${t('Mejor ruta')}</em>` : ''}</span>
     ${por ? `<span class="gps-ruta-por">${escapeHtml(por)}</span>` : ''}
     ${barraDeLaRedMarkup(red)}
     <span class="gps-barra-tx">
@@ -341,10 +346,10 @@ function filaDeRuta({ tiempo, km, por = '', estado = '', chips = [], red = 0 }, 
 export function hojaRutas({ rutas = [], elegida = 0, camion = '' } = {}) {
   return `
   <div class="gps-manija angosta"></div>
-  <div class="gps-rutas-titulo"><b>Elegí la ruta</b>${camion}</div>
+  <div class="gps-rutas-titulo"><b>${t('Elegí la ruta')}</b>${camion}</div>
   <div class="gps-rutas">${rutas.map((r, i) => filaDeRuta(r, i, i === elegida)).join('')}</div>
   <div class="gps-acciones">
-    <button type="button" class="gps-btn-uno" id="gps-continuar" data-accion="detalles">Continuar</button>
+    <button type="button" class="gps-btn-uno" id="gps-continuar" data-accion="detalles">${t('Continuar')}</button>
   </div>`;
 }
 
@@ -359,7 +364,6 @@ export function hojaRutas({ rutas = [], elegida = 0, camion = '' } = {}) {
 
 const metrosEnM = (metros) => `${metros.toFixed(2).replace('.', ',')} m`;
 const kmDeRuta = (metros) => `km ${(metros / 1000).toFixed(1).replace('.', ',')}`;
-const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Las calles de los tramos fuera de la Red, una vez cada una y en orden. */
 function callesDeLosTramos(route) {
@@ -378,7 +382,7 @@ function callesDeLosTramos(route) {
 function listaCorta(nombres, max = 3) {
   const resto = nombres.length - max;
   const cabeza = nombres.slice(0, max).join(', ');
-  return resto > 0 ? `${cabeza} y ${resto} más` : cabeza;
+  return resto > 0 ? t('{lista} y {n} más', { lista: cabeza, n: resto }) : cabeza;
 }
 
 /**
@@ -390,12 +394,12 @@ function dondeCaen(avisos, max = 3) {
   const lugares = [...new Set(avisos.map((a) => (a.calle ? `${abreviarCalle(a.calle)} ${kmDeRuta(a.at)}` : kmDeRuta(a.at))))];
   const resto = lugares.length - max;
   const cabeza = lugares.slice(0, max).join(' · ');
-  return resto > 0 ? `${cabeza} y ${resto} más` : cabeza;
+  return resto > 0 ? t('{lista} y {n} más', { lista: cabeza, n: resto }) : cabeza;
 }
 
 const pasaElCamion = (camion, terminal = '.') => (camion?.heightMeters
-  ? `${camion.name} mide ${metrosEnM(camion.heightMeters)}: pasás${terminal}`
-  : `Pasás${terminal}`);
+  ? t('{camion} mide {altura}: pasás{fin}', { camion: camion.name, altura: metrosEnM(camion.heightMeters), fin: terminal })
+  : t('Pasás{fin}', { fin: terminal }));
 
 /**
  * Lo unico que importa de esta ruta, para la tarjeta del mono: salir de la
@@ -410,16 +414,16 @@ export function loQueImporta(route, alerts, camion) {
   if (tramos && fueraDeCaba(route)) {
     return {
       momento: 'alerta',
-      titulo: plural(tramos, 'tramo local', 'tramos locales'),
-      texto: `Son ${metrosLegibles(fueraDeLaRed(route))} de calles para llegar. Fuera de CABA no tenemos cargadas normas de tránsito pesado: respetá la señalización de cada ciudad.`
+      titulo: tn('{n} tramo local', '{n} tramos locales', tramos),
+      texto: t('Son {distancia} de calles para llegar. Fuera de CABA no tenemos cargadas normas de tránsito pesado: respetá la señalización de cada ciudad.', { distancia: metrosLegibles(fueraDeLaRed(route)) })
     };
   }
 
   if (tramos) {
     return {
       momento: 'alerta',
-      titulo: `Ojo: ${plural(tramos, 'tramo', 'tramos')} fuera de la Red`,
-      texto: `Son ${metrosLegibles(fueraDeLaRed(route))}. La norma admite salir de la Red sólo para llegar al destino y volver por el camino más corto.`
+      titulo: tn('Ojo: {n} tramo fuera de la Red', 'Ojo: {n} tramos fuera de la Red', tramos),
+      texto: t('Son {distancia}. La norma admite salir de la Red sólo para llegar al destino y volver por el camino más corto.', { distancia: metrosLegibles(fueraDeLaRed(route)) })
     };
   }
 
@@ -428,7 +432,9 @@ export function loQueImporta(route, alerts, camion) {
     const masBajo = metrosEnM(Math.min(...galibos.map((g) => g.metres)));
     return {
       momento: 'alerta',
-      titulo: galibos.length === 1 ? `Un gálibo de ${masBajo} en el camino` : `${galibos.length} gálibos en el camino, el más bajo de ${masBajo}`,
+      titulo: galibos.length === 1
+        ? t('Un gálibo de {altura} en el camino', { altura: masBajo })
+        : t('{n} gálibos en el camino, el más bajo de {altura}', { n: galibos.length, altura: masBajo }),
       texto: pasaElCamion(camion)
     };
   }
@@ -437,8 +443,8 @@ export function loQueImporta(route, alerts, camion) {
   if (radares) {
     return {
       momento: 'radar',
-      titulo: `${plural(radares, 'radar', 'radares')} en el camino`,
-      texto: 'Te aviso antes de cada uno. Manejá a la velocidad de la vía y listo.'
+      titulo: tn('{n} radar en el camino', '{n} radares en el camino', radares),
+      texto: t('Te aviso antes de cada uno. Manejá a la velocidad de la vía y listo.')
     };
   }
 
@@ -446,8 +452,8 @@ export function loQueImporta(route, alerts, camion) {
   if (pasos) {
     return {
       momento: 'alerta',
-      titulo: `${plural(pasos, 'paso a nivel', 'pasos a nivel')} en el camino`,
-      texto: 'Bajá la velocidad al cruzarlos: te aviso antes de cada uno.'
+      titulo: tn('{n} paso a nivel en el camino', '{n} pasos a nivel en el camino', pasos),
+      texto: t('Bajá la velocidad al cruzarlos: te aviso antes de cada uno.')
     };
   }
 
@@ -455,15 +461,15 @@ export function loQueImporta(route, alerts, camion) {
   if (fueraDeCaba(route)) {
     return {
       momento: 'ruta',
-      titulo: 'Sin avisos cargados',
-      texto: `Va toda ${porLaRed(route)}. Fuera de CABA no tenemos todos los avisos: mirá la señalización.`
+      titulo: t('Sin avisos cargados'),
+      texto: t('Va toda {por}. Fuera de CABA no tenemos todos los avisos: mirá la señalización.', { por: porLaRed(route) })
     };
   }
 
   return {
     momento: 'ruta',
-    titulo: 'Todo en orden',
-    texto: `Va toda ${porLaRed(route)} y no hay nada que avisar en el camino.`
+    titulo: t('Todo en orden'),
+    texto: t('Va toda {por} y no hay nada que avisar en el camino.', { por: porLaRed(route) })
   };
 }
 
@@ -481,14 +487,14 @@ export function filasDelCamino(route, alerts, camion) {
     const calles = callesDeLosTramos(route);
     filas.push({
       icono: 'red',
-      titulo: `${fueraDeCaba(route) ? 'Tramos locales' : 'Fuera de la Red'} · ${metrosLegibles(fueraDeLaRed(route))}`,
-      sub: calles.length ? listaCorta(calles) : 'Tramos sin nombre'
+      titulo: `${fueraDeCaba(route) ? t('Tramos locales') : t('Fuera de la Red')} · ${metrosLegibles(fueraDeLaRed(route))}`,
+      sub: calles.length ? listaCorta(calles) : t('Tramos sin nombre')
     });
   }
 
   const radares = alerts.filter((a) => a.tipo === 'radar');
   if (radares.length) {
-    filas.push({ icono: 'radar', titulo: `${plural(radares.length, 'radar', 'radares')} de velocidad`, sub: dondeCaen(radares) });
+    filas.push({ icono: 'radar', titulo: tn('{n} radar de velocidad', '{n} radares de velocidad', radares.length), sub: dondeCaen(radares) });
   }
 
   const galibos = alerts.filter((a) => a.tipo === 'galibo');
@@ -496,14 +502,14 @@ export function filasDelCamino(route, alerts, camion) {
     const masBajo = metrosEnM(Math.min(...galibos.map((g) => g.metres)));
     filas.push({
       icono: 'galiboOk',
-      titulo: galibos.length === 1 ? `1 gálibo · ${masBajo}` : `${galibos.length} gálibos · el más bajo ${masBajo}`,
+      titulo: tn('{n} gálibo · {altura}', '{n} gálibos · el más bajo {altura}', galibos.length, { altura: masBajo }),
       sub: pasaElCamion(camion, '')
     });
   }
 
   const pasos = alerts.filter((a) => a.tipo === 'paso');
   if (pasos.length) {
-    filas.push({ icono: 'paso', titulo: plural(pasos.length, 'paso a nivel', 'pasos a nivel'), sub: dondeCaen(pasos) });
+    filas.push({ icono: 'paso', titulo: tn('{n} paso a nivel', '{n} pasos a nivel', pasos.length), sub: dondeCaen(pasos) });
   }
 
   return filas;
@@ -512,20 +518,23 @@ export function filasDelCamino(route, alerts, camion) {
 /* Las fuentes de lo que no viene con su referencia en la ruta. Ver
    docs/data-sources.md; la de la Red la trae cada hallazgo del servidor. */
 const FUENTE_RED = {
-  titulo: 'Ley 2148, arts. 9.10.1 y 9.10.5 (mod. Ley 6.401/2020)',
-  sub: 'Red de Tránsito Pesado · transcripción comunitaria en OpenStreetMap (hgv=designated)'
+  titulo: clave('Ley 2148, arts. 9.10.1 y 9.10.5 (mod. Ley 6.401/2020)'),
+  sub: clave('Red de Tránsito Pesado · transcripción comunitaria en OpenStreetMap (hgv=designated)')
 };
 
 const FUENTE_RUTAS = {
-  titulo: 'Rutas nacionales y provinciales según OpenStreetMap. No es una norma.',
-  sub: 'OpenStreetMap, etiqueta highway'
+  titulo: clave('Rutas nacionales y provinciales según OpenStreetMap. No es una norma.'),
+  sub: clave('OpenStreetMap, etiqueta highway')
 };
 
 const FUENTES_DE_AVISOS = {
-  radar: { titulo: 'Radares: Buenos Aires Data', sub: 'Cámaras fijas de control vehicular, GCBA · CC-BY-2.5-AR' },
-  galibo: { titulo: 'Gálibos: OpenStreetMap', sub: 'Alturas máximas declaradas (maxheight) · ODbL' },
-  paso: { titulo: 'Pasos a nivel: OpenStreetMap', sub: 'Cruces ferroviarios (railway=level_crossing) · ODbL' }
+  radar: { titulo: clave('Radares: Buenos Aires Data'), sub: clave('Cámaras fijas de control vehicular, GCBA · CC-BY-2.5-AR') },
+  galibo: { titulo: clave('Gálibos: OpenStreetMap'), sub: clave('Alturas máximas declaradas (maxheight) · ODbL') },
+  paso: { titulo: clave('Pasos a nivel: OpenStreetMap'), sub: clave('Cruces ferroviarios (railway=level_crossing) · ODbL') }
 };
+
+/* Las fuentes fijas se traducen al mostrarlas, no al cargar el módulo. */
+const traducida = (fuente) => ({ titulo: t(fuente.titulo), sub: t(fuente.sub) });
 
 /**
  * Las fuentes de esta ruta: la norma y el dato de la Red —tal como los
@@ -550,11 +559,12 @@ export function fuentesDeLaRuta(route, alerts) {
   const enCaba = route.enCaba ?? 'toda';
   const yaEsta = (texto) => fuentes.some((f) => f.titulo.includes(texto));
 
-  if (enCaba !== 'nada' && !yaEsta('2148') && (enCaba === 'parte' || fuentes.length === 0)) fuentes.push(FUENTE_RED);
-  if (enCaba !== 'toda' && !yaEsta('No es una norma')) fuentes.push(FUENTE_RUTAS);
+  if (enCaba !== 'nada' && !yaEsta('2148') && (enCaba === 'parte' || fuentes.length === 0)) fuentes.push(traducida(FUENTE_RED));
+  // El hallazgo del servidor llega en el idioma del pedido: la frase se busca en el mismo.
+  if (enCaba !== 'toda' && !yaEsta(t('No es una norma'))) fuentes.push(traducida(FUENTE_RUTAS));
 
   for (const tipo of ['radar', 'galibo', 'paso']) {
-    if (alerts.some((a) => a.tipo === tipo)) fuentes.push(FUENTES_DE_AVISOS[tipo]);
+    if (alerts.some((a) => a.tipo === tipo)) fuentes.push(traducida(FUENTES_DE_AVISOS[tipo]));
   }
 
   return fuentes;
@@ -564,7 +574,7 @@ export function fuentesDeLaRuta(route, alerts) {
 export function cabeceraSimple(titulo) {
   return `
   <div class="gps-cabecera">
-    <button type="button" class="gps-cabecera-volver" data-accion="volver" aria-label="Volver">${dibujo('atras', 22, 2.4)}</button>
+    <button type="button" class="gps-cabecera-volver" data-accion="volver" aria-label="${t('Volver')}">${dibujo('atras', 22, 2.4)}</button>
     <div class="gps-cabecera-titulo"><span class="gps-cabecera-solo">${escapeHtml(titulo)}</span></div>
   </div>`;
 }
@@ -594,8 +604,8 @@ export function hojaDetalles({
   importa = null, camino = [], fuentes = []
 }) {
   const nada = aviso
-    ? { titulo: 'Sin avisos cargados', sub: 'Radares y pasos a nivel sólo los tenemos en CABA' }
-    : { titulo: 'Nada que avisar', sub: 'Ni radares, ni gálibos, ni pasos a nivel en el camino' };
+    ? { titulo: t('Sin avisos cargados'), sub: t('Radares y pasos a nivel sólo los tenemos en CABA') }
+    : { titulo: t('Nada que avisar'), sub: t('Ni radares, ni gálibos, ni pasos a nivel en el camino') };
 
   const fuente = (f) => escapeHtml(f.sub ? `${f.titulo} (${f.sub})` : f.titulo);
 
@@ -613,14 +623,14 @@ export function hojaDetalles({
     <p class="gps-barra-tx"><span class="gps-ruta-estado">${escapeHtml(red)}</span></p>
     ${importa ? `<p class="gps-det-importa"><b>${escapeHtml(importa.titulo)}</b>${importa.texto ? ` ${escapeHtml(importa.texto)}` : ''}</p>` : ''}
     <div class="gps-sep"></div>
-    <p class="gps-seccion">En el camino</p>
+    <p class="gps-seccion">${t('En el camino')}</p>
     ${(camino.length ? camino : [nada]).map(filaDeDetalle).join('')}
     ${aviso ? `<p class="gps-detalles-nota">${escapeHtml(aviso)}</p>` : ''}
     ${nota ? `<p class="gps-detalles-nota">${escapeHtml(nota)}</p>` : ''}
-    ${fuentes.length ? `<p class="gps-fuentes">Fuentes · ${fuentes.map(fuente).join(' · ')}</p>` : ''}
+    ${fuentes.length ? `<p class="gps-fuentes">${t('Fuentes')} · ${fuentes.map(fuente).join(' · ')}</p>` : ''}
   </div>
   <div class="gps-acciones">
-    <button type="button" class="gps-btn-dos" data-accion="volver">Volver</button>
-    <button type="button" class="gps-btn-uno" id="gps-arrancar" data-accion="arrancar">${dibujo('flecha', 21, 2.4)}Comenzar viaje</button>
+    <button type="button" class="gps-btn-dos" data-accion="volver">${t('Volver')}</button>
+    <button type="button" class="gps-btn-uno" id="gps-arrancar" data-accion="arrancar">${dibujo('flecha', 21, 2.4)}${t('Comenzar viaje')}</button>
   </div>`;
 }

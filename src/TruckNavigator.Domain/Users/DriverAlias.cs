@@ -1,3 +1,5 @@
+using TruckNavigator.Domain.Textos;
+
 namespace TruckNavigator.Domain.Users;
 
 /// <summary>
@@ -25,6 +27,11 @@ public static class DriverAlias
 
     public const int MaxLength = 20;
 
+    /// <summary>Los textos con numero, como plantilla: el traductor de la API los busca por aca.</summary>
+    public const string PlantillaMinimo = "El alias necesita al menos {n} caracteres.";
+
+    public const string PlantillaMaximo = "El alias no puede pasar de {n} caracteres.";
+
     /// <summary>
     /// Forma canonica usada para comparar. No es lo que se muestra: el usuario ve
     /// el alias tal como lo escribio.
@@ -47,12 +54,12 @@ public static class DriverAlias
 
         if (trimmed.Length < MinLength)
         {
-            return AliasValidation.Invalid($"El alias necesita al menos {MinLength} caracteres.");
+            return AliasValidation.Invalid(TextoConValores.De(PlantillaMinimo, ("n", MinLength.ToString())).ToString());
         }
 
         if (trimmed.Length > MaxLength)
         {
-            return AliasValidation.Invalid($"El alias no puede pasar de {MaxLength} caracteres.");
+            return AliasValidation.Invalid(TextoConValores.De(PlantillaMaximo, ("n", MaxLength.ToString())).ToString());
         }
 
         if (!char.IsAsciiLetter(trimmed[0]))

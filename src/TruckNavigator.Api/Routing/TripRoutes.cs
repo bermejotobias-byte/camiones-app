@@ -1,6 +1,8 @@
 using TruckNavigator.Domain.Restrictions;
 using TruckNavigator.Domain.Routing;
+using TruckNavigator.Domain.Textos;
 using TruckNavigator.Domain.Trucks;
+using TruckNavigator.Api.Idioma;
 
 namespace TruckNavigator.Api.Routing;
 
@@ -24,6 +26,11 @@ namespace TruckNavigator.Api.Routing;
 /// </remarks>
 public static class TripRoutes
 {
+    public const string SinRuta = "El motor no encontro una ruta por la que este camion pueda circular.";
+
+    /// <summary>El motivo es otro texto del servidor: el traductor lo traduce tambien; el nombre del camion, no.</summary>
+    public const string PlantillaTramoProhibido = "La unica ruta posible pasa por un tramo prohibido para {camion}: {motivo}";
+
     public static async Task<(TruckRoute? Route, string? Reason)> ForTripAsync(
         ITruckRouteCalculator calculator,
         TruckProfile truck,
@@ -54,9 +61,12 @@ public static class TripRoutes
         return (RouteOffer.Chosen(ofrecibles, routeIndex), null);
     }
 
-    /// <summary>Por que no hay ruta apta, en una frase para el usuario.</summary>
+    /// <summary>
+    /// Por que no hay ruta apta, en una frase para el usuario y ya en el idioma del pedido: reconocerla despues
+    /// por la plantilla cortaba en el primer ": ", y con un camion "Scania: R450" el motivo quedaba en español.
+    /// </summary>
     public static string Unofferable(TruckProfile truck, RestrictionFinding? motivo) =>
         motivo is null
-            ? "El motor no encontro una ruta por la que este camion pueda circular."
-            : $"La unica ruta posible pasa por un tramo prohibido para {truck.Name}: {motivo.Description}";
+            ? SinRuta
+            : Traductor.Texto(TextoConValores.De(PlantillaTramoProhibido, ("camion", truck.NombreVisible()), ("motivo", motivo.Description)));
 }

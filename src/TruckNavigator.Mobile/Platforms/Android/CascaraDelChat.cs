@@ -36,7 +36,9 @@ internal static class CascaraDelChat
     private static readonly Lazy<SesionDeCascara> sesion = new(() => new SesionDeCascara(
         new HttpClient { Timeout = TimeSpan.FromSeconds(15) },
         new AlmacenSeguro(),
-        () => TruckNavigatorApi.BaseUrl));
+        () => TruckNavigatorApi.BaseUrl,
+        // El idioma que paso la web: el aviso de la notificacion sale en ese idioma. En español, sin cabecera.
+        () => IdiomaDeCascara.Cabecera));
 
     /// <summary>La sesion que paso la web, para pedir el aviso, RESPONDER y MARCAR LEIDO.</summary>
     public static SesionDeCascara Sesion => sesion.Value;

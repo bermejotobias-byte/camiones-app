@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TruckNavigator.Api.Idioma;
 using TruckNavigator.Domain.Chat;
 using TruckNavigator.Infrastructure.Chat;
 using TruckNavigator.Infrastructure.Persistence;
@@ -165,7 +166,7 @@ public static class ChatEndpoints
                 return Results.Unauthorized();
             }
 
-            return await servicio.AvisoAsync(yo, id, ct) is { } aviso ? Results.Ok(aviso) : Results.NotFound();
+            return await servicio.AvisoAsync(yo, id, ct) is { } aviso ? Results.Ok(EnElIdioma(aviso)) : Results.NotFound();
         })
         .WithSummary("Lo que la cascara necesita para armar la notificacion. Sin nada que avisar, 404.");
     }
@@ -303,6 +304,16 @@ public static class ChatEndpoints
 
         return new MensajeNuevo(idDelTelefono, tipo, null, duracionMs, null, null, null, null, tipoDeArchivo, memoria.ToArray());
     }
+
+    /// <summary>
+    /// La vista del aviso en el idioma del pedido, decidido por el TIPO del ultimo mensaje: la de un audio, una
+    /// foto o una ubicacion la armo el servidor y se traduce; un texto o un saludo los escribio una persona y
+    /// van tal cual, aunque digan letra por letra "📍 Ubicación" (idioma, 26/11/2026).
+    /// </summary>
+    private static AvisoDeCharla EnElIdioma(AvisoDeCharla aviso) =>
+        aviso.TipoDelUltimo is TipoDeMensaje.Audio or TipoDeMensaje.Foto or TipoDeMensaje.Ubicacion
+            ? aviso with { Vista = Traductor.Texto(aviso.Vista) }
+            : aviso;
 
     private static Guid IdDelTelefono(Guid? id) =>
         id is { } valor && valor != Guid.Empty

@@ -6,6 +6,8 @@
  * declara con etiquetas de plantilla, y el resto son componentes sueltos.
  */
 
+import { t, clave, localeIntl } from './i18n.js';
+
 /** Escapa texto que viene de datos, para que no pueda inyectar marcado. */
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -152,7 +154,7 @@ export function toast(message, kind = 'info', ms = 4200) {
   toastHost.appendChild(node);
 
   setTimeout(() => {
-    node.style.transition = 'opacity .25s ease';
+    node.style.transition = 'opacity .25s ease'; /* no-traducir */
     node.style.opacity = '0';
     setTimeout(() => node.remove(), 260);
   }, ms);
@@ -233,8 +235,8 @@ export function askChoice({ title, message, options }) {
 export async function askConfirm({
   title,
   message,
-  confirmLabel = 'Aceptar',
-  cancelLabel = 'Cancelar',
+  confirmLabel = t('Aceptar'),
+  cancelLabel = t('Cancelar'),
   danger = false
 }) {
   const choice = await askChoice({
@@ -274,7 +276,7 @@ export function formatDuration(seconds) {
 export function formatDate(iso) {
   if (!iso) return '—';
 
-  return new Date(iso).toLocaleDateString('es-AR', {
+  return new Date(iso).toLocaleDateString(localeIntl(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric'
@@ -286,10 +288,11 @@ export function formatDate(iso) {
    precision que da un magnetometro de telefono tampoco seria honesto.
 ---------------------------------------------------------------------------- */
 
-const CARDINAL_SHORT = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+// Sólo el este cambia en portugués (`L`, de *leste*); los otros siete se escriben igual.
+const CARDINAL_SHORT = ['N', 'NE', clave('E'), 'SE', 'S', 'SO', 'O', 'NO'];
 const CARDINAL_LONG = [
-  'norte', 'noreste', 'este', 'sudeste',
-  'sur', 'sudoeste', 'oeste', 'noroeste'
+  clave('norte'), clave('noreste'), clave('este'), clave('sudeste'),
+  clave('sur'), clave('sudoeste'), clave('oeste'), clave('noroeste')
 ];
 
 const cardinalIndex = (degrees) =>
@@ -297,11 +300,11 @@ const cardinalIndex = (degrees) =>
 
 /** El punto cardinal abreviado de un rumbo: `NE`, `SO`. */
 export const cardinal = (degrees) =>
-  Number.isFinite(degrees) ? CARDINAL_SHORT[cardinalIndex(degrees)] : '—';
+  Number.isFinite(degrees) ? t(CARDINAL_SHORT[cardinalIndex(degrees)]) : '—';
 
-/** El punto cardinal escrito, para decirlo en una frase. */
+/** El punto cardinal escrito, para decirlo en una frase, en el idioma de la app. */
 export const cardinalName = (degrees) =>
-  Number.isFinite(degrees) ? CARDINAL_LONG[cardinalIndex(degrees)] : '';
+  Number.isFinite(degrees) ? t(CARDINAL_LONG[cardinalIndex(degrees)]) : '';
 
 /**
  * Hora de llegada estimada a partir de ahora, en 24 horas.
@@ -312,7 +315,7 @@ export const cardinalName = (degrees) =>
  */
 export function arrivalTime(seconds, now = Date.now()) {
   const at = new Date(now + seconds * 1000);
-  const hora = at.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const hora = at.toLocaleTimeString(localeIntl(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
   // Se cuentan dias de calendario: 23:50 + 40 minutos ya es mañana. Un viaje de
   // Misiones tarda 19 horas, y "llegás 16:02" a las 21 se lee como que ya paso.
@@ -322,7 +325,8 @@ export function arrivalTime(seconds, now = Date.now()) {
   );
 
   if (dias <= 0) return hora;
-  if (dias === 1) return `mañana ${hora}`;
+  // En portugués dice "amanhã", y la hoja del viaje lo parte igual (`partirLlegada`, mapa/viaje.js).
+  if (dias === 1) return `${t('mañana')} ${hora}`;
 
   const dia = String(at.getDate()).padStart(2, '0');
   const mes = String(at.getMonth() + 1).padStart(2, '0');
@@ -348,7 +352,7 @@ export function guard(fn) {
       await fn(...args);
     } catch (error) {
       console.error(error);
-      toastError(error.message || 'Algo salio mal.');
+      toastError(error.message || t('Algo salio mal.'));
     }
   };
 }

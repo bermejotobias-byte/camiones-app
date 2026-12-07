@@ -1,3 +1,5 @@
+using TruckNavigator.Domain.Textos;
+
 namespace TruckNavigator.Domain.Pois;
 
 /// <summary>
@@ -26,6 +28,13 @@ public static class PoiPromotion
     public const int Threshold = 5;
 
     private static readonly TimeSpan LocalOffset = TimeSpan.FromHours(-3);
+
+    /// <summary>
+    /// La evidencia de un lugar graduado. Queda guardada en la base: el traductor de la API la reconoce
+    /// al leerla, con el veredicto y el tipo de camion traducidos.
+    /// </summary>
+    public const string PlantillaEvidencia =
+        "Confirmado {veredicto} para {tipo} por {votos} camioneros de la comunidad ({fecha})";
 
     /// <summary>
     /// Aplica la graduacion si corresponde. Devuelve si cambio algo: quien llama
@@ -72,7 +81,12 @@ public static class PoiPromotion
 
         poi.SuitabilityEvidenceKind = SuitabilityEvidenceKind.Community;
         poi.SuitabilityEvidence =
-            $"Confirmado {(verdict ? "apto" : "no apto")} para {Name(field)} por {votes} camioneros de la comunidad ({local:dd/MM/yyyy})";
+            TextoConValores.De(
+                PlantillaEvidencia,
+                ("veredicto", verdict ? "apto" : "no apto"),
+                ("tipo", Name(field)),
+                ("votos", votes.ToString()),
+                ("fecha", local.ToString("dd/MM/yyyy"))).ToString();
 
         // Probable, nunca Confirmed: eso es de una fuente. Y si por algun motivo
         // ya estuviera mas arriba, no se lo baja.

@@ -88,7 +88,7 @@ discuten**, y dos de ellas achican el alcance de forma importante:
 | 1 | **El zócalo se ve en todas las pantallas menos en el GPS.** Tiene que haber forma de volver o cambiar de pantalla sin que el zócalo estorbe. *"El GPS es lo más serio y sobrio de la aplicación"* | Confirma la separación de dos intensidades: lo gamificado no entra al mapa |
 | 2 | **Los niveles conservan nombres del oficio**, y la escala tiene que reflejar los km reales de un camionero — *"hacen 1.000 km fácil"* | La escala del v3 (pasos de 1.000 km) es **demasiado chica**. Escala elegida abajo |
 | 3 | **La batería funciona sólo en trivias y juegos** | Queda cerrado: nunca toca GPS, navegación ni S.O.S. |
-| 4 | **La pantalla de idioma se presenta, pero la única opción por ahora es Español** | **El i18n deja de ser bloqueante.** Se construye la pantalla y la estructura; los otros tres idiomas quedan para después |
+| 4 | **La pantalla de idioma se presenta, pero la única opción por ahora es Español** | **El i18n deja de ser bloqueante.** Se construye la pantalla y la estructura; los otros tres idiomas quedan para después. **Desde el 26/11/2026 está también el portugués de Brasil** (todo menos los juegos, AD-71); inglés y guaraní siguen con *Pronto* |
 | 5 | **El invitado sólo usa el GPS y NO se registra nada en el servidor.** Sólo se le pregunta el camión para encasillarlo en la mejor ruta | **Desaparece la pregunta de migrar kilómetros.** No hay sesión anónima, ni viajes, ni datos del invitado: es local y efímero |
 
 Las decisiones 4 y 5 son las que más trabajo sacan de encima: entre las dos

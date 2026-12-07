@@ -20,13 +20,15 @@ public sealed class GraphHopperRouteCalculator(
     IOptions<GraphHopperOptions> options,
     ILogger<GraphHopperRouteCalculator> logger,
     IRouteBlockadeSource? blockades = null,
-    IPuentesLimitados? puentes = null) : ITruckRouteCalculator
+    IPuentesLimitados? puentes = null,
+    IIdiomaDeLasIndicaciones? idioma = null) : ITruckRouteCalculator
 {
     // Los cierres y galibos que la comunidad valido: entran como areas del custom
     // model en cada pedido (spec de reportes, 19/09/2026). Sin fuente —los tests
     // que arman el calculador a mano— no hay bloqueos, y el modelo es el de siempre.
     private readonly IRouteBlockadeSource _blockades = blockades ?? NoRouteBlockades.Instance;
     private readonly IPuentesLimitados _puentes = puentes ?? SinPuentesLimitados.Instance;
+    private readonly IIdiomaDeLasIndicaciones _idioma = idioma ?? IndicacionesEnEspanol.Instancia;
 
     private async Task<CustomModel> CustomModelForAsync(
         TruckProfile truck,
@@ -357,7 +359,7 @@ public sealed class GraphHopperRouteCalculator(
             ch_disable = true,
             points_encoded = false,
             instructions = true,
-            locale = "es",
+            locale = _idioma.Locale,
             details = RequestedDetails,
             custom_model = customModel
         };

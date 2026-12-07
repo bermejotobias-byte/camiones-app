@@ -1,4 +1,5 @@
 using TruckNavigator.Domain.Pois;
+using TruckNavigator.Domain.Textos;
 
 namespace TruckNavigator.Domain.Reports;
 
@@ -40,6 +41,9 @@ public static class ReportAbuseGuard
     /// <summary>Espera entre dos reportes de la misma cuenta.</summary>
     public static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(45);
 
+    /// <summary>El texto de la espera, como plantilla para el traductor de la API.</summary>
+    public const string PlantillaEspera = "Espera {n} segundos antes de reportar otra cosa.";
+
     /// <summary>Por debajo de esta reputacion la espera se duplica.</summary>
     public const int LowReputationBelow = 25;
 
@@ -69,7 +73,7 @@ public static class ReportAbuseGuard
             var wait = (int)Math.Ceiling((lastAt + cooldown - now).TotalSeconds);
 
             return new AbuseVerdict(false, wait, null,
-                $"Espera {wait} segundos antes de reportar otra cosa.");
+                TextoConValores.De(PlantillaEspera, ("n", wait.ToString())).ToString());
         }
 
         var lastHour = mine.Where(r => r.CreatedAt > now - TimeSpan.FromHours(1)).ToList();

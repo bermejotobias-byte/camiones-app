@@ -369,6 +369,21 @@ public sealed class SocialContractsTests : IAsyncLifetime
     /* ------------------------------------------------------ pagina publica */
 
     [Fact]
+    public async Task La_pagina_publica_dice_que_cambia_con_el_idioma()
+    {
+        // Sale en el idioma del navegador que la abre: una cache adelante tiene que saberlo, o le daria
+        // la pagina en portugues a un navegador argentino. Tambien la que no existe.
+        var otro = await _servidor.CamioneroAsync("vary_1");
+        var numero = await _servidor.NumeroDeAsync(otro);
+
+        foreach (var ruta in new[] { $"/u/{numero}", "/u/987654" })
+        {
+            using var r = await _servidor.Cliente(null).GetAsync(ruta);
+            Assert.Contains("Accept-Language", r.Headers.Vary);
+        }
+    }
+
+    [Fact]
     public async Task La_pagina_publica_escapa_el_alias()
     {
         // Un alias que el validador acepta, con guion bajo y numeros, y un camion cuyo nombre lo

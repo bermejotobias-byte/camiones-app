@@ -16,6 +16,7 @@ import { calcomania } from '../mapa/piezas.js';
 import { tipoDeReporte, etiquetaEdad, estadoDelPin } from '../mapa/reportes.js';
 import { mascota } from '../mascota.js';
 import { api } from '../api.js';
+import { t, tc } from '../i18n.js';
 import { hojaDeCuenta } from '../cuenta.js';
 
 /**
@@ -26,13 +27,13 @@ import { hojaDeCuenta } from '../cuenta.js';
  */
 export const GRADOS_DE_LA_LISTA = 0.02;
 
-/** Lo que dice cada estado, para que la fila no muestre un codigo. */
+/** Lo que dice cada estado, para que la fila no muestre un codigo. El texto es un getter: se traduce al leerlo. */
 const ESTADOS = {
-  rojo: { texto: 'Tu camión no pasa', clase: 'estado-rojo' },
-  fijo: { texto: 'Fijo', clase: 'estado-fijo' },
-  duda: { texto: 'En discusión', clase: 'estado-duda' },
-  confirmado: { texto: 'Confirmado', clase: 'estado-confirmado' },
-  nuevo: { texto: 'Sin confirmar', clase: 'estado-nuevo' }
+  rojo: { get texto() { return t('Tu camión no pasa'); }, clase: 'estado-rojo' },
+  fijo: { get texto() { return t('Fijo'); }, clase: 'estado-fijo' },
+  duda: { get texto() { return t('En discusión'); }, clase: 'estado-duda' },
+  confirmado: { get texto() { return t('Confirmado'); }, clase: 'estado-confirmado' },
+  nuevo: { get texto() { return t('Sin confirmar'); }, clase: 'estado-nuevo' }
 };
 
 /**
@@ -69,11 +70,11 @@ export function filasDeReportes(reportes, ahora = Date.now()) {
         id: r.id,
         tipo: tipoDeReporte(r.type),
         // La calle que guardo el reporte. Si no la tiene, NO se inventa una.
-        donde: r.street || 'Cerca de tu posición',
+        donde: r.street || t('Cerca de tu posición'),
         cuando: etiquetaEdad(r.createdAt, ahora, { fija: Boolean(r.fixed) }),
         estado,
         dice: ESTADOS[estado] ?? ESTADOS.nuevo,
-        quien: r.mine ? 'Vos' : (r.reportedBy?.alias ?? 'Alguien'),
+        quien: r.mine ? t('Vos') : (r.reportedBy?.alias ?? t('Alguien')),
         sePuedeCerrar: Boolean(r.mine)
       };
     });
@@ -83,14 +84,14 @@ export function filasDeReportes(reportes, ahora = Date.now()) {
 export function vacioDeLaLista(motivo) {
   if (motivo === 'sin-posicion') {
     return {
-      titulo: 'No sé dónde estás',
-      texto: 'Prendé la ubicación y te muestro lo que hay reportado cerca tuyo.'
+      titulo: t('No sé dónde estás'),
+      texto: t('Prendé la ubicación y te muestro lo que hay reportado cerca tuyo.')
     };
   }
 
   return {
-    titulo: 'Por acá no hay nada reportado',
-    texto: 'Si ves un control, un bache o una calle cerrada, contámelo desde el mapa.'
+    titulo: t('Por acá no hay nada reportado'),
+    texto: t('Si ves un control, un bache o una calle cerrada, contámelo desde el mapa.')
   };
 }
 
@@ -113,8 +114,8 @@ export function reportesView(host, { go, puede }) {
         <div class="luz luz-tenue"></div>
 
         <div class="topbar">
-          <button class="fab" id="volver" aria-label="Volver">${raw(icon('back', 20))}</button>
-          <h2>Reportes</h2>
+          <button class="fab" id="volver" aria-label="${t('Volver')}">${raw(icon('back', 20))}</button>
+          <h2>${t('Reportes')}</h2>
         </div>
 
         <div class="entrada-scroll">${raw(contenido)}</div>
@@ -133,7 +134,7 @@ export function reportesView(host, { go, puede }) {
         <span class="sub">${f.quien}</span>
       </div>
       <span class="pill ${f.dice.clase}">${f.dice.texto}</span>
-      ${f.sePuedeCerrar ? `<button class="enlace" data-cerrar="${f.id}">Cerrar</button>` : ''}
+      ${f.sePuedeCerrar ? `<button class="enlace" data-cerrar="${f.id}">${tc('aviso-propio', 'Cerrar')}</button>` : ''}
     </div>`;
 
   function pintar() {
@@ -191,7 +192,7 @@ export function reportesView(host, { go, puede }) {
   }
 
   async function traer() {
-    dibujar('<p class="hint">Buscando lo que hay cerca…</p>');
+    dibujar(`<p class="hint">${t('Buscando lo que hay cerca…')}</p>`);
 
     const fix = ultimaPosicion();
     const bbox = recuadroDeLaLista(fix, ultimoRecuadro());
@@ -213,8 +214,8 @@ export function reportesView(host, { go, puede }) {
       filas = filasDeReportes(crudos, Date.now());
       pintar();
     } catch (error) {
-      toastError(`No se pudieron traer los reportes: ${error.message}`);
-      dibujar('<p class="hint">No pude traerlos. Fijate si tenés conexión.</p>');
+      toastError(t('No se pudieron traer los reportes: {motivo}', { motivo: error.message }));
+      dibujar(`<p class="hint">${t('No pude traerlos. Fijate si tenés conexión.')}</p>`);
     }
   }
 

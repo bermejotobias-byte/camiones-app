@@ -12,12 +12,13 @@
  */
 
 import { escapeHtml as e } from '../ui.js';
+import { t, tn, tc, clave, idioma, localeIntl } from '../i18n.js';
 import { NEON, teja } from '../rebranding.js';
 import { insignia, PISTAS } from '../logros.js';
 import { colorDelPase, iniciales, pase } from './pase.js';
 import { insigniaDeLiga, METAL } from '../competir/insignias.js';
 
-const numero = (n) => Number(n ?? 0).toLocaleString('es-AR');
+const numero = (n) => Number(n ?? 0).toLocaleString(localeIntl());
 
 /* --- los dibujos del lienzo ------------------------------------------------------------------- */
 
@@ -51,18 +52,18 @@ const DIBUJO = {
  * 19/11/2026, boceto docs/diseno/prototipo-perfil-juegos/). El rojo y el verde quedan para lo suyo.
  */
 const FICHAS = [
-  { etiqueta: 'NIVEL', color: NEON.magenta, glifo: 'medalla', valor: (p) => e(p.nivelNombre) },
-  { etiqueta: 'KILÓMETROS', color: NEON.cian, glifo: 'velocimetro', valor: (p) => numero(p.kilometros) },
-  { etiqueta: 'EXP', color: NEON.violeta, glifo: 'rayo', valor: (p) => numero(p.exp) },
-  { etiqueta: 'VIAJES', color: NEON.aqua, glifo: 'bandera', valor: (p) => numero(p.viajes) }
+  { etiqueta: clave('NIVEL'), color: NEON.magenta, glifo: 'medalla', valor: (p) => e(p.nivelNombre) },
+  { etiqueta: clave('KILÓMETROS'), color: NEON.cian, glifo: 'velocimetro', valor: (p) => numero(p.kilometros) },
+  { etiqueta: /* no-traducir */ 'EXP', color: NEON.violeta, glifo: 'rayo', valor: (p) => numero(p.exp) },
+  { etiqueta: clave('VIAJES'), color: NEON.aqua, glifo: 'bandera', valor: (p) => numero(p.viajes) }
 ];
 
 /** Resumen: nivel, kilómetros, EXP y viajes, sin "Cursos" (spec §2). La EXP es la del libro general. */
 export const resumen = (perfil) => `
-  <p class="so-caps">Resumen</p>
+  <p class="so-caps">${t('Resumen')}</p>
   <div class="so-fichas">
     ${FICHAS.map((f) => `
-      <div class="so-ficha${String(f.valor(perfil)).length > 9 ? ' so-ficha-larga' : ''}" style="--ficha:${f.color}">${teja(f.glifo, f.color, { chica: true })}<div><span>${f.etiqueta}</span><b>${f.valor(perfil)}</b></div></div>`).join('')}
+      <div class="so-ficha${String(f.valor(perfil)).length > 9 ? ' so-ficha-larga' : ''}" style="--ficha:${f.color}">${teja(f.glifo, f.color, { chica: true })}<div><span>${t(f.etiqueta)}</span><b>${f.valor(perfil)}</b></div></div>`).join('')}
   </div>`;
 
 /** Las pistas de la app en el orden del lienzo. Las de la trivia no entran (spec §12 bis). */
@@ -84,8 +85,8 @@ const filaDeInsignias = (perfil) => `
 /** La cifra Siguiendo / Seguidores, que se toca para ver la lista. */
 const cifras = (perfil) => `
   <div class="so-cifras">
-    <button type="button" data-accion="siguiendo"><b>${numero(perfil.siguiendo)}</b><span>Siguiendo</span></button>
-    <button type="button" data-accion="seguidores"><b>${numero(perfil.seguidores)}</b><span>Seguidores</span></button>
+    <button type="button" data-accion="siguiendo"><b>${numero(perfil.siguiendo)}</b><span>${t('Siguiendo')}</span></button>
+    <button type="button" data-accion="seguidores"><b>${numero(perfil.seguidores)}</b><span>${t('Seguidores')}</span></button>
   </div>`;
 
 /** La cara chica de una fila: la inicial sobre el color del pase de ese alias. */
@@ -106,27 +107,27 @@ const cara = (alias, nombre, clase = 'so-cara') =>
  */
 export function tuPerfil(perfil, { amigos = [], sinRed = false, esperando = '' } = {}) {
   const conAlias = Boolean(perfil?.alias) && !sinRed;
-  const titulo = String(perfil?.nombreAMostrar ?? '').split(/\s+/)[0] || 'Mi perfil';
+  const titulo = String(perfil?.nombreAMostrar ?? '').split(/\s+/)[0] || t('Mi perfil');
 
   // Con alias pero sin lo social (sin red): no se muestran cifras en cero como si fueran
   // ciertas; se dice que no llegó y se deja reintentar.
   const aviso = sinRed && perfil?.alias ? `
     <div class="so-aviso">
-      <p>No llegaron tus seguidores ni tus amigos. Revisá la conexión.</p>
-      <button type="button" class="so-btn so-borde so-mini" data-accion="reintentar-social">Reintentar</button>
+      <p>${t('No llegaron tus seguidores ni tus amigos. Revisá la conexión.')}</p>
+      <button type="button" class="so-btn so-borde so-mini" data-accion="reintentar-social">${t('Reintentar')}</button>
     </div>` : '';
 
   const social = conAlias ? `
     ${cifras(perfil)}
     <div class="so-acciones">
-      <button type="button" class="so-btn so-borde-marca" data-accion="amigos">${DIBUJO.agregar}Agregar amigos</button>
-      <button type="button" class="so-btn so-borde so-btn-qr" data-accion="compartir" aria-label="Tu código QR">${DIBUJO.qr}</button>
+      <button type="button" class="so-btn so-borde-marca" data-accion="amigos">${DIBUJO.agregar}${t('Agregar amigos')}</button>
+      <button type="button" class="so-btn so-borde so-btn-qr" data-accion="compartir" aria-label="${t('Tu código QR')}">${DIBUJO.qr}</button>
     </div>` : '';
 
   const filaAmigos = conAlias ? `
     <div class="so-titulo-fila">
-      <p class="so-caps">Amigos · ${numero(perfil.amigos ?? amigos.length)}</p>
-      <button type="button" class="so-ver-todos" data-accion="siguiendo">VER TODOS</button>
+      <p class="so-caps">${t('Amigos · {n}', { n: numero(perfil.amigos ?? amigos.length) })}</p>
+      <button type="button" class="so-ver-todos" data-accion="siguiendo">${t('VER TODOS')}</button>
     </div>
     ${amigos.length ? `
       <div class="so-amigos">
@@ -135,11 +136,11 @@ export function tuPerfil(perfil, { amigos = [], sinRed = false, esperando = '' }
             ${cara(a.alias, a.nombreAMostrar, 'so-cara so-cara-grande')}
             <span>${e(a.nombreAMostrar)}</span>
           </button>`).join('')}
-      </div>` : '<p class="so-vacio">Todavía no tenés amigos en la app. Tocá AGREGAR AMIGOS para encontrarlos.</p>'}` : '';
+      </div>` : `<p class="so-vacio">${t('Todavía no tenés amigos en la app. Tocá AGREGAR AMIGOS para encontrarlos.')}</p>`}` : '';
 
   const logros = conAlias
-    ? `<button type="button" class="so-titulo-fila so-titulo-boton" data-accion="logros"><span class="so-caps">Logros</span>${DIBUJO.chevron}</button>`
-    : '<p class="so-caps">Logros</p>';
+    ? `<button type="button" class="so-titulo-fila so-titulo-boton" data-accion="logros"><span class="so-caps">${t('Logros')}</span>${DIBUJO.chevron}</button>`
+    : `<p class="so-caps">${t('Logros')}</p>`;
 
   return `
     <section class="social so-tuyo">
@@ -147,8 +148,8 @@ export function tuPerfil(perfil, { amigos = [], sinRed = false, esperando = '' }
       <div class="so-cabeza">
         <h2>${e(titulo)}</h2>
         <div class="so-cabeza-botones">
-          ${conAlias ? `<button type="button" class="so-fab" data-accion="compartir" aria-label="Compartir tu perfil">${DIBUJO.compartir}</button>` : ''}
-          <button type="button" class="so-fab" data-accion="configuracion" aria-label="Configuración">${DIBUJO.configuracion}</button>
+          ${conAlias ? `<button type="button" class="so-fab" data-accion="compartir" aria-label="${t('Compartir tu perfil')}">${DIBUJO.compartir}</button>` : ''}
+          <button type="button" class="so-fab" data-accion="configuracion" aria-label="${t('Configuración')}">${DIBUJO.configuracion}</button>
         </div>
       </div>
       ${pase(perfil)}
@@ -182,13 +183,13 @@ export function tuPerfil(perfil, { amigos = [], sinRed = false, esperando = '' }
 export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desafio = null, charla = null } = {}) {
   const alias = e(perfil.alias);
   const chip = perfil.loSeguis
-    ? `<span class="so-chip so-chip-amigos">${DIBUJO.tilde(11)}Amigos</span>`
-    : perfil.teSigue ? '<span class="so-chip so-chip-te-sigue">Te sigue</span>' : '';
+    ? `<span class="so-chip so-chip-amigos">${DIBUJO.tilde(11)}${t('Amigos')}</span>`
+    : perfil.teSigue ? `<span class="so-chip so-chip-te-sigue">${t('Te sigue')}</span>` : '';
 
   const espera = enviando ? ' disabled aria-busy="true"' : '';
   const boton = !puedeSeguir ? '' : perfil.loSeguis
-    ? `<button type="button" class="so-btn so-borde so-ancho" data-accion="dejar" data-alias="${alias}"${espera}>${DIBUJO.tilde(18, '#43c98b')}Siguiendo</button>`
-    : `<button type="button" class="so-btn so-celeste so-ancho" data-accion="seguir" data-alias="${alias}"${espera}>${DIBUJO.agregar}Seguir</button>`;
+    ? `<button type="button" class="so-btn so-borde so-ancho" data-accion="dejar" data-alias="${alias}"${espera}>${DIBUJO.tilde(18, '#43c98b')}${t('Siguiendo')}</button>`
+    : `<button type="button" class="so-btn so-celeste so-ancho" data-accion="seguir" data-alias="${alias}"${espera}>${DIBUJO.agregar}${t('Seguir')}</button>`;
 
   // Se desafía a cualquiera, lo sigas o no (decisión del usuario del 25/10/2026).
   const deDuelos = !desafio || !puedeSeguir ? '' : `${desafio.boton}${desafio.seccion}`;
@@ -200,16 +201,16 @@ export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desa
   const filaDeBotones = conversar ? `<div class="ch-par-botones">${boton}${conversar}</div>` : boton;
   const aparte = puedeSeguir ? charla?.aparte ?? '' : '';
   const pie = puedeSeguir
-    ? `<div class="ch-pie-ajeno"><button type="button" class="so-reportar" data-accion="reportar">${DIBUJO.bandera}REPORTAR USUARIO</button>${charla?.pie ?? ''}</div>`
+    ? `<div class="ch-pie-ajeno"><button type="button" class="so-reportar" data-accion="reportar">${DIBUJO.bandera}${t('REPORTAR USUARIO')}</button>${charla?.pie ?? ''}</div>`
     : '';
 
   return `
     <section class="social so-otro">
       <div class="so-luz"></div>
       <div class="so-cabeza">
-        <button type="button" class="so-fab" data-accion="volver" aria-label="Volver">${DIBUJO.volver}</button>
+        <button type="button" class="so-fab" data-accion="volver" aria-label="${t('Volver')}">${DIBUJO.volver}</button>
         <h2 class="so-oculto">${e(perfil.nombreAMostrar)}</h2>
-        <button type="button" class="so-fab" data-accion="compartir" aria-label="Compartir este perfil">${DIBUJO.compartir}</button>
+        <button type="button" class="so-fab" data-accion="compartir" aria-label="${t('Compartir este perfil')}">${DIBUJO.compartir}</button>
       </div>
       ${pase(perfil)}
       <div class="so-cuerpo">
@@ -219,7 +220,7 @@ export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desa
         ${aparte}
         ${deDuelos}
         ${resumen(perfil)}
-        <button type="button" class="so-titulo-fila so-titulo-boton" data-accion="logros"><span class="so-caps">Logros</span>${DIBUJO.chevron}</button>
+        <button type="button" class="so-titulo-fila so-titulo-boton" data-accion="logros"><span class="so-caps">${t('Logros')}</span>${DIBUJO.chevron}</button>
         ${filaDeInsignias(perfil)}
         ${pie}
       </div>
@@ -228,21 +229,24 @@ export function perfilAjeno(perfil, { puedeSeguir = true, enviando = false, desa
 
 /* --- los logros de otro ----------------------------------------------------------------------- */
 
-/** Los récords de los juegos, con el nombre y el color de su tarjeta en el lienzo. */
+/** Los récords de los juegos, con el nombre (los de los juegos quedan en español) y el color de su tarjeta en el lienzo. */
 export const RECORDS_DE_JUEGOS = [
-  { code: 'viborita', nombre: 'Camioncito', desde: '#4f8fe0', hasta: '#2a5fb0' },
-  { code: 'cruza', nombre: 'Cruzá, Mono', desde: '#35b8e8', hasta: '#1a6f9a' },
-  { code: 'trivia-racha', nombre: 'Racha en la trivia', desde: '#a97bf0', hasta: '#6d46c4' }
+  { code: 'viborita', nombre: /* no-traducir */ 'Camioncito', desde: '#4f8fe0', hasta: '#2a5fb0' },
+  { code: 'cruza', nombre: /* no-traducir */ 'Cruzá, Mono', desde: '#35b8e8', hasta: '#1a6f9a' },
+  { code: 'trivia-racha', nombre: clave('Racha en la trivia'), desde: '#a97bf0', hasta: '#6d46c4' }
 ];
 
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MESES = {
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+  pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+};
 
 /** "12 oct 2026", el día de Buenos Aires (UTC-3, sin horario de verano). */
 export function fechaCorta(iso) {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return '';
   const d = new Date(ms - 3 * 3_600_000);
-  return `${d.getUTCDate()} ${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${d.getUTCDate()} ${MESES[idioma()][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 /**
@@ -256,8 +260,8 @@ export function logrosAjenos(perfil) {
     return `
       <div class="so-record" style="--record-desde:${r.desde};--record-hasta:${r.hasta}">
         <b>${suyo ? numero(suyo.value) : '—'}</b>
-        <span>${r.nombre}</span>
-        <small>${suyo ? fechaCorta(suyo.achievedAt) : 'Sin récord todavía'}</small>
+        <span>${t(r.nombre)}</span>
+        <small>${suyo ? fechaCorta(suyo.achievedAt) : t('Sin récord todavía')}</small>
       </div>`;
   }).join('');
 
@@ -265,22 +269,22 @@ export function logrosAjenos(perfil) {
     <div class="so-logro">
       ${insignia(p.code, p.tiersReached, metaDe(p), { tamanio: 74 })}
       <b>${e(nombreDePista(p.code))}</b>
-      <span>${p.tiersReached} de ${p.totalTiers}</span>
+      <span>${t('{hechos} de {total}', { hechos: p.tiersReached, total: p.totalTiers })}</span>
     </div>`).join('');
 
-  const titulo = perfil.esVos ? 'Tus logros' : `Logros de ${perfil.nombreAMostrar}`;
+  const titulo = perfil.esVos ? t('Tus logros') : t('Logros de {nombre}', { nombre: perfil.nombreAMostrar });
 
   return `
     <section class="social so-logros">
       <div class="so-luz"></div>
       <div class="so-cabeza so-cabeza-izq">
-        <button type="button" class="so-fab" data-accion="volver" aria-label="Volver">${DIBUJO.volver}</button>
+        <button type="button" class="so-fab" data-accion="volver" aria-label="${t('Volver')}">${DIBUJO.volver}</button>
         <h2>${e(titulo)}</h2>
       </div>
       <div class="so-cuerpo">
-        <p class="so-caps">Récords</p>
+        <p class="so-caps">${t('Récords')}</p>
         <div class="so-records">${records}</div>
-        <p class="so-caps">Logros</p>
+        <p class="so-caps">${t('Logros')}</p>
         <div class="so-grilla">${logros}</div>
         ${ligasDe(perfil)}
       </div>
@@ -296,15 +300,15 @@ export function ligasDe(perfil) {
   const ligas = perfil?.ligas ?? [];
   if (!ligas.length) return '';
 
-  const veces = (n) => (n === 1 ? '1 vez' : `${numero(n)} veces`);
+  const veces = (n) => tn('{n} vez', '{n} veces', n, { n: numero(n) });
   const grupo = (juego, nombre) => {
     const celdas = [1, 2, 3].map((puesto) => {
       const l = ligas.find((x) => x.juego === juego && x.puesto === puesto) ?? { veces: 0 };
       return `
         <div class="so-logro so-liga">
           ${insigniaDeLiga(puesto, l.veces, { tamanio: 74 })}
-          <b>${METAL[puesto].nombre[0].toUpperCase()}${METAL[puesto].nombre.slice(1)}</b>
-          <span>${l.veces ? veces(l.veces) : 'Todavía no'}</span>
+          <b>${METAL[puesto].titulo}</b>
+          <span>${l.veces ? veces(l.veces) : t('Todavía no')}</span>
         </div>`;
     }).join('');
     return `
@@ -312,16 +316,16 @@ export function ligasDe(perfil) {
   };
 
   return `
-        <p class="so-caps">Ligas</p>
-        <div class="so-ligas">${grupo('trivia', 'Liga de la Trivia')}${grupo('donde', 'Liga de ¿Dónde estoy?')}</div>`;
+        <p class="so-caps">${t('Ligas')}</p>
+        <div class="so-ligas">${grupo('trivia', t('Liga de la Trivia'))}${grupo('donde', t('Liga de ¿Dónde estoy?'))}</div>`;
 }
 
 const NOMBRES_DE_PISTA = {
-  viajes: 'Viajes', kilometraje: 'Kilómetros', repartos: 'Repartos',
-  nocturnos: 'Nocturnos', lugares: 'Lugares', reportes: 'Reportes'
+  viajes: clave('Viajes'), kilometraje: clave('Kilómetros'), repartos: clave('Repartos'),
+  nocturnos: clave('Nocturnos'), lugares: clave('Lugares'), reportes: clave('Reportes')
 };
 
-const nombreDePista = (code) => NOMBRES_DE_PISTA[code] ?? code;
+const nombreDePista = (code) => (NOMBRES_DE_PISTA[code] ? t(NOMBRES_DE_PISTA[code]) : code);
 
 /* --- Siguiendo y Seguidores ------------------------------------------------------------------- */
 
@@ -340,14 +344,14 @@ export function listaDeSeguidos(pagina, { lado = 'siguiendo', duenio, yo = null,
     const alias = e(p.alias);
     const espera = enviando.has(p.alias) ? ' disabled aria-busy="true"' : '';
     const boton = p.alias === yo ? '' : p.loSeguis
-      ? `<button type="button" class="so-btn so-borde so-mini" data-accion="dejar" data-alias="${alias}"${espera}>Siguiendo</button>`
-      : `<button type="button" class="so-btn so-celeste so-mini" data-accion="seguir" data-alias="${alias}"${espera}>Seguir</button>`;
+      ? `<button type="button" class="so-btn so-borde so-mini" data-accion="dejar" data-alias="${alias}"${espera}>${t('Siguiendo')}</button>`
+      : `<button type="button" class="so-btn so-celeste so-mini" data-accion="seguir" data-alias="${alias}"${espera}>${t('Seguir')}</button>`;
 
     return `
       <div class="so-persona">
         <button type="button" class="so-persona-abrir" data-accion="abrir" data-alias="${alias}">
           ${cara(p.alias, p.nombreAMostrar, 'so-cara so-cara-lista')}
-          <span class="so-persona-texto"><b>${e(p.nombreAMostrar)}</b><span>Nivel ${e(p.nivel)} · ${e(p.nivelNombre)} · ${numero(p.kilometros)} km</span></span>
+          <span class="so-persona-texto"><b>${e(p.nombreAMostrar)}</b><span>${t('Nivel {nivel} · {nombre} · {km} km', { nivel: e(p.nivel), nombre: e(p.nivelNombre), km: numero(p.kilometros) })}</span></span>
         </button>
         ${boton}
       </div>`;
@@ -355,23 +359,23 @@ export function listaDeSeguidos(pagina, { lado = 'siguiendo', duenio, yo = null,
 
   const esTuya = Boolean(duenio?.esVos);
   const vacio = lado === 'siguiendo'
-    ? (esTuya ? 'Todavía no seguís a nadie.' : 'Todavía no sigue a nadie.')
-    : (esTuya ? 'Todavía no te sigue nadie.' : 'Todavía no lo sigue nadie.');
+    ? (esTuya ? t('Todavía no seguís a nadie.') : t('Todavía no sigue a nadie.'))
+    : (esTuya ? t('Todavía no te sigue nadie.') : t('Todavía no lo sigue nadie.'));
 
   const pie = cargando
-    ? '<p class="so-vacio">Cargando…</p>'
-    : pagina?.hayMas ? '<button type="button" class="so-btn so-borde so-mas" data-accion="mas">Ver más</button>' : '';
+    ? `<p class="so-vacio">${t('Cargando…')}</p>`
+    : pagina?.hayMas ? `<button type="button" class="so-btn so-borde so-mas" data-accion="mas">${t('Ver más')}</button>` : '';
 
   return `
     <section class="social so-seguidos">
       <div class="so-seguidos-cabeza">
         <div class="so-cabeza so-cabeza-izq">
-          <button type="button" class="so-fab so-fab-plano" data-accion="volver" aria-label="Volver">${DIBUJO.volver}</button>
+          <button type="button" class="so-fab so-fab-plano" data-accion="volver" aria-label="${t('Volver')}">${DIBUJO.volver}</button>
           <h2>${e(duenio?.nombreAMostrar ?? '')}</h2>
         </div>
         <div class="so-pestanas">
-          ${pestana('siguiendo', 'SIGUIENDO', duenio?.siguiendo)}
-          ${pestana('seguidores', 'SEGUIDORES', duenio?.seguidores)}
+          ${pestana('siguiendo', t('SIGUIENDO'), duenio?.siguiendo)}
+          ${pestana('seguidores', t('SEGUIDORES'), duenio?.seguidores)}
         </div>
       </div>
       <div class="so-lista">
@@ -397,9 +401,9 @@ export function listaDeBloqueados(perfiles, { quitando = new Set() } = {}) {
       <div class="so-persona">
         <button type="button" class="so-persona-abrir" data-accion="abrir" data-alias="${alias}">
           ${cara(p.alias, p.nombreAMostrar, 'so-cara so-cara-lista')}
-          <span class="so-persona-texto"><b>${e(p.nombreAMostrar)}</b><span>Nivel ${e(p.nivel)} · ${e(p.nivelNombre)}</span></span>
+          <span class="so-persona-texto"><b>${e(p.nombreAMostrar)}</b><span>${t('Nivel {nivel} · {nombre}', { nivel: e(p.nivel), nombre: e(p.nivelNombre) })}</span></span>
         </button>
-        <button type="button" class="so-btn so-borde so-mini" data-accion="desbloquear" data-alias="${alias}"${espera}>Desbloquear</button>
+        <button type="button" class="so-btn so-borde so-mini" data-accion="desbloquear" data-alias="${alias}"${espera}>${t('Desbloquear')}</button>
       </div>`;
   }).join('');
 
@@ -407,24 +411,30 @@ export function listaDeBloqueados(perfiles, { quitando = new Set() } = {}) {
     <section class="social so-seguidos so-bloqueados">
       <div class="so-seguidos-cabeza">
         <div class="so-cabeza so-cabeza-izq">
-          <button type="button" class="so-fab so-fab-plano" data-accion="volver" aria-label="Volver">${DIBUJO.volver}</button>
-          <h2>Bloqueados</h2>
+          <button type="button" class="so-fab so-fab-plano" data-accion="volver" aria-label="${t('Volver')}">${DIBUJO.volver}</button>
+          <h2>${t('Bloqueados')}</h2>
         </div>
       </div>
       <div class="so-lista">
-        ${filas || '<p class="so-vacio">No bloqueaste a nadie.</p>'}
+        ${filas || `<p class="so-vacio">${t('No bloqueaste a nadie.')}</p>`}
       </div>
     </section>`;
 }
 
 /* --- reportar --------------------------------------------------------------------------------- */
 
-/** Los cuatro motivos de la spec §9, por el nombre que espera la API. */
+/**
+ * Los cuatro motivos de la spec §9, por el nombre que espera la API. El `id` es el código y no se
+ * traduce; el `texto` es un getter que se traduce al leerlo.
+ */
+/** El motivo que lleva texto: se compara contra este id, nunca contra el texto que se muestra. */
+export const MOTIVO_OTRO = /* no-traducir */ 'Otro';
+
 export const MOTIVOS_DE_REPORTE = [
-  { id: 'Ofensivo', texto: 'Nombre o foto ofensivos' },
-  { id: 'Suplanta', texto: 'Se hace pasar por otro' },
-  { id: 'Spam', texto: 'Spam' },
-  { id: 'Otro', texto: 'Otro' }
+  { id: /* no-traducir */ 'Ofensivo', get texto() { return t('Nombre o foto ofensivos'); } },
+  { id: /* no-traducir */ 'Suplanta', get texto() { return t('Se hace pasar por otro'); } },
+  { id: /* no-traducir */ 'Spam', get texto() { return t('Spam'); } },
+  { id: MOTIVO_OTRO, get texto() { return t('Otro'); } }
 ];
 
 export const LARGO_DEL_REPORTE = 280;
@@ -438,20 +448,20 @@ export function hojaDeReporte({ alias = '', elegido = null, texto = '', enviando
   const motivos = MOTIVOS_DE_REPORTE.map((m) => `
     <button type="button" class="so-motivo${elegido === m.id ? ' es-elegido' : ''}" data-accion="motivo" data-motivo="${m.id}" aria-pressed="${elegido === m.id}">${m.texto}</button>`).join('');
 
-  const campo = elegido === 'Otro' ? `
+  const campo = elegido === MOTIVO_OTRO ? `
     <textarea class="so-reporte-texto" id="so-reporte-texto" maxlength="${LARGO_DEL_REPORTE}" rows="3"
-              placeholder="Contanos qué pasa (opcional)">${e(texto)}</textarea>` : '';
+              placeholder="${e(t('Contanos qué pasa (opcional)'))}">${e(texto)}</textarea>` : '';
 
   return `
-    <div class="so-hoja" role="dialog" aria-modal="true" aria-label="Reportar usuario">
-      <button type="button" class="so-hoja-fondo" data-accion="cerrar-hoja" aria-label="Cerrar"></button>
+    <div class="so-hoja" role="dialog" aria-modal="true" aria-label="${e(t('Reportar usuario'))}">
+      <button type="button" class="so-hoja-fondo" data-accion="cerrar-hoja" aria-label="${e(t('Cerrar'))}"></button>
       <div class="so-hoja-panel">
         <span class="so-hoja-asa"></span>
-        <h3>¿Por qué reportás${alias ? ` a @${e(alias)}` : ''}?</h3>
+        <h3>${alias ? t('¿Por qué reportás a @{alias}?', { alias: e(alias) }) : t('¿Por qué reportás?')}</h3>
         <div class="so-motivos">${motivos}</div>
         ${campo}
-        <button type="button" class="so-btn so-celeste so-ancho" data-accion="enviar-reporte"${!elegido || enviando ? ' disabled' : ''}>${enviando ? 'Enviando…' : 'Reportar'}</button>
-        <button type="button" class="so-btn so-borde so-ancho" data-accion="cerrar-hoja">Cancelar</button>
+        <button type="button" class="so-btn so-celeste so-ancho" data-accion="enviar-reporte"${!elegido || enviando ? ' disabled' : ''}>${enviando ? t('Enviando…') : tc('denunciar', 'Reportar')}</button>
+        <button type="button" class="so-btn so-borde so-ancho" data-accion="cerrar-hoja">${t('Cancelar')}</button>
       </div>
     </div>`;
 }
@@ -462,8 +472,8 @@ export const cargando = () => '<section class="social so-estado"><span class="so
 export const fallo = (texto, { reintentar = true } = {}) => `
   <section class="social so-estado">
     <p class="so-estado-texto">${e(texto)}</p>
-    ${reintentar ? '<button type="button" class="so-btn so-celeste" data-accion="reintentar">Reintentar</button>' : ''}
-    <button type="button" class="so-btn so-borde" data-accion="volver">Volver</button>
+    ${reintentar ? `<button type="button" class="so-btn so-celeste" data-accion="reintentar">${t('Reintentar')}</button>` : ''}
+    <button type="button" class="so-btn so-borde" data-accion="volver">${t('Volver')}</button>
   </section>`;
 
 /* --- encontrar amigos ------------------------------------------------------------------------- */
@@ -488,10 +498,10 @@ const reloj = svg('0 0 24 24', 18, '<circle cx="12" cy="12" r="9"></circle><path
 export function motivoDeSugerencia(sugerencia) {
   const n = Number(sugerencia?.amigosEnComun ?? 0);
   switch (sugerencia?.motivo) {
-    case 'TeSigue': return 'Te sigue';
-    case 'AmigosEnComun': return n === 1 ? 'La sigue 1 de tus amigos' : `La siguen ${numero(n)} de tus amigos`;
-    case 'RankingTrivia': return 'Cerca tuyo en el ranking de la trivia';
-    case 'RankingDonde': return 'Cerca tuyo en el ranking de ¿Dónde estoy?';
+    case 'TeSigue': return t('Te sigue');
+    case 'AmigosEnComun': return tn('La sigue {n} de tus amigos', 'La siguen {n} de tus amigos', n, { n: numero(n) });
+    case 'RankingTrivia': return t('Cerca tuyo en el ranking de la trivia');
+    case 'RankingDonde': return t('Cerca tuyo en el ranking de ¿Dónde estoy?');
     default: return '';
   }
 }
@@ -503,8 +513,8 @@ const botonDeSeguir = (fila, { enviando, yo, ancho = false }) => {
   const espera = enviando.has(fila.alias) ? ' disabled aria-busy="true"' : '';
   const clase = ancho ? ' so-ancho' : '';
   return fila.loSeguis
-    ? `<button type="button" class="so-btn so-borde so-mini${clase}" data-accion="dejar" data-alias="${alias}"${espera}>${DIBUJO.tilde(14)}Siguiendo</button>`
-    : `<button type="button" class="so-btn so-celeste so-mini${clase}" data-accion="seguir" data-alias="${alias}"${espera}>Seguir</button>`;
+    ? `<button type="button" class="so-btn so-borde so-mini${clase}" data-accion="dejar" data-alias="${alias}"${espera}>${DIBUJO.tilde(14)}${t('Siguiendo')}</button>`
+    : `<button type="button" class="so-btn so-celeste so-mini${clase}" data-accion="seguir" data-alias="${alias}"${espera}>${t('Seguir')}</button>`;
 };
 
 /** Una fila de Encontrá a tus amigos: figura, título, subtítulo y la flecha. */
@@ -534,7 +544,7 @@ export function encontraAmigos({ sugerencias = [], estado = 'listo', conAgenda =
     const alias = e(p.alias);
     return `
             <div class="so-sugerencia">
-              <button type="button" class="so-sugerencia-cruz" data-accion="descartar" data-alias="${alias}" aria-label="Descartar sugerencia">${trazo(16, 'M6 6l12 12M18 6L6 18', 2.6)}</button>
+              <button type="button" class="so-sugerencia-cruz" data-accion="descartar" data-alias="${alias}" aria-label="${e(t('Descartar sugerencia'))}">${trazo(16, 'M6 6l12 12M18 6L6 18', 2.6)}</button>
               <button type="button" class="so-sugerencia-abrir" data-accion="abrir" data-alias="${alias}">
                 ${cara(p.alias, p.nombreAMostrar, 'so-cara so-cara-sugerencia')}
                 <b>${e(p.nombreAMostrar)}</b>
@@ -545,33 +555,33 @@ export function encontraAmigos({ sugerencias = [], estado = 'listo', conAgenda =
   }).join('');
 
   const cuerpoSugerencias = {
-    cargando: '<p class="so-vacio">Buscando sugerencias…</p>',
-    'sin-red': '<div class="so-aviso"><p>No llegaron las sugerencias. Revisá la conexión.</p><button type="button" class="so-btn so-borde so-mini" data-accion="reintentar">Reintentar</button></div>',
-    'sin-cuenta': '<p class="so-vacio">Con tu cuenta te sugerimos camioneros para seguir.</p>'
-  }[estado] ?? (tarjetas
+    cargando: () => `<p class="so-vacio">${t('Buscando sugerencias…')}</p>`,
+    'sin-red': () => `<div class="so-aviso"><p>${t('No llegaron las sugerencias. Revisá la conexión.')}</p><button type="button" class="so-btn so-borde so-mini" data-accion="reintentar">${t('Reintentar')}</button></div>`,
+    'sin-cuenta': () => `<p class="so-vacio">${t('Con tu cuenta te sugerimos camioneros para seguir.')}</p>`
+  }[estado]?.() ?? (tarjetas
     ? `<div class="so-sugerencias">${tarjetas}</div>`
-    : '<p class="so-vacio">Todavía no tenemos a quién sugerirte. Buscalos por su nombre o mandales tu perfil.</p>');
+    : `<p class="so-vacio">${t('Todavía no tenemos a quién sugerirte. Buscalos por su nombre o mandales tu perfil.')}</p>`);
 
   return `
     <section class="social so-amigos-pantalla">
       <div class="so-luz so-luz-amigos"></div>
       <div class="so-cabeza so-cabeza-izq">
-        <button type="button" class="so-fab" data-accion="volver" aria-label="Volver">${DIBUJO.volver}</button>
-        <h2>Encontrá a tus amigos</h2>
+        <button type="button" class="so-fab" data-accion="volver" aria-label="${t('Volver')}">${DIBUJO.volver}</button>
+        <h2>${t('Encontrá a tus amigos')}</h2>
       </div>
       <div class="so-globo-fila">
         <div class="so-globo">
-          <b>¿Con quién compartís la ruta?</b>
-          <span>Seguí a tus compañeros y mirá sus logros y sus récords.</span>
+          <b>${t('¿Con quién compartís la ruta?')}</b>
+          <span>${t('Seguí a tus compañeros y mirá sus logros y sus récords.')}</span>
         </div>
         <div class="so-globo-mono">${mono}</div>
       </div>
       <div class="so-cuerpo so-cuerpo-amigos">
-        ${conAgenda ? filaDeAmigos('contactos', FIGURA.contactos, 'Invitar desde tus contactos', 'Elegí a quién mandarle tu perfil') : ''}
-        ${filaDeAmigos('buscar', FIGURA.buscar, 'Buscar por nombre o usuario', 'Por su nombre o su @usuario')}
-        ${filaDeAmigos('compartir', FIGURA.compartir, 'Compartir tu perfil', 'Por WhatsApp, un mensaje o un enlace')}
-        ${filaDeAmigos('compartir', FIGURA.qr, 'Tu código QR', 'Que te escaneen en la playa de carga')}
-        <p class="so-caps so-caps-sugerencias">Sugerencias de amistad</p>
+        ${conAgenda ? filaDeAmigos('contactos', FIGURA.contactos, t('Invitar desde tus contactos'), t('Elegí a quién mandarle tu perfil')) : ''}
+        ${filaDeAmigos('buscar', FIGURA.buscar, t('Buscar por nombre o usuario'), t('Por su nombre o su @usuario'))}
+        ${filaDeAmigos('compartir', FIGURA.compartir, t('Compartir tu perfil'), t('Por WhatsApp, un mensaje o un enlace'))}
+        ${filaDeAmigos('compartir', FIGURA.qr, t('Tu código QR'), t('Que te escaneen en la playa de carga'))}
+        <p class="so-caps so-caps-sugerencias">${t('Sugerencias de amistad')}</p>
         ${cuerpoSugerencias}
       </div>
     </section>`;
@@ -584,17 +594,17 @@ export function encontraAmigos({ sugerencias = [], estado = 'listo', conAgenda =
  */
 export function hojaDeInvitar({ nombre = '', telefono = '', conWhatsApp = false } = {}) {
   return `
-    <div class="so-hoja" role="dialog" aria-modal="true" aria-label="Invitar a un contacto">
-      <button type="button" class="so-hoja-fondo" data-accion="cerrar-invitar" aria-label="Cerrar"></button>
+    <div class="so-hoja" role="dialog" aria-modal="true" aria-label="${e(t('Invitar a un contacto'))}">
+      <button type="button" class="so-hoja-fondo" data-accion="cerrar-invitar" aria-label="${e(t('Cerrar'))}"></button>
       <div class="so-hoja-panel">
         <span class="so-hoja-asa"></span>
         <div class="so-invitar-quien">
           ${cara(nombre || '?', nombre || '?', 'so-cara so-cara-lista')}
-          <span class="so-persona-texto"><b>${e(nombre || 'Sin nombre')}</b><span>${e(telefono || 'Sin número')}</span></span>
+          <span class="so-persona-texto"><b>${e(nombre || t('Sin nombre'))}</b><span>${e(telefono || t('Sin número'))}</span></span>
         </div>
-        <p class="so-invitar-texto">Le mandamos tu perfil con un mensaje ya escrito. Lo enviás vos.</p>
-        ${conWhatsApp ? '<button type="button" class="so-btn so-celeste so-ancho" data-accion="invitar-whatsapp">Invitar por WhatsApp</button>' : ''}
-        <button type="button" class="so-btn so-borde so-ancho" data-accion="invitar-otra">Otra app</button>
+        <p class="so-invitar-texto">${t('Le mandamos tu perfil con un mensaje ya escrito. Lo enviás vos.')}</p>
+        ${conWhatsApp ? `<button type="button" class="so-btn so-celeste so-ancho" data-accion="invitar-whatsapp">${t('Invitar por WhatsApp')}</button>` : ''}
+        <button type="button" class="so-btn so-borde so-ancho" data-accion="invitar-otra">${t('Otra app')}</button>
       </div>
     </div>`;
 }
@@ -608,13 +618,13 @@ export function buscarAmigos({ consulta = '' } = {}) {
   return `
     <section class="social so-buscar-pantalla">
       <div class="so-buscar-cabeza">
-        <button type="button" class="so-fab so-fab-plano" data-accion="volver" aria-label="Volver">${DIBUJO.volver}</button>
+        <button type="button" class="so-fab so-fab-plano" data-accion="volver" aria-label="${t('Volver')}">${DIBUJO.volver}</button>
         <label class="so-buscar-campo">
           ${lupa}
-          <span class="so-oculto">Buscar por nombre o usuario</span>
-          <input class="so-input" id="so-buscar" type="search" value="${e(consulta)}" placeholder="Nombre o @usuario"
+          <span class="so-oculto">${t('Buscar por nombre o usuario')}</span>
+          <input class="so-input" id="so-buscar" type="search" value="${e(consulta)}" placeholder="${e(t('Nombre o @usuario'))}"
                  autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-          <button type="button" class="so-buscar-borrar" data-accion="borrar" aria-label="Borrar"${consulta ? '' : ' hidden'}>${trazo(14, 'M6 6l12 12M18 6L6 18', 3)}</button>
+          <button type="button" class="so-buscar-borrar" data-accion="borrar" aria-label="${e(tc('busqueda', 'Borrar'))}"${consulta ? '' : ' hidden'}>${trazo(14, 'M6 6l12 12M18 6L6 18', 3)}</button>
         </label>
       </div>
       <div class="so-buscar-cuerpo" data-cuerpo></div>
@@ -635,19 +645,19 @@ export function cuerpoDeBusqueda({ estado = 'recientes', consulta = '', reciente
     if (!recientes.length) return '';
     return `
       <div class="so-recientes">
-        <p class="so-caps">Buscaste hace poco</p>
+        <p class="so-caps">${t('Buscaste hace poco')}</p>
         ${recientes.map((r) => `<button type="button" class="so-reciente" data-accion="reciente" data-texto="${e(r)}">${reloj}<span>${e(r)}</span></button>`).join('')}
       </div>`;
   }
 
-  if (estado === 'buscando') return '<p class="so-vacio so-buscando">Buscando…</p>';
+  if (estado === 'buscando') return `<p class="so-vacio so-buscando">${t('Buscando…')}</p>`;
 
   if (estado === 'sin-red') {
     return `
       <div class="so-buscar-vacio">
-        <b>No se pudo buscar</b>
-        <span>Revisá la conexión y probá de nuevo.</span>
-        <button type="button" class="so-btn so-celeste" data-accion="reintentar-busqueda">Reintentar</button>
+        <b>${t('No se pudo buscar')}</b>
+        <span>${t('Revisá la conexión y probá de nuevo.')}</span>
+        <button type="button" class="so-btn so-celeste" data-accion="reintentar-busqueda">${t('Reintentar')}</button>
       </div>`;
   }
 
@@ -655,18 +665,18 @@ export function cuerpoDeBusqueda({ estado = 'recientes', consulta = '', reciente
     return `
       <div class="so-buscar-vacio">
         ${mono}
-        <b>No encontramos a «${e(consulta)}»</b>
-        <span>Capaz todavía no usa la app. Mandale tu perfil y que te siga.</span>
-        <button type="button" class="so-btn so-celeste" data-accion="invitar">Invitarlo</button>
+        <b>${t('No encontramos a «{consulta}»', { consulta: e(consulta) })}</b>
+        <span>${t('Capaz todavía no usa la app. Mandale tu perfil y que te siga.')}</span>
+        <button type="button" class="so-btn so-celeste" data-accion="invitar">${t('Invitarlo')}</button>
       </div>`;
   }
 
-  const cuantos = resultados.length === 1 ? '1 camionero' : `${numero(resultados.length)} camioneros`;
+  const cuantos = tn('{n} camionero', '{n} camioneros', resultados.length, { n: numero(resultados.length) });
   const filas = resultados.map((p) => `
         <div class="so-persona">
           <button type="button" class="so-persona-abrir" data-accion="abrir" data-alias="${e(p.alias)}">
             ${cara(p.alias, p.nombreAMostrar, 'so-cara so-cara-lista')}
-            <span class="so-persona-texto"><b>${e(p.nombreAMostrar)}</b><span>@${e(p.alias)} · Nivel ${e(p.nivel)} · ${e(p.nivelNombre)}</span></span>
+            <span class="so-persona-texto"><b>${e(p.nombreAMostrar)}</b><span>${t('@{alias} · Nivel {nivel} · {nombre}', { alias: e(p.alias), nivel: e(p.nivel), nombre: e(p.nivelNombre) })}</span></span>
           </button>
           ${botonDeSeguir(p, { enviando, yo })}
         </div>`).join('');

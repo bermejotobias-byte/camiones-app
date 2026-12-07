@@ -93,6 +93,7 @@ public static class PoiDataset
             Website = entry.Website,
             OpeningHours = entry.OpeningHours,
             Description = entry.Description,
+            DescriptionPt = entry.DescriptionPt,
             Services = entry.Services ?? [],
             SuitableForLightTruck = entry.SuitableForLightTruck,
             SuitableForHeavyTruck = entry.SuitableForHeavyTruck,
@@ -146,5 +147,6 @@ public static class PoiDataset
         VerificationLevel VerificationLevel,
         string? SuitabilityEvidence,
         SuitabilityEvidenceKind SuitabilityEvidenceKind,
-        bool IsSampleData);
+        bool IsSampleData,
+        string? DescriptionPt = null);
 }

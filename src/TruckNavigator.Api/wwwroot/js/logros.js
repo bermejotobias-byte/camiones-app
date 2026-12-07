@@ -19,6 +19,8 @@
  * lenguaje que el mono, sin tocar nada mas que estos trazos.
  */
 
+import { t, localeIntl } from './i18n.js';
+
 /**
  * El color de cada escalon, 1 a 10. Lectura de las capturas de Duolingo: rojo en
  * los primeros, violeta despues, dorado en los altos, celeste al completar. El
@@ -53,14 +55,15 @@ export const tierColor = (alcanzados, total = 10) => {
 };
 
 /**
- * Las pistas, con nombre y dibujo. El dibujo es el SIMBOLO que va dentro del
+ * Las pistas, con nombre y dibujo. El nombre y el título son getters: se traducen al leerlos, en el
+ * idioma de ese momento (un `t()` al cargar el módulo quedaría en el del arranque). El dibujo es el SIMBOLO que va dentro del
  * escudo; el escudo es comun. Trazos en la grilla de 24, en blanco.
  */
 export const PISTAS = {
   kilometraje: {
-    nombre: 'Kilómetros',
+    get nombre() { return t('Kilómetros'); },
     total: 70,                      // sale de la escala de niveles: 7 niveles x 10 metas
-    titulo: 'Rey del Asfalto',
+    get titulo() { return t('Rey del Asfalto'); },
     imagen: 'img/logros/kilometraje.webp',
     simbolo: `
       <rect x="6" y="9" width="8" height="6"/>
@@ -68,23 +71,23 @@ export const PISTAS = {
       <rect x="7" y="15" width="2" height="2"/><rect x="15" y="15" width="2" height="2"/>`
   },
   viajes: {
-    nombre: 'Viajes',
+    get nombre() { return t('Viajes'); },
     total: 10,
     simbolo: `
       <rect x="8" y="6" width="2" height="12"/>
       <rect x="10" y="6" width="6" height="2"/><rect x="10" y="8" width="7" height="3"/><rect x="10" y="11" width="6" height="2"/>`
   },
   repartos: {
-    nombre: 'Repartos',
+    get nombre() { return t('Repartos'); },
     total: 10,
     simbolo: `
       <rect x="7" y="8" width="10" height="9"/>
       <rect x="11" y="8" width="2" height="9" class="logro-hueco"/><rect x="7" y="11" width="10" height="1" class="logro-hueco"/>`
   },
   nocturnos: {
-    nombre: 'Nocturnos',
+    get nombre() { return t('Nocturnos'); },
     total: 10,
-    titulo: 'Repartidor Nocturno',
+    get titulo() { return t('Repartidor Nocturno'); },
     imagen: 'img/logros/nocturnos.webp',
     simbolo: `
       <rect x="9" y="6" width="5" height="1"/><rect x="8" y="7" width="2" height="1"/><rect x="7" y="8" width="2" height="3"/>
@@ -95,7 +98,7 @@ export const PISTAS = {
   // avanza manejando (15/09/2026). El símbolo es un pin de mapa: cabeza redonda
   // con el hueco, y la punta hacia abajo.
   lugares: {
-    nombre: 'Lugares',
+    get nombre() { return t('Lugares'); },
     total: 10,
     simbolo: `
       <rect x="10" y="5" width="4" height="1"/><rect x="9" y="6" width="6" height="1"/><rect x="8" y="7" width="8" height="4"/>
@@ -105,9 +108,9 @@ export const PISTAS = {
   // Los reportes de la comunidad que se validaron (19/09/2026). El símbolo es el cono de
   // tránsito del lienzo de lo social (23/10/2026): punta, cuerpo con dos franjas y la base.
   reportes: {
-    nombre: 'Reportes',
+    get nombre() { return t('Reportes'); },
     total: 10,
-    titulo: 'Reportador Estrella',
+    get titulo() { return t('Reportador Estrella'); },
     imagen: 'img/logros/reportes.webp',
     simbolo: `
       <rect x="11" y="6" width="2" height="2"/><rect x="10" y="8" width="4" height="3"/><rect x="9" y="11" width="6" height="3"/>
@@ -117,28 +120,28 @@ export const PISTAS = {
   // Las cuatro de la trivia (07/10/2026), aparte de las del GPS. Quedan listas para
   // las pantallas del progreso: una pista sin entrada acá no se dibuja.
   'trivia-correctas': {
-    nombre: 'Correctas',
+    get nombre() { return t('Correctas'); },
     total: 10,
     simbolo: `
       <rect x="7" y="12" width="2" height="2"/><rect x="9" y="14" width="2" height="2"/><rect x="11" y="12" width="2" height="2"/>
       <rect x="13" y="10" width="2" height="2"/><rect x="15" y="8" width="2" height="2"/>`
   },
   'trivia-partidas': {
-    nombre: 'Partidas',
+    get nombre() { return t('Partidas'); },
     total: 10,
     simbolo: `
       <rect x="8" y="6" width="8" height="11"/><rect x="9" y="7" width="6" height="9" class="logro-hueco"/>
       <rect x="11" y="9" width="2" height="2"/><rect x="11" y="12" width="2" height="2"/>`
   },
   'trivia-rachas': {
-    nombre: 'Rachas',
+    get nombre() { return t('Rachas'); },
     total: 10,
     simbolo: `
       <rect x="12" y="5" width="2" height="3"/><rect x="10" y="8" width="3" height="3"/><rect x="8" y="11" width="8" height="2"/>
       <rect x="12" y="13" width="3" height="3"/><rect x="10" y="16" width="2" height="3"/>`
   },
   'trivia-categorias': {
-    nombre: 'Categorías',
+    get nombre() { return t('Categorías'); },
     total: 5,
     simbolo: `
       <rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/>
@@ -167,7 +170,7 @@ export function insignia(codigo, alcanzados, objetivo, { tamanio = 64 } = {}) {
     <div class="logro logro-3d logro-on" style="--tier:${color ?? TIER_COLORS[7]}" title="${pista.titulo ?? pista.nombre}">
       <i class="logro-medalla" aria-hidden="true"></i>
       <img src="${pista.imagen}" alt="" decoding="async">
-      ${objetivo != null ? `<b>${Number(objetivo).toLocaleString('es-AR')}</b>` : ''}
+      ${objetivo != null ? `<b>${Number(objetivo).toLocaleString(localeIntl())}</b>` : ''}
     </div>`;
   }
 
@@ -181,6 +184,6 @@ export function insignia(codigo, alcanzados, objetivo, { tamanio = 64 } = {}) {
         <!-- el simbolo -->
         <g class="logro-simbolo">${pista.simbolo}</g>
       </svg>
-      ${objetivo != null ? `<b>${Number(objetivo).toLocaleString('es-AR')}</b>` : ''}
+      ${objetivo != null ? `<b>${Number(objetivo).toLocaleString(localeIntl())}</b>` : ''}
     </div>`;
 }

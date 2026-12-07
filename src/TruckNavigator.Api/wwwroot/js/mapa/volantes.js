@@ -10,7 +10,9 @@
  * izquierda a derecha recortando el lleno con `--r`, lo que le falta en por ciento.
  */
 
-const camioneros = (n) => `${n} ${n === 1 ? 'camionero' : 'camioneros'}`;
+import { t, tn } from '../i18n.js';
+
+const camioneros = (n) => tn('{n} camionero', '{n} camioneros', n);
 
 /**
  * @param {{suitable?: number, notSuitable?: number}|null} community  el bloque del PoiDto
@@ -44,8 +46,8 @@ export function volantesMarkup(community, { sub = null } = {}) {
 
   return `
   <div class="gps-valo">
-    <div class="gps-vols" role="img" aria-label="${n.texto} de 5 volantes">${volantes}</div>
-    <p class="gps-valo-tx"><b>${n.texto}</b> de 5<i>·</i>${camioneros(total)}</p>
+    <div class="gps-vols" role="img" aria-label="${t('{nota} de 5 volantes', { nota: n.texto })}">${volantes}</div>
+    <p class="gps-valo-tx"><b>${n.texto}</b> ${t('de 5')}<i>·</i>${camioneros(total)}</p>
     ${sub ? `<p class="gps-valo-tx gps-valo-sub">${sub}</p>` : ''}
   </div>`;
 }

@@ -21,6 +21,7 @@
 import { html, raw, render, wire, qa, toastError } from '../ui.js';
 import { mascota } from '../mascota.js';
 import { api } from '../api.js';
+import { t, tn } from '../i18n.js';
 import { fondoDeNoche, fotoDeCamion } from '../rebranding.js';
 
 /** Un metro con coma y dos decimales, como lo dice el cartel del galibo. */
@@ -37,7 +38,7 @@ export function fichaDePlantilla(plantilla) {
   const partes = [];
 
   if (Number.isFinite(plantilla.heightMeters)) {
-    partes.push(`${metros(plantilla.heightMeters)} de alto`);
+    partes.push(t('{medida} de alto', { medida: metros(plantilla.heightMeters) }));
   }
 
   // El largo del CONJUNTO, no el del tractor: un semi declara 6 m de tractor y
@@ -47,12 +48,12 @@ export function fichaDePlantilla(plantilla) {
   const largo = plantilla.totalLengthMeters ?? plantilla.lengthMeters;
 
   if (Number.isFinite(largo)) {
-    partes.push(`${String(largo).replace('.', ',')} m de largo`);
+    partes.push(t('{medida} m de largo', { medida: String(largo).replace('.', ',') }));
   }
 
   return {
     nombre: plantilla.name,
-    medidas: partes.length ? partes.join(' · ') : 'Sin medidas declaradas',
+    medidas: partes.length ? partes.join(' · ') : t('Sin medidas declaradas'),
     peso: `${Math.round((plantilla.grossWeightKg ?? 0) / 1000)} t`
   };
 }
@@ -75,9 +76,8 @@ export function camionInvitadoView(host, { onElegido }) {
 
         <div class="rb-cuerpo">
           <div>
-            <h1 class="rb-titulo rb-cromo rb-titulo-paso">¿Qué camión<br>manejás?</h1>
-            <p class="rb-bajada rb-izq">Con eso elijo por dónde podés pasar: los gálibos bajos,
-              la Red de Tránsito Pesado en CABA y el peso.</p>
+            <h1 class="rb-titulo rb-cromo rb-titulo-paso">${raw(t('¿Qué camión<br>manejás?'))}</h1>
+            <p class="rb-bajada rb-izq">${t('Con eso elijo por dónde podés pasar: los gálibos bajos, la Red de Tránsito Pesado en CABA y el peso.')}</p>
           </div>
 
           ${raw(contenido)}
@@ -89,7 +89,7 @@ export function camionInvitadoView(host, { onElegido }) {
   const tarjeta = (plantilla) => {
     const foto = fotoDeCamion(plantilla);
     const ficha = fichaDePlantilla(plantilla);
-    const ejes = Number.isFinite(plantilla.numberOfAxles) ? `${plantilla.numberOfAxles} ejes` : 'Ejes sin declarar';
+    const ejes = Number.isFinite(plantilla.numberOfAxles) ? tn('{n} eje', '{n} ejes', plantilla.numberOfAxles) : t('Ejes sin declarar');
 
     return `
       <div class="gps-vidrio rb-camion" style="--c:${foto.color}">
@@ -97,10 +97,10 @@ export function camionInvitadoView(host, { onElegido }) {
         <b class="rb-camion-nombre">${escapar(ficha.nombre)}</b>
         <small class="rb-camion-sub">${foto.nombre} · ${ejes}</small>
         <div class="rb-medidas">
-          <div><b>${cifra(plantilla.heightMeters)}</b><small>alto</small></div>
-          <div><b>${cifra(plantilla.widthMeters)}</b><small>ancho</small></div>
-          <div><b>${cifra(plantilla.totalLengthMeters ?? plantilla.lengthMeters)}</b><small>largo</small></div>
-          <div><b>${cifra((plantilla.grossWeightKg ?? NaN) / 1000)} t</b><small>peso</small></div>
+          <div><b>${cifra(plantilla.heightMeters)}</b><small>${t('alto')}</small></div>
+          <div><b>${cifra(plantilla.widthMeters)}</b><small>${t('ancho')}</small></div>
+          <div><b>${cifra(plantilla.totalLengthMeters ?? plantilla.lengthMeters)}</b><small>${t('largo')}</small></div>
+          <div><b>${cifra((plantilla.grossWeightKg ?? NaN) / 1000)} t</b><small>${t('peso')}</small></div>
         </div>
       </div>`;
   };
@@ -132,7 +132,7 @@ export function camionInvitadoView(host, { onElegido }) {
       </div>
 
       <div class="grow"></div>
-      <button class="gps-btn-uno" id="listo">Con este manejo</button>
+      <button class="gps-btn-uno" id="listo">${t('Con este manejo')}</button>
     `);
 
     qa(host, '[data-camion]').forEach((boton) =>
@@ -148,7 +148,7 @@ export function camionInvitadoView(host, { onElegido }) {
   // reintentar. Quedarse con una lista vacia seria dejar al invitado mirando una
   // pantalla que no explica nada.
   async function traer() {
-    dibujar('<p class="hint">Buscando los camiones…</p>');
+    dibujar(`<p class="hint">${t('Buscando los camiones…')}</p>`);
 
     try {
       // De más chico a más grande: el carrusel se recorre en el orden en que crece el camión.
@@ -157,7 +157,7 @@ export function camionInvitadoView(host, { onElegido }) {
         .sort((a, b) => (a.grossWeightKg ?? 0) - (b.grossWeightKg ?? 0));
 
       if (!plantillas.length) {
-        throw new Error('El catálogo vino vacío.');
+        throw new Error(t('El catálogo vino vacío.'));
       }
 
       actual = 0;
@@ -167,9 +167,9 @@ export function camionInvitadoView(host, { onElegido }) {
 
       dibujar(`
         ${mascota('error', { escala: 2 })}
-        <p class="hint">No pude traer los camiones. Fijate si tenés conexión.</p>
+        <p class="hint">${t('No pude traer los camiones. Fijate si tenés conexión.')}</p>
         <div class="grow"></div>
-        <button class="gps-btn-uno" id="reintentar">Probar de nuevo</button>
+        <button class="gps-btn-uno" id="reintentar">${t('Probar de nuevo')}</button>
       `);
 
       wire(host, { '#reintentar': traer });

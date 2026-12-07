@@ -27,6 +27,7 @@ import { rutaA } from '../enrutar.js';
 import { chatAbierta, elegirFoto, getPosition, grabarAudio, sonarChat } from '../platform.js';
 import { dejarDestinoPendiente, setState, state, tomarBorrador } from '../store.js';
 import { askConfirm, toastError, toastOk } from '../ui.js';
+import { t } from '../i18n.js';
 import { frenoDeRed, esFalloDeRed } from '../mapa/reportes.js';
 import { relojDelServidor } from '../juegos/trivia/reglas.js';
 import { hojaDeReporte } from '../social/pantallas.js';
@@ -396,7 +397,7 @@ export function charlaView(host, { go, puede = () => ({ perfil: true }), args = 
       if (m.tipo !== 'foto' || !m.archivo || urls.has(m.numero)) continue;
       urlDe(m.numero).then((url) => {
         const lugar = url && lista()?.querySelector(`[data-numero="${m.numero}"] .ch-foto-img`);
-        if (lugar) lugar.innerHTML = `<img src="${String(url).replace(/"/g, '&quot;')}" alt="Foto">`;
+        if (lugar) lugar.innerHTML = `<img src="${String(url).replace(/"/g, '&quot;')}" alt="${t('Foto')}">`;
       }).catch(() => { /* queda el lugar vacío; se vuelve a intentar al tocarla */ });
     }
   }
@@ -539,12 +540,12 @@ export function charlaView(host, { go, puede = () => ({ perfil: true }), args = 
     try {
       punto = await d.getPosition();
     } catch {
-      if (vivo) d.avisar('No hay señal de GPS: no se mandó tu ubicación.');
+      if (vivo) d.avisar(t('No hay señal de GPS: no se mandó tu ubicación.'));
       return;
     }
 
     if (!vivo || !Number.isFinite(punto?.lat) || !Number.isFinite(punto?.lng)) {
-      if (vivo) d.avisar('No hay señal de GPS: no se mandó tu ubicación.');
+      if (vivo) d.avisar(t('No hay señal de GPS: no se mandó tu ubicación.'));
       return;
     }
 
@@ -676,9 +677,9 @@ export function charlaView(host, { go, puede = () => ({ perfil: true }), args = 
     if (!charla) return;
     cerrarCapa();
     const si = await d.confirmar({
-      title: `¿Bloquear a ${charla.alias}?`,
-      message: 'No te va a poder escribir, ni invitar, ni desafiar. No se le avisa nada.',
-      confirmLabel: 'Bloquear',
+      title: t('¿Bloquear a {alias}?', { alias: charla.alias }),
+      message: t('No te va a poder escribir, ni invitar, ni desafiar. No se le avisa nada.'),
+      confirmLabel: t('Bloquear'),
       danger: true
     });
     if (!si || !vivo) return;
@@ -705,12 +706,12 @@ export function charlaView(host, { go, puede = () => ({ perfil: true }), args = 
       await api.socialReportar(charla.alias, hojaDeReportar.elegido, texto);
       if (!vivo) return;
       cerrarCapa();
-      d.avisarBien('Gracias: el reporte quedó guardado.');
+      d.avisarBien(t('Gracias: el reporte quedó guardado.'));
     } catch (error) {
       if (!vivo) return;
       hojaDeReportar = { ...hojaDeReportar, enviando: false };
       dibujarReporte();
-      d.avisar(error?.status === 409 ? 'Ya lo reportaste por ese motivo.' : mensajeDeRechazo(error));
+      d.avisar(error?.status === 409 ? t('Ya lo reportaste por ese motivo.') : mensajeDeRechazo(error));
     }
   }
 

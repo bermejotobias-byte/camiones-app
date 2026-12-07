@@ -1,4 +1,5 @@
 using System.Globalization;
+using TruckNavigator.Domain.Textos;
 
 namespace TruckNavigator.Domain.Chat;
 
@@ -179,6 +180,13 @@ public static class Chat
         return fuera ? "fuera" : null;
     }
 
+    /// <summary>Lo que dicen la notificacion y la bandeja de un mensaje que no es de texto: el traductor los busca por aca.</summary>
+    public const string PlantillaVistaDeAudio = "\U0001F3A4 Audio ({duracion})";
+
+    public const string VistaDeFoto = "\U0001F4F7 Foto";
+
+    public const string VistaDeUbicacion = "\U0001F4CD Ubicación";
+
     /// <summary>
     /// Lo que dice la notificacion y la fila de la bandeja: el texto tal cual, o el tipo con su icono.
     /// </summary>
@@ -186,9 +194,9 @@ public static class Chat
     {
         TipoDeMensaje.Texto => texto ?? string.Empty,
         // \U0001F3A4 es el microfono, \U0001F4F7 la camara y \U0001F4CD el pin.
-        TipoDeMensaje.Audio => $"\U0001F3A4 Audio ({Duracion(duracionMs ?? 0)})",
-        TipoDeMensaje.Foto => "\U0001F4F7 Foto",
-        TipoDeMensaje.Ubicacion => "\U0001F4CD Ubicación",
+        TipoDeMensaje.Audio => TextoConValores.De(PlantillaVistaDeAudio, ("duracion", Duracion(duracionMs ?? 0))).ToString(),
+        TipoDeMensaje.Foto => VistaDeFoto,
+        TipoDeMensaje.Ubicacion => VistaDeUbicacion,
         _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, null)
     };
 

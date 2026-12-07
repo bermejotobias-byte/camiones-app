@@ -57,8 +57,14 @@ public sealed record RespuestaDeLaApi(EstadoDelPedido Estado, int Codigo, string
 /// <b>Sin dependencias de MAUI</b>: recibe el <see cref="HttpClient"/>, el almacen y la direccion del
 /// backend, y los tests la enlazan como a <c>ConnectionRetry</c>. Nunca loguea un token.
 /// </para>
+/// <para>
+/// <b>El idioma</b> (<paramref name="idioma"/>) es el <c>Accept-Language</c> de cada pedido, leido en el
+/// momento: el que la web le paso a la cascara, para que el aviso de la notificacion salga en portugues.
+/// Nulo, sin cabecera, como siempre: el servidor contesta en español.
+/// </para>
 /// </remarks>
-public sealed class SesionDeCascara(HttpClient http, IAlmacenDeSesion almacen, Func<string> direccion)
+public sealed class SesionDeCascara(
+    HttpClient http, IAlmacenDeSesion almacen, Func<string> direccion, Func<string?>? idioma = null)
 {
     private const string RutaDeRenovar = "/api/auth/refresh";
 
@@ -153,6 +159,11 @@ public sealed class SesionDeCascara(HttpClient http, IAlmacenDeSesion almacen, F
 
     private async Task<RespuestaDeLaApi> MandarAsync(HttpRequestMessage pedido, CancellationToken ct)
     {
+        if (idioma?.Invoke() is { Length: > 0 } cabecera)
+        {
+            pedido.Headers.AcceptLanguage.ParseAdd(cabecera);
+        }
+
         try
         {
             using var respuesta = await http.SendAsync(pedido, ct);

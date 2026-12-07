@@ -17,6 +17,7 @@
 
 import { dibujoDelPin, calcomania, dibujo } from './piezas.js';
 import { escapeHtml } from '../ui.js';
+import { t, tn, clave } from '../i18n.js';
 import { CATEGORIAS } from './buscar.js';
 import {
   CATEGORIA_EN_SINGULAR, calcomaniaDeCategoria, resumenDeVotos, destacadosOrdenados, manosMarkup, experienciaMarkup, EXPERIENCIA
@@ -288,16 +289,16 @@ export function mostrarLugares(map, pois, elegido = null) {
 --------------------------------------------------------------------------- */
 
 const EVIDENCIA = {
-  Operator: 'Lo declara el comercio',
-  Official: 'Lo dice una fuente oficial',
-  Reviews: 'Lo cuentan conductores en reseñas'
+  Operator: clave('Lo declara el comercio'),
+  Official: clave('Lo dice una fuente oficial'),
+  Reviews: clave('Lo cuentan conductores en reseñas')
 };
 
 const RECIBE = [
-  ['suitableForLightTruck', 'livianos'],
-  ['suitableForHeavyTruck', 'pesados'],
-  ['suitableForSemiTrailer', 'semis'],
-  ['suitableForTrailer', 'acoplados']
+  ['suitableForLightTruck', clave('livianos')],
+  ['suitableForHeavyTruck', clave('pesados')],
+  ['suitableForSemiTrailer', clave('semis')],
+  ['suitableForTrailer', clave('acoplados')]
 ];
 
 /** La distancia en linea recta entre dos puntos {lat, lng}, en metros. */
@@ -318,8 +319,8 @@ export function mismoLugar(a, b) {
 }
 
 const distanciaLegible = (metros) => (metros < 1000
-  ? `a ${Math.round(metros)} m`
-  : `a ${(metros / 1000).toFixed(1).replace('.', ',')} km`);
+  ? t('a {n} m', { n: Math.round(metros) })
+  : t('a {n} km', { n: (metros / 1000).toFixed(1).replace('.', ',') }));
 
 /** "2026-09-15" → "15/09/2026". */
 const fechaLegible = (iso) => {
@@ -330,13 +331,17 @@ const fechaLegible = (iso) => {
 /** "camiones livianos y pesados", "camiones pesados, semis y acoplados", "semis". */
 function loQueRecibe(poi) {
   const tipos = RECIBE.filter(([campo]) => poi[campo] === true).map(([, nombre]) => nombre);
-  if (tipos.length === RECIBE.length) return 'todo tipo de camión';
-  if (tipos.length === 0) return 'camiones';
+  if (tipos.length === RECIBE.length) return t('todo tipo de camión');
+  if (tipos.length === 0) return t('camiones');
 
   // "camiones" va una sola vez, adelante, si lo que recibe son camiones
-  // livianos o pesados; semis y acoplados se nombran solos.
-  const lista = tipos.length === 1 ? tipos[0] : `${tipos.slice(0, -1).join(', ')} y ${tipos.at(-1)}`;
-  return /^(livianos|pesados)/.test(lista) ? `camiones ${lista}` : lista;
+  // livianos o pesados; semis y acoplados se nombran solos. Se decide por la
+  // clave del primero, que es con lo que arranca la lista.
+  const nombres = tipos.map((tipo) => t(tipo));
+  const lista = nombres.length === 1
+    ? nombres[0]
+    : t('{lista} y {ultimo}', { lista: nombres.slice(0, -1).join(', '), ultimo: nombres.at(-1) });
+  return /^(livianos|pesados)/.test(tipos[0]) ? t('camiones {lista}', { lista }) : lista;
 }
 
 const conFecha = (texto, poi) => {
@@ -349,28 +354,26 @@ function bloqueVerificado(poi) {
   if (poi.verificationLevel === 'Probable') {
     return {
       nivel: 'probable',
-      titulo: 'Probable · hay señales de que recibe camiones',
-      sub: conFecha('Por el nombre, una etiqueta o fotos; nadie lo confirmó', poi)
+      titulo: t('Probable · hay señales de que recibe camiones'),
+      sub: conFecha(t('Por el nombre, una etiqueta o fotos; nadie lo confirmó'), poi)
     };
   }
 
   if (poi.verificationLevel !== 'Confirmed') return null;
 
-  const evidencia = EVIDENCIA[poi.suitabilityEvidenceKind] ?? 'Lo confirma la fuente';
+  const evidencia = EVIDENCIA[poi.suitabilityEvidenceKind] ? t(EVIDENCIA[poi.suitabilityEvidenceKind]) : t('Lo confirma la fuente');
 
   if (poi.suitableForSelectedTruck === false) {
     const recibe = loQueRecibe(poi);
     return {
       nivel: 'no-apto',
-      titulo: 'Verificado · no recibe tu camión',
-      sub: conFecha(`Recibe ${recibe} · ${evidencia.charAt(0).toLowerCase()}${evidencia.slice(1)}`, poi)
+      titulo: t('Verificado · no recibe tu camión'),
+      sub: conFecha(t('Recibe {recibe} · {evidencia}', { recibe, evidencia: `${evidencia.charAt(0).toLowerCase()}${evidencia.slice(1)}` }), poi)
     };
   }
 
-  return { nivel: 'confirmado', titulo: `Verificado · recibe ${loQueRecibe(poi)}`, sub: conFecha(evidencia, poi) };
+  return { nivel: 'confirmado', titulo: t('Verificado · recibe {recibe}', { recibe: loQueRecibe(poi) }), sub: conFecha(evidencia, poi) };
 }
-
-const camioneros = (n) => `${n} ${n === 1 ? 'camionero' : 'camioneros'}`;
 
 /** Lo que dice la comunidad, con los votos de camiones como el tuyo adelante. */
 function bloqueComunidad(poi) {
@@ -378,29 +381,29 @@ function bloqueComunidad(poi) {
   const total = (c.suitable ?? 0) + (c.notSuitable ?? 0);
   const tuyo = c.forYourTruck;
 
-  if (total === 0) return { titulo: 'Nadie votó todavía', sub: 'Sé el primero: ¿es apto para tu camión?' };
+  if (total === 0) return { titulo: t('Nadie votó todavía'), sub: t('Sé el primero: ¿es apto para tu camión?') };
 
   let titulo;
   if (!tuyo) {
     titulo = c.suitable > 0
-      ? `${camioneros(c.suitable)} lo ${c.suitable === 1 ? 'recomienda' : 'recomiendan'}`
-      : `${camioneros(c.notSuitable)} lo ${c.notSuitable === 1 ? 'desaconseja' : 'desaconsejan'}`;
+      ? tn('{n} camionero lo recomienda', '{n} camioneros lo recomiendan', c.suitable)
+      : tn('{n} camionero lo desaconseja', '{n} camioneros lo desaconsejan', c.notSuitable);
   } else if (tuyo.suitable > 0) {
-    titulo = `${camioneros(tuyo.suitable)} con un camión como el tuyo lo ${tuyo.suitable === 1 ? 'recomienda' : 'recomiendan'}`;
+    titulo = tn('{n} camionero con un camión como el tuyo lo recomienda', '{n} camioneros con un camión como el tuyo lo recomiendan', tuyo.suitable);
   } else if (tuyo.notSuitable > 0) {
-    titulo = `${camioneros(tuyo.notSuitable)} con un camión como el tuyo lo ${tuyo.notSuitable === 1 ? 'desaconseja' : 'desaconsejan'}`;
+    titulo = tn('{n} camionero con un camión como el tuyo lo desaconseja', '{n} camioneros con un camión como el tuyo lo desaconsejan', tuyo.notSuitable);
   } else {
-    titulo = 'Nadie con un camión como el tuyo votó todavía';
+    titulo = t('Nadie con un camión como el tuyo votó todavía');
   }
 
-  const enContra = c.notSuitable > 0 ? `${c.notSuitable} lo ${c.notSuitable === 1 ? 'desaconseja' : 'desaconsejan'}` : 'nadie lo desaconseja';
+  const enContra = c.notSuitable > 0 ? tn('{n} lo desaconseja', '{n} lo desaconsejan', c.notSuitable) : t('nadie lo desaconseja');
   const sinVerificar = poi.verificationLevel === 'Confirmed' || poi.verificationLevel === 'Probable'
     ? ''
-    : (c.notSuitable > 0 ? ' · sin verificar' : ' · sin verificar: nadie confirmó el dato todavía');
+    : ` · ${c.notSuitable > 0 ? t('sin verificar') : t('sin verificar: nadie confirmó el dato todavía')}`;
 
   const sub = c.notSuitable > 0 || !sinVerificar
-    ? `${total} en total · ${enContra}${sinVerificar}`
-    : `${total} en total${sinVerificar}`;
+    ? t('{total} en total · {contra}{sinVerificar}', { total, contra: enContra, sinVerificar })
+    : t('{total} en total{sinVerificar}', { total, sinVerificar });
 
   return { titulo, sub };
 }
@@ -412,7 +415,7 @@ function bloqueComunidad(poi) {
  * @param {{camion?: object, desde?: {lat, lng}}} contexto  el camion elegido y donde esta uno
  */
 export function fichaDeLugar(poi, { camion = null, desde = null } = {}) {
-  const partes = [CATEGORIA_EN_SINGULAR[poi.category] ?? 'Lugar'];
+  const partes = [CATEGORIA_EN_SINGULAR[poi.category] ?? t('Lugar')];
   if (desde) partes.push(distanciaLegible(metrosEntre(desde, { lat: poi.latitude, lng: poi.longitude })));
   if (poi.address) partes.push(poi.address);
 
@@ -424,17 +427,17 @@ export function fichaDeLugar(poi, { camion = null, desde = null } = {}) {
     nombre: poi.name,
     sub: partes.join(' · '),
     // GPS sobrio: arriba en celeste la categoria y la direccion; la distancia, debajo del nombre.
-    ojo: [CATEGORIA_EN_SINGULAR[poi.category] ?? 'Lugar', poi.address].filter(Boolean).join(' · '),
+    ojo: [CATEGORIA_EN_SINGULAR[poi.category] ?? t('Lugar'), poi.address].filter(Boolean).join(' · '),
     distancia: desde ? distanciaLegible(metrosEntre(desde, { lat: poi.latitude, lng: poi.longitude })) : null,
     comunidadCruda: poi.community ?? null,
     comoElTuyo: poi.community?.forYourTruck?.suitable ?? 0,
     conteos: poi.community?.destacados ?? null,
-    aportado: aporte ? `Aportado por la comunidad · @${aporte.byAlias ?? 'anónimo'} · ${fechaLegible(aporte.at)}` : null,
+    aportado: aporte ? t('Aportado por la comunidad · @{alias} · {fecha}', { alias: aporte.byAlias ?? t('anónimo'), fecha: fechaLegible(aporte.at) }) : null,
     verificado: bloqueVerificado(poi),
     comunidad: bloqueComunidad(poi),
     voto: poi.community?.yourVote ?? null,
     // GPS sobrio: la pregunta no nombra el camion; el nombre largo no entra al lado de las manos.
-    pregunta: '¿Es apto para tu camión?',
+    pregunta: t('¿Es apto para tu camión?'),
     telefono: poi.phone ?? null,
 
     // Valorar un lugar (29/10/2026): el resumen de la comunidad, los iconos mas marcados con su
@@ -462,7 +465,7 @@ export function fichaDeLugar(poi, { camion = null, desde = null } = {}) {
  */
 export function fichaLugar(f, { estado = 'entera' } = {}) {
   const nota = volantesMarkup(f.comunidadCruda, {
-    sub: f.comoElTuyo > 0 ? `${f.comoElTuyo} como el tuyo lo ${f.comoElTuyo === 1 ? 'recomienda' : 'recomiendan'}` : null
+    sub: f.comoElTuyo > 0 ? tn('{n} como el tuyo lo recomienda', '{n} como el tuyo lo recomiendan', f.comoElTuyo) : null
   });
   const hayIconos = (EXPERIENCIA[f.categoria] ?? []).length > 0;
 
@@ -480,7 +483,7 @@ export function fichaLugar(f, { estado = 'entera' } = {}) {
     </div>
     ${hayIconos ? `
     <div class="gps-valorar">
-      <div class="gps-valorar-titulo">Valorá tu experiencia <small>opcional</small></div>
+      <div class="gps-valorar-titulo">${t('Valorá tu experiencia')} <small>${t('opcional')}</small></div>
       <div class="gps-exp">${experienciaMarkup({ categoria: f.categoria, voto: f.voto, destacados: f.tusDestacados, conteos: f.conteos })}</div>
     </div>` : ''}
     ${f.aportado ? `<div class="gps-etiqueta-comunidad">${calcomania('comunidad', 16)}<span>${escapeHtml(f.aportado)}</span></div>` : ''}
@@ -489,17 +492,17 @@ export function fichaLugar(f, { estado = 'entera' } = {}) {
   return `
   <div class="gps-ficha-medio">
     <div class="gps-manija"></div>
-    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="Cerrar">${dibujo('cerrar', 16, 2.4)}</button>
+    <button type="button" class="gps-ficha-cerrar" data-accion="cerrar" aria-label="${t('Cerrar')}">${dibujo('cerrar', 16, 2.4)}</button>
     <div class="gps-ficha-cabeza">
       <p class="gps-eyebrow centro">${calcomania(f.calcomania, 18)}<span>${escapeHtml(f.ojo ?? f.sub)}</span></p>
       <b class="gps-titulo">${escapeHtml(f.nombre)}</b>
       ${f.distancia ? `<p class="gps-bajada">${escapeHtml(f.distancia)}</p>` : ''}
     </div>
-    ${nota || '<p class="gps-valo-vacio">Nadie la valoró todavía</p>'}
+    ${nota || `<p class="gps-valo-vacio">${t('Nadie la valoró todavía')}</p>`}
     <div class="gps-ficha-acciones">
-      <button type="button" class="gps-btn-uno" data-accion="ir">${dibujo('flecha', 20, 2.4)}<span>Ir</span></button>
-      ${f.telefono ? `<button type="button" class="gps-btn-dos gps-btn-ico" data-accion="llamar" aria-label="Llamar">${dibujo('telefono', 22, 2.2)}</button>` : ''}
-      <button type="button" class="gps-btn-dos gps-btn-ico" data-accion="compartir" aria-label="Compartir">${dibujo('compartir', 22, 2.2)}</button>
+      <button type="button" class="gps-btn-uno" data-accion="ir">${dibujo('flecha', 20, 2.4)}<span>${t('Ir')}</span></button>
+      ${f.telefono ? `<button type="button" class="gps-btn-dos gps-btn-ico" data-accion="llamar" aria-label="${t('Llamar')}">${dibujo('telefono', 22, 2.2)}</button>` : ''}
+      <button type="button" class="gps-btn-dos gps-btn-ico" data-accion="compartir" aria-label="${t('Compartir')}">${dibujo('compartir', 22, 2.2)}</button>
     </div>
     <div class="gps-sep"></div>
     <div class="gps-ficha-apto">

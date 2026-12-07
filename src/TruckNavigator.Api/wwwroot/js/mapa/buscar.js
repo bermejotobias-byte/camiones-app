@@ -12,18 +12,24 @@
 
 import { calcomania, dibujo } from './piezas.js';
 import { escapeHtml } from '../ui.js';
+import { t, clave } from '../i18n.js';
 
 /**
  * Las categorias de lugares, en el orden de los chips. `categoria` es el
  * nombre del enum del servidor (PoiCategory); `calcomania` la del mapa.
+ *
+ * `nombre` es un getter sobre la clave: el catálogo se arma al cargar el módulo y el nombre se lee
+ * en el idioma del momento en que se dibuja.
  */
+const conNombre = (datos, nombre) => Object.defineProperty(datos, 'nombre', { get: () => t(nombre), enumerable: true });
+
 export const CATEGORIAS = [
-  { id: 'gomeria', categoria: 'TyreShop', calcomania: 'gomeria', nombre: 'Gomerías' },
-  { id: 'taller', categoria: 'RepairShop', calcomania: 'taller', nombre: 'Talleres' },
-  { id: 'estacion', categoria: 'FuelStation', calcomania: 'estacion', nombre: 'Estaciones' },
-  { id: 'comer', categoria: 'TruckFriendlyEatery', calcomania: 'comer', nombre: 'Comer' },
-  { id: 'auxilio', categoria: 'HeavyRoadsideAssistance', calcomania: 'auxilio', nombre: 'Auxilio' },
-  { id: 'playa', categoria: 'TruckParking', calcomania: 'playa', nombre: 'Playas' }
+  conNombre({ id: 'gomeria', categoria: 'TyreShop', calcomania: 'gomeria' }, clave('Gomerías')),
+  conNombre({ id: 'taller', categoria: 'RepairShop', calcomania: 'taller' }, clave('Talleres')),
+  conNombre({ id: 'estacion', categoria: 'FuelStation', calcomania: 'estacion' }, clave('Estaciones')),
+  conNombre({ id: 'comer', categoria: 'TruckFriendlyEatery', calcomania: 'comer' }, clave('Comer')),
+  conNombre({ id: 'auxilio', categoria: 'HeavyRoadsideAssistance', calcomania: 'auxilio' }, clave('Auxilio')),
+  conNombre({ id: 'playa', categoria: 'TruckParking', calcomania: 'playa' }, clave('Playas'))
 ];
 
 /** A partir de cuantas letras se le pregunta al geocoder (AD-10). */
@@ -31,11 +37,10 @@ export const LETRAS_PARA_BUSCAR = 3;
 
 /** Que dice la pildora segun que se busca. */
 export function tituloDeBusqueda(objetivo) {
-  return {
-    origin: '¿Desde dónde salís?',
-    Home: '¿Dónde queda tu casa?',
-    Depot: '¿Dónde queda el depósito?'
-  }[objetivo] ?? '¿Adónde vas?';
+  if (objetivo === 'origin') return t('¿Desde dónde salís?');
+  if (objetivo === 'Home') return t('¿Dónde queda tu casa?');
+  if (objetivo === 'Depot') return t('¿Dónde queda el depósito?');
+  return t('¿Adónde vas?');
 }
 
 /**
@@ -87,14 +92,14 @@ export const fila = ({ icono, titulo, sub, subClase = 'gris', datos, flecha = fa
 const atajosDeLugares = (casa, deposito) => {
   const atajo = (kind, nombre, lugar) => `
     <button type="button" class="gps-atajo" data-accion="${lugar ? 'ir-a-guardado' : 'fijar-guardado'}" data-kind="${kind}"
-            title="${escapeHtml(lugar ? lugar.label : `Establecer ${nombre}`)}">
+            title="${escapeHtml(lugar ? lugar.label : t('Establecer {nombre}', { nombre }))}">
       ${calcomania(kind === 'Home' ? 'casa' : 'deposito', 22)}<span>${nombre}</span>
     </button>`;
-  return `<div class="gps-atajos dos">${atajo('Home', 'Casa', casa)}${atajo('Depot', 'Depósito', deposito)}</div>`;
+  return `<div class="gps-atajos dos">${atajo('Home', t('Casa'), casa)}${atajo(/* no-traducir */ 'Depot', t('Depósito'), deposito)}</div>`;
 };
 
 const chipsMarkup = (activas) => `
-  <p class="gps-seccion">Lugares para tu camión</p>
+  <p class="gps-seccion">${t('Lugares para tu camión')}</p>
   <div class="gps-cats">
     ${CATEGORIAS.map((c) => `
       <button type="button" class="gps-chip-cat${activas.includes(c.id) ? ' is-on' : ''}" data-accion="categoria" data-id="${c.id}">
@@ -106,9 +111,9 @@ const chipsMarkup = (activas) => `
 export const SIN_BUSQUEDA = 'sin-busqueda';
 
 const sugerenciasMarkup = (sugerencias) => {
-  if (sugerencias === null) return '<p class="gps-seccion">Buscando…</p>';
-  if (sugerencias === SIN_BUSQUEDA) return '<p class="gps-seccion">No pudimos buscar ahora. Probá de nuevo o fijá el punto en el mapa.</p>';
-  if (sugerencias.length === 0) return '<p class="gps-seccion">No encontramos esa dirección.</p>';
+  if (sugerencias === null) return `<p class="gps-seccion">${t('Buscando…')}</p>`;
+  if (sugerencias === SIN_BUSQUEDA) return `<p class="gps-seccion">${t('No pudimos buscar ahora. Probá de nuevo o fijá el punto en el mapa.')}</p>`;
+  if (sugerencias.length === 0) return `<p class="gps-seccion">${t('No encontramos esa dirección.')}</p>`;
 
   return sugerencias.map((lugar, i) => fila({
     icono: dibujo('lupa', 22),
@@ -141,7 +146,7 @@ export function cuerpoDeBusqueda(estado) {
     if (seccion === 'ubicacion') {
       partes.push(fila({
         icono: dibujo('ubicacion', 24),
-        titulo: 'Tu ubicación',
+        titulo: t('Tu ubicación'),
         sub: '',
         datos: 'data-accion="origen-actual"'
       }));
@@ -152,7 +157,7 @@ export function cuerpoDeBusqueda(estado) {
     if (seccion === 'lugares') partes.push(atajosDeLugares(casa, deposito));
 
     if (seccion === 'recientes') {
-      partes.push('<p class="gps-seccion">Recientes</p>');
+      partes.push(`<p class="gps-seccion">${t('Recientes')}</p>`);
       partes.push(...recientes.map((lugar, i) => {
         const { nombre, resto } = partesDelLugar(lugar.label);
         return fila({ icono: dibujo('reloj', 22), titulo: nombre, sub: resto, datos: `data-accion="reciente" data-indice="${i}"` });
@@ -160,21 +165,21 @@ export function cuerpoDeBusqueda(estado) {
     }
 
     if (seccion === 'mas') {
-      partes.push('<p class="gps-seccion">Más opciones</p>');
+      partes.push(`<p class="gps-seccion">${t('Más opciones')}</p>`);
 
       if (objetivo === 'destination') {
         partes.push(fila({
           icono: dibujo('paradas', 24),
-          titulo: 'Modo reparto',
-          sub: 'Hasta 10 paradas. El orden lo resolvemos nosotros',
+          titulo: t('Modo reparto'),
+          sub: t('Hasta 10 paradas. El orden lo resolvemos nosotros'),
           datos: 'data-accion="reparto"'
         }));
       }
 
       partes.push(fila({
         icono: dibujo('mano', 24),
-        titulo: 'Fijar en el mapa',
-        sub: 'Mantené apretado un punto',
+        titulo: t('Fijar en el mapa'),
+        sub: t('Mantené apretado un punto'),
         datos: 'data-accion="fijar-en-mapa"'
       }));
     }
@@ -191,21 +196,21 @@ export function hojaBuscar(estado) {
   const { texto = '', objetivo = 'destination', origen = null } = estado;
 
   const desde = objetivo === 'destination'
-    ? `<button type="button" class="gps-desde" data-accion="origen">${dibujo('ubicacion', 18)}<span>Desde</span><b>${escapeHtml(origen ?? 'Tu ubicación')}</b>${dibujo('abajo', 16)}</button>`
+    ? `<button type="button" class="gps-desde" data-accion="origen">${dibujo('ubicacion', 18)}<span>${t('Desde')}</span><b>${escapeHtml(origen ?? t('Tu ubicación'))}</b>${dibujo('abajo', 16)}</button>`
     : '';
 
   // El GPS sobrio (08/11/2026): la identidad de Reparto —manija, cruz, titulo
   // centrado con su bajada— y el campo debajo. La cruz es el "volver" de antes.
   return `
     <div class="gps-manija ancha"></div>
-    <button type="button" class="gps-cerrar" data-accion="volver" aria-label="Cerrar">${dibujo('cerrar', 16, 2.4)}</button>
+    <button type="button" class="gps-cerrar" data-accion="volver" aria-label="${t('Cerrar')}">${dibujo('cerrar', 16, 2.4)}</button>
     <b class="gps-titulo">${tituloDeBusqueda(objetivo)}</b>
-    <p class="gps-bajada">Buscá una dirección o un lugar</p>
+    <p class="gps-bajada">${t('Buscá una dirección o un lugar')}</p>
     <div class="gps-buscar-pildora">
       <span class="gps-buscar-lupa">${dibujo('lupa', 22, 2.2)}</span>
       <input id="gps-buscar-texto" type="search" autocomplete="off" enterkeyhint="search"
-             placeholder="Dirección o lugar" aria-label="${tituloDeBusqueda(objetivo)}" value="${escapeHtml(texto)}">
-      <button type="button" class="gps-buscar-borrar" data-accion="borrar" aria-label="Borrar" ${texto ? '' : 'hidden'}>${dibujo('cerrar', 18)}</button>
+             placeholder="${t('Dirección o lugar')}" aria-label="${tituloDeBusqueda(objetivo)}" value="${escapeHtml(texto)}">
+      <button type="button" class="gps-buscar-borrar" data-accion="borrar" aria-label="${t('Borrar')}" ${texto ? '' : 'hidden'}>${dibujo('cerrar', 18)}</button>
     </div>
     ${desde}
     <div class="gps-buscar-cuerpo">${cuerpoDeBusqueda(estado)}</div>`;

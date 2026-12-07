@@ -164,6 +164,8 @@ $points = foreach ($element in $response.elements) {
             website                = $website
             openingHours           = $tags.opening_hours
             description            = $description
+            # "Operador: X" se escribe igual en portugues (X es un nombre propio).
+            descriptionPt          = $description
             services               = Get-Services $tags
             suitableForLightTruck  = $hgv
             suitableForHeavyTruck  = $hgv

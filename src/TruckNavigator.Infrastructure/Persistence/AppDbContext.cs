@@ -181,6 +181,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         poi.Property(p => p.Website).HasMaxLength(300);
         poi.Property(p => p.OpeningHours).HasMaxLength(200);
         poi.Property(p => p.Description).HasMaxLength(1000);
+        poi.Property(p => p.DescriptionPt).HasMaxLength(1000);
 
         // La evidencia es texto corto con fecha; el tipo va como texto para que la
         // base se lea a simple vista, igual que la categoria y el nivel.

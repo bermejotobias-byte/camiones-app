@@ -52,6 +52,7 @@ import {
   formatDistance, formatDuration, arrivalTime, toast, toastOk, toastError,
   cardinal, cardinalName, askChoice, askConfirm, escapeHtml
 } from '../ui.js';
+import { t } from '../i18n.js';
 
 /**
  * `puede` dice que permite el estado de la app (app.js). El invitado es una
@@ -122,7 +123,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     <div class="map-overlay">
       <div class="map-top">
         <div class="grow"></div>
-        <button class="fab fab-panic" id="panic" aria-label="Emergencia">SOS</button>
+        <button class="fab fab-panic" id="panic" aria-label="${t('Emergencia')}">SOS</button>
       </div>
 
       <div class="map-side">
@@ -133,13 +134,13 @@ export function navigateView(host, { openDrawer, go, puede }) {
             cualquier zoom manual quedaría deshecho en el próximo latido del GPS.
         -->
         <div class="zoom-pair" id="zoom">
-          <button id="zoom-in" aria-label="Acercar">+</button>
-          <button id="zoom-out" aria-label="Alejar">−</button>
+          <button id="zoom-in" aria-label="${t('Acercar')}">+</button>
+          <button id="zoom-out" aria-label="${t('Alejar')}">−</button>
         </div>
 
         <div class="compass" id="compass" hidden>
           <button class="fab compass-dial" id="compass-dial"
-                  aria-label="Brújula: hacia dónde estás mirando">
+                  aria-label="${t('Brújula: hacia dónde estás mirando')}">
             <svg class="compass-needle" viewBox="0 0 40 40" aria-hidden="true">
               <path class="compass-n" d="M20 4 L25.5 22 L20 19 L14.5 22 Z"/>
               <path class="compass-s" d="M20 36 L14.5 18 L20 21 L25.5 18 Z"/>
@@ -148,9 +149,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
           <span class="compass-facing" id="compass-facing">—</span>
         </div>
 
-        <button class="fab fab-reportar" id="reportar" aria-label="Reportar">${raw(dibujo('pinMas', 28, 2.2))}</button>
-        <button class="fab" id="capas" aria-label="Capas">${raw(dibujo('capas', 24, 2.2))}</button>
-        <button class="fab" id="locate" aria-label="Mi ubicación">${raw(dibujo('ubicacion', 22, 2))}</button>
+        <button class="fab fab-reportar" id="reportar" aria-label="${t('Reportar')}">${raw(dibujo('pinMas', 28, 2.2))}</button>
+        <button class="fab" id="capas" aria-label="${t('Capas')}">${raw(dibujo('capas', 24, 2.2))}</button>
+        <button class="fab" id="locate" aria-label="${t('Mi ubicación')}">${raw(dibujo('ubicacion', 22, 2))}</button>
       </div>
 
       <div class="sheet" id="sheet"></div>
@@ -230,12 +231,14 @@ export function navigateView(host, { openDrawer, go, puede }) {
     if (feature.layer?.id === 'altura-senal') {
       const altura = Number(p.metres).toFixed(2).replace('.', ',');
       const camion = selectedTruck();
-      const donde = p.name ? ` en ${p.name}` : '';
-
       if (camion && p.metres < camion.heightMeters) {
-        toastError(`Altura máxima ${altura} m${donde}. No pasás: tu camión mide ${camion.heightMeters} m.`);
+        toastError(p.name
+          ? t('Altura máxima {altura} m en {lugar}. No pasás: tu camión mide {camion} m.', { altura, lugar: p.name, camion: camion.heightMeters })
+          : t('Altura máxima {altura} m. No pasás: tu camión mide {camion} m.', { altura, camion: camion.heightMeters }));
       } else {
-        toast(`Puente con altura máxima de ${altura} m${donde}.`, 'info');
+        toast(p.name
+          ? t('Puente con altura máxima de {altura} m en {lugar}.', { altura, lugar: p.name })
+          : t('Puente con altura máxima de {altura} m.', { altura }), 'info');
       }
 
       return;
@@ -243,17 +246,19 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
     if (feature.layer?.id === 'paso-senal') {
       const barrera = {
-        no: 'sin barrera',
-        yes: 'con barrera', full: 'con barrera completa',
-        half: 'con media barrera', double_half: 'con doble media barrera'
+        no: t('sin barrera'),
+        yes: t('con barrera'), full: t('con barrera completa'),
+        half: t('con media barrera'), double_half: t('con doble media barrera')
       }[p.barrier];
 
-      toast(`Paso a nivel ${barrera ?? '— la fuente no dice si tiene barrera'}.`, 'info');
+      toast(barrera
+        ? t('Paso a nivel {barrera}.', { barrera })
+        : t('Paso a nivel — la fuente no dice si tiene barrera.'), 'info');
       return;
     }
 
     if (feature.layer?.id === 'radar-punto') {
-      toast(`Radar de velocidad · ${p.ubicacion}`, 'info');
+      toast(t('Radar de velocidad · {ubicacion}', { ubicacion: p.ubicacion }), 'info');
       return;
     }
 
@@ -265,9 +270,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
       //
       // Y no dice "segura" en ningún caso: este mapa marca lo peligroso, así que
       // lo que no está marcado es lo que nadie marcó, no lo que alguien revisó.
-      const donde = p.barrio ? ` · ${p.barrio}` : '';
-
-      toast(`Zona peligrosa${donde}. Marcada por conductores, no es un dato oficial.`, 'warn', 6000);
+      toast(p.barrio
+        ? t('Zona peligrosa · {barrio}. Marcada por conductores, no es un dato oficial.', { barrio: p.barrio })
+        : t('Zona peligrosa. Marcada por conductores, no es un dato oficial.'), 'warn', 6000);
     }
   }
 
@@ -349,15 +354,12 @@ export function navigateView(host, { openDrawer, go, puede }) {
     if (!heading) return;
 
     if (!heading.reliable) {
-      toast(
-        'La brújula está sin calibrar. Movés el teléfono dibujando un ocho en el aire ' +
-        'y se acomoda sola.',
-        'warn');
+      toast(t('La brújula está sin calibrar. Movés el teléfono dibujando un ocho en el aire y se acomoda sola.'), 'warn');
 
       return;
     }
 
-    toastOk(`Estás mirando al ${cardinalName(heading.degrees)} · ${Math.round(heading.degrees)}°`);
+    toastOk(t('Estás mirando al {rumbo} · {grados}°', { rumbo: cardinalName(heading.degrees), grados: Math.round(heading.degrees) }));
   }
 
   /* ------------------------------------------------------------------------
@@ -446,7 +448,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       lugaresEnMapa = await api.pois(categorias, selectedTruck()?.id, prefs.lugares?.soloAptos ? true : undefined);
       mostrarLugaresEnMapa();
     } catch (error) {
-      toastError(`No se pudieron traer los lugares: ${error.message}`);
+      toastError(t('No se pudieron traer los lugares: {error}', { error: error.message }));
     }
   }
 
@@ -587,7 +589,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     capa.innerHTML = aporte.galibo
       ? `<div class="gps-hoja-aportar gps-vidrio">${hojaGalibo({ valor: aporte.galibo.valor })}${aporte.galibo.otro ? otroGaliboMarkup() : ''}</div>`
       : categoria
-        ? `${cabeceraSimple('Nuevo lugar')}
+        ? `${cabeceraSimple(t('Nuevo lugar'))}
          <div class="gps-pin-fijo" aria-hidden="true">${calcomania('lugarMas', 44)}</div>
          <div class="gps-hoja-marcar gps-vidrio">${hojaMarcar({ categoria, nombre })}</div>`
         : `<div class="gps-hoja-aportar gps-vidrio">${hojaAportar()}</div>`;
@@ -607,7 +609,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       if (accion === 'galibo-otro') { aporte.galibo.otro = true; pintarAporte(); q(capa, '#gps-galibo-otro')?.focus(); }
       if (accion === 'galibo-guardar') {
         const metros = Number(String(q(capa, '#gps-galibo-otro')?.value ?? '').replace(',', '.'));
-        if (!Number.isFinite(metros) || metros < 2 || metros > 6) { toastError('Los metros del gálibo van entre 2,0 y 6,0.'); return; }
+        if (!Number.isFinite(metros) || metros < 2 || metros > 6) { toastError(t('Los metros del gálibo van entre 2,0 y 6,0.')); return; }
         enviarReporte('LowClearance', metros);
       }
 
@@ -634,7 +636,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const motivo = nombreValido(nombre);
 
     if (motivo) { toastError(motivo); return; }
-    if (!camion) { toastError('Elegí un camión: el aporte lleva tu voto, y el voto dice para qué tipo vale.'); return; }
+    if (!camion) { toastError(t('Elegí un camión: el aporte lleva tu voto, y el voto dice para qué tipo vale.')); return; }
 
     const centro = gl.center();
     if (!centro) return;
@@ -647,10 +649,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
       truckId: camion.id
     };
 
-    await withBusy(boton, 'Guardando', async () => {
+    await withBusy(boton, t('Guardando'), async () => {
       try {
         const { earned } = await api.addPoi(lugar);
-        toastOk(earned?.contributionExperience ? `Listo • +${earned.contributionExperience} EXP` : 'Listo, lugar guardado.');
+        toastOk(earned?.contributionExperience ? t('Listo • +{n} EXP', { n: earned.contributionExperience }) : t('Listo, lugar guardado.'));
         cerrarAporte();
         cargarLugaresDelMapa();
       } catch (error) {
@@ -658,10 +660,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
         // de duplicarlo: el voto dice lo mismo que el aporte queria decir.
         if (error.status === 409 && error.problem?.existingId) {
           const votar = await askConfirm({
-            title: 'Ya hay un lugar ahí',
-            message: 'Hay uno de la misma categoría a menos de 25 metros. ¿Lo votás como apto para tu camión en vez de cargarlo de nuevo?',
-            confirmLabel: 'Votarlo',
-            cancelLabel: 'Dejarlo'
+            title: t('Ya hay un lugar ahí'),
+            message: t('Hay uno de la misma categoría a menos de 25 metros. ¿Lo votás como apto para tu camión en vez de cargarlo de nuevo?'),
+            confirmLabel: t('Votarlo'),
+            cancelLabel: t('Dejarlo')
           });
 
           if (votar) await votarExistente(error.problem.existingId, camion);
@@ -676,11 +678,11 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
   async function votarExistente(id, camion) {
     try {
-      const { earned } = await api.votePoi(id, camion.id, 'Suitable');
-      toastOk(earned?.contributionExperience ? `Voto guardado • +${earned.contributionExperience} EXP` : 'Voto guardado.');
+      const { earned } = await api.votePoi(id, camion.id, /* no-traducir */ 'Suitable');
+      toastOk(earned?.contributionExperience ? t('Voto guardado • +{n} EXP', { n: earned.contributionExperience }) : t('Voto guardado.'));
       cargarLugaresDelMapa();
     } catch (error) {
-      toastError(`No se pudo votar: ${error.message}`);
+      toastError(t('No se pudo votar: {error}', { error: error.message }));
     }
   }
 
@@ -859,7 +861,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const fix = ultimoFix ?? (ultimaPosicion ? { lat: ultimaPosicion.lat, lng: ultimaPosicion.lng } : null);
 
     if (!fix) {
-      toastError('Sin GPS no se puede reportar: esperá la señal.');
+      toastError(t('Sin GPS no se puede reportar: esperá la señal.'));
       return;
     }
 
@@ -885,10 +887,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
       // 409: ya hay uno igual cerca. Se ofrece confirmarlo en vez de duplicarlo.
       if (error.status === 409 && error.problem?.existingId) {
         const confirmar = await askConfirm({
-          title: 'Ya hay un reporte igual cerca',
-          message: '¿Sigue ahí? Confirmarlo vale más que repetirlo.',
-          confirmLabel: 'Sigue ahí',
-          cancelLabel: 'Dejarlo'
+          title: t('Ya hay un reporte igual cerca'),
+          message: t('¿Sigue ahí? Confirmarlo vale más que repetirlo.'),
+          confirmLabel: t('Sigue ahí'),
+          cancelLabel: t('Dejarlo')
         });
 
         cerrarAporte();
@@ -908,7 +910,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const capa = document.createElement('div');
     capa.className = 'gps-sigue gps-deshacer';
     capa.innerHTML = `<div class="gps-sigue-que">${calcomania('comunidad', 24)}<span>${escapeHtml(texto)}</span></div>
-      <div class="gps-sigue-botones"><button type="button" class="gps-pildora" data-accion="deshacer"><span>Deshacer</span></button></div>`;
+      <div class="gps-sigue-botones"><button type="button" class="gps-pildora" data-accion="deshacer"><span>${t('Deshacer')}</span></button></div>`;
     host0.appendChild(capa);
 
     const timer = setTimeout(() => cerrarSigueAhi(), DESHACER_MS);
@@ -922,9 +924,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
         await api.closeReport(id);
         reportesEnMapa = reportesEnMapa.filter((r) => r.id !== id);
         gl.showReports(reportesEnMapa);
-        toast('Reporte cerrado.');
+        toast(t('Reporte cerrado.'));
       } catch (error) {
-        toastError(`No se pudo deshacer: ${error.message}`);
+        toastError(t('No se pudo deshacer: {error}', { error: error.message }));
       }
     };
   }
@@ -938,8 +940,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
     // En viaje o eligiendo ruta el pin solo se nombra: la ficha taparia lo
     // que se esta mirando. El "¿sigue ahi?" del viaje llega solo al pasar.
     if (stage !== 'search' && stage !== 'ficha-reporte' && stage !== 'ficha') {
-      const t = tipoDeReporte(reporte.type);
-      toast(reporte.street ? `${t.nombre} · ${reporte.street}` : t.nombre, 'info');
+      const tipo = tipoDeReporte(reporte.type);
+      toast(reporte.street ? `${tipo.nombre} · ${reporte.street}` : tipo.nombre, 'info');
       return;
     }
 
@@ -984,7 +986,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const fix = ultimoFix ?? ultimaPosicion;
 
     if (!fix) {
-      toastError('Sin GPS no se puede confirmar: hay que estar ahí.');
+      toastError(t('Sin GPS no se puede confirmar: hay que estar ahí.'));
       return;
     }
 
@@ -995,26 +997,26 @@ export function navigateView(host, { openDrawer, go, puede }) {
         gl.showReports(reportesEnMapa);
         if (fichaReporteAbierta?.id === report.id) fichaReporteAbierta = report;
         if (stage === 'ficha-reporte') drawFichaReporte();
-        toastOk(earned?.contributionExperience ? `Gracias • +${earned.contributionExperience} EXP` : 'Gracias, anotado.');
+        toastOk(earned?.contributionExperience ? t('Gracias • +{n} EXP', { n: earned.contributionExperience }) : t('Gracias, anotado.'));
       } catch (error) {
         toastError(error.message);
       }
     };
 
-    if (boton) await withBusy(boton, 'Enviando', enviar);
+    if (boton) await withBusy(boton, t('Enviando'), enviar);
     else await enviar();
   }
 
   async function cerrarReportePropio(id, boton) {
-    await withBusy(boton, 'Cerrando', async () => {
+    await withBusy(boton, t('Cerrando'), async () => {
       try {
         await api.closeReport(id);
         reportesEnMapa = reportesEnMapa.filter((r) => r.id !== id);
         gl.showReports(reportesEnMapa);
-        toast('Reporte cerrado.');
+        toast(t('Reporte cerrado.'));
         cerrarFichaReporte();
       } catch (error) {
-        toastError(`No se pudo cerrar: ${error.message}`);
+        toastError(t('No se pudo cerrar: {error}', { error: error.message }));
       }
     });
   }
@@ -1072,9 +1074,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
   /** El campo para escribir los metros cuando ninguna pastilla sirve. */
   function otroGaliboMarkup() {
-    return `<label class="gps-campo"><span>Metros</span>
+    return `<label class="gps-campo"><span>${t('Metros')}</span>
       <input id="gps-galibo-otro" type="number" inputmode="decimal" step="0.1" min="2" max="6" placeholder="3,80"></label>
-      <div class="gps-acciones">${pildora('Reportar', { clase: 'celeste', datos: 'data-accion="galibo-guardar"' })}</div>`;
+      <div class="gps-acciones">${pildora(t('Reportar'), { clase: 'celeste', datos: 'data-accion="galibo-guardar"' })}</div>`;
   }
 
   /* ------------------------------------------------------------------------
@@ -1330,7 +1332,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
   /** Vuelve al GPS como origen despues de haber elegido otro, y sigue con el destino. */
   function usarUbicacionComoOrigen() {
-    origin = { lat: ultimoFix.lat, lng: ultimoFix.lng, label: 'Tu ubicación actual', actual: true };
+    origin = { lat: ultimoFix.lat, lng: ultimoFix.lng, label: t('Tu ubicación actual'), actual: true };
     gl.setOrigin(origin);
     abrirBusqueda('destination');
   }
@@ -1365,7 +1367,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       if (accion === 'origen') abrirBusqueda('origin');
       if (accion === 'origen-actual') usarUbicacionComoOrigen();
       if (accion === 'reparto') { cerrarBusqueda(); entrarEnReparto(); }
-      if (accion === 'fijar-en-mapa') { cerrarBusqueda(); toast('Mantené apretado el mapa donde querés ir.'); }
+      if (accion === 'fijar-en-mapa') { cerrarBusqueda(); toast(t('Mantené apretado el mapa donde querés ir.')); }
 
       if (accion === 'categoria') { alternarCategoria(id); pintarCuerpoDeBusqueda(); }
     };
@@ -1421,9 +1423,9 @@ export function navigateView(host, { openDrawer, go, puede }) {
     if (objetivo === 'Home' || objetivo === 'Depot') {
       try {
         lugares[objetivo] = await api.savePlace(objetivo, { label: lugar.label, latitude: lugar.latitude, longitude: lugar.longitude });
-        toastOk(objetivo === 'Home' ? 'Casa guardada.' : 'Depósito guardado.');
+        toastOk(objetivo === 'Home' ? t('Casa guardada.') : t('Depósito guardado.'));
       } catch (error) {
-        toastError(`No se pudo guardar: ${error.message}`);
+        toastError(t('No se pudo guardar: {error}', { error: error.message }));
         return;
       }
     }
@@ -1527,7 +1529,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const truck = selectedTruck();
     if (!truck || !origin || !stops.length) return;
 
-    await withBusy(button, 'Ordenando paradas', async () => {
+    await withBusy(button, t('Ordenando paradas'), async () => {
       try {
         const resultado = await api.delivery(
           truck.id,
@@ -1541,7 +1543,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
         gl.setDeliveryStops(paradasEnOrden());
         drawSheet();
 
-        toastOk(`${stops.length} paradas ordenadas.`);
+        toastOk(t('{n} paradas ordenadas.', { n: stops.length }));
       } catch (error) {
         toastError(error.message);
       }
@@ -1709,18 +1711,18 @@ export function navigateView(host, { openDrawer, go, puede }) {
     hoja.innerHTML = `
       <div class="gps-hoja-detalles gps-vidrio">${hojaDetalles({
         camion: medidasDelCamion(camion),
-        destino: nombreCorto(destinoFinal?.label) || 'Tu destino',
+        destino: nombreCorto(destinoFinal?.label) || t('Tu destino'),
         por: porDonde(route.instructions),
         tiempo: formatDuration(route.durationSeconds),
-        hora: `Llegás ${arrivalTime(route.durationSeconds)}`,
+        hora: t('Llegás {hora}', { hora: arrivalTime(route.durationSeconds) }),
         km: formatDistance(route.distanceMeters),
-        red: esReparto ? `Reparto · ${stops.length} paradas · ${red}` : red,
+        red: esReparto ? t('Reparto · {n} paradas · {red}', { n: stops.length, red }) : red,
         redPct: porcentajeEnRed(route),
         importa: loQueImporta(route, avisos, camion),
         camino: filasDelCamino(route, avisos, camion),
         fuentes: fuentesDeLaRuta(route, avisos),
         aviso: avisoFueraDeCaba(route) ?? '',
-        nota: puede().guardarViaje ? '' : 'Como invitado, este viaje no se guarda.'
+        nota: puede().guardarViaje ? '' : t('Como invitado, este viaje no se guarda.')
       })}</div>`;
 
     hoja.onclick = (event) => {
@@ -1809,7 +1811,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
   function alternarVoz() {
     savePrefs({ voz: prefs.voz === false });
     viaje?.voz(prefs.voz === false);
-    toast(prefs.voz === false ? 'Voz silenciada. Las vibraciones siguen.' : 'Voz activada.');
+    toast(prefs.voz === false ? t('Voz silenciada. Las vibraciones siguen.') : t('Voz activada.'));
   }
 
   /** Dice una frase, salvo que la voz este silenciada. */
@@ -1966,7 +1968,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       vistaGeneral.respuesta = respuesta;
       pintarVistaGeneral();
     } catch (error) {
-      toastError(`No se pudieron calcular otras rutas: ${error.message}`);
+      toastError(t('No se pudieron calcular otras rutas: {error}', { error: error.message }));
     }
   }
 
@@ -1985,7 +1987,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     setState({ activeRoute: elegida });
     salirVistaGeneral();
     pintarViaje();
-    decir('Nueva ruta.');
+    decir(t('Nueva ruta.'));
   }
 
   /** Pasa a guiar por otra ruta desde un punto dado. */
@@ -2006,7 +2008,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
     gl.drawRoute(nueva, nueva.accessLegs ?? []);
 
-    if (desde) origin = { lat: desde.lat, lng: desde.lng, label: 'Tu ubicación actual' };
+    if (desde) origin = { lat: desde.lat, lng: desde.lng, label: t('Tu ubicación actual') };
   }
 
   /** Saca la pantalla del viaje y devuelve los controles del reposo. */
@@ -2045,7 +2047,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
         const places = await api.searchPlaces(text, cercaDeLaPantalla());
         showSuggestions(places);
       } catch {
-        render(q(host, '#suggestions'), html`<p class="hint" style="padding:8px 2px">No pudimos buscar ahora. Probá de nuevo o marcá el punto en el mapa.</p>`);
+        render(q(host, '#suggestions'), html`<p class="hint" style="padding:8px 2px">${t('No pudimos buscar ahora. Probá de nuevo o marcá el punto en el mapa.')}</p>`);
       }
     }, 350);
 
@@ -2054,7 +2056,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     if (!box) return;
 
     if (!places.length) {
-      render(box, html`<p class="hint" style="padding:8px 2px">No encontramos esa dirección.</p>`);
+      render(box, html`<p class="hint" style="padding:8px 2px">${t('No encontramos esa dirección.')}</p>`);
       return;
     }
 
@@ -2117,7 +2119,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const recalcular = recalculaAlPinear({ which, stage, hayOrigen: Boolean(origin) });
     const turno = turnosDePin.nuevo();
 
-    setPoint(which, { ...point, label: 'Resolviendo dirección…' });
+    setPoint(which, { ...point, label: t('Resolviendo dirección…') });
 
     let label;
     try {
@@ -2171,7 +2173,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
     // `actual` marca que el origen es la posicion del GPS: la lista de rutas
     // lo llama "Mi ubicación" aunque ya tenga direccion.
-    setPoint('origin', { ...point, label: 'Tu ubicación actual', actual: true });
+    setPoint('origin', { ...point, label: t('Tu ubicación actual'), actual: true });
     editing = 'destination';
 
     try {
@@ -2180,7 +2182,8 @@ export function navigateView(host, { openDrawer, go, puede }) {
       // Se comprueba que el usuario no haya cambiado el origen mientras tanto:
       // resolver la direccion tarda, y pisarle lo que eligio seria peor que no
       // mostrar la calle.
-      if (place && origin?.label === 'Tu ubicación actual') {
+      // Por la marca y la posición, no por la etiqueta: la etiqueta está en el idioma de cada uno.
+      if (place && origin?.actual && origin.lat === point.lat && origin.lng === point.lng) {
         origin = { ...point, label: place.label, actual: true };
         drawSheet();
       }
@@ -2200,7 +2203,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     // Una ruta de 0 m salia como "Mejor ruta, 0% por rutas" y el guiado daba por
     // llegado al arrancar.
     if (mismoLugar(origin, destination)) {
-      toastError('El origen y el destino son el mismo lugar.');
+      toastError(t('El origen y el destino son el mismo lugar.'));
       destination = null;
       gl.setDestination(null);
       return;
@@ -2209,7 +2212,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     // Una ruta pedida antes que vuelve después de otra no pisa la nueva.
     const turno = turnosDeRuta.nuevo();
 
-    await withBusy(button, 'Calculando', async () => {
+    await withBusy(button, t('Calculando'), async () => {
       try {
         const calculada = await api.route(
           truck.id,
@@ -2296,7 +2299,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const destino = enReparto ? orden[orden.length - 1] : destination;
     const intermedias = enReparto ? orden.slice(0, -1) : [];
 
-    await withBusy(button, 'Arrancando', async () => {
+    await withBusy(button, t('Arrancando'), async () => {
       try {
         const started = await api.startTrip({
           truckId: truck.id,
@@ -2326,10 +2329,10 @@ export function navigateView(host, { openDrawer, go, puede }) {
         // servidor es el que manda sobre que viajes hay.
         if (error.status === 409 && error.problem?.tripId) {
           const cerrar = await askConfirm({
-            title: 'Tenés un viaje sin terminar',
-            message: 'Para arrancar este hay que abandonar el anterior. No suma kilómetros.',
-            confirmLabel: 'Abandonar el anterior y arrancar',
-            cancelLabel: 'Dejarlo como está',
+            title: t('Tenés un viaje sin terminar'),
+            message: t('Para arrancar este hay que abandonar el anterior. No suma kilómetros.'),
+            confirmLabel: t('Abandonar el anterior y arrancar'),
+            cancelLabel: t('Dejarlo como está'),
             danger: true
           });
 
@@ -2382,7 +2385,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       return;
     }
 
-    await withBusy(button, arrived ? 'Cerrando' : 'Abandonando', async () => {
+    await withBusy(button, arrived ? t('Cerrando') : t('Abandonando'), async () => {
       try {
         const closed = arrived
           ? await api.finishTrip(trip.id)
@@ -2427,11 +2430,11 @@ export function navigateView(host, { openDrawer, go, puede }) {
         drawSheet();
 
         if (arrived && closed.creditedDistanceMeters > 0) {
-          toastOk(`Llegaste. Sumaste ${formatDistance(closed.creditedDistanceMeters)}.`);
+          toastOk(t('Llegaste. Sumaste {distancia}.', { distancia: formatDistance(closed.creditedDistanceMeters) }));
         } else if (arrived) {
-          toastOk('Viaje cerrado. No sumó kilómetros: pasó muy poco tiempo.');
+          toastOk(t('Viaje cerrado. No sumó kilómetros: pasó muy poco tiempo.'));
         } else {
-          toastOk('Viaje abandonado.');
+          toastOk(t('Viaje abandonado.'));
         }
 
         // Paraste aunque no hayas llegado: los lugares donde paraste, en una hoja sobre el mapa.
@@ -2691,7 +2694,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     lastRerouteAt = Date.now();
     drawSheet();
 
-    decir('Recalculando.');
+    decir(t('Recalculando.'));
 
     try {
       const truck = selectedTruck();
@@ -2704,7 +2707,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
 
       seguirRuta(fresh, fix);
     } catch (error) {
-      toastError(`No se pudo recalcular: ${error.message}`);
+      toastError(t('No se pudo recalcular: {error}', { error: error.message }));
     } finally {
       rerouting = false;
       drawSheet();
@@ -2750,7 +2753,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       const { accion } = boton.dataset;
 
       if (accion === 'info') {
-        toast('El viaje quedó abierto cuando se cerró la app. Si llegaste, se acreditan los kilómetros; si lo abandonás, no suma nada.', 'info', 6000);
+        toast(t('El viaje quedó abierto cuando se cerró la app. Si llegaste, se acreditan los kilómetros; si lo abandonás, no suma nada.'), 'info', 6000);
       }
 
       if (accion === 'continuar') {
@@ -2778,13 +2781,13 @@ export function navigateView(host, { openDrawer, go, puede }) {
     origin = {
       lat: trip.originLatitude,
       lng: trip.originLongitude,
-      label: trip.originLabel ?? 'Donde arrancaste'
+      label: trip.originLabel ?? t('Donde arrancaste')
     };
 
     destination = {
       lat: trip.destinationLatitude,
       lng: trip.destinationLongitude,
-      label: trip.destinationLabel ?? 'Tu destino'
+      label: trip.destinationLabel ?? t('Tu destino')
     };
 
     stage = 'navigation';
@@ -2796,7 +2799,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
       // El viaje esta abierto aunque no se pueda guiar: la cascara tiene que saberlo, y la salida
       // (closeTrip -> stopNavigating) lo apaga.
       marcarViaje(true);
-      toastError('Retomamos tu viaje, pero no se pudo recuperar la ruta. Podés cerrarlo desde "Salir".');
+      toastError(t('Retomamos tu viaje, pero no se pudo recuperar la ruta. Podés cerrarlo desde "Salir".'));
       return;
     }
 
@@ -2815,7 +2818,7 @@ export function navigateView(host, { openDrawer, go, puede }) {
     const cerradoDelInvitado = trip.invitado ? cierreDeInvitado(trip) : null;
 
     stopNavigating();
-    decir('Llegaste a destino.');
+    decir(t('Llegaste a destino.'));
 
     // El viaje del invitado no existe en el servidor: se cierra donde vive. Sin
     // esto, llegar dejaba el viaje ABIERTO en memoria y la pantalla de vuelta en

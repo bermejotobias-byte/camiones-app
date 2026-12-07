@@ -208,10 +208,13 @@ export function nombreDeLaRed(c) {
 }
 
 /** Las palabras que se abrevian en el rotulo de la Red, como en cualquier mapa. */
+/* Los nombres de las calles son nombres propios: se abrevian igual en cualquier idioma. */
+/* no-traducir:desde */
 const ABREVIATURAS = {
   Avenida: 'Av.', Autopista: 'Au.', General: 'Gral.', Teniente: 'Tte.', Presidente: 'Pres.', Coronel: 'Cnel.',
   Intendente: 'Int.', Doctor: 'Dr.', Ingeniero: 'Ing.'
 };
+/* no-traducir:hasta */
 const PALABRAS = new RegExp(`(^|\\s)(${Object.keys(ABREVIATURAS).join('|')})(?=\\s|$)`, 'g');
 
 /**

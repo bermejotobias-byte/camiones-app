@@ -19,6 +19,7 @@ import { calcomania, dibujo } from './piezas.js';
 import { CATEGORIAS } from './buscar.js';
 import { volantesMarkup } from './volantes.js';
 import { mascota } from '../mascota.js';
+import { t, clave } from '../i18n.js';
 
 /* ---------------------------------------------------------------------------
    El catalogo de la experiencia
@@ -29,16 +30,17 @@ import { mascota } from '../mascota.js';
 --------------------------------------------------------------------------- */
 
 const TEXTOS = {
-  banos: 'Baños',
-  atencion: 'Atención',
-  comida: 'Comida',
-  duchas: 'Duchas',
-  rapidez: 'Rapidez',
-  precio: 'Precio',
-  seguridad: 'Seguridad'
+  banos: clave('Baños'),
+  atencion: clave('Atención'),
+  comida: clave('Comida'),
+  duchas: clave('Duchas'),
+  rapidez: clave('Rapidez'),
+  precio: clave('Precio'),
+  seguridad: clave('Seguridad')
 };
 
-const fila = (...codigos) => codigos.map((codigo) => ({ codigo, texto: TEXTOS[codigo], icono: `exp-${codigo}` }));
+/* El catálogo se arma al cargar el módulo: el texto es un getter, para leerse en el idioma de cada momento. */
+const fila = (...codigos) => codigos.map((codigo) => ({ codigo, get texto() { return t(TEXTOS[codigo]); }, icono: `exp-${codigo}` }));
 
 const SERVICIO = fila('atencion', 'rapidez', 'precio');
 
@@ -56,14 +58,19 @@ export const EXPERIENCIA = {
    La categoria, dicha y dibujada
 --------------------------------------------------------------------------- */
 
-export const CATEGORIA_EN_SINGULAR = {
-  TyreShop: 'Gomería',
-  RepairShop: 'Taller',
-  FuelStation: 'Estación de servicio',
-  TruckFriendlyEatery: 'Comida',
-  HeavyRoadsideAssistance: 'Auxilio pesado',
-  TruckParking: 'Playa de camiones'
+const SINGULAR = {
+  TyreShop: clave('Gomería'),
+  RepairShop: clave('Taller'),
+  FuelStation: clave('Estación de servicio'),
+  TruckFriendlyEatery: clave('Comida'),
+  HeavyRoadsideAssistance: clave('Auxilio pesado'),
+  TruckParking: clave('Playa de camiones')
 };
+
+/** El nombre de cada categoría en singular, en el idioma del momento en que se lee. */
+export const CATEGORIA_EN_SINGULAR = Object.defineProperties({}, Object.fromEntries(
+  Object.entries(SINGULAR).map(([categoria, nombre]) => [categoria, { get: () => t(nombre), enumerable: true }])
+));
 
 /** La calcomania de una categoria del servidor (PoiCategory); el pin generico si no la conoce. */
 export function calcomaniaDeCategoria(categoria) {
@@ -107,7 +114,7 @@ export function duracionLegible(minutos) {
 
   const horas = Math.floor(total / 60);
   const resto = total % 60;
-  return resto ? `${horas} h ${resto} min` : `${horas} h`;
+  return resto ? t('{h} h {m} min', { h: horas, m: resto }) : t('{h} h', { h: horas });
 }
 
 /* ---------------------------------------------------------------------------
@@ -121,9 +128,9 @@ export function duracionLegible(minutos) {
 export function manosMarkup(voto = null) {
   const mano = (veredicto, texto, dibujo) => {
     const puesta = voto === veredicto;
-    return `<button type="button" class="gps-mano ${veredicto === 'Suitable' ? 'si' : 'no'}${puesta ? ' on' : ''}" data-accion="mano" data-veredicto="${veredicto}" aria-pressed="${puesta}" aria-label="${texto}">${icono(dibujo, 26)}</button>`;
+    return `<button type="button" class="gps-mano ${veredicto === /* no-traducir */ 'Suitable' ? 'si' : 'no'}${puesta ? ' on' : ''}" data-accion="mano" data-veredicto="${veredicto}" aria-pressed="${puesta}" aria-label="${texto}">${icono(dibujo, 26)}</button>`;
   };
-  return `<div class="gps-manos">${mano('Suitable', 'Apto', 'mano-arriba')}${mano('NotSuitable', 'No apto', 'mano-abajo')}</div>`;
+  return `<div class="gps-manos">${mano(/* no-traducir */ 'Suitable', t('Apto'), 'mano-arriba')}${mano('NotSuitable', t('No apto'), 'mano-abajo')}</div>`;
 }
 
 /** El dibujo de un icono de la experiencia. Atencion es el apreton de manos (Lucide, ISC). */
@@ -164,7 +171,7 @@ export function experienciaMarkup({ categoria, voto = null, destacados = [], con
  */
 export function bloqueDeValorar({
   categoria, voto = null, destacados = [], pregunta = null, premio = null, ayuda = null,
-  titulo = 'Valorá tu experiencia', conteos = null, compacto = false
+  titulo = t('Valorá tu experiencia'), conteos = null, compacto = false
 } = {}) {
   const hayIconos = (EXPERIENCIA[categoria] ?? []).length > 0;
 
@@ -174,7 +181,7 @@ export function bloqueDeValorar({
     ${manosMarkup(voto)}
     ${ayuda ? `<p class="gps-valorar-ayuda">${escapeHtml(ayuda)}</p>` : ''}
     ${hayIconos ? `
-    ${compacto ? '' : `<div class="gps-valorar-titulo">${escapeHtml(titulo)} <small>opcional</small></div>`}
+    ${compacto ? '' : `<div class="gps-valorar-titulo">${escapeHtml(titulo)} <small>${t('opcional')}</small></div>`}
     <div class="gps-exp">${experienciaMarkup({ categoria, voto, destacados, conteos })}</div>` : ''}
   </div>`;
 }
@@ -192,7 +199,7 @@ export function hojaDeLlegada(poi, { voto = null, destacados = [] } = {}) {
   <div class="gps-manija"></div>
   ${mascota('festejo', { escala: 1, clase: 'gps-llegada-mono' })}
   <div class="gps-llegada-cabeza" data-lugar="${escapeHtml(poi.id)}">
-    <p class="gps-eyebrow centro">Llegaste a</p>
+    <p class="gps-eyebrow centro">${t('Llegaste a')}</p>
     <b class="gps-titulo">${escapeHtml(poi.name)}</b>
     ${poi.address ? `<p class="gps-bajada">${escapeHtml(poi.address)}</p>` : ''}
   </div>
@@ -200,11 +207,11 @@ export function hojaDeLlegada(poi, { voto = null, destacados = [] } = {}) {
   <div class="gps-sep"></div>
   ${bloqueDeValorar({
     categoria: poi.category, voto, destacados,
-    pregunta: '¿Es apto para tu camión?', premio: '+2 EXP', titulo: '¿Cómo te fue?'
+    pregunta: t('¿Es apto para tu camión?'), premio: '+2 EXP', titulo: t('¿Cómo te fue?')
   })}
   <div class="gps-llegada-acciones">
-    <button type="button" class="gps-btn-dos" data-accion="ahora-no"><span>Ahora no</span></button>
-    <button type="button" class="gps-btn-uno" data-accion="listo"${voto ? '' : ' disabled'}><span>Listo</span></button>
+    <button type="button" class="gps-btn-dos" data-accion="ahora-no"><span>${t('Ahora no')}</span></button>
+    <button type="button" class="gps-btn-uno" data-accion="listo"${voto ? '' : ' disabled'}><span>${t('Listo')}</span></button>
   </div>`;
 }
 
@@ -215,13 +222,13 @@ export function hojaDeLlegada(poi, { voto = null, destacados = [] } = {}) {
  * @param {{poi: object, minutos: number}} parada  el lugar y cuanto te quedaste
  */
 export function tarjetaDeParada({ poi, minutos }, { voto = null, destacados = [] } = {}) {
-  const sub = `${CATEGORIA_EN_SINGULAR[poi.category] ?? 'Lugar'} · ${duracionLegible(minutos)}`;
+  const sub = `${CATEGORIA_EN_SINGULAR[poi.category] ?? t('Lugar')} · ${duracionLegible(minutos)}`;
 
   return `
   <article class="gps-tarjeta-parada" data-lugar="${escapeHtml(poi.id)}">
     <div class="gps-parada-cabeza">
       <div class="gps-ficha-ico">${calcomania(calcomaniaDeCategoria(poi.category), 28)}</div>
-      <div class="gps-ficha-titulo"><b>Paraste en ${escapeHtml(poi.name)}</b><span>${escapeHtml(sub)}</span></div>
+      <div class="gps-ficha-titulo"><b>${t('Paraste en {lugar}', { lugar: escapeHtml(poi.name) })}</b><span>${escapeHtml(sub)}</span></div>
     </div>
     ${bloqueDeValorar({ categoria: poi.category, voto, destacados, compacto: true })}
   </article>`;
@@ -235,9 +242,9 @@ export function tarjetaDeParada({ poi, minutos }, { voto = null, destacados = []
 export function hojaDeParadas() {
   return `
   <div class="gps-manija"></div>
-  <div class="gps-paradas-titulo">Paraste en el camino</div>
+  <div class="gps-paradas-titulo">${t('Paraste en el camino')}</div>
   <div class="gps-paradas-lista"></div>
   <div class="gps-llegada-acciones">
-    <button type="button" class="gps-btn-uno" data-accion="listo"><span>Listo</span></button>
+    <button type="button" class="gps-btn-uno" data-accion="listo"><span>${t('Listo')}</span></button>
   </div>`;
 }

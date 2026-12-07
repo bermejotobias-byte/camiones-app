@@ -5017,3 +5017,29 @@ eran paradas de colectivo que se llaman así, y sin parada salían cruces de Zam
   localidad más cercana a secas, Villa Pueyrredón salía como Villa Maipú.
 - **Lo que queda**: el Photon público sigue siendo el de todo lo demás, y el 22/11/2026 tardó los 15 s y cortó
   varias veces seguidas. Autohospedarlo (§3 de data-sources) sigue pendiente.
+
+## AD-71 · La app en portugués: el español es la clave
+
+**26/11/2026, pedido del usuario:** *"todos los textos de todas las pantallas"* en portugués de Brasil, simple, formal
+y directo, **menos los juegos por ahora**. Spec: `docs/superpowers/specs/2026-11-26-portugues-design.md`.
+
+- **El texto español es la clave del diccionario** (opción A, elegida por el usuario). `t('Faltan {n} km', { n })`
+  busca la frase en `js/textos/pt/*.js`; en español devuelve la misma frase, así que el español sale byte a byte como
+  siempre y los ~3.700 tests que buscan texto no se tocaron. Se descartaron las claves con nombre (el doble de trabajo
+  y reescribir los tests) y traducir el DOM ya dibujado (se rompe con todo texto armado y no alcanza al mapa).
+- **El candado** (`tests/web/i18n-candado.test.mjs`): cada `t()` tiene su portugués, ninguna entrada sobra, los
+  marcadores de clave y valor son los mismos, un `t()` con plantilla es error y ningún literal visible queda sin
+  envolver fuera de los juegos. El servidor tiene el suyo sobre `TextosPt.cs`.
+- **El servidor elige por `Accept-Language`** (`Api/Idioma/`): `pt…` en cualquier lugar de la lista es portugués;
+  sin cabecera o con otra cosa, español, que es lo que manda la app instalada. El dominio sigue sin dependencias:
+  devuelve plantilla y valores (`TextoConValores`) y el DTO conserva el texto armado. GraphHopper recibe
+  `locale=pt_BR`. `/api/juegos` y `/api/duelos` quedan en español; los **códigos** (`ya-invitaste`…) siguen siendo
+  códigos. El nombre de una plantilla de camión se traduce, el que escribió el camionero y el guardado en un viaje no.
+- **Las descripciones de los lugares** las escribió el proyecto: van en `descriptionPt` (141 de 180) y el `PoiDto`
+  manda la del idioma del pedido.
+- **La cáscara** recibe el idioma por el puente y lo guarda en `Preferences` (FCM despierta un proceso que pudo morir).
+  La voz en portugués va por el `TextToSpeech` de Android (`VozNativa`); **sin una voz pt instalada calla** y la web lo
+  dice una vez: leer portugués con la voz española sale incomprensible. Medido el 01/12/2026 en el teléfono de prueba:
+  473 voces y ninguna en portugués.
+- **No entra**: lo que escribe la gente, los nombres propios (calles, lugares, *Ley 2148*, la *Red de Tránsito
+  Pesado* como nombre de norma), inglés y guaraní (siguen con *Pronto*), y guardar el idioma en la cuenta.

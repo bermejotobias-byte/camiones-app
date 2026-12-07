@@ -6,6 +6,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// Un teléfono en español: sin idioma elegido, la web habla el del teléfono (i18n.js).
+import './telefono-es.mjs';
 
 import { PASOS_DE_LA_ENTRADA, chipDePaso, pasoSiguiente } from '../../src/TruckNavigator.Api/wwwroot/js/entrada/entrada.js';
 
@@ -45,9 +47,9 @@ test('cada paso sabe cuál sigue, y el último no sigue a ninguno', () => {
 
 import { IDIOMAS } from '../../src/TruckNavigator.Api/wwwroot/js/entrada/idioma.js';
 
-test('los cuatro idiomas del v3, y sólo el español se puede elegir hoy', () => {
+test('los cuatro idiomas del v3; el español y, desde el 26/11/2026, el portugués se pueden elegir', () => {
   assert.deepEqual(IDIOMAS.map((i) => i.codigo), ['es', 'pt', 'en', 'gn']);
-  assert.deepEqual(IDIOMAS.filter((i) => i.disponible).map((i) => i.codigo), ['es']);
+  assert.deepEqual(IDIOMAS.filter((i) => i.disponible).map((i) => i.codigo), ['es', 'pt']);
 });
 
 test('cada idioma dice su país donde lo tiene, y el inglés no inventa uno', () => {

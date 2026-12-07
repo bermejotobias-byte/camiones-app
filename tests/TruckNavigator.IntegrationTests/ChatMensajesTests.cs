@@ -535,13 +535,13 @@ public sealed class ChatMensajesTests : IAsyncLifetime
         await _chat.MandarAsync(_ana, _charla, Audio(14_000), Ahora);
 
         Assert.Equal(
-            new AvisoDeCharla("mensaje", "Ana", 1, "\U0001F3A4 Audio (0:14)"),
+            new AvisoDeCharla("mensaje", "Ana", 1, "\U0001F3A4 Audio (0:14)") { TipoDelUltimo = TipoDeMensaje.Audio },
             await _chat.AvisoAsync(_beto, _charla));
 
         await _chat.MandarAsync(_ana, _charla, Texto("Che, atenti con el puente"), Ahora);
 
         Assert.Equal(
-            new AvisoDeCharla("mensaje", "Ana", 2, "Che, atenti con el puente"),
+            new AvisoDeCharla("mensaje", "Ana", 2, "Che, atenti con el puente") { TipoDelUltimo = TipoDeMensaje.Texto },
             await _chat.AvisoAsync(_beto, _charla));
 
         // Quien manda no tiene aviso de lo suyo, y marcar leido lo apaga.
