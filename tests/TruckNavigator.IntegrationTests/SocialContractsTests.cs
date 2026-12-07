@@ -395,7 +395,7 @@ public sealed class SocialContractsTests : IAsyncLifetime
         // es su alias. Lo que importa es que Armar escape todo campo de texto que dibuja.
         var perfil = new PerfilSocial(
             "el_ruso_77", "<b>Tobias</b>", "0042", 2026, 3, "<i>Nivel</i>", 120, 900, 4, 2,
-            new CamionDelPerfil("<u>Scania</u>", null), 1, 2, 3, false, false, false, false, [], [], []);
+            new CamionDelPerfil("<u>Scania</u>", null, VehicleType.SemiTrailer, 3, 40_000), 1, 2, 3, false, false, false, false, [], [], []);
         var armado = PaginaPublica.Armar(perfil, "https://ejemplo.test\"><script>");
 
         Assert.DoesNotContain("<b>", armado, StringComparison.Ordinal);

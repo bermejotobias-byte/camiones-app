@@ -7,6 +7,7 @@
  */
 
 import { installTruckLayers, sumarProvincia as sumarALasCapas, setLayerGroupVisible, applyLayerGroups, setCrossingsVisible, setTruckHeight, refreshLayerColors, truckDataset, grupoVisible, ocultarSenalesPlanas } from './layers.js';
+import { pinDeViaje, PUNTA_DEL_PIN } from './mapa/pines.js';
 import { registerPmtilesProtocol, buildBasemapStyle, ANCHO_DE_RUTA, TAMANO_DE_PUNTA } from './mapa/estilo-mapa.js';
 import { calcomania } from './mapa/piezas.js';
 import { capasDeLaRuta, capaDeChevrones, dibujarChevron, IMAGEN_CHEVRON, CAPAS_DE_LA_CINTA } from './mapa/cinta.js';
@@ -362,7 +363,7 @@ function pinElement(className, label) {
   return node;
 }
 
-function place(kind, coords, className, label) {
+function place(kind, coords, crear) {
   if (!map) return;
 
   if (!coords) {
@@ -378,13 +379,18 @@ function place(kind, coords, className, label) {
     return;
   }
 
-  markers[kind] = new maplibregl.Marker({ element: pinElement(className, label) })
-    .setLngLat(position)
-    .addTo(map);
+  markers[kind] = crear().setLngLat(position).addTo(map);
 }
 
-export const setOrigin = (coords) => place('origin', coords, 'pin-origin', 'A');
-export const setDestination = (coords) => place('destination', coords, 'pin-destination', 'B');
+/** Una gota de `mapa/pines.js`, con la punta sobre el punto. */
+function pinGota(tipo) {
+  const holder = document.createElement('div');
+  holder.innerHTML = pinDeViaje(tipo).trim();
+  return new maplibregl.Marker({ element: holder.firstElementChild, anchor: 'bottom', offset: [0, PUNTA_DEL_PIN] });
+}
+
+export const setOrigin = (coords) => place('origin', coords, () => pinGota('origen'));
+export const setDestination = (coords) => place('destination', coords, () => pinGota('destino'));
 
 /**
  * La bandera a cuadros del destino, durante el viaje (waze-02). Reemplaza al

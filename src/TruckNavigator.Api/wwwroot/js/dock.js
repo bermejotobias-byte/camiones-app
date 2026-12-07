@@ -33,6 +33,24 @@
 import { html, raw, render, wire, qa } from './ui.js';
 import { icono } from './iconos.js';
 import { globo } from './chat/reglas.js';
+import { NEON } from './rebranding.js';
+
+/**
+ * El color de la teja de cada fila de MÁS (rebranding del 19/11/2026, AD-69, boceto 8): los de
+ * los hologramas, el S.O.S. en rojo porque ahí sí es emergencia, y Configuración en gris porque
+ * no es un lugar. El dibujo de adentro sigue siendo el de siempre.
+ */
+export const TEJA_DE_MAS = {
+  emergencia: '#ff2d55',
+  perfil: NEON.cian,
+  resumen: NEON.indigo,
+  reportes: NEON.magenta,
+  camiones: NEON.aqua,
+  carnet: NEON.violeta,
+  chat: '#35b8e8',
+  configuracion: '#7d8fa3',
+  'cuenta-nueva': NEON.cian
+};
 
 /**
  * Los cinco accesos. `ruta` es a donde va cada uno; `cubre` son las pantallas en las que ese
@@ -72,7 +90,7 @@ export const MENU_MAS = [
   { ruta: 'camiones',      label: 'Mis camiones', sub: 'Cargar, editar y elegir con cuál manejás' },
   { ruta: 'carnet',        label: 'Mi carnet',    sub: 'Tu carnet de camionero, frente y dorso' },
   { ruta: 'chat',          label: 'Chat',         sub: 'Hablar con otros camioneros' },
-  { ruta: 'configuracion', label: 'Configuración', sub: 'Tema, vibración, idioma y servidor' }
+  { ruta: 'configuracion', label: 'Configuración', sub: 'Idioma, bloqueados y de dónde salen los datos' }
 ];
 
 /**
@@ -149,12 +167,13 @@ export function createDock({ go }) {
 
       <div class="dock-backdrop" id="dock-backdrop" ${hojaAbierta ? '' : 'hidden'}></div>
       <div class="dock-sheet ${hojaAbierta ? 'is-open' : ''}" id="dock-sheet" role="menu">
+        <span class="dock-agarre" aria-hidden="true"></span>
         ${raw((invitado ? menuParaInvitado(MENU_MAS) : MENU_MAS).map((m) => `
           <button class="dock-row ${m.destacada ? 'dock-row-destacada' : ''} ${m.sos ? 'dock-row-sos' : ''}" role="menuitem"
                   data-ruta="${m.ruta}" ${m.pronto ? 'disabled' : ''}>
-            ${icono(m.ruta === 'cuenta-nueva' ? 'persona' : m.ruta, 28)}
+            <span class="dock-teja" style="--c:${TEJA_DE_MAS[m.ruta] ?? NEON.indigo}">${icono(m.ruta === 'cuenta-nueva' ? 'persona' : m.ruta, 26)}</span>
             <span class="grow"><b>${m.label}</b><em class="sub">${m.sub}</em></span>
-            ${m.pronto ? '<em class="pronto">Pronto</em>' : ''}
+            ${m.pronto ? '<em class="pronto">Pronto</em>' : '<svg class="dock-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'}
           </button>`).join(''))}
       </div>
     `);

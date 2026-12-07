@@ -1,72 +1,53 @@
 /**
  * Paso 1 de la entrada: la Bienvenida.
  *
- * Es uno de los dos tableros que el usuario eligio como orientacion el
- * 14/09/2026 —"es la orientacion que estaba buscando"—, asi que se implementa
- * tal cual: luz celeste, la silueta de la ruta, el globo del mono, el mono con
- * mate, el titulo, la bajada, tres beneficios y dos acciones.
+ * Desde el rebranding del 19/11/2026 (AD-69, boceto 1 de docs/diseno/prototipo-rebranding/):
+ * la noche con la Red de neón atrás, el mono en 3D con su mapa parado sobre un piso que lo
+ * refleja, el título en cromo frío, las tres promesas con el color de un holograma cada una,
+ * y un solo botón que manda, el celeste del GPS.
  *
- * El globo va ABAJO del mono porque el mono esta debajo del globo, y su pildora
- * es naranja: es la voz del mono, la unica pieza naranja de la region. Por eso
- * las dos acciones son celestes, y no al revés.
- *
- * Los tres beneficios usan viaje, logros y exp, que es lo que usa el tablero. No
- * existe icono de "galibo" en el set aprobado.
+ * Lo que dice no cambió: el saludo del mono, el título, la bajada, las tres promesas, las dos
+ * acciones y la fuente de lo que sabe (la Ley 2148 sólo en la Ciudad, AD-64).
  */
 
 import { html, raw, render, wire } from '../ui.js';
-import { mascota } from '../mascota.js';
-import { icono } from '../iconos.js';
+import { fondoDeNoche, NEON } from '../rebranding.js';
 
-/**
- * La silueta de la ruta que sube desde el pie de la pantalla, con sus guiones de
- * carril. Es del tablero: da profundidad sin competir con el mono.
- */
-const siluetaDeRuta = () => `
-  <svg class="luz" viewBox="0 0 390 844" width="390" height="844" fill="none"
-       preserveAspectRatio="xMidYMax slice" style="opacity:.55" aria-hidden="true">
-    <path d="M60 844 L178 520 L212 520 L330 844" stroke="rgba(53,184,232,.22)" stroke-width="2"/>
-    <path d="M195 530 v40 M195 600 v52 M195 685 v64 M195 785 v60"
-          stroke="rgba(53,184,232,.30)" stroke-width="3" stroke-linecap="round"/>
-  </svg>`;
+const PROMESAS = [
+  { texto: 'Ruta según tu camión', color: NEON.cian },
+  { texto: 'Gálibos y Red pesada', color: NEON.magenta },
+  { texto: 'Cada viaje suma', color: NEON.aqua }
+];
 
 export function bienvenidaView(host, { onEmpezar, onYaTengoCuenta }) {
   host.className = 'screen';
 
   render(host, html`
-    <div class="pantalla-entrada">
-      <div class="luz luz-brand"></div>
-      ${raw(siluetaDeRuta())}
+    <div class="rb-pantalla">
+      ${raw(fondoDeNoche({ piso: true }))}
 
-      <div class="entrada-cuerpo">
-        <span class="section-caps entrada-rotulo">Navegador de tránsito pesado</span>
+      <div class="rb-cuerpo rb-centrado">
+        <span class="rb-marca">Navegador de tránsito pesado</span>
 
-        <div class="entrada-centro">
-          <div class="globo globo-abajo">
-            <span class="pill chip-accent">Bienvenido</span>
-            <b>Hola, compañero.</b>
-            <p>Yo te acompaño. Vos manejás.</p>
-          </div>
-
-          <div class="entrada-mono mono-grande">
-            ${raw(mascota('saludo', { escala: 3.5 }))}
-          </div>
-
-          <h1 class="entrada-titulo">El GPS de los<br><span>camioneros</span></h1>
-          <p class="entrada-bajada">Rutas por donde tu camión puede pasar. Y kilómetros que suman.</p>
+        <div class="rb-escena">
+          <div class="rb-globo">Hola, compañero. Yo te acompaño. Vos manejás.</div>
+          <img class="rb-foto rb-reflejo rb-mono-grande" src="img/rebranding/mono-mapa.webp" alt="" decoding="async">
         </div>
 
-        <div class="entrada-beneficios">
-          <div class="beneficio">${raw(icono('viaje', 30))}<span>Ruta según tu camión</span></div>
-          <div class="beneficio">${raw(icono('logros', 30))}<span>Gálibos y Red pesada</span></div>
-          <div class="beneficio">${raw(icono('exp', 30))}<span>Cada viaje suma</span></div>
+        <div>
+          <h1 class="rb-titulo rb-cromo">El GPS de los<br>camioneros</h1>
+          <p class="rb-bajada">Rutas por donde tu camión puede pasar. Y kilómetros que suman.</p>
+        </div>
+
+        <div class="rb-chips">
+          ${raw(PROMESAS.map((p) => `<span class="rb-chip" style="--c:${p.color}"><i></i>${p.texto}</span>`).join(''))}
         </div>
       </div>
 
-      <div class="entrada-acciones">
-        <button class="btn btn-primary btn-duo btn-block brillo" id="empezar">Empezar</button>
-        <button class="btn btn-outline-brand btn-duo btn-block" id="ya-tengo">Ya tengo una cuenta</button>
-        <p class="hint entrada-legal">Ley 2148 en la Ciudad · Mapa de OpenStreetMap</p>
+      <div class="rb-acciones">
+        <button class="gps-btn-uno" id="empezar">Empezar</button>
+        <button class="rb-enlace" id="ya-tengo">Ya tengo una cuenta</button>
+        <p class="rb-legal">Ley 2148 en la Ciudad · Mapa de OpenStreetMap</p>
       </div>
     </div>
   `);

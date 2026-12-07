@@ -326,11 +326,14 @@ export function pantallaJuegos({ abierta = null, trivia = null, donde, ligaDonde
           <span class="jg-luz" aria-hidden="true"></span>
           <div class="jg-titulo"><small>MIENTRAS DESCANSÁS</small><h1>Juegos</h1></div>
           <p class="jg-globo-mono">¡Tocá uno para ver de qué se trata!</p>
-          <div class="jg-mono"><span class="jg-mono-sombra" aria-hidden="true"></span>${mascota('juegos', { escala: 2.6, clase: 'jg-mono-joystick' })}</div>
+          <!-- Rebranding del 19/11/2026: en lugar del mono, la ilustración del logro de Kilómetros
+               sobre un piso de grilla que la refleja (boceto docs/diseno/prototipo-perfil-juegos/). -->
+          <span class="jg-piso" aria-hidden="true"></span>
+          <img class="jg-logro" src="img/logros/kilometraje.webp" alt="" decoding="async">
         </header>
         <div class="jg-tarjetas">
           ${tarjetas}
-          <button type="button" class="jg-progreso" data-accion="progreso">VER MI PROGRESO</button>
+          <button type="button" class="jg-progreso" data-accion="progreso">Ver mi progreso</button>
         </div>
       </div>
       ${hoja === 'categorias' && trivia ? hojaCategorias(trivia.estado.categorias ?? [], eleccion.categorias) : ''}

@@ -450,3 +450,15 @@ test('la cara del gálibo: sin la señal, la medida con dos decimales y METROS, 
   assert.match(codigo, /cara: \(\) => caraGalibo\(metros\), caraGrande: true/);
   assert.match(codigo, /caraGrande: new THREE\.PlaneGeometry\(2\.08, 1\.82\)/);
 });
+
+test('el repintado programado no le pregunta nada a un mapa que ya se desmontó', () => {
+  // Al salir de la pantalla del mapa, map.remove() no siempre llama a onRemove de la capa: el
+  // setTimeout del cuadro siguiente quedaba vivo y map.getLayer reventaba con "reading 'getLayer'"
+  // sobre el estilo ya borrado (visto en la consola el 19/11/2026).
+  const codigo = leer('js/mapa/holograma.js');
+  const desde = codigo.indexOf('espera = setTimeout(');
+  const cuerpo = codigo.slice(desde, codigo.indexOf('}, CUADRO_MS)', desde));
+  const guarda = cuerpo.search(/map\._removed|!map\.style/);
+  assert.ok(guarda > 0, 'falta mirar si el mapa sigue vivo antes de getLayer');
+  assert.ok(guarda < cuerpo.indexOf('map.getLayer(CAPA)'), 'la guarda va antes de getLayer');
+});

@@ -28,6 +28,10 @@ const { seguidosView } = await import('../../src/TruckNavigator.Api/wwwroot/js/v
 const { partirHash, rutaA } = await import('../../src/TruckNavigator.Api/wwwroot/js/enrutar.js');
 const { textoDeCuenta } = await import('../../src/TruckNavigator.Api/wwwroot/js/cuenta.js');
 const { PISTAS } = await import('../../src/TruckNavigator.Api/wwwroot/js/logros.js');
+// Desde la presentación del 17/11/2026 sólo se muestran las pistas que ya tienen su ilustración 3D
+// (social/pantallas.js, pistasEnOrden): hoy son tres de seis, y suben solas cuando llegan las demás.
+const LOGROS_A_LA_VISTA = ['viajes', 'kilometraje', 'repartos', 'nocturnos', 'lugares', 'reportes']
+  .filter((code) => PISTAS[code]?.imagen).length;
 const { perfilDe, filaDe, camposDe } = await import('./social-datos.mjs');
 
 const raiz = new URL('../../', import.meta.url);
@@ -312,17 +316,19 @@ test('un alias que no existe dice que no lo encontramos, sin reintentar', async 
 
 /* --- los logros ------------------------------------------------------------------------------- */
 
-test('los_logros_ajenos_tienen_seis_y_los_tres_records', () => {
+test('los_logros_ajenos_tienen_los_que_tienen_ilustracion_y_los_tres_records', () => {
   const html = S.logrosAjenos(perfilDe({ esVos: false }));
 
-  assert.equal((html.match(/class="so-logro"/g) ?? []).length, 6);
+  assert.ok(LOGROS_A_LA_VISTA >= 3, 'kilómetros, nocturnos y reportes ya tienen su 3D');
+  assert.equal((html.match(/class="so-logro"/g) ?? []).length, LOGROS_A_LA_VISTA);
   assert.equal((html.match(/class="so-record"/g) ?? []).length, 3);
   for (const nombre of ['Camioncito', 'Cruzá, Mono', 'Racha en la trivia']) assert.ok(html.includes(nombre), nombre);
   assert.match(html, /<b>410<\/b>\s*<span>Camioncito<\/span>\s*<small>12 oct 2026<\/small>/);
   assert.match(html, /<b>1\.860<\/b>\s*<span>Cruzá, Mono<\/span>\s*<small>8 oct 2026<\/small>/);
   assert.match(html, /<b>Kilómetros<\/b>\s*<span>41 de 70<\/span>/);
   assert.match(html, /<b>Reportes<\/b>\s*<span>4 de 10<\/span>/);
-  assert.match(html, /title="Reportes"/, 'la insignia de los reportes se dibuja');
+  // Desde el 17/11/2026 la insignia lleva el nombre del logro en 3D (Reportador Estrella).
+  assert.match(html, /title="Reportador Estrella"/, 'la insignia de los reportes se dibuja');
   assert.match(html, /Logros de ruso_tbf/);
 
   // Un juego que no jugó: la tarjeta está igual, sin número.

@@ -108,11 +108,11 @@ test('la Red se apila debajo del brillo de la ruta, no entre el brillo y la cint
   assert.equal(anclaDeLaRed(hay(['route-casing', 'calles-nombre'])), 'route-casing');
 });
 
-test('los colores de la cinta son tokens de app.css, de noche y de día, y la ruta es turquesa', () => {
+test('los colores de la cinta son tokens de app.css, y la ruta es turquesa', () => {
   const css = readFileSync(new URL('../../src/TruckNavigator.Api/wwwroot/app.css', import.meta.url), 'utf8');
   for (const token of ['--gps-ruta', '--gps-ruta-luz', '--gps-ruta-sombra', '--gps-ruta-canto']) {
     const valores = [...css.matchAll(new RegExp(`${token}:\\s*(#[0-9a-f]{6})`, 'gi'))].map((m) => m[1]);
-    assert.ok(valores.length >= 2, `${token}: noche y día`);
+    assert.equal(valores.length, 1, token);
   }
   // Turquesa, no el celeste de la Red: el matiz va entre 165° y 185°.
   for (const [, hex] of css.matchAll(/--gps-ruta:\s*(#[0-9a-f]{6})/gi)) {

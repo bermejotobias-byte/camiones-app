@@ -13,10 +13,13 @@
  *
  * El nombre de cada idioma esta escrito EN ese idioma, que es como lo reconoce
  * quien lo habla.
+ *
+ * Rebranding del 19/11/2026 (AD-69, boceto 2): una sola hoja de vidrio, el código de cada
+ * idioma en el neón de un holograma, y el elegido marcado con la luz celeste del GPS.
  */
 
 import { html, raw, render, wire, qa } from '../ui.js';
-import { icono } from '../iconos.js';
+import { fondoDeNoche, puntosDePaso, NEON } from '../rebranding.js';
 
 export const IDIOMAS = [
   { codigo: 'es', nombre: 'Español', lugar: 'Argentina', disponible: true },
@@ -25,40 +28,44 @@ export const IDIOMAS = [
   { codigo: 'gn', nombre: 'Guaraní', lugar: 'Paraguay', disponible: false }
 ];
 
+const COLOR = { es: NEON.cian, pt: NEON.aqua, en: NEON.violeta, gn: NEON.magenta };
+
 export function idiomaView(host, { chip, onContinuar }) {
   host.className = 'screen';
 
   let elegido = 'es';
+  const [paso, total] = (chip?.valor ?? '2 de 4').split(' de ').map(Number);
 
   const fila = (i) => `
-    <button class="fila ${i.codigo === elegido ? 'neon' : ''}" data-idioma="${i.codigo}"
+    <button class="rb-fila ${i.codigo === elegido ? 'is-on' : ''}" data-idioma="${i.codigo}"
             ${i.disponible ? '' : 'disabled'}>
-      ${icono('idioma', 32)}
-      <div class="grow">
+      <span class="rb-codigo" style="--c:${COLOR[i.codigo]}">${i.codigo.toUpperCase()}</span>
+      <span class="rb-fila-txt">
         <b>${i.nombre}</b>
-        ${i.lugar ? `<span class="sub">${i.lugar}</span>` : ''}
-      </div>
-      <span class="pill ${i.disponible ? 'pill-brand' : 'pill-reward'}">${i.disponible ? 'Elegido' : 'Pronto'}</span>
+        <small>${[i.lugar, i.disponible ? null : 'Pronto'].filter(Boolean).join(' · ')}</small>
+      </span>
+      <span class="rb-tilde" aria-hidden="true"></span>
     </button>`;
 
   render(host, html`
-    <div class="pantalla-entrada">
-      <div class="luz luz-tenue"></div>
+    <div class="rb-pantalla">
+      ${raw(fondoDeNoche({ intensidad: 0.35 }))}
 
-      <div class="topbar">
-        <h2>Idioma</h2>
-        ${raw(chip ? `<span class="pill pill-brand">${chip.etiqueta} ${chip.valor}</span>` : '')}
+      <div class="rb-cuerpo">
+        ${raw(puntosDePaso(paso, total))}
+        <div>
+          ${raw(chip ? `<span class="rb-etiqueta">${chip.etiqueta} ${chip.valor}</span>` : '')}
+          <h1 class="rb-titulo rb-cromo rb-titulo-paso">¿En qué idioma<br>te hablo?</h1>
+          <p class="rb-bajada rb-izq">Por ahora, español. Los demás están en camino.</p>
+        </div>
+
+        <div class="gps-vidrio rb-lista">
+          ${raw(IDIOMAS.map(fila).join(''))}
+        </div>
       </div>
 
-      <div class="entrada-scroll">
-        <p class="entrada-bajada" style="text-align:left;max-width:none">
-          ¿En qué idioma te hablo? Por ahora, español. Los demás están en camino.
-        </p>
-
-        ${raw(IDIOMAS.map(fila).join(''))}
-
-        <div class="grow"></div>
-        <button class="btn btn-primary btn-duo btn-block brillo" id="continuar">Continuar</button>
+      <div class="rb-acciones">
+        <button class="gps-btn-uno" id="continuar">Continuar</button>
       </div>
     </div>
   `);
@@ -68,7 +75,7 @@ export function idiomaView(host, { chip, onContinuar }) {
   qa(host, '[data-idioma]').forEach((boton) =>
     boton.addEventListener('click', () => {
       elegido = boton.dataset.idioma;
-      qa(host, '[data-idioma]').forEach((otro) => otro.classList.toggle('neon', otro === boton));
+      qa(host, '[data-idioma]').forEach((otro) => otro.classList.toggle('is-on', otro === boton));
     }));
 
   wire(host, { '#continuar': () => onContinuar(elegido) });

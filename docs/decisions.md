@@ -4910,3 +4910,110 @@ filo oscuro, como imagen de lienzo apoyada en el piso. La Red se apila debajo de
 eligió entre cuatro bocetos sobre el cruce de Dorrego y Bullrich (`docs/diseno/prototipo-iconos/ruta-viaje-boceto*.png`):
 la cinta plana de Google, la de energía con el centro blanco y la misma con la Red apagada durante el viaje
 quedaron afuera; la Red no se toca.
+
+## AD-68 · La app es sólo oscura
+
+**15/11/2026, decisión del usuario.** Se saca el modo día: la app, el mapa y el 3D quedan sólo en su
+versión oscura, que es la única que se diseñó y se probó en el teléfono con cuidado (el GPS sobrio, el neón
+de la Red, el 3D y la cinta turquesa de la ruta se aprobaron de noche). Mantener dos temas duplicaba cada
+color en `:root[data-theme="light"]` y cada revisión visual, y el día era derivado, no medido (AD-65).
+
+- `applyTheme` pone siempre `data-theme="dark"`; un `theme` guardado por una versión anterior se ignora.
+- Configuración ya no tiene *Apariencia*. Su fila en MÁS dice lo que tiene: idioma, bloqueados y de dónde
+  salen los datos.
+- Se borraron los bloques de día de `app.css` (ningún token quedaba definido sólo ahí) y la luz de día del 3D,
+  que además miraba `prefers-color-scheme`: con el teléfono en claro y la app en *Automático* —que ya era
+  oscuro, porque ninguna regla de CSS seguía al sistema— los globos se iluminaban de día sobre un mapa de
+  noche.
+- Quedan en `estilo-mapa.js` las capas de filete de las calles (`calles-borde` y sus hermanas), que de noche
+  no se ven; sacarlas es limpieza aparte.
+
+## AD-69 · El rebranding: la línea del GPS en la entrada, Emergencia, Mis camiones y MÁS
+
+**19/11/2026, pedido del usuario:** las pantallas que quedaban con el diseño anterior —la entrada (bienvenida,
+idioma, condiciones, acceso y el camión del invitado), Emergencia, Mis camiones y la hoja de MÁS— toman la línea
+del GPS sobrio (AD-65) con los colores de los hologramas de los lugares (AD-67) y más espejado. El GPS no se
+toca; el perfil y Juegos llegaron después, el mismo día (abajo). Los ocho bocetos se aprobaron antes de construir: `docs/diseno/prototipo-rebranding/bocetos.html`.
+
+- **Las piezas del GPS se reusan, no se copian**: `.gps-vidrio`, el botón que manda y `.gps-btn-dos`. Lo nuevo vive
+  en `app.css` bajo el prefijo `rb-` y en `js/rebranding.js` (la paleta, el fondo, las tejas, los puntos de los
+  pasos y qué ilustración le toca a cada camión), con su test. El botón que manda trae `flex: 1` para las filas del
+  GPS, así que adentro de una columna `rb-` cada hijo va `flex: none` salvo el espaciador.
+- **Los colores identifican, no significan**: cian, magenta, aqua, violeta e índigo, los de `COLOR_DE_LUGAR`. El
+  rojo es sólo el 911 (y la fila del S.O.S. de MÁS) y el verde sólo *llamar*; el zócalo sigue sin ninguno de los dos.
+- **El espejado**: el título en cromo frío (degradé vertical), el mono y los camiones sobre su reflejo
+  (`-webkit-box-reflect`), un piso en perspectiva bajo la bienvenida y el carrusel, y el 911 de vidrio rojo con brillo.
+- **Las ilustraciones**: el mono con el mapa y con el mate, y un camión por tipo del catálogo (liviano, pesado,
+  semirremolque), recortados a webp con `docs/diseno/prototipo-rebranding/recortar.mjs`. `tipoDeCamion` elige el
+  dibujo: el semi por su tipo, el acoplado se dibuja pesado (no hay ilustración de acoplado) y un rígido es pesado
+  con 3 ejes o 12 t; sin datos, liviano.
+- **El camión del invitado es un carrusel**: el del medio es el elegido, los vecinos y los chips cambian de camión,
+  y se ordenan del más chico al más grande. No lleva paso aunque el boceto dijera *Paso 4 de 4*: es la primera
+  pantalla del invitado, no un quinto paso (lo fija `entrada.test.mjs`). Las medidas muestran el peso con su coma
+  (7,5 t); `fichaDePlantilla` sigue redondeando, como siempre.
+- **El zócalo NO flota** (el usuario lo pidió de vuelta al tamaño de antes): la barra de 64 px a todo el ancho,
+  de vidrio y con el filo de luz arriba; `#dock` sigue midiendo `--alto-zocalo` porque el mapa encuadra contando
+  con ella. La hoja de MÁS es vidrio con una teja de
+  color por fila; adentro va el dibujo de siempre, que los tests buscan por el nombre de la ruta.
+- **Se cablea igual que antes**: los ids, `data-*`, `puede()` y la carga de contactos no cambiaron (lo leen
+  `emergencia-invitado.test.mjs` y `entrada.test.mjs`). Al invitado ya no se le dice *0 de 3* contactos.
+- De paso: las opciones de *Tipo* del alta de camión se apilaban en columna (`.card` es columna y `.row` no lo
+  corregía); adentro del rebranding van en fila.
+
+**El perfil y Juegos (19/11/2026, bocetos aprobados en `docs/diseno/prototipo-perfil-juegos/bocetos.html`).**
+
+- **El pase queda igual de frente; el dorso exhibe el camión elegido** con la ilustración de su tipo sobre una
+  vitrina con piso en perspectiva, un chip con el tipo, marca y modelo, la patente (sólo el dueño), las cuatro
+  cifras, los kilómetros y la MRZ. Para elegir el dibujo, `CamionDelPerfil` suma `VehicleType`, `NumberOfAxles` y
+  `GrossWeightKg`: describen el modelo, no a la persona, y viajan también en el perfil ajeno. La regla sigue
+  siendo una sola, `tipoDeCamion`. Sin camión, el dueño ve una silueta y *Elegí tu camión*; el ajeno, nada.
+- **Lo social de tu perfil toma el vidrio** (`.so-tuyo`): el perfil de otro camionero conserva su aspecto, salvo
+  las fichas del resumen, que son las mismas para los dos y llevan una teja de color. Un nombre de nivel largo
+  va en dos renglones más chicos (`so-ficha-larga`) en vez de cortarse.
+- **Nivel y metas** (`js/perfil-piezas.js`, con su test): un anillo con el avance dentro del nivel, el próximo
+  nivel con lo que falta y diez tramos por las metas del nivel; las metas son filas de vidrio con su teja, la
+  cuenta y una barra fina. Las cuatro pistas que se muestran son kilometraje, viajes, repartos y nocturnos.
+- **Los datos de la cuenta son una lista agrupada**, como la configuración de un teléfono: Tu pase (el camión),
+  Identidad, Datos personales (con la nota de que no salen en el pase) y Cuenta. **Todas las filas con un mismo
+  criterio**: la etiqueta a la izquierda y el valor a la derecha, del mismo tamaño; el alias también, y lo que
+  dice el servidor de él (*Disponible*) va en la nota de abajo. Se edita en la fila y GUARDAR arriba se prende
+  recién cuando algo cambió. *Tu cara* salió por ahora, a pedido del usuario: el `avatarId` guardado se sigue
+  mandando tal cual al guardar, así no se pierde.
+- **Dos detalles que encontró el usuario**: `.so-ficha span` le pegaba también a la teja (que es un `span`) y
+  le sacaba el centrado, y el camión del dorso era más alto que la vitrina menos su piso, así que se cortaba
+  arriba y el chip le tapaba la punta. Hoy el selector es `.so-ficha div span`, los camiones entran enteros y el
+  chip va abajo.
+
+**Los pines del origen y el destino (19/11/2026, con una referencia del usuario).** Los círculos con A y B pasan
+a ser gotas con un aro blanco y su sombra (`js/mapa/pines.js`, con test): oscura el origen, celeste el destino.
+**El destino deja de ser rojo**: en el mapa el rojo es *tu camión no pasa* y un destino rojo al lado de un gálibo
+rojo decía dos cosas con el mismo color; por lo mismo el origen deja de ser verde. Los puntitos del buscador
+toman los mismos colores. El marcador se ancla abajo y se corre 5 px para que la punta, y no la sombra, caiga
+en el punto. La bandera a cuadros del viaje no cambia.
+- **Juegos casi no se toca**: en la cabecera el mono se cambia por la ilustración del logro de Kilómetros sobre
+  un piso en perspectiva, el título va en cromo y las tarjetas cerradas toman el filo de luz de su color.
+
+## AD-70 · Las esquinas se buscan en un índice propio, no en Photon
+
+**22/11/2026, lo encontró el usuario:** buscando "cabezon y constituyentes" y "cabezon y zamudio" en Villa
+Pueyrredón no apareció la esquina. **Photon no sabe de intersecciones**: lo que parecían cruces ("Zamudio y Habana")
+eran paradas de colectivo que se llaman así, y sin parada salían cruces de Zamudio con otras calles.
+
+- **El índice sale del PBF que ya está** (`routing/argentina-latest.osm.pbf`), con el lector de
+  `fetch-red-provincias.mjs`: cada nodo que comparten dos calles (de `motorway` a `living_street`, más las
+  peatonales) de distinto nombre. Los de un mismo par a menos de 200 m son uno (una avenida de doble mano cruza en
+  dos o cuatro nodos). 364 mil cruces en el rectángulo, 4 MB comprimido, 19 s de generación. Se descartó Overpass:
+  el público rechaza consultas automáticas (406) y en el teléfono sería un servicio más que puede no contestar.
+- **Va embebido en el servidor**, como los puentes; el teléfono no cambia. Se carga en el primer pedido (~0,7 s) y
+  cada búsqueda tarda decenas de milisegundos.
+- **Primero las esquinas, después Photon.** "A y B", "A e B", "A esquina B", "A esq. B", "A & B" y "A/B" se parten en
+  dos calles; cada palabra buscada tiene que ser el principio de una del nombre (sin tildes, sin "avenida", "calle",
+  "general" ni artículos, de los dos lados) y los números van enteros, porque en La Plata la 5 no es la 50. Se ordenan
+  por cercanía al camión o al centro del mapa. **Con una esquina encontrada no se le pregunta a Photon**: sus "A y B"
+  son paradas, y así una esquina se encuentra aunque el Photon público no conteste. Lo que no es un cruce, o un cruce
+  que no está, sigue a Photon como siempre.
+- **La zona**: el barrio (`place` suburb, neighbourhood o quarter) a 3 km o menos y, adentro del anillo de
+  `LimiteDeCaba`, *Ciudad Autónoma de Buenos Aires*; afuera, la localidad a 20 km o menos y la provincia. Con la
+  localidad más cercana a secas, Villa Pueyrredón salía como Villa Maipú.
+- **Lo que queda**: el Photon público sigue siendo el de todo lo demás, y el 22/11/2026 tardó los 15 s y cortó
+  varias veces seguidas. Autohospedarlo (§3 de data-sources) sigue pendiente.

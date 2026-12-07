@@ -1,12 +1,10 @@
 /**
  * Paso 4 de la entrada: el acceso.
  *
- * El tablero "Entrar" del prototipo: la luz celeste, el titulo, el mono con su
- * globo al costado, y la tarjeta de VIDRIO con correo, contraseña y el boton. El
- * campo con foco se enciende con neon, que es el unico neon de la pantalla.
- *
- * Y la accion que el tablero no tiene, porque se decidio despues: "Probar sin
- * cuenta", separada de las otras dos para que no compita con la principal.
+ * Rebranding del 19/11/2026 (AD-69, boceto 4): el mono en 3D tomando mate arriba, junto al
+ * título en cromo; el formulario en UNA hoja de vidrio, con el campo con foco prendido en el
+ * celeste del GPS; Entrar es el botón que manda y Crear una cuenta el segundo, plano.
+ * "Probar sin cuenta" queda abajo y discreto, para que no compita con la principal.
  *
  * El ALTA no esta aca: sigue en views/auth.js, junto con "revisa tu correo". Dos
  * formularios de ingreso serian dos formularios que se desincronizan. Por lo
@@ -14,58 +12,62 @@
  * traduccion y vive alla.
  */
 
-import { html, raw, render, wire, toastOk, toastError, withBusy } from '../ui.js';
-import { mascota } from '../mascota.js';
+import { html, raw, render, wire, toastOk, withBusy } from '../ui.js';
 import { api } from '../api.js';
 import { savePrefs } from '../store.js';
 import { mensajeDeIngreso } from '../views/auth.js';
+import { fondoDeNoche, GLIFOS } from '../rebranding.js';
+
+const glifo = (nombre) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLIFOS[nombre]}"/></svg>`;
 
 export function accesoView(host, { onEntro, onCrearCuenta, onInvitado }) {
   host.className = 'screen';
 
   render(host, html`
-    <div class="pantalla-entrada">
-      <div class="luz luz-brand"></div>
+    <div class="rb-pantalla">
+      ${raw(fondoDeNoche())}
 
-      <div class="entrada-cuerpo" style="align-items:stretch;gap:12px">
-        <span class="section-caps entrada-rotulo" style="text-align:left">Navegador de tránsito pesado · CABA</span>
-        <h1 class="entrada-titulo" style="text-align:left;font-size:30px">Hola de nuevo,<br><span>compañero.</span></h1>
-
-        <div class="mono-globo">
-          <div class="mono-suelto">${raw(mascota('saludo', { escala: 2.3 }))}</div>
-          <div class="globo globo-lado">
-            <span class="pill chip-accent">Entrar</span>
-            <b>¿Salimos?</b>
-            <p>Entrá y te devuelvo tu camión y tus kilómetros.</p>
+      <div class="rb-cuerpo">
+        <div class="rb-saludo">
+          <img class="rb-foto rb-mono-chico" src="img/rebranding/mono-mate.webp" alt="" decoding="async">
+          <div>
+            <span class="rb-marca">Navegador de tránsito pesado</span>
+            <h1 class="rb-titulo rb-cromo rb-titulo-paso">Hola de nuevo,<br>compañero.</h1>
           </div>
         </div>
-      </div>
 
-      <div class="entrada-acciones">
-        <form class="vidrio entrada-tarjeta" id="form" novalidate>
-          <div class="field">
+        <form class="gps-vidrio rb-form" id="form" novalidate>
+          <p class="rb-bajada rb-izq">Entrá y te devuelvo tu camión y tus kilómetros.</p>
+
+          <div class="rb-campo">
             <label for="correo">Correo</label>
-            <input class="input" id="correo" type="email" inputmode="email"
-                   autocomplete="email" placeholder="vos@ejemplo.com" required>
+            <div class="rb-input">
+              ${raw(glifo('mail'))}
+              <input id="correo" type="email" inputmode="email"
+                     autocomplete="email" placeholder="vos@ejemplo.com" required>
+            </div>
           </div>
 
-          <div class="field">
+          <div class="rb-campo">
             <label for="clave">Contraseña</label>
-            <input class="input" id="clave" type="password"
-                   autocomplete="current-password" placeholder="••••••••" required>
+            <div class="rb-input">
+              ${raw(glifo('candado'))}
+              <input id="clave" type="password"
+                     autocomplete="current-password" placeholder="••••••••" required>
+            </div>
           </div>
+
+          <button class="rb-enlace rb-olvide" type="button" id="olvide">¿Olvidaste la contraseña?</button>
 
           <p class="error" id="error" hidden></p>
 
-          <button class="btn btn-primary btn-duo btn-block brillo" type="submit" id="entrar">Entrar</button>
+          <button class="gps-btn-uno" type="submit" id="entrar">Entrar</button>
+          <button class="gps-btn-dos" type="button" id="crear">Crear una cuenta</button>
         </form>
+      </div>
 
-        <div class="entrada-secundarias">
-          <button class="enlace" id="crear">Crear una cuenta</button>
-          <button class="enlace hint" id="olvide">¿Olvidaste la contraseña?</button>
-        </div>
-
-        <button class="btn btn-outline btn-duo btn-block" id="invitado">Probar sin cuenta</button>
+      <div class="rb-acciones">
+        <button class="rb-enlace rb-tenue" id="invitado">Probar sin cuenta</button>
       </div>
     </div>
   `);

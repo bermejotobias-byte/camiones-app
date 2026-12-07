@@ -151,6 +151,12 @@ configurable en la sección `Geocoding` de `appsettings.json`.
 > priorizar**, y con una caja de CABA el buscador no encuentra destinos
 > legítimos del conurbano como Unicenter. Ver AD-11 en [decisions.md](decisions.md).
 
+**Photon no tiene esquinas** (medido el 22/11/2026): un "A y B" sólo encuentra algo si hay un objeto que se
+llame así, casi siempre una parada de colectivo. Las esquinas salen de un índice propio sobre el mismo extract de
+Geofabrik (`data/cruces.mjs`, AD-70): cada nodo que comparten dos calles de distinto nombre, con el barrio y la
+localidad de los nodos `place` de OSM y la provincia de los límites de ¿DÓNDE ESTOY?. Lo que no está en OSM —una
+calle sin nombre, un cruce dibujado como puente— no aparece, y entonces la consulta sigue a Photon.
+
 ---
 
 ## 4. Puntos de interés para camiones

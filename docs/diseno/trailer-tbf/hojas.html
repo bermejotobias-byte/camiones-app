@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hojas de contacto</title>
+<!-- Herramienta de armado: un video del teléfono como grilla de cuadros con su segundo, para elegir planos.
+     /hojas.html?v=tbf-chat&cada=2 -->
+<style>body{margin:0;background:#111;color:#eee;font:12px sans-serif}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const cada = Number(q.get('cada') ?? 3), desde = Number(q.get('desde') ?? 0), hasta = Number(q.get('hasta') ?? 1e9);
+const v = Object.assign(document.createElement('video'), { muted: true, src: `telefono/${q.get('v')}.mp4` });
+await new Promise((r) => (v.onloadedmetadata = r));
+const fin = Math.min(hasta, v.duration);
+const tiempos = []; for (let t = desde; t < fin; t += cada) tiempos.push(t);
+const A = 120, H = 273, COL = 10;
+const c = document.getElementById('c'); c.width = A * COL; c.height = Math.ceil(tiempos.length / COL) * (H + 16);
+const g = c.getContext('2d');
+for (const [i, t] of tiempos.entries()) {
+  v.currentTime = t; await new Promise((r) => (v.onseeked = r));
+  const x = (i % COL) * A, y = Math.floor(i / COL) * (H + 16);
+  g.drawImage(v, x, y, A - 2, H); g.fillStyle = '#ff0'; g.fillText(`${t.toFixed(0)}s`, x + 3, y + H + 12);
+}
+const png = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.8));
+await fetch(`/guardar?n=hoja-${q.get('v')}-${desde}.jpg`, { method: 'POST', body: png });
+document.title = `listo ${v.duration.toFixed(1)}`;
+</script>

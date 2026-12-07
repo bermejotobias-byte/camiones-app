@@ -1588,3 +1588,35 @@ sobre el mapa con título *Paraste en el camino*, las tarjetas sobre fondo de p�
 
 **Lo que no se promete**: estrellas, comentarios, fotos ni íconos de lo que estuvo mal (eso es la mano
 abajo). Lo que sólo se ve en el teléfono: el arrastre con el dedo y la sensación de la animación.
+
+## 27. El rebranding — la línea del GPS fuera del GPS — 19/11/2026
+
+**Decisión del usuario:** *"aplicar los conceptos de diseño del gps en las demas pantallas"*, con *"los colores
+que usaste para los hologramas de los lugares"* y *"más el recurso de espejado"*. Alcanza a la entrada (las
+cuatro pantallas y el camión del invitado), Emergencia, Mis camiones y la hoja de MÁS; el GPS y el perfil se
+conservan. Bocetos aprobados: `docs/diseno/prototipo-rebranding/bocetos.html` (AD-69).
+
+- **La noche con la Red atrás**: un fondo azul profundo con avenidas de neón apenas visibles y cuatro puntos de
+  los colores de los lugares (`fondoDeNoche`). Es un dibujo, no un mapa: no dice dónde estás.
+- **Vidrio, Inter y un botón que manda**, los del GPS sobrio (§17). Las listas son una sola hoja de vidrio con
+  filas separadas por un filete, no tarjetas sueltas.
+- **Los cinco de los hologramas identifican**: cian, magenta, aqua, violeta, índigo, en tejas con el glifo blanco,
+  en el código del idioma, en el avatar de cada contacto y en la cabina de cada camión. **El rojo es sólo el 911** y
+  la fila del S.O.S.; **el verde, sólo llamar**. Configuración va en gris porque no es un lugar.
+- **El espejado**: el título en cromo frío, el mono y los camiones en 3D parados sobre su reflejo, un piso en
+  perspectiva debajo, y el 911 de vidrio rojo con brillo y reflejo.
+- **Las ilustraciones son 3D de juguete**: el mono con el mapa (bienvenida), con el mate (acceso), y un camión
+  por tipo del catálogo. El camión que se maneja va grande, prendido en celeste con la chapa MANEJANDO; los demás,
+  en filas con su miniatura.
+- **El zócalo es la barra de siempre**: 64 px a todo el ancho, de vidrio con un filo de luz arriba; el activo es
+  un recuadro celeste con halo. Flotó como pastilla un rato y el usuario lo pidió de vuelta a su tamaño.
+- **El perfil y Juegos, el mismo día** (bocetos: `docs/diseno/prototipo-perfil-juegos/bocetos.html`). El frente
+  del pase no cambia; el dorso exhibe el camión elegido en una vitrina con piso. Nivel: **un anillo y diez
+  tramos**, no barras gordas con el número adentro. Metas: filas de vidrio con teja, cuenta y una barra fina. La
+  cuenta: **lista agrupada como la configuración de un teléfono** (etiqueta a la izquierda, valor a la derecha,
+  **todas las filas con el mismo criterio**, el alias incluido; se edita en la fila, GUARDAR arriba sólo cuando
+  algo cambió). Sin *Tu cara* por ahora. Las dos primeras versiones de nivel y cuenta
+  no convencieron por poco profesionales. Juegos se tocó lo mínimo: el logro de Kilómetros en lugar del mono.
+
+**Lo que no se tocó**: los textos (salvo el título del acceso y del camión del invitado), el cableado y lo que
+cada estado puede. Lo que sólo se ve en el teléfono: el reflejo (`-webkit-box-reflect`) y el desenfoque del vidrio.

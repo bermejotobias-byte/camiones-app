@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+	<!-- build-apk.ps1 -Demo: el WebView se puede inspeccionar por adb, para grabar demostraciones. -->
+	<PropertyGroup Condition="'$(TnDemo)' == 'True'">
+		<DefineConstants>$(DefineConstants);TN_DEMO</DefineConstants>
+	</PropertyGroup>
 	<PropertyGroup>
 		<!-- El MVP apunta solo a Android. Los TFM de iOS/MacCatalyst se agregan
 		     cuando corresponda: la app no tiene codigo especifico de plataforma

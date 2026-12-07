@@ -4,8 +4,8 @@
  *
  * Antes de la parte B, de noche la autopista (4,36) le ganaba a la Red (3,81) y
  * entre la Red y una avenida había 1,75: fuera de la ruta la Red no se
- * distinguía. De noche la jerarquía es una escalera; de día las calles son
- * blancas y la jerarquía la da la Red sola.
+ * distinguía. La jerarquía es una escalera (la app es sólo
+ * oscura desde el 15/11/2026).
  *
  * Correr con:  node --test tests/web/
  */
@@ -26,7 +26,6 @@ const tokens = (texto) => Object.fromEntries(
   [...texto.matchAll(/--(map-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map((m) => [m[1], m[2]]));
 
 const noche = tokens(bloque(':root'));
-const dia = { ...noche, ...tokens(bloque(':root[data-theme="light"]')) };
 
 function luminancia(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -50,17 +49,8 @@ test('de noche la jerarquía es una escalera: Red, autopista, avenida, calle', (
   assert.ok(red >= 2 * autopista, `la Red (${red.toFixed(2)}) tiene que duplicar a la autopista (${autopista.toFixed(2)})`);
 });
 
-test('de día la Red es la única vía que se despega del fondo', () => {
-  const red = contraFondo(dia, 'red');
-
-  for (const via of ['autopista', 'avenida', 'calle']) {
-    assert.ok(red > 2 * contraFondo(dia, via), `${via}: ${contraFondo(dia, via).toFixed(2)} contra la Red ${red.toFixed(2)}`);
-  }
-  assert.ok(red >= 3, `la Red de día mide ${red.toFixed(2)}`);
-});
-
 test('el neón: del resplandor al centro cada capa es más clara, y el centro se ve sobre la base', () => {
-  for (const [tema, t] of [['noche', noche], ['día', dia]]) {
+  for (const [tema, t] of [['noche', noche]]) {
     const l = (n) => luminancia(t[`map-${n}`]);
 
     for (const n of ['red-resplandor', 'red-medio', 'red-centro', 'halo-red']) assert.ok(t[`map-${n}`], `falta --map-${n} de ${tema}`);
@@ -72,7 +62,7 @@ test('el neón: del resplandor al centro cada capa es más clara, y el centro se
 });
 
 test('el nombre de la Red se lee más que el de cualquier calle', () => {
-  for (const [tema, t] of [['noche', noche], ['día', dia]]) {
+  for (const [tema, t] of [['noche', noche]]) {
     // Blanco sobre su halo oscuro, que corta el tubo.
     assert.ok(contraste(t['map-rotulo-red'], t['map-halo-red']) >= 7, `${tema}: nombre de la Red sobre su halo`);
     assert.ok(contraste(t['map-rotulo-red'], t['map-halo-red']) > contraste(t['map-rotulo'], t['map-tierra']),

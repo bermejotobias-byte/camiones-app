@@ -29,8 +29,6 @@ const defaults = {
    * dos y dejaria a alguien repitiendo la entrada.
    */
   ...PREFERENCIAS_DE_ENTRADA,
-  /** 'dark' | 'light' | 'auto' */
-  theme: 'auto',
   /** Camion elegido para rutear. */
   selectedTruckId: null,
 
@@ -172,19 +170,11 @@ export function selectedTruck() {
 // --- tema -------------------------------------------------------------------
 
 /**
- * Aplica el tema.
- *
- * 'auto' quita el atributo y deja que decida el sistema operativo, que es lo que
- * hace que la app se ponga oscura sola al entrar la noche.
+ * Aplica el tema: la app es sólo oscura desde el 15/11/2026 (decisión del
+ * usuario). Un `theme` guardado por una versión anterior se ignora.
  */
 export function applyTheme() {
-  const root = document.documentElement;
-
-  if (prefs.theme === 'auto') {
-    root.removeAttribute('data-theme');
-  } else {
-    root.setAttribute('data-theme', prefs.theme);
-  }
+  document.documentElement.setAttribute('data-theme', 'dark');
 }
 
 

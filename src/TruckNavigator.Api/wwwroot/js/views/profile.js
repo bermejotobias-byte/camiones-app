@@ -20,6 +20,8 @@ import { crearInvitaciones } from '../chat/invitaciones.js';
 import { relojDelServidor } from '../juegos/trivia/reglas.js';
 import { mostrarCierres } from '../competir/cierre.js';
 import { rutaA } from '../enrutar.js';
+import { nivelDelPerfil, metasDelPerfil, queFalta } from '../perfil-piezas.js';
+import { fotoDeCamion } from '../rebranding.js';
 import {
   html, raw, icon, wire, q, render, withBusy, debounce, escapeHtml,
   formatDistance, formatDate, toastOk, toastError, askConfirm
@@ -59,52 +61,6 @@ const PAISES = [
   { code: 'BO', name: 'Bolivia' },
   { code: 'PE', name: 'Perú' }
 ];
-
-/**
- * Como se muestra cada pista del motor.
- *
- * Antes habia cuatro medallas de emoji fijas que no reflejaban nada: eran
- * decoracion. Ahora salen de las pistas reales —kilometraje, viajes, repartos,
- * nocturnos— con su escalon en curso.
- *
- * Los dibujos van como SVG y no como emoji: un emoji no se recolorea, no escala
- * parejo y se ve distinto en cada telefono.
- */
-const TRACKS = {
-  kilometraje: {
-    name: 'Kilómetros',
-    path: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'
-  },
-  viajes: {
-    name: 'Viajes',
-    path: '<path d="M6 21V4"/><path d="M6 4h12v8H6z"/>'
-  },
-  repartos: {
-    name: 'Repartos',
-    path: '<path d="M3 8l9-4 9 4v8l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v8"/>'
-  },
-  nocturnos: {
-    name: 'Nocturnos',
-    path: '<path d="M18.5 14.5A7.5 7.5 0 0 1 9 5.2a7.5 7.5 0 1 0 9.5 9.3z"/>'
-  }
-};
-
-/**
- * Barra de progreso con el valor adentro.
- *
- * La clase `bar-started` la pinta de blanco: vacia el numero va gris. Es lo que
- * hace la referencia y tiene sentido — sobre el riel apagado un blanco pleno pesa
- * mas que el dato que esta contando.
- */
-const barra = (porcentaje, valor, extra = '') => {
-  const ancho = Math.max(0, Math.min(100, Math.round(porcentaje)));
-
-  return `
-    <div class="bar ${extra} ${ancho > 0 ? 'bar-started' : ''}">
-      <div class="bar-fill" style="width:${ancho}%"></div>
-      <span class="bar-value">${valor}</span>
-    </div>`;
-};
 
 /**
  * Bandera a partir del codigo de pais de dos letras.
@@ -233,7 +189,7 @@ export function profileView(host, { go, puede }) {
       exp: progress.experience ?? 0,
       viajes: stats?.completedTrips ?? 0,
       logros: pistas.reduce((suma, t) => suma + (t.tiersReached ?? 0), 0),
-      camion: profile.activeTruckName ? { nombre: profile.activeTruckName, patente: null } : null,
+      camion: camionDelPase(),
       siguiendo: 0,
       seguidores: 0,
       esVos: true,
@@ -242,6 +198,19 @@ export function profileView(host, { go, puede }) {
       sonAmigos: false,
       pistas,
       records: []
+    };
+  }
+
+  /** Tu camión, con lo que necesita el dorso del pase para elegir su dibujo. */
+  function camionDelPase() {
+    const t = trucks.find((c) => c.id === profile.activeTruckId);
+    if (!t && !profile.activeTruckName) return null;
+    return {
+      nombre: profile.activeTruckName ?? t.name,
+      patente: null,
+      vehicleType: t?.vehicleType ?? null,
+      numberOfAxles: t?.numberOfAxles ?? 0,
+      grossWeightKg: t?.grossWeightKg ?? 0
     };
   }
 
@@ -326,162 +295,128 @@ export function profileView(host, { go, puede }) {
   }
 
   function profileMarkup() {
-    const avatar = AVATARS.find((a) => a.id === profile.avatarId) ?? AVATARS[0];
+    const camion = trucks.find((t) => t.id === profile.activeTruckId) ?? null;
+    const pais = PAISES.find((p) => p.code === profile.nationality);
 
-    // Lo que falta para que el perfil este completo. La tarjeta existe SOLO
-    // mientras esta lista tenga algo: en la referencia desaparece al completarse,
-    // y una tarjeta que felicita por algo ya hecho ocupa el lugar de lo proximo.
-    const faltan = [
-      !profile.firstName && 'nombre',
-      !profile.nationality && 'nacionalidad',
-      !profile.birthDate && 'nacimiento',
-      !profile.activeTruckId && 'camion'
-    ].filter(Boolean);
+    // Lo que falta para que el perfil este completo. La tarjeta existe SOLO mientras falte algo:
+    // en la referencia desaparece al completarse, y una tarjeta que felicita por algo ya hecho
+    // ocupa el lugar de lo proximo.
+    const falta = queFalta(profile);
 
+    // Rebranding del 19/11/2026 (boceto docs/diseno/prototipo-perfil-juegos/, pantallas 3 y 4).
     return html`
-      <div class="scroll">
+      <div class="scroll perfil-rb">
         <!-- El encabezado es el pase colgado (lienzo de lo social, CarnetC.dc.html),
              con Siguiendo y Seguidores, AGREGAR AMIGOS, el resumen, los amigos y los
              logros: social/pantallas.js. Reemplaza al cuadrado del avatar. -->
         ${raw(tuPerfil(perfilSocial(), { amigos, sinRed: socialSinRed, esperando: esperandoTuJuego() }))}
 
-        <button class="btn btn-outline btn-duo btn-block" id="to-history">
-          ${raw(icon('history', 18))} Ver mis viajes
-        </button>
+        <button class="gps-btn-dos pf-boton" id="to-history">Ver mis viajes</button>
 
-        ${raw(faltan.length > 0
-          ? `<div class="card complete-card">
-               <div class="stack-sm" style="gap:2px">
-                 <b style="font-size:17px">¡Completá tu perfil!</b>
-                 <p class="profile-meta">${faltan.length === 1
-                    ? 'Queda 1 paso'
-                    : `Quedan ${faltan.length} pasos`}</p>
+        ${raw(falta
+          ? `<div class="gps-vidrio pf-completar">
+               <img src="img/rebranding/mono-mapa.webp" alt="" decoding="async">
+               <div>
+                 <b>¡Completá tu perfil!</b>
+                 <p>${falta}</p>
+                 <button class="gps-btn-uno" id="to-form">Continuar</button>
                </div>
-               <button class="btn btn-accent btn-duo btn-block" id="to-form">Continuar</button>
              </div>`
           : '')}
 
-        <div class="stack-sm">
-          <!-- Sin los kilometros al costado: los dice el resumen tres bloques
-               mas abajo, y el mismo numero dos veces en una pantalla hace dudar
-               de si son el mismo numero. -->
-          <p class="section-caps">Nivel ${progress.level} · ${progress.levelName}</p>
+        ${raw(nivelDelPerfil(progress))}
 
-          <b style="font-size:17px">
-            ${raw(progress.nextLevelName
-              ? `Te faltan <span class="accent-num">${
-                   progress.kilometersToNextLevel.toLocaleString('es-AR')} km</span> para ${
-                   progress.nextLevelName}`
-              : 'Llegaste al último nivel. No es poca cosa.')}
-          </b>
+        <p class="pf-etiqueta">Metas</p>
+        ${raw(metasDelPerfil(tracks))}
 
-          <!-- La unica barra cromada de la app. Ver .bar-chrome en app.css. -->
-          ${raw(barra(
-            progress.progressInLevel * 100,
-            `${progress.nextLevelName ? progress.goalInLevel - 1 : progress.goalsPerLevel} / ${progress.goalsPerLevel}`,
-            'bar-chrome'))}
-        </div>
-
-        <p class="section-caps">Metas</p>
-
-        <div class="stack">
-          ${raw(tracks.map((t) => {
-            const meta = TRACKS[t.code];
-            if (!meta) return '';
-
-            const porcentaje = t.currentGoal > 0
-              ? Math.min(100, Math.round((t.count / t.currentGoal) * 100))
-              : 100;
-
-            return `
-              <div class="goal">
-                <div class="row-between">
-                  <span class="section-caps">${meta.name}</span>
-                  <span class="section-caps">${t.tiersReached} / ${t.totalTiers}</span>
-                </div>
-                ${barra(
-                  porcentaje,
-                  `${t.count.toLocaleString('es-AR')} / ${t.currentGoal.toLocaleString('es-AR')}`)}
-              </div>`;
-          }).join(''))}
-        </div>
-
-        <p class="section-caps" style="margin-top:8px">Datos de la cuenta</p>
-
-        <form class="stack" id="form" novalidate>
-          <div class="field">
-            <label for="alias">Alias</label>
-            <input class="input" id="alias" value="${profile.alias ?? ''}"
-                   placeholder="elgaucho" maxlength="20" autocapitalize="off" autocorrect="off">
-            <p class="hint" id="alias-hint">
-              Es único e irrepetible. Letras, números, punto y guion bajo.
-            </p>
-          </div>
-
-          <div class="stat-grid" style="gap:10px">
-            <div class="field">
-              <label for="firstName">Nombre</label>
-              <input class="input" id="firstName" value="${profile.firstName ?? ''}" maxlength="80">
-            </div>
-            <div class="field">
-              <label for="lastName">Apellido</label>
-              <input class="input" id="lastName" value="${profile.lastName ?? ''}" maxlength="80">
-            </div>
-          </div>
-
-          <div class="stat-grid" style="gap:10px">
-            <div class="field">
-              <label for="birthDate">Nacimiento</label>
-              <!-- Va como fecha nativa: el telefono pone su selector y manda
-                   AAAA-MM-DD, que es lo que el servidor espera. Solo la ve el
-                   dueño; el carnet la muestra, el perfil publico no. -->
-              <input class="input" id="birthDate" type="date"
-                     value="${profile.birthDate ?? ''}" max="${new Date().toISOString().slice(0, 10)}">
-            </div>
-
-            <div class="field">
-              <label for="nationality">Nacionalidad</label>
-              <select class="input" id="nationality">
-                <option value="">Sin declarar</option>
-                ${raw(PAISES.map((pais) => `
-                  <option value="${pais.code}" ${profile.nationality === pais.code ? 'selected' : ''}>
-                    ${bandera(pais.code)} ${pais.name}
-                  </option>`).join(''))}
-              </select>
-            </div>
-          </div>
-
-          <div class="field">
-              <label for="activeTruck">Camión que exhibís</label>
-              <select class="input" id="activeTruck">
-                <option value="">Ninguno</option>
-                ${raw(trucks.map((camion) => `
-                  <option value="${camion.id}" ${profile.activeTruckId === camion.id ? 'selected' : ''}>
-                    ${escapeHtml(camion.name)}
-                  </option>`).join(''))}
-              </select>
-          </div>
-
-          <div class="field">
-            <label>Avatar</label>
-            <div class="badges" id="avatars">
-              ${raw(AVATARS.map((option) => `
-                <button type="button" class="badge ${option.id === avatar.id ? 'badge-picked' : ''}"
-                        data-avatar="${option.id}">${option.glyph}</button>
-              `).join(''))}
-            </div>
+        <!-- Datos de la cuenta, como los ajustes de una app grande: grupos con su título y filas
+             de etiqueta y valor. Guardar va arriba y se prende sólo cuando cambiaste algo. -->
+        <form class="pf-cuenta" id="form" novalidate>
+          <div class="pf-cuenta-cabeza">
+            <h2>Datos de la cuenta</h2>
+            <button class="pf-guardar" type="submit" id="save" disabled>Guardar</button>
           </div>
 
           <p class="error" id="error" hidden></p>
 
-          <button class="btn btn-primary btn-block" type="submit" id="save">Guardar</button>
+          <div class="pf-grupo">
+            <p class="pf-etiqueta">Tu pase</p>
+            <div class="gps-vidrio pf-lista">
+              <label class="pf-fila pf-fila-elegir">
+                <span class="pf-fila-etiqueta">Camión</span>
+                <span class="pf-mini" style="--c:${camion ? fotoDeCamion(camion).color : '#5f7486'}">
+                  ${raw(camion ? `<img src="${fotoDeCamion(camion).imagen}" alt="">` : '')}
+                </span>
+                <span class="pf-fila-valor" id="camion-nombre">${camion?.name ?? 'Ninguno'}</span>
+                <i class="pf-chev"></i>
+                <!-- El selector nativo: el telefono pone su hoja con la lista. -->
+                <select id="activeTruck" aria-label="Camión que exhibís">
+                  <option value="">Ninguno</option>
+                  ${raw(trucks.map((t) => `
+                    <option value="${t.id}" ${profile.activeTruckId === t.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join(''))}
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="pf-grupo">
+            <p class="pf-etiqueta">Identidad</p>
+            <div class="gps-vidrio pf-lista">
+              <label class="pf-fila pf-fila-campo">
+                <span class="pf-fila-etiqueta">Alias</span>
+                <input id="alias" value="${profile.alias ?? ''}" placeholder="Agregar" maxlength="20"
+                       autocapitalize="off" autocorrect="off">
+              </label>
+              <label class="pf-fila pf-fila-campo">
+                <span class="pf-fila-etiqueta">Nombre</span>
+                <input id="firstName" value="${profile.firstName ?? ''}" maxlength="80" placeholder="Agregar">
+              </label>
+              <label class="pf-fila pf-fila-campo">
+                <span class="pf-fila-etiqueta">Apellido</span>
+                <input id="lastName" value="${profile.lastName ?? ''}" maxlength="80" placeholder="Agregar">
+              </label>
+            </div>
+            <p class="pf-nota"><b class="pf-alias-pista" id="alias-hint"></b>El alias es único: letras, números, punto y guion bajo.</p>
+          </div>
+
+          <div class="pf-grupo">
+            <p class="pf-etiqueta">Datos personales</p>
+            <div class="gps-vidrio pf-lista">
+              <label class="pf-fila pf-fila-campo">
+                <span class="pf-fila-etiqueta">Nacimiento</span>
+                <!-- Fecha nativa: el telefono pone su selector y manda AAAA-MM-DD. -->
+                <input id="birthDate" type="date" class="${profile.birthDate ? '' : 'pf-vacio'}"
+                       value="${profile.birthDate ?? ''}" max="${new Date().toISOString().slice(0, 10)}">
+              </label>
+              <label class="pf-fila pf-fila-campo">
+                <span class="pf-fila-etiqueta">Nacionalidad</span>
+                <select id="nationality" class="${pais ? '' : 'pf-vacio'}">
+                  <option value="">Agregar</option>
+                  ${raw(PAISES.map((p) => `
+                    <option value="${p.code}" ${profile.nationality === p.code ? 'selected' : ''}>${bandera(p.code)} ${p.name}</option>`).join(''))}
+                </select>
+              </label>
+            </div>
+            <p class="pf-nota">Sólo los ves vos. No salen en tu pase ni en tu enlace.</p>
+          </div>
+
+          <div class="pf-grupo">
+            <p class="pf-etiqueta">Cuenta</p>
+            <div class="gps-vidrio pf-lista">
+              <div class="pf-fila">
+                <span class="pf-fila-etiqueta">Correo</span>
+                <span class="pf-fila-valor">${profile.email}</span>
+                ${raw(profile.emailConfirmed ? '<span class="pf-verificado" aria-label="Verificado">✓</span>' : '')}
+              </div>
+              <button type="button" class="pf-fila" id="clave">
+                <span class="pf-fila-etiqueta">Contraseña</span>
+                <span class="pf-fila-valor pf-tenue">Cambiar</span>
+                <i class="pf-chev"></i>
+              </button>
+              <button type="button" class="pf-fila pf-fila-centro" id="signout">Cerrar sesión</button>
+            </div>
+          </div>
         </form>
-
-        <p class="hint" style="text-align:center">
-          ${profile.email}${profile.emailConfirmed ? ' · verificado' : ''}
-        </p>
-
-        <button class="btn btn-ghost btn-block" id="signout">Cerrar sesión</button>
       </div>
     `;
   }
@@ -504,7 +439,7 @@ export function profileView(host, { go, puede }) {
       // dejar que el usuario busque cual era seria la mitad del trabajo.
       // Con "?": el boton existe solo mientras falten pasos del perfil.
       '#to-form?': () => {
-        const primero = q(host, '#form')?.querySelector('input:placeholder-shown, select');
+        const primero = [...q(host, '#form').querySelectorAll('input, select')].find((campo) => !campo.value);
         q(host, '#form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         primero?.focus({ preventScroll: true });
       },
@@ -530,15 +465,14 @@ export function profileView(host, { go, puede }) {
         const alias = event.target.value.trim();
         const hint = q(host, '#alias-hint');
 
-        if (alias.length < 3) {
-          hint.textContent = 'Es único e irrepetible. Letras, números, punto y guion bajo.';
-          hint.style.color = '';
+        if (alias.length < 3 || alias === (profile.alias ?? '')) {
+          hint.textContent = '';
           return;
         }
 
         try {
           const result = await api.aliasAvailable(alias);
-          hint.textContent = result.available ? 'Disponible.' : result.reason;
+          hint.textContent = result.available ? 'Disponible' : result.reason;
           hint.style.color = result.available ? 'var(--ok)' : 'var(--danger)';
         } catch {
           // Sin conexion no se bloquea: el servidor decide al guardar.
@@ -578,14 +512,34 @@ export function profileView(host, { go, puede }) {
       }
     });
 
-    q(host, '#avatars').addEventListener('click', (event) => {
-      const button = event.target.closest('[data-avatar]');
-      if (!button) return;
+    // Guardar se prende recién cuando cambiaste algo: un botón prendido que no guarda nada nuevo
+    // invita a tocarlo por las dudas.
+    const form = q(host, '#form');
+    const hayCambios = () => { q(host, '#save').disabled = false; };
+    form.addEventListener('input', hayCambios);
+    form.addEventListener('change', (event) => {
+      hayCambios();
+      event.target.classList?.toggle('pf-vacio', !event.target.value);
+    });
 
-      chosenAvatar = button.dataset.avatar;
+    // El camión se elige con el selector nativo; la fila muestra el nombre y su miniatura 3D.
+    q(host, '#activeTruck').addEventListener('change', (event) => {
+      const elegido = trucks.find((t) => t.id === event.target.value);
+      q(host, '#camion-nombre').textContent = elegido?.name ?? 'Ninguno';
+      const mini = q(host, '.pf-mini');
+      mini.style.setProperty('--c', elegido ? fotoDeCamion(elegido).color : '#5f7486');
+      mini.innerHTML = elegido ? `<img src="${fotoDeCamion(elegido).imagen}" alt="">` : '';
+    });
 
-      q(host, '#avatars').querySelectorAll('.badge')
-        .forEach((node) => node.classList.toggle('badge-picked', node === button));
+
+    // Cambiar la contraseña es el mismo enlace por correo de "¿Olvidaste la contraseña?".
+    q(host, '#clave').addEventListener('click', async () => {
+      try {
+        await api.forgotPassword(profile.email);
+        toastOk('Te mandamos un enlace a tu correo para cambiarla.');
+      } catch (error) {
+        toastError(error.message);
+      }
     });
   }
 
