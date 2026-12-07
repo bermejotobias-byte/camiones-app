@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Perfil, jugando con color y profundidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: exploración del 04/12 sobre las referencias de color del usuario; sobria por estructura, cálida por color.
+IDEA: el mismo Perfil en tres pieles sacadas de las referencias: noche con luces, franjas de atardecer, chapa iluminada.
+PICTURE: el gorila de pixel art sale del marco de su foto; todo lo demás es color, degradé y profundidad.
+COLOUR and TYPE: base oscura azul violácea nunca negra; degradés saturados; la rampa amarillo-naranja-rojo-magenta-violeta; Outfit, y Space Mono sólo en el número.
+LAYOUT: teléfono a la izquierda; a la derecha las tres pieles y lo que tomé de cada referencia.
+*/
+:root{color-scheme:dark;--ink:#eef0fa;--mute:#a8acc6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#12131f;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.in{max-width:1140px;margin:0 auto}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h1 em{font-style:normal;background:linear-gradient(90deg,#ffc93c,#ff7a45,#ff4d7a,#a45cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.band>.in>p{margin:0 0 10px;max-width:64ch;color:var(--mute)}
+button{font:inherit;color:inherit}
+.lado{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:22px;align-items:start}
+@media(max-width:820px){.lado{grid-template-columns:1fr}.lado>.tel-caja{justify-self:center;width:100%;max-width:380px}}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* ================= el teléfono y sus pieles ================= */
+.tel{position:relative;aspect-ratio:9/19;border-radius:38px;overflow:hidden;border:3px solid #34364a;box-shadow:0 24px 60px rgba(0,0,0,.55);isolation:isolate;background:var(--base);color:var(--txt)}
+.fondo{position:absolute;inset:0;z-index:0;pointer-events:none}
+.fondo svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{position:absolute;inset:0 0 66px;z-index:2;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:0 16px 28px}
+.scroll::-webkit-scrollbar{display:none}
+
+/* piel 1 · NOCHE: azul violáceo profundo, luces de color en los bordes, vidrio con filo de luz */
+.tel[data-piel=noche]{--base:#0e1024;--txt:#fff;--sub:#a9aed0;--tj:rgba(255,255,255,.055);--tj-borde:rgba(255,255,255,.11);--tj-luz:rgba(255,255,255,.22);
+ --g1:linear-gradient(135deg,#8a4dff,#3f6cff);--g2:linear-gradient(135deg,#ff5fa2,#ff9d5c);--g3:linear-gradient(135deg,#22c4ff,#4b6bff);--g4:linear-gradient(135deg,#ffb23f,#ff6a4d);
+ --boton:linear-gradient(135deg,#8a4dff,#4b6bff);--boton-luz:rgba(124,77,255,.55);--barra:linear-gradient(90deg,#22c4ff,#8a4dff,#ff5fa2);--chip:rgba(138,77,255,.22);--chip-t:#cbb4ff;--etq:#b9bde0}
+.tel[data-piel=noche] .fondo{background:
+ radial-gradient(55% 30% at 100% 6%,rgba(138,77,255,.55),transparent 70%),
+ radial-gradient(50% 28% at 0% 48%,rgba(34,196,255,.32),transparent 70%),
+ radial-gradient(60% 30% at 90% 92%,rgba(255,95,162,.30),transparent 70%),#0e1024}
+/* piel 2 · FRANJAS: el atardecer de las franjas pintadas (VHS, Outer Space, el fuego de SF2), papel crema */
+.tel[data-piel=franjas]{--base:#17122a;--txt:#2a2240;--sub:#6d6386;--tj:#f6eedd;--tj-borde:#e6d9bf;--tj-luz:#fffaf0;
+ --g1:linear-gradient(135deg,#7b3cff,#3a3fd8);--g2:linear-gradient(135deg,#ff4d5e,#d63fa8);--g3:linear-gradient(135deg,#ff8a3d,#ff4d5e);--g4:linear-gradient(135deg,#ffc93c,#ff8a3d);
+ --boton:linear-gradient(135deg,#ff8a3d,#ff4d5e 55%,#d63fa8);--boton-luz:rgba(255,77,94,.45);--barra:linear-gradient(90deg,#ffc93c,#ff8a3d,#ff4d5e,#d63fa8,#7b3cff);--chip:#2a2240;--chip-t:#ffc93c;--etq:#f6eedd}
+.tel[data-piel=franjas] .fondo{background:radial-gradient(70% 40% at 50% 0%,rgba(123,60,255,.35),transparent 70%),radial-gradient(80% 30% at 50% 100%,rgba(214,63,168,.25),transparent 70%),#17122a}
+/* piel 3 · CHAPA DE NOCHE: la chapa semillada, oscura, iluminada por luces de color */
+.tel[data-piel=chapa]{--base:#15171f;--txt:#fff;--sub:#b5bac8;--tj:rgba(20,22,32,.72);--tj-borde:rgba(255,255,255,.1);--tj-luz:rgba(255,255,255,.18);
+ --g1:linear-gradient(135deg,#8a4dff,#3f6cff);--g2:linear-gradient(135deg,#ff5fa2,#ff9d5c);--g3:linear-gradient(135deg,#22c4ff,#4b6bff);--g4:linear-gradient(135deg,#ffb23f,#ff6a4d);
+ --boton:linear-gradient(135deg,#22c4ff,#4b6bff);--boton-luz:rgba(34,196,255,.45);--barra:linear-gradient(90deg,#22c4ff,#8a4dff);--chip:rgba(34,196,255,.18);--chip-t:#9fe3ff;--etq:#d4d8e4}
+
+/* las franjas de atardecer, en diagonal, cruzando detrás del pase */
+.franjas{position:absolute;left:-40%;right:-40%;top:120px;height:150px;transform:rotate(-16deg);display:none;flex-direction:column;filter:drop-shadow(0 10px 20px rgba(0,0,0,.35))}
+.franjas i{flex:1}
+.franjas i+i{margin-top:4px}
+.tel[data-piel=franjas] .franjas{display:flex}
+.estrellas{position:absolute;inset:0;opacity:.5;background-image:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 55%,#fff,transparent),radial-gradient(1px 1px at 35% 70%,#fff,transparent),radial-gradient(1px 1px at 55% 88%,#fff,transparent),radial-gradient(1.5px 1.5px at 10% 85%,#fff,transparent);display:none}
+.tel[data-piel=franjas] .estrellas,.tel[data-piel=noche] .estrellas{display:block}
+.chapa{position:absolute;inset:0;display:none}
+.tel[data-piel=chapa] .chapa{display:block}
+.chapa::after{content:"";position:absolute;inset:0;background:
+ radial-gradient(60% 30% at 100% 4%,rgba(138,77,255,.5),transparent 70%),radial-gradient(55% 30% at 0% 52%,rgba(34,196,255,.35),transparent 70%),radial-gradient(60% 28% at 100% 95%,rgba(255,95,162,.3),transparent 70%),linear-gradient(rgba(14,16,26,.55),rgba(14,16,26,.75));mix-blend-mode:normal}
+
+/* piel 0 · TARDE EN LA RUTA: popurrí de Noche de ruta y Franjas de atardecer sobre un gris desenfocado.
+   Paleta del afiche de Volver al Futuro y del cartel del mono camionero: papel crema, azul marino,
+   rojo anaranjado, naranja, amarillo y magenta. El gris es suave como la noche; el color está en las piezas. */
+.tel[data-piel=tarde]{--base:#29292f;--txt:#fff;--sub:#b3adb0;--tj:rgba(255,255,255,.055);--tj-borde:rgba(255,255,255,.09);--tj-luz:rgba(255,255,255,.16);
+ --g1:linear-gradient(135deg,#3d5cab,#243670);--g2:linear-gradient(135deg,#e2487c,#a8366e);--g3:linear-gradient(135deg,#f7a835,#ec6a2c);--g4:linear-gradient(135deg,#f0543b,#c42f2f);
+ --boton:linear-gradient(135deg,#f5a03a,#ec5a35 55%,#d63a63);--boton-luz:rgba(236,90,53,.3);--barra:linear-gradient(90deg,#ffcf4f,#f5953a,#ec4f38,#d63a63);
+ --chip:rgba(255,255,255,.08);--chip-t:#ffcf4f;--etq:#c9c2c0}
+.tel[data-piel=tarde] .fondo{background:
+ radial-gradient(60% 32% at 100% 4%,rgba(245,149,58,.2),transparent 70%),
+ radial-gradient(55% 30% at 0% 46%,rgba(61,92,171,.24),transparent 70%),
+ radial-gradient(65% 30% at 95% 96%,rgba(214,58,99,.18),transparent 70%),
+ linear-gradient(#2d2c33,#25252b)}
+/* el sol rayado del afiche, detrás del pase, apagado por el gris */
+.sol{display:none;position:absolute;right:-46px;top:24px;width:210px;height:210px;border-radius:50%;opacity:.5;filter:blur(1.2px);
+ background:linear-gradient(#ffcf4f,#f5953a 40%,#ec4f38 70%,#d63a63);
+ -webkit-mask-image:linear-gradient(#000 52%,transparent 52%),repeating-linear-gradient(#000 0 9px,transparent 9px 14px);
+ mask-image:linear-gradient(#000 52%,transparent 52%),repeating-linear-gradient(#000 0 9px,transparent 9px 14px)}
+.tel[data-piel=tarde] .sol{display:block}
+/* las franjas, ahora sólo un reflejo desenfocado abajo */
+.tel[data-piel=tarde] .franjas{display:flex;top:auto;bottom:150px;height:120px;filter:blur(28px);opacity:.28}
+.tel[data-piel=tarde] .zocalo{background:rgba(30,30,36,.86)}
+/* el pase: azul marino del afiche, brillo holográfico de la noche y el borde de franjas del atardecer */
+.tel[data-piel=tarde] .cara-p{background:linear-gradient(140deg,#3d5cab,#243670 70%);box-shadow:0 18px 34px -12px rgba(20,25,60,.7),0 0 0 1px rgba(255,255,255,.16) inset,0 1px 0 rgba(255,255,255,.35) inset}
+.tel[data-piel=tarde] .cara-p .borde-sol{display:block;height:7px;background:linear-gradient(90deg,#ffcf4f,#f5953a,#ec4f38,#d63a63)}
+.tel[data-piel=tarde] .foto::before{background:linear-gradient(180deg,#ffcf4f,#f5953a 40%,#ec4f38 72%,#d63a63)}
+.tel[data-piel=tarde] .cifras{bottom:16px;background:rgba(10,15,40,.28)}
+.tel[data-piel=tarde] .pase-cab .marca,.tel[data-piel=tarde] .chip-n i{color:#243670}
+/* el nivel: papel crema del afiche, con el gorila asomando de la esquina */
+.tel[data-piel=tarde] .nivel{--txt:#2b2a2e;--sub:#7d7066;background:#f3ead9;border-color:#e4d7bf;box-shadow:0 1px 0 #fffaf0 inset,0 14px 26px -10px rgba(0,0,0,.45);backdrop-filter:none}
+.tel[data-piel=tarde] .nivel .cromo,.tel[data-piel=tarde] .nivel .tramos i{background:rgba(43,42,46,.12)}
+.tel[data-piel=tarde] .nivel .tramos i.ya{background:var(--barra);background-size:1000% 100%}
+.tel[data-piel=tarde] .nivel .tramos i.ahora{background:linear-gradient(90deg,#ec4f38 50%,rgba(43,42,46,.12) 50%)}
+.tel[data-piel=tarde] .cromo i{box-shadow:none}
+.tel[data-piel=tarde] .halo{background:radial-gradient(closest-side,rgba(245,149,58,.35),transparent)}
+/* el resumen: tarjetas de cada color de la paleta, con la calcomanía crema escapándose por la esquina */
+.tel[data-piel=tarde] .resumen{gap:14px 12px;margin-top:4px}
+.tel[data-piel=tarde] .dato{display:block;padding:16px 14px 12px;min-height:92px;border:0;overflow:visible;backdrop-filter:none;background:var(--fondo-d);box-shadow:0 10px 18px -10px var(--luz),0 1px 0 rgba(255,255,255,.3) inset}
+.tel[data-piel=tarde] .dato .ic{position:absolute;right:-6px;top:-14px;width:44px;height:44px;border-radius:13px;background:#f3ead9!important;transform:rotate(12deg);box-shadow:0 6px 12px rgba(0,0,0,.3)}
+.tel[data-piel=tarde] .dato .ic svg{fill:var(--tono)}
+.tel[data-piel=tarde] .dato b{font-size:25px;margin-top:14px}
+.tel[data-piel=tarde] .dato small{color:rgba(255,255,255,.88);font-weight:600}
+.tel[data-piel=tarde] .ins .med{box-shadow:0 8px 14px -6px var(--luz,rgba(0,0,0,.3)),0 0 0 3px rgba(255,255,255,.18) inset}
+.d1{--fondo-d:var(--g3);--luz:rgba(236,106,44,.6);--tono:#ec6a2c}
+.d2{--fondo-d:var(--g1);--luz:rgba(36,54,112,.8);--tono:#2f4a94}
+.d3{--fondo-d:var(--g2);--luz:rgba(214,58,99,.6);--tono:#c93f72}
+.d4{--fondo-d:var(--g4);--luz:rgba(196,47,47,.6);--tono:#d8412f}
+
+/* ================= piezas ================= */
+.cab{display:flex;align-items:center;gap:10px;padding:18px 0 2px}
+.cab b{font-size:26px;font-weight:800;letter-spacing:-.02em;color:#fff}
+.cab .ico{margin-left:auto;display:flex;gap:8px}
+.ibtn{width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px)}
+
+.sube{opacity:0;transform:translateY(16px)}
+.sube.ve{animation:sube .45s cubic-bezier(.2,.9,.3,1.15) forwards}
+@keyframes sube{to{opacity:1;transform:none}}
+
+/* el pase */
+.pase-zona{position:relative;padding-top:40px}
+.cinta{position:absolute;left:50%;top:-24px;width:30px;height:76px;transform:translateX(-50%);border-radius:0 0 5px 5px;background:var(--boton);box-shadow:0 0 18px var(--boton-luz)}
+.cinta::after{content:"TBF";position:absolute;left:50%;top:24px;transform:translateX(-50%) rotate(90deg);font:800 9px Outfit;letter-spacing:.24em;color:rgba(255,255,255,.85)}
+.mosqueton{position:absolute;left:50%;top:42px;width:40px;height:16px;transform:translateX(-50%);border-radius:9px;background:linear-gradient(#fbfcff,#9ea6bd 60%,#d2d7e6);box-shadow:0 2px 4px rgba(0,0,0,.45);z-index:3}
+.hamaca{perspective:900px;transform-origin:50% -46px;animation:hamaca 5.5s ease-in-out infinite}
+@keyframes hamaca{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(.9deg)}}
+.pase{position:relative;height:250px;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.1,.2,1);cursor:pointer}
+.pase.vuelta{transform:rotateY(180deg)}
+.cara-p{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px;overflow:hidden;color:#fff;
+ background:var(--g1);box-shadow:0 20px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.18) inset,0 1px 0 rgba(255,255,255,.4) inset}
+/* el brillo holográfico que cruza el pase */
+.cara-p::before{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.28) 48%,rgba(160,240,255,.18) 52%,transparent 60%);transform:translateX(-60%);animation:holo 6s ease-in-out infinite;pointer-events:none}
+@keyframes holo{0%,60%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+.cara-p::after{content:"";position:absolute;right:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.22),transparent);pointer-events:none}
+.tel[data-piel=franjas] .cara-p{background:linear-gradient(135deg,#2a2240,#3a2a5c)}
+.tel[data-piel=franjas] .cara-p .borde-sol{display:block}
+.borde-sol{display:none;position:absolute;left:0;right:0;bottom:0;height:8px;background:linear-gradient(90deg,#ffc93c,#ff8a3d,#ff4d5e,#d63fa8,#7b3cff)}
+.dorso{transform:rotateY(180deg)}
+.pase-cab{display:flex;align-items:center;gap:8px;padding:14px 16px 0;position:relative;z-index:1}
+.pase-cab .marca{font:900 15px Outfit;letter-spacing:.08em;background:#fff;color:#4b3cc8;border-radius:7px;padding:0 6px;line-height:22px}
+.pase-cab small{margin-left:auto;font-size:10.5px;font-weight:700;letter-spacing:.2em;opacity:.85}
+.pase-cuerpo{display:flex;gap:14px;padding:16px 16px 0;position:relative;z-index:1}
+/* la foto: el mono rompe el marco hacia arriba, como el pixel art de las referencias */
+.foto{flex:none;width:100px;height:104px;position:relative}
+.foto::before{content:"";position:absolute;inset:0;border-radius:18px;background:var(--g3);box-shadow:0 0 0 3px rgba(255,255,255,.25) inset}
+.tel[data-piel=franjas] .foto::before{background:linear-gradient(180deg,#ffc93c,#ff8a3d 40%,#ff4d5e 70%,#d63fa8)}
+.foto canvas{position:absolute;left:-15px;bottom:0;width:129px;height:130px;clip-path:inset(0 14px 0 15px round 0 0 18px 18px)}
+.foto .px{position:absolute;width:5px;height:5px;background:#fff;opacity:.85}
+.quien .alias{margin:4px 0 0;font-size:27px;line-height:1;font-weight:800;letter-spacing:-.02em}
+.campo{margin-top:8px}
+.campo small{display:block;font-size:10px;font-weight:700;letter-spacing:.18em;opacity:.7}
+.campo b{font:700 15px 'Space Mono',monospace;letter-spacing:.06em}
+.chip-n{display:inline-flex;align-items:center;gap:6px;margin-top:9px;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 11px 3px 4px;font-weight:700;font-size:13px}
+.chip-n i{width:20px;height:20px;border-radius:50%;background:#fff;color:#4b3cc8;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900}
+.cifras{position:absolute;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(10,10,30,.22);border-radius:16px;z-index:1}
+.cifras button{background:none;border:0;padding:8px 0;cursor:pointer;text-align:center;color:#fff}
+.cifras b{display:block;font-size:19px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.cifras small{font-size:11px;font-weight:600;opacity:.8}
+.tel[data-piel=franjas] .cifras{bottom:18px}
+/* dorso */
+.camion-zona{height:96px;margin:12px 14px 0;border-radius:16px;background:rgba(255,255,255,.14);position:relative;overflow:hidden;z-index:1}
+.camion-zona svg{position:absolute;left:50%;bottom:4px;transform:translateX(-50%) scale(.84);transform-origin:50% 100%}
+.ficha-camion{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:10px 16px 0;position:relative;z-index:1}
+.ficha-camion b{display:block;font-size:14px;font-weight:700}
+.ficha-camion small,.pat small{font-size:10px;font-weight:700;letter-spacing:.14em;opacity:.7}
+.pat{padding:8px 16px 0;position:relative;z-index:1}
+.patente{display:inline-block;font:700 13px 'Space Mono',monospace;letter-spacing:.08em;border:2px solid #1d1a2b;border-radius:6px;padding:0 6px;background:#fff;color:#1d1a2b;margin-left:6px}
+
+/* botones */
+.fila-btn{display:flex;gap:10px;margin-top:16px}
+.b{border:0;border-radius:16px;min-height:50px;padding:0 16px;font-weight:700;font-size:15px;letter-spacing:.04em;cursor:pointer;transition:transform .08s,box-shadow .15s}
+.b:active{transform:scale(.97)}
+.b-uno{background:var(--boton);color:#fff;box-shadow:0 8px 22px var(--boton-luz),0 1px 0 rgba(255,255,255,.35) inset}
+.b-dos{background:var(--tj);color:var(--txt);border:1px solid var(--tj-borde);box-shadow:0 1px 0 var(--tj-luz) inset;backdrop-filter:blur(10px)}
+.tel[data-piel=franjas] .b-dos{color:#2a2240}
+.b-ancho{flex:1}
+.b-cuadro{width:50px;padding:0;display:grid;place-items:center}
+
+/* secciones */
+.etq{font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--etq);margin:26px 2px 10px;display:flex;justify-content:space-between;align-items:center}
+.etq::before{content:"";width:14px;height:2px;border-radius:2px;background:var(--barra);margin-right:8px}
+.etq span{margin-right:auto}
+.etq button{background:none;border:0;padding:0;color:var(--etq);opacity:.85;font-weight:700;font-size:12px;letter-spacing:.12em;cursor:pointer}
+.tj{position:relative;background:var(--tj);color:var(--txt);border-radius:22px;border:1px solid var(--tj-borde);box-shadow:0 1px 0 var(--tj-luz) inset,0 14px 28px rgba(0,0,0,.25);overflow:hidden;backdrop-filter:blur(12px)}
+
+/* nivel */
+.nivel-caja{position:relative;margin-top:52px}
+.nivel{padding:16px;min-height:190px}
+.nivel .rot{font-size:11.5px;font-weight:700;letter-spacing:.16em;color:var(--sub)}
+.nivel h3{margin:2px 0 0;font-size:28px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.nivel h3 em{font-style:normal;background:var(--barra);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nivel .sub{font-size:14px;font-weight:500;color:var(--sub);margin-right:118px}
+.cromo{position:relative;height:24px;border-radius:999px;background:rgba(127,127,160,.2);margin:14px 104px 0 0;overflow:hidden}
+.cromo i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--barra);width:0;transition:width 1.1s cubic-bezier(.3,.8,.3,1);box-shadow:0 0 14px var(--boton-luz)}
+.cromo i::after{content:"";position:absolute;left:10px;right:10px;top:4px;height:4px;border-radius:9px;background:rgba(255,255,255,.5)}
+.cromo span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:12.5px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);font-variant-numeric:tabular-nums}
+.tramos{display:flex;gap:4px;margin:10px 104px 0 0}
+.tramos i{flex:1;height:7px;border-radius:4px;background:rgba(127,127,160,.25)}
+.tramos i.ya{background:var(--barra);background-size:1000% 100%}
+.tramos i.ahora{background:linear-gradient(90deg,#a45cff 50%,rgba(127,127,160,.25) 50%)}
+.proximo{margin-top:12px;font-size:13px;font-weight:500;color:var(--sub)}
+.proximo b{color:var(--txt);font-weight:700}
+.esquina{position:absolute;right:-34px;bottom:-40px;transform-origin:70% 100%;transform:translateY(95%) rotate(-14deg)}
+.esquina.dentro{animation:asoma .4s steps(4,end) forwards}
+@keyframes asoma{to{transform:translateY(0) rotate(-14deg)}}
+/* detrás del gorila, una luz de color: profundidad sin sombra negra */
+.halo{position:absolute;right:-30px;bottom:-30px;width:180px;height:180px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,157,92,.45),transparent);pointer-events:none}
+.tel[data-piel=noche] .halo,.tel[data-piel=chapa] .halo{background:radial-gradient(closest-side,rgba(138,77,255,.5),transparent)}
+.globito{position:absolute;right:10px;top:-46px;background:#fff;color:#1d1a2b;border-radius:15px;padding:7px 12px;font-weight:700;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:0;transform:translateY(5px);transition:opacity .2s,transform .2s;white-space:nowrap}
+.globito::after{content:"";position:absolute;right:52px;bottom:-9px;border-left:10px solid transparent;border-top:10px solid #fff;transform:skewX(-20deg)}
+.globito.ve{opacity:1;transform:none}
+
+/* resumen */
+.resumen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dato{display:flex;gap:11px;align-items:center;padding:12px}
+.dato .ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;box-shadow:0 6px 14px rgba(0,0,0,.25),0 1px 0 rgba(255,255,255,.4) inset}
+.dato b{display:block;font-size:20px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.dato small{font-size:12px;font-weight:500;color:var(--sub);display:block;line-height:1.2}
+
+/* logros: medallas con brillo de color */
+.logros{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:14px 6px 12px}
+.ins{text-align:center;font-size:11.5px;font-weight:600;color:var(--sub);background:none;border:0;padding:0;cursor:pointer}
+.ins .med{width:54px;height:54px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:0 8px 18px rgba(0,0,0,.3),0 0 0 3px rgba(255,255,255,.18) inset}
+.ins .med::after{content:"";position:absolute;inset:4px 10px auto;height:12px;border-radius:50%;background:rgba(255,255,255,.35)}
+.ins b{font-size:15px;font-weight:800;color:#fff}
+.ins.no .med{background:rgba(127,127,160,.22)!important;box-shadow:0 0 0 2px rgba(127,127,160,.35) inset}
+.ins.no b{color:var(--sub)}
+
+/* zócalo */
+.zocalo{position:absolute;left:0;right:0;bottom:0;height:66px;z-index:4;display:grid;grid-template-columns:repeat(5,1fr);place-items:center;background:rgba(14,15,30,.82);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.08)}
+.zocalo span{width:50px;height:44px;border-radius:14px;display:grid;place-items:center}
+.zocalo span.si{background:var(--boton);box-shadow:0 6px 16px var(--boton-luz)}
+.toast{position:absolute;left:16px;right:16px;bottom:78px;z-index:5;background:#fff;color:#1d1a2b;border-radius:16px;padding:10px 14px;font-weight:600;font-size:14px;box-shadow:0 10px 24px rgba(0,0,0,.4);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.ve{opacity:1;transform:none}
+
+/* ================= el costado ================= */
+.costado h2{margin:0 0 10px;font-size:20px;font-weight:800}
+.pieles{display:grid;gap:10px;margin-bottom:16px}
+.piel-op{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center;background:#1c1d2e;border:2px solid #2c2e45;border-radius:18px;padding:10px;cursor:pointer;text-align:left}
+.piel-op[aria-pressed=true]{border-color:#a45cff;background:#221f3c}
+.piel-op .mini{width:72px;height:72px;border-radius:14px}
+.piel-op h3{margin:0;font-size:17px;font-weight:700;color:#fff}
+.piel-op p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 20px}
+.acciones .b{min-height:46px}
+.b-osc{background:transparent;color:var(--ink);border:2px solid #3a3c56}
+.tome{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.tome li{background:#1c1d2e;border:1px solid #2c2e45;border-radius:14px;padding:10px 14px;font-size:14px;color:var(--mute)}
+.tome b{color:#fff}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <filter id="grano" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .22"/></feComponentTransfer><feBlend in2="SourceGraphic" mode="overlay"/></filter>
+  <filter id="suave"><feGaussianBlur stdDeviation=".7"/></filter>
+  <g id="lagrima"><rect x="-8" y="-2.4" width="16" height="4.8" rx="2.4" fill="#3b3f48"/><rect x="-8" y="-2.4" width="16" height="3" rx="1.5" fill="#7d8494"/></g>
+  <pattern id="semilla" width="34" height="34" patternUnits="userSpaceOnUse">
+   <rect width="34" height="34" fill="#4f545e"/>
+   <use href="#lagrima" transform="translate(9 9) rotate(45)"/><use href="#lagrima" transform="translate(26 26) rotate(45)"/>
+   <use href="#lagrima" transform="translate(26 9) rotate(-45)"/><use href="#lagrima" transform="translate(9 26) rotate(-45)"/>
+  </pattern>
+ </defs>
+</svg>
+
+<section class="band"><div class="in">
+<h1>El Perfil, jugando con <em>color y profundidad</em></h1>
+<p>Lo que tienen en común tus referencias, puesto sobre el mismo Perfil: una base oscura azul violácea que nunca es negro plano, luces de color en los bordes en lugar de sombras negras, degradés saturados en lo que importa, la rampa de atardecer (amarillo, naranja, rojo, magenta, violeta) de las franjas, y el pixel art del mono rompiendo su marco. La primera piel, la nueva, mezcla todo sobre un gris desenfocado.</p>
+
+<div class="lado">
+ <div class="tel-caja">
+  <div class="tel" id="tel" data-piel="tarde">
+   <div class="fondo"><div class="chapa"><svg preserveAspectRatio="none"><g filter="url(#suave)"><rect width="100%" height="100%" fill="url(#semilla)" filter="url(#grano)"/></g></svg></div>
+    <div class="sol"></div><div class="estrellas"></div>
+    <div class="franjas"><i style="background:#ffc93c"></i><i style="background:#ff8a3d"></i><i style="background:#ff4d5e"></i><i style="background:#d63fa8"></i><i style="background:#7b3cff"></i><i style="background:#3a3fd8"></i></div>
+   </div>
+   <div class="scroll" id="scroll">
+    <div class="cab sube" data-o="0"><b>Perfil</b><div class="ico">
+     <button class="ibtn" aria-label="Compartir tu perfil" data-t="Tu enlace: tbf.ar/u/1248"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M18 16a3 3 0 0 0-2.2 1l-7-4a3 3 0 0 0 0-2l7-4A3 3 0 1 0 15 5l-7 4a3 3 0 1 0 0 6l7 4A3 3 0 1 0 18 16Z"/></svg></button>
+     <button class="ibtn" aria-label="Configuración" data-t="Configuración"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.6a7 7 0 0 0 1.7-1l2.4 1 2-3.4ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
+    </div></div>
+
+    <div class="pase-zona sube" data-o="1"><div class="cinta"></div><div class="mosqueton"></div>
+     <div class="hamaca"><div class="pase" id="pase" role="button" tabindex="0" aria-label="Tu pase: tocá para darlo vuelta">
+      <div class="cara-p">
+       <div class="pase-cab"><span class="marca">TBF</span><small>PASE DE CAMIONERO</small></div>
+       <div class="pase-cuerpo">
+        <div class="foto" id="foto"><canvas id="busto" width="129" height="130"></canvas></div>
+        <div class="quien">
+         <h2 class="alias">ElTano</h2>
+         <div class="campo"><small>SOCIO</small><b><span style="font-family:Outfit">N.º </span>001.248</b></div>
+         <div class="chip-n"><i>2</i>Repartidor</div>
+        </div>
+       </div>
+       <div class="cifras">
+        <button data-t="Seguís a 12 camioneros"><b data-n="12">0</b><small>Siguiendo</small></button>
+        <button data-t="Te siguen 18 camioneros"><b data-n="18">0</b><small>Seguidores</small></button>
+        <button data-t="7 amigos: se siguen los dos"><b data-n="7">0</b><small>Amigos</small></button>
+       </div>
+       <div class="borde-sol"></div>
+      </div>
+      <div class="cara-p dorso">
+       <div class="pase-cab"><span class="marca">TBF</span><small>MI CAMIÓN</small></div>
+       <div class="camion-zona">
+        <svg width="220" height="92" viewBox="0 0 220 92" aria-hidden="true">
+         <rect x="6" y="6" width="132" height="62" rx="5" fill="#f4f6fa" stroke="#1d1a2b" stroke-width="3"/>
+         <rect x="6" y="40" width="132" height="5" fill="#ffc93c"/><rect x="6" y="45" width="132" height="5" fill="#ff8a3d"/><rect x="6" y="50" width="132" height="5" fill="#ff4d5e"/><rect x="6" y="55" width="132" height="5" fill="#d63fa8"/>
+         <path d="M142 24h34c8 0 12 4 15 10l9 16v18h-58Z" fill="#8a4dff" stroke="#1d1a2b" stroke-width="3" stroke-linejoin="round"/>
+         <path d="M150 30h22c4 0 7 2 9 6l6 10h-37Z" fill="#d9f3ff" stroke="#1d1a2b" stroke-width="2.5" stroke-linejoin="round"/>
+         <rect x="194" y="56" width="10" height="6" rx="2" fill="#ffd68a" stroke="#1d1a2b" stroke-width="2"/>
+         <rect x="4" y="66" width="200" height="6" rx="2" fill="#2a2240"/>
+         <g fill="#1d1a2b"><circle cx="36" cy="74" r="12"/><circle cx="62" cy="74" r="12"/><circle cx="172" cy="74" r="12"/></g>
+         <g fill="#c3cad5"><circle cx="36" cy="74" r="5"/><circle cx="62" cy="74" r="5"/><circle cx="172" cy="74" r="5"/></g>
+        </svg>
+       </div>
+       <div class="ficha-camion"><div><small>TIPO</small><b>Mediano con caja</b></div><div><small>EJES</small><b>3</b></div><div><small>PESO</small><b>16 t</b></div></div>
+       <div class="pat"><small>PATENTE · sólo vos</small><span class="patente">AE 482 KT</span></div>
+       <div class="borde-sol"></div>
+      </div>
+     </div></div>
+    </div>
+
+    <div class="fila-btn sube" data-o="2">
+     <button class="b b-uno b-ancho" data-t="Buscá por alias o invitá desde tus contactos">AGREGAR AMIGOS</button>
+     <button class="b b-dos b-cuadro" aria-label="Mostrar mi QR" data-t="Tu QR, para que te sigan en la parada"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3Zm2 2v4h4V5Zm8-2h8v8h-8Zm2 2v4h4V5ZM3 13h8v8H3Zm2 2v4h4v-4Zm8-2h3v3h-3Zm5 0h3v3h-3Zm-5 5h3v3h-3Zm5 0h3v3h-3Zm-2.5-2.5h3v3h-3Z"/></svg></button>
+    </div>
+
+    <div class="nivel-caja sube" data-o="3">
+     <div class="globito" id="globito">¿Un mate? Faltan 18 km</div>
+     <div class="tj nivel">
+      <div class="halo"></div>
+      <div class="rot">NIVEL 2 · META 4 DE 10</div>
+      <h3><em>Repartidor</em></h3>
+      <div class="sub">600 km por meta</div>
+      <div class="cromo"><i id="barra"></i><span id="barra-txt">0 / 600 km</span></div>
+      <div class="tramos" id="tramos"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="proximo">Después: <b>Fletero</b></div>
+      <div class="esquina" id="esquina"><canvas id="mate" width="89" height="88" style="width:178px;height:176px"></canvas></div>
+     </div>
+    </div>
+
+    <div class="etq sube" data-o="4"><span>RESUMEN</span></div>
+    <div class="resumen sube" data-o="4">
+     <div class="tj dato d1"><span class="ic" style="background:var(--g3)"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2 4 20l8-4 8 4Z"/></svg></span><div><b data-n="2382">0</b><small>km en ruta</small></div></div>
+     <div class="tj dato d2"><span class="ic" style="background:var(--g1)"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M2 6h12v9H2Zm12 3h4l3 3.5V15h-7ZM6 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm12 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></svg></span><div><b data-n="64">0</b><small>viajes</small></div></div>
+     <div class="tj dato d3"><span class="ic" style="background:var(--g2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span><div><b data-n="23">0</b><small>lugares votados</small></div></div>
+     <div class="tj dato d4"><span class="ic" style="background:var(--g4)"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 3 1 21h22Zm-1 6h2v6h-2Zm0 8h2v2h-2Z"/></svg></span><div><b data-n="9">0</b><small>reportes</small></div></div>
+    </div>
+
+    <div class="etq sube" data-o="5"><span>LOGROS</span><button data-t="Los 18 logros, con lo que falta para cada uno">VER TODOS ›</button></div>
+    <div class="tj logros sube" data-o="5">
+     <button class="ins" data-t="2.500 km en la ruta · Kilómetros, escalón 3"><span class="med d2" style="background:var(--g1)"><b>2,5k</b></span>Kilómetros</button>
+     <button class="ins" data-t="50 viajes terminados"><span class="med d1" style="background:var(--g3)"><b>50</b></span>Viajes</button>
+     <button class="ins" data-t="Votaste 20 lugares"><span class="med d3" style="background:var(--g2)"><b>20</b></span>Votante</button>
+     <button class="ins no" data-t="Te faltan 16 reportes validados para este"><span class="med"><b>25</b></span>Reportes</button>
+    </div>
+
+    <div class="sube" data-o="6" style="margin-top:22px"><button class="b b-dos" style="width:100%" data-t="Tus 64 viajes, con sus kilómetros">VER MIS VIAJES</button></div>
+   </div>
+
+   <div class="toast" id="toast"></div>
+   <nav class="zocalo" aria-hidden="true">
+    <span><svg width="26" height="26" viewBox="0 0 24 24" fill="#9fe3ff"><path d="M12 2 4 20l8-4 8 4Z"/></svg></span>
+    <span><svg width="26" height="26" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5.5" fill="#cbb4ff"/><rect x="6" y="11.5" width="5" height="2" fill="#1d1a2b"/><rect x="7.5" y="10" width="2" height="5" fill="#1d1a2b"/><circle cx="16" cy="12.5" r="1.6" fill="#1d1a2b"/></svg></span>
+    <span class="si"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21a9 7 0 0 1 18 0Z"/></svg></span>
+    <span><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2Z" fill="#9fe3ff"/><circle cx="8.5" cy="10.5" r="1.4" fill="#1d1a2b"/><circle cx="12.5" cy="10.5" r="1.4" fill="#1d1a2b"/><circle cx="16.5" cy="10.5" r="1.4" fill="#1d1a2b"/></svg></span>
+    <span><svg width="26" height="26" viewBox="0 0 24 24" fill="#b9bde0"><circle cx="5" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/></svg></span>
+   </nav>
+  </div>
+ </div>
+
+ <div class="costado">
+  <h2>Las pieles</h2>
+  <div class="pieles">
+   <button class="piel-op" data-piel="tarde" aria-pressed="true"><span class="mini" style="background:radial-gradient(30% 30% at 70% 38%,#f5953a,#ec4f38 60%,transparent 62%),radial-gradient(60% 50% at 0% 100%,rgba(61,92,171,.6),transparent 70%),#2a2a30"></span><span><h3>Tarde en la ruta (nueva)</h3><p>Noche de ruta y Franjas de atardecer mezcladas sobre un gris desenfocado. Los colores salen del afiche de Volver al Futuro y del cartel del mono camionero: papel crema, azul marino, rojo anaranjado, naranja, amarillo y magenta.</p></span></button>
+   <button class="piel-op" data-piel="noche" aria-pressed="false"><span class="mini" style="background:radial-gradient(60% 50% at 100% 0%,#8a4dff,transparent 70%),radial-gradient(60% 50% at 0% 100%,#22c4ff,transparent 70%),#0e1024"></span><span><h3>Noche de ruta</h3><p>Azul violáceo profundo con luces de color en los bordes; las tarjetas son vidrio con un filo de luz, el pase un degradé violeta con brillo holográfico.</p></span></button>
+   <button class="piel-op" data-piel="franjas" aria-pressed="false"><span class="mini" style="background:linear-gradient(160deg,#17122a 30%,#ffc93c 31% 38%,#ff8a3d 39% 46%,#ff4d5e 47% 54%,#d63fa8 55% 62%,#7b3cff 63% 70%,#17122a 71%)"></span><span><h3>Franjas de atardecer</h3><p>Las franjas pintadas de los camiones (y del VHS, Outer Space y el fuego de SF2) cruzando detrás del pase; las tarjetas en papel crema.</p></span></button>
+   <button class="piel-op" data-piel="chapa" aria-pressed="false"><span class="mini" style="background:radial-gradient(60% 50% at 100% 0%,rgba(138,77,255,.8),transparent 70%),repeating-linear-gradient(45deg,#4f545e 0 6px,#3b3f48 6px 9px)"></span><span><h3>Chapa de noche</h3><p>La chapa semillada que te gustó, oscura y bañada por las mismas luces de color; las tarjetas, vidrio ahumado.</p></span></button>
+  </div>
+  <div class="acciones"><button class="b b-uno" id="repetir" style="--boton:linear-gradient(135deg,#8a4dff,#4b6bff);--boton-luz:rgba(124,77,255,.5)">ABRIR DE NUEVO</button><button class="b b-osc" id="sonido" aria-pressed="false">Sonido: apagado</button></div>
+  <h2>Lo que tomé de cada referencia</h2>
+  <ul class="tome">
+   <li><b>Afiche de Volver al Futuro y cartel del mono camionero:</b> la paleta (papel crema, azul marino, rojo anaranjado, naranja, amarillo, magenta) y el sol rayado, que acá queda apagado detrás del pase.</li>
+   <li><b>Casino, quiz y música:</b> el color en tarjetas enteras sobre el gris, y el ícono que se escapa de la tarjeta como una calcomanía.</li>
+   <li><b>Marketplace y quiz:</b> la base azul violácea, las manchas de luz en los bordes, los íconos en cuadritos con degradé, la palabra clave pintada con degradé y los botones con resplandor de su color.</li>
+   <li><b>Letras de cromo y Outer Space:</b> la profundidad con reflejos de color en lugar de sombra negra; acá va en el brillo holográfico del pase, el halo detrás del gorila y las medallas. Sin sus tipografías.</li>
+   <li><b>VHS, Outer Space y Street Fighter II:</b> la rampa de atardecer, amarillo, naranja, rojo, magenta y violeta: en las franjas, en la barra del nivel y en la caja del camión del dorso.</li>
+   <li><b>El mono de pixel art sobre fondo oscuro:</b> el dibujo rompe el marco; el gorila asoma por arriba de su foto.</li>
+   <li><b>Las tarjetas con degradé de la app de música:</b> los colores por tipo de dato en el resumen y en los logros.</li>
+  </ul>
+ </div>
+</div>
+</div></section>
+
+<script type="module">
+import { MUECAS as G } from './gorila-sf2.js';
+import M from './gorila-mate.js';
+{
+const $ = id => document.getElementById(id);
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ac = null, sonar = false;
+const tono = (f0, f1, dur, vol = .05, tipo = 'triangle') => { if (!sonar || !ac) return; try { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02); } catch {} };
+const vibrar = p => { if (!sonar) return; try { navigator.vibrate?.(p); } catch {} };
+$('sonido').addEventListener('click', e => { try { ac = ac || new AudioContext(); ac.resume(); } catch {} sonar = !sonar; e.currentTarget.textContent = 'Sonido: ' + (sonar ? 'prendido' : 'apagado'); e.currentTarget.setAttribute('aria-pressed', sonar); tono(520, 720, .08); });
+
+// pieles
+document.querySelectorAll('.piel-op').forEach(b => b.addEventListener('click', () => { $('tel').dataset.piel = b.dataset.piel; document.querySelectorAll('.piel-op').forEach(x => x.setAttribute('aria-pressed', x === b)); tono(600, 800, .06); }));
+
+let tToast; const toast = txt => { const t = $('toast'); t.textContent = txt; t.classList.add('ve'); clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove('ve'), 1900); };
+document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); toast(b.dataset.t); tono(700, 900, .05); vibrar(10); }));
+
+const decod = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+const img = (d, f) => { const o = new ImageData(d.W, d.H); for (let i = 0; i < f.length; i++) { if (f[i] === 255) continue; const c = d.paleta[f[i]]; o.data.set([c[0], c[1], c[2], 255], i * 4); } return o; };
+const GI = G.frames.map(f => img(G, decod(f)));
+const busto = (() => { const x = $('busto').getContext('2d'); let cara = 0, hasta = 0, ant = 0, tAnt = -1e9, parp = 0, prox = 2200; const t0 = performance.now();
+  const lazo = ahora => { requestAnimationFrame(lazo); try { const t = ahora - t0;
+    if (hasta && t > hasta) { cara = 0; hasta = 0; }
+    if (t > prox) { parp = t; prox = t + 2500 + Math.random() * 3500; }
+    let n = cara; if (t - tAnt < 170) n = ant; else if (cara === 0 && t - parp < 120) n = 3;
+    x.putImageData(GI[n], 0, 0); } catch (e) { console.error(e); } };
+  requestAnimationFrame(lazo);
+  return { mueca(c, a) { const t = performance.now() - t0; cara = c; ant = a; tAnt = quieto ? -1e9 : t; hasta = t + 1800; } }; })();
+// unos píxeles sueltos que se escapan del marco, como en la referencia de pixel art
+{ const f = $('foto'); [[-8, 30], [-12, 52], [104, 22], [108, 44], [102, 66], [-6, 76]].forEach(([x, y], k) => { const p = document.createElement('i'); p.className = 'px'; p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.opacity = (.35 + (k % 3) * .2).toFixed(2); f.appendChild(p); }); }
+
+const MI = M.frames.map(f => img(M, decod(f))), MT = [900, 420, 520, 280, 650, 480, 560, 900, 1300], VAPOR = { 2: [22, 52], 6: [46, 38] };
+let vivo = null;
+function mate() { const x = $('mate').getContext('2d'); let i = 0, desde = performance.now(), on = true;
+  const pinta = (n, t) => { x.clearRect(0, 0, M.W, M.H); x.putImageData(MI[n], 0, 0); const v = VAPOR[n];
+    if (v) { const s = Math.floor(t / 130) % 4; x.fillStyle = 'rgba(255,255,255,.85)'; for (const [dx, dy] of [[0, 0], [2, -2], [-1, -4], [1, -6]].slice(0, s + 1)) x.fillRect(v[0] + dx, v[1] + dy - s * 2, 2, 2); } };
+  if (quieto) { pinta(8, 0); return { parar() {} }; }
+  const lazo = ahora => { if (!on) return; requestAnimationFrame(lazo); try { if (ahora - desde >= MT[i]) { i = (i + 1) % 9; desde = ahora; } pinta(i, ahora - desde); } catch (e) { console.error(e); } };
+  requestAnimationFrame(lazo); return { parar() { on = false; } }; }
+
+const pase = $('pase');
+const darVuelta = () => { pase.classList.toggle('vuelta'); tono(300, 520, .12); vibrar(15); };
+pase.addEventListener('click', e => { if (e.target.closest('#busto')) { busto.mueca(4, 13); tono(660, 990, .1); vibrar([0, 20, 50, 20]); return; } darVuelta(); });
+pase.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); darVuelta(); } });
+
+const fmt = v => Math.round(v).toLocaleString('es-AR');
+const contar = (el, hasta, ms, suf = '') => { const t0 = performance.now(); const lazo = a => { const k = quieto ? 1 : Math.min(1, (a - t0) / ms); el.textContent = fmt(hasta * (1 - (1 - k) ** 3)) + suf; if (k < 1) requestAnimationFrame(lazo); }; requestAnimationFrame(lazo); };
+let tt = []; const luego = (ms, f) => tt.push(setTimeout(f, quieto ? 0 : ms));
+function abrir() {
+  tt.forEach(clearTimeout); tt = []; vivo?.parar(); $('scroll').scrollTop = 0; pase.classList.remove('vuelta');
+  document.querySelectorAll('.sube').forEach(e => e.classList.remove('ve'));
+  document.querySelectorAll('[data-n]').forEach(e => e.textContent = '0');
+  const e = $('esquina'), g = $('globito'), b = $('barra'); e.className = 'esquina'; g.classList.remove('ve');
+  b.style.transition = 'none'; b.style.width = '0'; $('barra-txt').textContent = '0 / 600 km'; void e.offsetWidth; b.style.transition = '';
+  document.querySelectorAll('#tramos i').forEach(i => i.className = '');
+  $('mate').getContext('2d').putImageData(MI[0], 0, 0);
+  const orden = [...new Set([...document.querySelectorAll('.sube')].map(s => +s.dataset.o))].sort((a, b) => a - b);
+  orden.forEach((o, k) => luego(120 + k * 130, () => { document.querySelectorAll(`.sube[data-o="${o}"]`).forEach(s => { s.classList.add('ve'); s.querySelectorAll('[data-n]').forEach(n => contar(n, +n.dataset.n, 700)); }); tono(900 + k * 60, 1000 + k * 60, .04, .03, 'square'); }));
+  luego(700, () => { b.style.width = (582 / 600 * 100) + '%'; contar($('barra-txt'), 582, 1100, ' / 600 km'); });
+  [...document.querySelectorAll('#tramos i')].slice(0, 4).forEach((i, k) => luego(760 + k * 110, () => { i.className = k < 3 ? 'ya' : 'ahora'; }));
+  luego(1500, () => { e.classList.add('dentro'); tono(300, 600, .14); vibrar(15); });
+  luego(1950, () => { g.classList.add('ve'); vivo = mate(); });
+}
+$('repetir').addEventListener('click', abrir);
+abrir();
+}
+</script>
+</body>
+</html>

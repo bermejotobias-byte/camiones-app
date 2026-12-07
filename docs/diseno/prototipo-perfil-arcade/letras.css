@@ -1,0 +1,49 @@
+/* ================= las letras de los ejemplos, aplicadas: lo propio de letras.html ================= */
+.lt { display: block; max-width: 100%; height: auto; }
+.lt[data-pixel] { image-rendering: pixelated; }
+.lt-fuente { display: block; margin: 2px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accion); }
+
+/* A · la pantalla de título: la palabra centrada arriba de la tarjeta, con su etiqueta */
+.lt-titulo-cab { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 0 12px; margin-bottom: 12px;
+  border-bottom: .5px solid rgba(255,255,255,.08); }
+.lt-titulo-cab .lt { filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
+.lt-titulo .tec { --t: #ffb36a; }
+.lt-pulsa { margin-top: 4px; font-size: 11px; color: var(--ink-3); }
+
+/* B · las pegatinas: NIVEL calcado arriba del anillo, un poco inclinado; REPARTIDOR a escala 2 y las metas a 1,5 (tres píxeles parejos en el teléfono) */
+.lt-anillo-pegado { position: relative; display: flex; flex-direction: column; align-items: center; }
+.lt-sobre { position: relative; z-index: 2; margin-bottom: -10px; transform: rotate(-4deg); filter: drop-shadow(0 3px 0 rgba(0,0,0,.45)); }
+.lt-pegado .arc-nivel-datos .lt { margin: 1px 0 2px; }
+.lt-pegado .tec { --t: #9fb2ff; }
+.arc-meta-fila b .lt { margin: 1px 0 1px -1px; }
+
+/* C · el cartel: la palabra encima del filo de arriba de la tarjeta, con sus destellos */
+.lt-cartel { margin-top: 26px; padding-top: 0; overflow: visible; }
+.lt-cartel::before, .lt-cartel::after { border-radius: inherit; }
+.lt-cartel-letra { position: relative; width: max-content; max-width: 100%; margin: -30px auto 0; }
+.lt-cartel-letra .lt { filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
+.lt-cartel-sub { display: flex; justify-content: center; margin: 4px 0 12px; }
+.lt-cartel .tec { --t: #9fc4ff; }
+.lt-destello { position: absolute; width: var(--t); height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); pointer-events: none;
+  background: radial-gradient(circle, #fff 0 8%, transparent 9%), linear-gradient(90deg, transparent 46%, rgba(255,255,255,.95) 50%, transparent 54%), linear-gradient(0deg, transparent 46%, rgba(255,255,255,.95) 50%, transparent 54%);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
+  animation: lt-respira 4.2s ease-in-out infinite; opacity: 0; }
+@keyframes lt-respira { 0%, 100% { opacity: 0; transform: scale(.5) rotate(0deg); } 45%, 55% { opacity: .95; transform: scale(1) rotate(20deg); } }
+@media (prefers-reduced-motion: reduce) { .lt-destello { animation: none; opacity: .7; } }
+
+/* D · los encabezados: la palabra en lugar de la etiqueta, y cada meta en su tarjeta */
+.lt-enc { display: flex; align-items: center; gap: 10px; margin-top: 24px; }
+.lt-enc .arc-filo { background: linear-gradient(90deg, color-mix(in srgb, #ff6ae0 50%, transparent), transparent); }
+.lt-metas-sueltas { display: flex; flex-direction: column; gap: 9px; }
+.lt-meta-suelta { padding: 11px 14px 12px; border-radius: 18px; }
+.lt-meta-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.lt-meta-cab span { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.lt-meta-cab strong { color: var(--ink); font-size: 14px; }
+.lt-meta-pie { display: flex; align-items: center; gap: 12px; }
+.lt-meta-pie > div { flex: 1; min-width: 0; }
+.lt-meta-pie small { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 7px; }
+.arc-p3 .arc-nivel-datos .lt-espacio { margin: 2px 0 3px; }
+
+/* E · el marcador: el nombre en cromo pixel arriba de la cifra */
+.lt-ficha { flex-direction: column; align-items: flex-start; gap: 7px; padding: 13px 12px 12px; }
+.lt-ficha .lt { filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }

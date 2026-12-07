@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fin de viaje, la cola de festejos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: boceto de dirección del 04/12: la app sobria y cálida; el pixel art es sólo el gorila.
+IDEA: el fin de viaje como una cola de tarjetas que se festejan de a una (Duolingo), con el gorila que festeja con la cabeza sola o asomado desde la esquina con su mate.
+PICTURE: un teléfono que corre la secuencia entera; al lado, la cola con sus pasos y por qué.
+COLOUR and TYPE: fondo gris con textura y desenfoque; tarjetas claras; celeste, índigo y violeta de la app; el título del festejo en naranja; Nunito.
+LAYOUT: teléfono a la izquierda, la cola a la derecha (en el celular, apilados).
+*/
+:root{color-scheme:dark;--ink:#eef2f7;--mute:#a9b2c0;--cel:#35b8e8;--celo:#1f86b3;--ind:#5b6cf0;--indo:#3a46b8;--vio:#a97bf0;--vioo:#7148c2;--nar:#f2913a;--tinta:#1d2430;--gris:#5b6575}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#22262d;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.in{max-width:1120px;margin:0 auto}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.05;margin:0 0 10px;font-weight:900;text-wrap:balance}
+p{margin:0 0 10px;max-width:64ch;color:var(--mute)}
+.btn{font:800 15px Nunito,sans-serif;border:0;border-radius:14px;padding:12px 18px;min-height:48px;cursor:pointer;color:#fff;background:var(--cel);box-shadow:0 4px 0 var(--celo);letter-spacing:.04em;transition:transform .06s,box-shadow .06s,opacity .2s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--celo)}
+.btn.sec{background:transparent;color:var(--ink);box-shadow:none;border:2px solid #4a5160;letter-spacing:0}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn[disabled]{background:#c9d0da;box-shadow:0 4px 0 #a9b1bd;color:#f4f6f9;cursor:default}
+.lado{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:22px;align-items:start}
+@media(max-width:820px){.lado{grid-template-columns:1fr}.lado>.tel-caja{justify-self:center;width:100%;max-width:380px}}
+
+/* el teléfono */
+.tel{position:relative;aspect-ratio:9/19;border-radius:38px;overflow:hidden;border:3px solid #3a404b;box-shadow:0 24px 60px rgba(0,0,0,.5);isolation:isolate;background:#3b4048;user-select:none}
+.fondo{position:absolute;inset:-30px;z-index:0;background:
+ radial-gradient(40% 30% at 20% 15%,#636a74,transparent 70%),
+ radial-gradient(45% 35% at 85% 60%,#4b5059,transparent 70%),
+ radial-gradient(50% 40% at 30% 95%,#5a5f68,transparent 70%),#3c4149;filter:blur(18px)}
+.fondo::after,.grano{content:"";position:absolute;inset:0;pointer-events:none;opacity:.2;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.grano{z-index:1;opacity:.14;mix-blend-mode:normal}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+
+/* pantallas: una por vez */
+.pant{position:absolute;inset:0;z-index:2;display:none;flex-direction:column}
+.pant.ve{display:flex}
+
+/* 0 · la llegada: el GPS sobrio, sin festejo */
+.mapa{background:#10151c}
+.mapa svg{position:absolute;inset:0;width:100%;height:100%}
+.llego{position:absolute;left:14px;right:14px;bottom:18px;background:rgba(22,28,36,.82);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:14px 16px;font-family:Inter,system-ui,sans-serif}
+.llego b{display:block;font-size:19px;color:#fff;font-weight:800}
+.llego span{font-size:14px;color:#a9b4c2}
+.llego .btn{width:100%;margin-top:12px}
+
+/* el barrido en diagonal que pasa del mapa al festejo */
+.barrido{position:absolute;inset:0;z-index:5;pointer-events:none;background:#4a4f58;clip-path:polygon(-60% 0,-60% 0,-100% 100%,-100% 100%)}
+.barrido.va{animation:barre .5s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes barre{0%{clip-path:polygon(-60% 0,-60% 0,-100% 100%,-100% 100%)}50%{clip-path:polygon(-60% 0,160% 0,120% 100%,-100% 100%)}100%{clip-path:polygon(200% 0,160% 0,120% 100%,160% 100%)}}
+
+/* las tarjetas del festejo */
+.arriba{padding:22px 20px 0;display:flex;align-items:center;gap:10px}
+.puntos{display:flex;gap:6px;margin-left:auto}
+.puntos i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.28);transition:background .2s,width .2s}
+.puntos i.ya{background:#fff;width:20px;border-radius:9px}
+.cuerpo{flex:1;padding:18px 16px 0;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.tj{position:relative;background:#fff;color:var(--tinta);border-radius:24px;box-shadow:0 4px 0 rgba(0,0,0,.2);overflow:hidden}
+.pie-tel{padding:16px 16px 22px}
+.pie-tel .btn{width:100%}
+
+/* 1 · viaje terminado */
+.titulo{padding:22px 18px 18px;text-align:center}
+.titulo h2{margin:0;font-size:28px;line-height:1.1;font-weight:900;color:var(--nar)}
+.titulo .ruta{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-weight:800;font-size:14px;color:var(--gris);flex-wrap:wrap}
+.titulo .ruta i{width:22px;height:2px;background:#cdd4de;border-radius:2px;position:relative}
+.titulo .ruta i::after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left:6px solid #cdd4de;border-right:0}
+.fichas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 14px 16px}
+.ficha{border-radius:16px;border:2.5px solid;text-align:center;overflow:hidden;opacity:0;transform:translateY(14px) scale(.9)}
+.ficha small{display:block;font-size:11px;font-weight:900;letter-spacing:.1em;color:#fff;padding:4px 0}
+.ficha b{display:flex;align-items:baseline;justify-content:center;gap:3px;font-size:22px;font-weight:900;padding:8px 2px 10px;font-variant-numeric:tabular-nums}
+.ficha b em{font-style:normal;font-size:13px;font-weight:800}
+.ficha.cel{border-color:var(--cel)}.ficha.cel small{background:var(--cel)}.ficha.cel b{color:#1b8dbf}
+.ficha.ind{border-color:var(--ind)}.ficha.ind small{background:var(--ind)}.ficha.ind b{color:var(--indo)}
+.ficha.vio{border-color:var(--vio)}.ficha.vio small{background:var(--vio)}.ficha.vio b{color:var(--vioo)}
+.ficha.sale{animation:ficha .42s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes ficha{to{opacity:1;transform:none}}
+.titulo>*{opacity:0;transform:translateY(8px)}
+.titulo.sale>*{animation:sube-txt .35s ease-out forwards}
+.titulo.sale>.ruta{animation-delay:.12s}
+@keyframes sube-txt{to{opacity:1;transform:none}}
+
+/* la cabeza sola: recortada por su contorno, flota y mira al globo */
+.festeja{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 10px 0 6px;margin-top:-22px;position:relative;z-index:1;opacity:0;transform:translateX(30px)}
+.festeja.sale{animation:entra-cab .32s steps(4,end) forwards}
+@keyframes entra-cab{to{opacity:1;transform:none}}
+.globo{position:relative;background:#fff;color:var(--tinta);font-weight:900;border-radius:16px;padding:8px 13px;font-size:15px;line-height:1.25;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.globo::after{content:"";position:absolute;right:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:10px solid #fff;border-right:0}
+.cara{flex:none;width:80px;height:86px;position:relative;filter:drop-shadow(0 7px 6px rgba(0,0,0,.35))}
+.cara canvas{position:absolute;left:-24px;top:-1px;width:129px;height:130px;animation:flota 1.6s steps(1,end) infinite}
+@keyframes flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+
+/* 2 · la meta: la barra de cromo frío se llena con lo que hiciste hoy */
+.meta{padding:18px 18px 20px}
+.meta .rot{font-size:12px;font-weight:900;letter-spacing:.12em;color:#8a94a4}
+.meta h3{margin:2px 0 12px;font-size:22px;font-weight:900;line-height:1.15}
+.cromo{position:relative;height:26px;border-radius:999px;background:#e3e8ef;box-shadow:inset 0 2px 0 rgba(0,0,0,.06);overflow:hidden}
+.cromo i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(#bfe9ff,#6fcdf3 38%,#35b8e8 52%,#2a9fd1 70%,#7fd3f5);width:0}
+.cromo i::after{content:"";position:absolute;left:10px;right:10px;top:5px;height:5px;border-radius:9px;background:rgba(255,255,255,.55)}
+.cromo span{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:14px;color:#2b3442;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.cromo.llena{animation:destello .5s steps(2,end) 2}
+@keyframes destello{50%{filter:brightness(1.35)}}
+.suma{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-weight:800;font-size:14px;color:var(--gris)}
+.suma b{color:#1b8dbf;font-size:16px}
+.sello{display:inline-block;margin-top:12px;padding:6px 12px;border-radius:12px;background:#e9f7fe;color:#1b8dbf;font-weight:900;font-size:15px;opacity:0;transform:scale(1.6) rotate(-6deg)}
+.sello.sale{animation:sello .3s steps(3,end) forwards}
+@keyframes sello{to{opacity:1;transform:rotate(-3deg)}}
+/* el gorila asoma desde la esquina de la tarjeta, inclinado y cortado por su borde */
+.escenario{position:relative;height:200px;overflow:hidden;background:#dcf1fb}
+.globo2{position:absolute;left:14px;top:14px;right:112px;background:#fff;border-radius:20px;padding:12px 15px;font-size:17px;line-height:1.3;font-weight:800;color:#3a4352;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+.globo2::after{content:"";position:absolute;right:30px;bottom:-15px;border-left:18px solid transparent;border-top:16px solid #fff;transform:skewX(-28deg)}
+.globo2.ve{opacity:1;transform:none}
+.esquina{position:absolute;right:-30px;bottom:-34px;transform-origin:70% 100%;transform:translateY(90%) rotate(-14deg)}
+.esquina.dentro{animation:asoma .4s steps(4,end) forwards}
+@keyframes asoma{to{transform:translateY(0) rotate(-14deg)}}
+
+/* 3 · el logro: se revela */
+.logro{padding:22px 18px 20px;text-align:center}
+.logro .rot{font-size:12px;font-weight:900;letter-spacing:.12em;color:#8a94a4}
+.logro h3{margin:4px 0 2px;font-size:24px;font-weight:900}
+.logro p{color:var(--gris);font-weight:700;font-size:15px;margin:0 auto;max-width:28ch}
+.medalla{position:relative;width:150px;height:150px;margin:6px auto 10px;display:grid;place-items:center}
+.rayos{position:absolute;inset:-34px;border-radius:50%;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(169,123,240,.28) 0 12deg,transparent 12deg 30deg);-webkit-mask:radial-gradient(closest-side,#000 40%,transparent);mask:radial-gradient(closest-side,#000 40%,transparent)}
+.rayos.sale{opacity:1;animation:gira 9s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.medalla svg{position:relative;width:118px;height:136px}
+.medalla.tiembla svg{animation:tiembla .36s steps(1,end) 2}
+@keyframes tiembla{0%{transform:translateX(-3px)}25%{transform:translateX(3px)}50%{transform:translateX(-2px)}75%{transform:translateX(2px)}100%{transform:none}}
+.medalla.sale svg{animation:revela .4s cubic-bezier(.3,1.7,.5,1)}
+@keyframes revela{from{transform:scale(.6)}to{transform:none}}
+.chispa{position:absolute;width:8px;height:8px;background:#fff;opacity:0}
+.medalla.sale .chispa{animation:chispa .6s steps(3,end) forwards}
+@keyframes chispa{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+
+/* fin: vuelta al mapa */
+.fin .vuelta{flex:1;display:grid;place-items:center;text-align:center;color:#cfd5de;font-weight:800;padding:20px}
+
+/* la cola, al costado */
+.cola{display:grid;gap:12px}
+.paso{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;background:#2b3038;border:1px solid #39404b;border-radius:18px;padding:14px;cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%;transition:border-color .15s,background .15s}
+.paso:hover{border-color:#566070}
+.paso.ahora{border-color:var(--cel);background:#283543}
+.paso .n{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:900;background:#3a414c;color:#fff}
+.paso.ahora .n{background:var(--cel)}
+.paso h3{margin:0;font-size:17px;font-weight:900;color:#fff}
+.paso p{margin:2px 0 0;font-size:14px}
+.paso .t{display:block;margin-top:6px;font-size:12.5px;color:#8f9aab;font-weight:700}
+.controles{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 6px}
+.nota{font-size:13px;color:#8f9aab}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band"><div class="in">
+<h1>Fin de viaje, la cola de festejos</h1>
+<p>Al llegar, el GPS se apaga sin festejo. Recién después pasa, con un barrido, a una cola de tarjetas que se festejan de a una, como en Duolingo: el viaje, la meta y el logro. Cada tarjeta se gana su CONTINUAR. El gorila festeja con la cabeza sola o asoma desde la esquina con el mate.</p>
+
+<div class="lado">
+ <div class="tel-caja">
+  <div class="tel" id="tel"><div class="fondo"></div><div class="grano"></div>
+
+   <!-- 0 · llegada -->
+   <div class="pant mapa ve" id="p0">
+    <svg viewBox="0 0 360 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+     <g stroke="#232b36" stroke-width="10" fill="none" stroke-linecap="round">
+      <path d="M-20 150 L380 120"/><path d="M-20 330 L380 300"/><path d="M-20 520 L380 500"/><path d="M60 -20 L90 780"/><path d="M230 -20 L260 780"/><path d="M-20 650 L380 700"/>
+     </g>
+     <g stroke="#1a2029" stroke-width="5" fill="none"><path d="M-20 240 L380 215"/><path d="M-20 420 L380 400"/><path d="M150 -20 L175 780"/><path d="M320 -20 L340 780"/></g>
+     <path d="M80 760 L76 520 L170 512 L166 330 L250 322" stroke="#0e5f63" stroke-width="16" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+     <path d="M80 760 L76 520 L170 512 L166 330 L250 322" stroke="#2fd3c6" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+     <g transform="translate(250 322)"><path d="M0 0 C-14 -16 -16 -24 -16 -30 A16 16 0 0 1 16 -30 C16 -24 14 -16 0 0Z" fill="#35b8e8" stroke="#0b1016" stroke-width="2"/><circle cy="-30" r="6" fill="#0b1016"/></g>
+    </svg>
+    <div class="llego"><b>Llegaste a Mercado Central</b><span>Autopista Ricchieri, km 22 · 14:32</span><button class="btn" id="b-llegue">TERMINAR VIAJE</button></div>
+   </div>
+
+   <!-- 1 · viaje terminado -->
+   <div class="pant" id="p1">
+    <div class="arriba"><div class="puntos" data-p="1"><i></i><i></i><i></i></div></div>
+    <div class="cuerpo">
+     <div class="tj">
+      <div class="titulo" id="t1"><h2>¡Viaje terminado!</h2><div class="ruta">Constitución <i></i> Mercado Central</div></div>
+      <div class="fichas">
+       <div class="ficha cel" id="f1"><small>KM</small><b><span data-n="18.4" data-d="1">0</span></b></div>
+       <div class="ficha ind" id="f2"><small>TIEMPO</small><b><span data-n="42" data-d="0">0</span><em>min</em></b></div>
+       <div class="ficha vio" id="f3"><small>EXP</small><b>+<span data-n="120" data-d="0">0</span></b></div>
+      </div>
+     </div>
+     <div class="festeja" id="h1"><div class="globo">¡Bien ahí, che!</div><div class="cara"><canvas id="c1" width="129" height="130"></canvas></div></div>
+    </div>
+    <div class="pie-tel"><button class="btn" id="b1" disabled>CONTINUAR</button></div>
+   </div>
+
+   <!-- 2 · la meta -->
+   <div class="pant" id="p2">
+    <div class="arriba"><div class="puntos" data-p="2"><i></i><i></i><i></i></div></div>
+    <div class="cuerpo">
+     <div class="tj">
+      <div class="escenario"><div class="globo2" id="g2">Una meta más. ¿Un matecito para festejar?</div>
+       <div class="esquina" id="a2"><canvas id="c2" width="89" height="88" style="width:178px;height:176px"></canvas></div></div>
+      <div class="meta">
+       <div class="rot" id="m-rot">META 4 DE 10 · REPARTIDOR</div>
+       <h3 id="m-tit">600 km en la ruta</h3>
+       <div class="cromo" id="cromo"><i id="m-barra"></i><span id="m-txt">581,6 / 600 km</span></div>
+       <div class="suma"><span>Este viaje</span><b>+18,4 km</b></div>
+       <div class="sello" id="sello">¡Meta cumplida!</div>
+      </div>
+     </div>
+    </div>
+    <div class="pie-tel"><button class="btn" id="b2" disabled>CONTINUAR</button></div>
+   </div>
+
+   <!-- 3 · el logro -->
+   <div class="pant" id="p3">
+    <div class="arriba"><div class="puntos" data-p="3"><i></i><i></i><i></i></div></div>
+    <div class="cuerpo">
+     <div class="tj logro">
+      <div class="rot">LOGRO NUEVO</div>
+      <div class="medalla" id="med"><div class="rayos" id="rayos"></div>
+       <svg viewBox="0 0 118 136" aria-hidden="true">
+        <defs>
+         <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b2ff"/><stop offset=".48" stop-color="#a97bf0"/><stop offset=".52" stop-color="#7f56d9"/><stop offset="1" stop-color="#b597f7"/></linearGradient>
+         <linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f3ff"/><stop offset=".5" stop-color="#6fcdf3"/><stop offset=".52" stop-color="#2a9fd1"/><stop offset="1" stop-color="#8fdaf7"/></linearGradient>
+        </defs>
+        <g id="m-color" opacity="0">
+         <path d="M59 4 L108 22 V64 C108 96 86 118 59 132 C32 118 10 96 10 64 V22 Z" fill="url(#gm)" stroke="#4d2f99" stroke-width="4"/>
+         <path d="M59 16 L97 30 V64 C97 89 80 106 59 118 C38 106 21 89 21 64 V30 Z" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3"/>
+         <circle cx="59" cy="62" r="30" fill="url(#gc)" stroke="#1a6f9a" stroke-width="3"/>
+         <text x="59" y="58" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="17" fill="#fff" stroke="#1a6f9a" stroke-width="3" paint-order="stroke">2.500</text>
+         <text x="59" y="76" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="12" fill="#fff" stroke="#1a6f9a" stroke-width="3" paint-order="stroke">KM</text>
+        </g>
+        <g id="m-gris">
+         <path d="M59 4 L108 22 V64 C108 96 86 118 59 132 C32 118 10 96 10 64 V22 Z" fill="#d6dbe3" stroke="#b9c0cb" stroke-width="4"/>
+         <text x="59" y="78" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="44" fill="#b3bac6">?</text>
+        </g>
+       </svg>
+       <i class="chispa" style="--dx:-70px;--dy:-50px;left:50%;top:50%"></i><i class="chispa" style="--dx:72px;--dy:-44px;left:50%;top:50%"></i><i class="chispa" style="--dx:-64px;--dy:56px;left:50%;top:50%"></i><i class="chispa" style="--dx:68px;--dy:60px;left:50%;top:50%"></i><i class="chispa" style="--dx:0;--dy:-84px;left:50%;top:50%"></i>
+      </div>
+      <h3 id="l-tit">¿Qué será?</h3>
+      <p id="l-txt">Tocá la insignia para verla.</p>
+     </div>
+     <div class="festeja" id="h3"><div class="globo">¡Esa es tuya, eh!</div><div class="cara"><canvas id="c3" width="129" height="130"></canvas></div></div>
+    </div>
+    <div class="pie-tel"><button class="btn" id="b3" disabled>CONTINUAR</button></div>
+   </div>
+
+   <!-- 4 · de vuelta -->
+   <div class="pant fin" id="p4"><div class="vuelta"><div><p style="color:#cfd5de;margin:0 auto 14px">Y de vuelta al mapa, sin nada encima.</p><button class="btn sec" id="b-otra">Ver de nuevo</button></div></div></div>
+
+   <div class="barrido" id="barrido"></div>
+  </div>
+ </div>
+
+ <div>
+  <div class="controles"><button class="btn" id="b-todo">Repetir todo</button><button class="btn sec" id="b-sonido" aria-pressed="false">Sonido: apagado</button></div>
+  <p class="nota">El sonido y la vibración se prenden con un toque (el navegador no deja antes). La vibración se siente en el teléfono.</p>
+  <div class="cola" id="cola">
+   <button class="paso" data-ir="0"><span class="n">0</span><span><h3>Llegaste</h3><p>El GPS sigue sobrio: se avisa la llegada y nada más. Sin monos ni color de premio en la pantalla que se mira manejando.</p><span class="t">Al tocar TERMINAR VIAJE · barrido en diagonal, 0,5 s · un soplido</span></span></button>
+   <button class="paso" data-ir="1"><span class="n">1</span><span><h3>¡Viaje terminado!</h3><p>El título en naranja, el único de la app, y tres fichas que saltan de a una y cuentan desde cero. Cuando cae la última asoma la cabeza del gorila, contento, mirando a su globo.</p><span class="t">Fichas cada 0,6 s con un tic y un toque de vibración · CONTINUAR se prende al final</span></span></button>
+   <button class="paso" data-ir="2"><span class="n">2</span><span><h3>La meta</h3><p>La barra de cromo frío suma los kilómetros del viaje. Si la meta se cumple, destella, cae el sello y la barra arranca la meta siguiente. El gorila asoma desde la esquina de la tarjeta con el mate y te convida.</p><span class="t">Llenado 1,2 s · dos campanas y una vibración doble</span></span></button>
+   <button class="paso" data-ir="3"><span class="n">3</span><span><h3>El logro</h3><p>La insignia llega tapada y se revela con un toque: tiembla, se da vuelta con rayos y chispas, y el gorila guiña. Mientras se revela, CONTINUAR queda trabado para que no se pase de largo.</p><span class="t">Revelar 0,7 s · un arpegio y una vibración larga</span></span></button>
+   <button class="paso" data-ir="4"><span class="n">4</span><span><h3>De vuelta al mapa</h3><p>Si el viaje no ganó meta ni logro, esas tarjetas no aparecen: la cola sólo trae lo que pasó.</p></span></button>
+  </div>
+ </div>
+</div>
+</div></section>
+
+<script type="module">
+import { MUECAS as G } from './gorila-sf2.js';
+import M from './gorila-mate.js';
+{
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const espera = ms => new Promise(r => setTimeout(r, quieto ? Math.min(ms, 60) : ms));
+let corrida = 0; // cada corrida invalida a la anterior: lo que vuelve tarde no escribe
+const vigente = n => n === corrida;
+
+// ---------------------------------------------------------------- sonido y vibración
+let ac = null, sonar = false;
+const tono = (f0, f1, dur, vol = .07, tipo = 'sine', t0 = 0) => { if (!sonar || !ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
+  o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02); };
+const soplido = () => { if (!sonar || !ac) return; const t = ac.currentTime, n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2400, t + .45); const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.12, t + .15); g.gain.exponentialRampToValueAtTime(.001, t + .5);
+  n.connect(f).connect(g).connect(ac.destination); n.start(t); };
+const sorbo = () => { if (!sonar || !ac) return; const t = ac.currentTime, n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .35, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / 90)); n.buffer = b; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3;
+  const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.16, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .35); n.connect(f).connect(g).connect(ac.destination); n.start(t); };
+const SON = {
+  tic: () => tono(1300, 1100, .05, .05, 'square'),
+  ficha: k => tono([660, 740, 880][k], [990, 1110, 1320][k], .12, .07, 'triangle'),
+  cuenta: () => tono(1800, 1700, .02, .025, 'square'),
+  asoma: () => tono(300, 600, .14, .06, 'triangle'),
+  meta: () => { tono(784, 784, .18, .07, 'triangle'); tono(1175, 1175, .3, .07, 'triangle', .14); },
+  tiembla: () => tono(180, 140, .08, .06, 'square'),
+  logro: () => [523, 659, 784, 1047].forEach((f, i) => tono(f, f, .28, .06, 'triangle', i * .08)),
+  boton: () => tono(520, 700, .06, .05, 'triangle'),
+};
+const suena = (k, ...a) => { try { SON[k](...a); } catch {} };
+const vibrar = p => { if (!navigator.userActivation?.hasBeenActive) return; try { navigator.vibrate?.(p); } catch {} };
+$('b-sonido').addEventListener('click', e => { try { ac = ac || new AudioContext(); ac.resume(); } catch {} sonar = !sonar;
+  e.currentTarget.textContent = 'Sonido: ' + (sonar ? 'prendido' : 'apagado'); e.currentTarget.setAttribute('aria-pressed', sonar); if (sonar) suena('boton'); });
+
+// ---------------------------------------------------------------- el gorila: la cabeza sola, por el contorno aprobado
+// contorno de la cabeza del gorila (docs/diseno/mascotas/herramientas/cabezas.mjs): la cabeza entera, gorra, orejas y barbilla
+const CABEZA = [[38,0],[92,0],[94,28],[103,30],[103,58],[96,66],[90,72],[82,80],[76,84],[52,84],[44,78],[36,70],[28,62],[24,30],[36,28]];
+const dentro = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j];
+  if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const decod = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+const GF = G.frames.map(decod), GW = G.W, GH = G.H, GP = G.paleta;
+const oscuro = GP.reduce((m, c, k) => c[0] + c[1] + c[2] < GP[m][0] + GP[m][1] + GP[m][2] ? k : m, 0);
+const poli = new Uint8Array(GW * GH); for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) poli[y * GW + x] = dentro(x + .5, y + .5, CABEZA);
+// de cada cuadro: lo dibujado adentro del contorno, la mancha más grande (sin motas), y donde el corte pasa por algo dibujado, el contorno negro
+function cabezaSola(f) {
+  const m = new Uint8Array(GW * GH), vis = new Uint8Array(GW * GH); let mejor = [];
+  for (let s = 0; s < f.length; s++) { if (vis[s] || !poli[s] || f[s] === 255) continue; const pila = [s], comp = []; vis[s] = 1;
+    while (pila.length) { const i = pila.pop(); comp.push(i); const x = i % GW;
+      for (const j of [i - 1, i + 1, i - GW, i + GW]) { if (j < 0 || j >= f.length || vis[j] || !poli[j] || f[j] === 255) continue; if (Math.abs(j % GW - x) > 1) continue; vis[j] = 1; pila.push(j); } }
+    if (comp.length > mejor.length) mejor = comp; }
+  for (const i of mejor) m[i] = 1;
+  const d = new ImageData(GW, GH);
+  for (let i = 0; i < f.length; i++) { if (!m[i]) continue; const x = i % GW;
+    const corte = [i - 1, i + 1, i - GW, i + GW].some(j => j >= 0 && j < f.length && !m[j] && f[j] !== 255 && Math.abs(j % GW - x) <= 1);
+    const c = GP[corte ? oscuro : f[i]]; d.data.set([c[0], c[1], c[2], 255], i * 4); }
+  return d;
+}
+const CAB = {}; const cab = n => CAB[n] ??= cabezaSola(GF[n]);
+// cuadros (desde 0): 0 neutral, 3 ojos cerrados, 4 contento, 8 guiño, 13 y 17 sus anticipaciones
+function cabeza(cv) {
+  const x = cv.getContext('2d'); let cara = 0, hasta = 0, ant = 0, tAnt = 0, parp = 0, prox = 1800, vivo = true, t0 = performance.now();
+  const lazo = ahora => { if (!vivo) return; requestAnimationFrame(lazo); try { const t = ahora - t0;
+    if (hasta && t > hasta) { cara = 0; hasta = 0; }
+    if (t > prox) { parp = t; prox = t + 2500 + Math.random() * 3000; }
+    let n = cara; if (ant && t - tAnt < 170) n = ant; else if (cara === 0 && t - parp < 120) n = 3;
+    x.clearRect(0, 0, GW, GH); x.putImageData(cab(n), 0, 0); } catch (e) { console.error(e); } };
+  requestAnimationFrame(lazo);
+  return { mueca(c, a, ms = 1800) { cara = c; ant = quieto ? 0 : a; tAnt = performance.now() - t0; hasta = tAnt + ms; }, parar() { vivo = false; } };
+}
+
+// ---------------------------------------------------------------- el gorila tomando mate (para asomar)
+const MF = M.frames.map(decod), MW = M.W, MH = M.H;
+const MI = MF.map(f => { const d = new ImageData(MW, MH); for (let i = 0; i < f.length; i++) { if (f[i] === 255) continue; const c = M.paleta[f[i]]; d.data.set([c[0], c[1], c[2], 255], i * 4); } return d; });
+const MT = [900, 420, 520, 280, 650, 480, 560, 900, 1300], VAPOR = { 2: [22, 52], 6: [46, 38] };
+function mate(cv, alCuadro) {
+  const x = cv.getContext('2d'); let i = 0, desde = performance.now(), vivo = true;
+  const pinta = (n, t) => { x.clearRect(0, 0, MW, MH); x.putImageData(MI[n], 0, 0); const v = VAPOR[n];
+    if (v) { const s = Math.floor(t / 130) % 4; x.fillStyle = 'rgba(255,255,255,.85)'; for (const [dx, dy] of [[0, 0], [2, -2], [-1, -4], [1, -6]].slice(0, s + 1)) x.fillRect(v[0] + dx, v[1] + dy - s * 2, 2, 2); } };
+  if (quieto) { pinta(8, 0); return { parar() {} }; }
+  const lazo = ahora => { if (!vivo) return; requestAnimationFrame(lazo); try { if (ahora - desde >= MT[i]) { i = (i + 1) % 9; desde = ahora; alCuadro?.(i); } pinta(i, ahora - desde); } catch (e) { console.error(e); } };
+  requestAnimationFrame(lazo); return { parar() { vivo = false; } };
+}
+
+// ---------------------------------------------------------------- números
+const fmt = (v, d) => v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+function contar(el, hasta, d, ms, n, alPaso) { return new Promise(res => { const t0 = performance.now(); let ult = -1;
+  const lazo = ahora => { if (!vigente(n)) return res(); const k = quieto ? 1 : Math.min(1, (ahora - t0) / ms), e = 1 - (1 - k) ** 3, v = hasta * e;
+    el.textContent = fmt(v, d); const paso = Math.floor(e * 8); if (paso !== ult) { ult = paso; alPaso?.(); }
+    if (k < 1) requestAnimationFrame(lazo); else { el.textContent = fmt(hasta, d); res(); } }; requestAnimationFrame(lazo); }); }
+
+// ---------------------------------------------------------------- pantallas y cola
+const vivos = [];
+const limpiar = () => { while (vivos.length) vivos.pop().parar(); };
+function mostrar(k) {
+  document.querySelectorAll('.pant').forEach(p => p.classList.toggle('ve', p.id === 'p' + k));
+  document.querySelectorAll('.paso').forEach(p => p.classList.toggle('ahora', +p.dataset.ir === k));
+  document.querySelectorAll('.puntos').forEach(p => p.querySelectorAll('i').forEach((i, j) => i.classList.toggle('ya', j < +p.dataset.p)));
+}
+async function barrer(k, n) { const b = $('barrido'); b.classList.remove('va'); void b.offsetWidth; b.classList.add('va'); soplido(); await espera(250); if (!vigente(n)) return; mostrar(k); await espera(260); b.classList.remove('va'); }
+
+function reiniciar() {
+  limpiar();
+  for (const id of ['t1', 'h1', 'h3', 'sello', 'rayos', 'med', 'cromo']) $(id).classList.remove('sale', 'tiembla', 'llena');
+  for (const id of ['f1', 'f2', 'f3']) $(id).classList.remove('sale');
+  document.querySelectorAll('.ficha [data-n]').forEach(s => s.textContent = '0');
+  for (const b of ['b1', 'b2', 'b3']) $(b).disabled = true;
+  $('g2').classList.remove('ve'); $('a2').className = 'esquina';
+  $('m-rot').textContent = 'META 4 DE 10 · REPARTIDOR'; $('m-tit').textContent = '600 km en la ruta'; $('m-barra').style.width = (581.6 / 600 * 100) + '%'; $('m-txt').textContent = '581,6 / 600 km';
+  $('m-color').setAttribute('opacity', 0); $('m-gris').setAttribute('opacity', 1); $('l-tit').textContent = '¿Qué será?'; $('l-txt').textContent = 'Tocá la insignia para verla.';
+  $('med').style.cursor = 'pointer'; revelada = false;
+}
+
+async function viaje(n) {
+  const t = $('t1'); t.classList.add('sale'); await espera(500);
+  const fs = ['f1', 'f2', 'f3'];
+  for (let k = 0; k < 3; k++) { if (!vigente(n)) return; const f = $(fs[k]), s = f.querySelector('[data-n]');
+    f.classList.add('sale'); suena('ficha', k); vibrar(15);
+    contar(s, +s.dataset.n, +s.dataset.d, 520, n, () => suena('cuenta'));
+    await espera(600); }
+  if (!vigente(n)) return;
+  const g = cabeza($('c1')); vivos.push(g); $('h1').classList.add('sale'); suena('asoma'); vibrar([0, 25, 60, 25]);
+  await espera(120); g.mueca(4, 13);
+  await espera(500); if (vigente(n)) $('b1').disabled = false;
+}
+async function meta(n) {
+  const a = $('a2'), g = $('g2'); await espera(350); if (!vigente(n)) return;
+  a.classList.add('dentro'); suena('asoma'); vibrar(20);
+  await espera(450); if (!vigente(n)) return;
+  g.classList.add('ve'); vivos.push(mate($('c2'), i => { if (i === 4) sorbo(); if (i === 8) suena('ficha', 1); }));
+  await espera(500); if (!vigente(n)) return;
+  // la barra suma los kilómetros del viaje
+  const barra = $('m-barra'), txt = $('m-txt'), t0 = performance.now(), desde = 581.6, hasta = 600, ms = quieto ? 1 : 1200;
+  await new Promise(res => { let ult = -1; const lazo = ahora => { if (!vigente(n)) return res(); const k = Math.min(1, (ahora - t0) / ms), e = 1 - (1 - k) ** 2, v = desde + (hasta - desde) * e;
+    barra.style.width = (v / 600 * 100) + '%'; txt.textContent = fmt(v, 1) + ' / 600 km'; const p = Math.floor(e * 10); if (p !== ult) { ult = p; suena('cuenta'); }
+    if (k < 1) requestAnimationFrame(lazo); else res(); }; requestAnimationFrame(lazo); });
+  if (!vigente(n)) return;
+  $('cromo').classList.add('llena'); $('sello').classList.add('sale'); suena('meta'); vibrar([0, 40, 80, 40]);
+  await espera(1300); if (!vigente(n)) return;
+  // y arranca la siguiente con lo que sobró
+  $('cromo').classList.remove('llena'); barra.style.transition = 'none'; barra.style.width = '0%';
+  $('m-rot').textContent = 'META 5 DE 10 · REPARTIDOR'; txt.textContent = '0,0 / 600 km';
+  $('b2').disabled = false;
+}
+let revelada = false, nLogro = 0;
+async function logro(n) { nLogro = n; await espera(400); if (!vigente(n)) return; $('b3').disabled = true;
+  // si nadie toca, se revela sola a los 2,5 s
+  await espera(2500); if (vigente(n) && !revelada) revelar(); }
+async function revelar() { if (revelada) return; revelada = true; const n = nLogro, med = $('med'); med.style.cursor = 'default';
+  med.classList.add('tiembla'); suena('tiembla'); vibrar(30); await espera(380); if (!vigente(n)) return; suena('tiembla'); await espera(360); if (!vigente(n)) return;
+  med.classList.remove('tiembla'); $('m-gris').setAttribute('opacity', 0); $('m-color').setAttribute('opacity', 1); med.classList.add('sale'); $('rayos').classList.add('sale');
+  $('l-tit').textContent = '2.500 km en la ruta'; $('l-txt').textContent = 'Kilómetros, escalón 3. Ya la ves en tu perfil.';
+  suena('logro'); vibrar([0, 40, 70, 40, 70, 120]);
+  await espera(450); if (!vigente(n)) return;
+  const g = cabeza($('c3')); vivos.push(g); $('h3').classList.add('sale'); await espera(100); g.mueca(8, 17, 2200);
+  await espera(700); if (vigente(n)) $('b3').disabled = false;
+}
+$('med').addEventListener('click', () => { if ($('p3').classList.contains('ve')) revelar(); });
+
+async function ir(k) { const n = ++corrida; reiniciar();
+  if (k === 0) { mostrar(0); return; }
+  mostrar(k);
+  if (k === 1) viaje(n); else if (k === 2) { $('b1').disabled = false; meta(n); } else if (k === 3) logro(n);
+}
+const siguiente = async (k) => { const n = ++corrida; suena('boton'); vibrar(10); limpiar(); await barrer(k, n); if (!vigente(n)) return;
+  if (k === 1) viaje(n); else if (k === 2) meta(n); else if (k === 3) logro(n); };
+$('b-llegue').addEventListener('click', () => { reiniciar(); siguiente(1); });
+$('b1').addEventListener('click', () => siguiente(2));
+$('b2').addEventListener('click', () => siguiente(3));
+$('b3').addEventListener('click', () => siguiente(4));
+$('b-otra').addEventListener('click', () => ir(0));
+$('b-todo').addEventListener('click', () => ir(0));
+document.querySelectorAll('.paso').forEach(p => p.addEventListener('click', () => ir(+p.dataset.ir)));
+ir(0);
+}
+</script>
+</body>
+</html>

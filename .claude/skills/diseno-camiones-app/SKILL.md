@@ -89,6 +89,10 @@ batería.
 
 ### Zócalo inferior — construido el 12/09/2026, de cinco desde el 26/10/2026
 
+> **Rediseñado el 05/12/2026 y construido el mismo día: ver §28** (barra recta sin nombres, un color por
+> sección, la bola que viaja y el anillo de neón). Lo que sigue es la historia; los cinco accesos, la hoja de MÁS,
+> el globo de CHAT y dónde se marca cada uno siguen valiendo.
+
 > **Hoy son cinco: GPS · JUEGOS · PERFIL · CHAT · MÁS** (lo social, parte 3, AD-62).
 > PERFIL es una persona azul (`#5b9cf2` con sombra `#2a5fb0`) y CHAT un globo de
 > diálogo **celeste** (`#35b8e8` / `#1a6f9a`) con tres puntos blancos, a dos tonos
@@ -460,6 +464,18 @@ Presupuesto: un subconjunto latino en `woff2` ronda los 30–60 KB por fuente.
 
 ## 12. La mascota — el mono camionero. Pilar del diseño y la gamificación
 
+> **Desde el 03/12/2026 hay CUATRO mascotas oficiales, aprobadas por el usuario:**
+> el **Mono TBF** (anfitrión), el **Mandril** (competir), el **Orangután** (paradas
+> y comida) y el **Gorila mecánico** (camión, metas y nivel), en busto pixel art con
+> muecas animadas a lo Street Fighter 2. **Todo lo que se construya con ellas sale de
+> `docs/diseno/mascotas/`** —el README con las reglas, las hojas, la página aprobada, el
+> motor, las herramientas y los textos de ChatGPT—, y esa carpeta manda sobre lo que
+> sigue en esta sección cuando choquen. Lo central: se mueve **sólo la cabeza**, por su
+> contorno; nunca estirar ni aplastar; sin logos ajenos; nunca en el GPS. Esas hojas las
+> generó ChatGPT con aprobación del usuario: "no dibujarlo nosotros" (abajo) sigue
+> valiendo para dibujos hechos a mano en el código, no para ese camino. El mono de abajo
+> es el de septiembre; el Mono TBF lo rediseña con la misma ropa, más anteojos negros.
+
 **El brief del usuario está textual en `references/mascota.md`** (12/09/2026) y
 es un pilar: leerlo entero antes de dibujar, animar o diseñar un logro. Las seis
 imágenes están en `docs/referencias/mascota/`. Lo que sigue es el análisis.
@@ -649,6 +665,8 @@ completarse — la escala parece ir de rojo a violeta a dorado a celeste, aunque
 último es inferencia, no lectura segura.
 
 ## 14. La pantalla de Perfil — construida el 10/09/2026
+
+> **El Perfil v4 está aprobado desde el 05/12/2026 y todavía no se construyó: ver §28.**
 
 > **La banda celeste con trama de esta pantalla NO está aprobada** (usuario,
 > 13/09/2026: *"todavía no fue aprobado"*). El prototipo del §16 la reemplaza
@@ -1620,3 +1638,46 @@ conservan. Bocetos aprobados: `docs/diseno/prototipo-rebranding/bocetos.html` (A
 
 **Lo que no se tocó**: los textos (salvo el título del acceso y del camión del invitado), el cableado y lo que
 cada estado puede. Lo que sólo se ve en el teléfono: el reflejo (`-webkit-box-reflect`) y el desenfoque del vidrio.
+
+## 28. El Perfil v4 y el zócalo con anillo de neón — aprobados el 05/12/2026
+
+**El zócalo está construido** (05/12/2026, `js/dock.js`); **el Perfil v4 no**, porque le faltan datos que la
+app no tiene (monedas, racha, la meta de la semana). Mandan sobre lo que dicen el §14 (Perfil), el §27 (el pase y el zócalo
+del rebranding) y el bloque del zócalo del §4 cuando choquen. El Perfil está en Figma (archivo
+`NMDMbSJgYT7N1QYyjDF9gC`, frame *Perfil v4*, al lado de *Perfil v3*) y exportado en
+`docs/diseno/prototipo-perfil-v3-v4/v4.png`; el zócalo, andando, en `docs/diseno/prototipo-zocalo/index.html`.
+
+**El Perfil v4** — de v3 se quedó con lo que el usuario nombró; lo demás es nuevo:
+
+- **El pase corto en alto contraste**: socio, nombre, nivel. Paleta `#FFFFFF #FFEA00 #FF3D00 #00E5FF #111111
+  #000800`, textura de tarjeta plastificada (brillo y canto), el nombre en **Outfit**, la chapa NIVEL amarilla, la
+  EXP en tramos cian con **la gema violeta al final**. El nombre y el nivel en letra de afiche (Unbounded Black,
+  itálica Atari) fueron *"baratísimos"*, y **los números pixel no van en el pase**.
+- **El HUD de arriba con los números en letra pixel** (racha, gemas, monedas) y el título PERFIL espaciado.
+- **Meta de la semana**: el título adentro en verde, *Hacé 1.200 km* en Outfit, la barra verde con **1.080 / 1.200 KM
+  en pixel**, la gema, el mono con el mate y **el globo crema** con la cola.
+- **El resumen**: cada etiqueta del color de su ícono, el **+ en verde** en su chapa, las cifras grandes en Outfit.
+- **El cartel violeta de la liga con el amarillo adentro** (trofeo y VER).
+
+**El zócalo** — doce vueltas el 04 y 05/12; lo que quedó:
+
+- **Barra recta a todo el ancho, 50 px, sin nombres**: los nombres ocupaban lugar y no cuadraban. No flota, no
+  tiene puntas redondas, no es una cápsula de vidrio.
+- **Un color por sección, a pleno**, sobre los dibujos de siempre a dos tonos: GPS `#00D4F0`, Juegos `#B57BFF`,
+  Perfil `#FF8A2A`, Chat `#FF5FAE`, Más `#FFD93D`. Nada apagado: el gris en las no elegidas se rechazó.
+- **La elegida sube a una bola** de 38 px que asoma **sólo 6 px** sobre la barra (con 12 era demasiado); la barra se
+  le abre por debajo con 4 px de aire. Al cambiar de sección **la bola viaja** con entrada y salida suaves (420 ms
+  más 90 por casillero) y el hueco la sigue.
+- **El anillo de neón** (referencia: el pin de Pinterest 995295586405472714): un cometa del color de la sección que
+  **gira constante**, una vuelta cada 2,6 s, con **la punta blanca encandilante** y **la cola que se apaga antes de
+  cerrar la vuelta**. La cola es **un degradé cónico continuo**: capas de trazos de distinto largo dejaban escalones
+  a la vista. **Resplandor corto** (1,5 y 3 px). Rechazado: la pista de luz fija debajo, el halo que late
+  (prende, queda, apaga) y el filo cónico de 3 px que giraba en la versión flotante.
+- Con `prefers-reduced-motion`, el anillo queda quieto y la bola salta sin viajar.
+
+**Cómo quedó en el código**: los dibujos y sus colores son `dibujoDelZocalo` y `COLOR_DEL_ACCESO` de `dock.js`
+(la hoja de MÁS sigue con los de `iconos.js`). La barra es un SVG de fondo que `dock.js` pinta con el ancho real
+(`formaDeLaBarra`, recta entera si no hay acceso elegido); la bola es un `span` encima, y el cometa, CSS puro
+(`.dock-anillo`, `.dock-giro`, `.dock-cola`, `.dock-punta`). La bola viaja con `requestAnimationFrame` y sale de
+donde estaba aunque el zócalo se redibuje entero (el globo de CHAT lo redibuja). `--alto-zocalo` es 50 más el área
+segura; la bola asoma 6 px sobre lo de arriba. `dock.test.mjs` fija los colores, las medidas, el cometa y la forma.

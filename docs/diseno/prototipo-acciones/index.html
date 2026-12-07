@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El gorila tomando mate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: prueba de dirección, sobria y cálida: lo que se ve es la app, el pixel art es sólo el gorila.
+IDEA: tres teléfonos con el mismo gorila en tres usos: la acción entera, asomar de costado con globo, sólo la cabeza.
+PICTURE: el gorila cebando mate en loop, cuadros sostenidos como Street Fighter 2.
+COLOUR and TYPE: fondo gris con textura y desenfoque; tarjetas claras; celeste de la app como acento; Nunito.
+LAYOUT: título corto, tres teléfonos en fila (en columna en el celular), cada uno con su botón Repetir.
+*/
+:root{color-scheme:dark;--ink:#eef2f7;--mute:#a9b2c0;--cel:#35b8e8;--celo:#1f86b3;--tarj:#f7f8fa;--tinta:#1d2430}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#22262d;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.05;margin:0 0 10px;font-weight:900;text-wrap:balance}
+p{margin:0 0 10px;max-width:68ch;color:var(--mute)}
+.barra{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{font:800 15px Nunito,sans-serif;border:0;border-radius:14px;padding:12px 18px;min-height:44px;cursor:pointer;color:#fff;background:var(--cel);box-shadow:0 4px 0 var(--celo)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--celo)}
+.btn.sec{background:transparent;color:var(--ink);box-shadow:none;border:2px solid #4a5160}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px;margin-top:26px}
+.tels>div{width:100%;max-width:360px;justify-self:center}
+.tel{position:relative;aspect-ratio:9/18.5;border-radius:34px;overflow:hidden;border:3px solid #3a404b;box-shadow:0 20px 50px rgba(0,0,0,.45);isolation:isolate}
+/* el fondo: gris con textura (ruido) y manchas desenfocadas, para trabajar encima */
+.fondo{position:absolute;inset:-30px;z-index:-1;background:
+ radial-gradient(40% 30% at 20% 15%,#5d636d,transparent 70%),
+ radial-gradient(45% 35% at 85% 60%,#4b5059,transparent 70%),
+ radial-gradient(50% 40% at 30% 95%,#585d66,transparent 70%),#3b4048;filter:blur(18px)}
+.fondo::after{content:"";position:absolute;inset:0;opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.grano{position:absolute;inset:0;z-index:-1;opacity:.16;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+.cab{padding:22px 20px 0;font-weight:900;font-size:22px;color:#fff}
+.cab small{display:block;font-size:13px;font-weight:700;color:#cfd5de}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+/* 1 · la acción entera */
+.escena1{position:absolute;inset:0;display:grid;place-items:center}
+.piso{position:absolute;left:50%;top:calc(50% + 125px);width:220px;height:22px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(0,0,0,.35),transparent);border-radius:50%}
+.lema{position:absolute;left:20px;right:20px;bottom:24px;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:12px 14px;font-weight:800;color:#fff;font-size:15px}
+.lema span{display:block;font-weight:700;font-size:13px;color:#cfd5de}
+/* 2 · el mono asoma desde la esquina de la tarjeta, inclinado y cortado por su borde (referencia del usuario del 04/12) */
+.lista{position:absolute;left:14px;right:14px;top:84px;display:grid;gap:14px}
+.tj{background:#fff;color:var(--tinta);border:2px solid #e3e8ef;border-radius:24px;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.escenario{position:relative;height:196px;overflow:hidden;background:#dcf1fb}
+.escenario.lila{background:#ece4fb}
+.globo2{position:absolute;left:14px;top:14px;right:118px;background:#fff;border-radius:20px;padding:12px 15px;font-size:17px;line-height:1.3;font-weight:700;color:#3a4352;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+.globo2::after{content:"";position:absolute;right:30px;bottom:-15px;width:0;height:0;border-left:18px solid transparent;border-top:16px solid #fff;transform:skewX(-28deg)}
+.globo2.ve{opacity:1;transform:none}
+.esquina{position:absolute;right:-30px;bottom:-34px;transform-origin:70% 100%;transform:translateY(80%) rotate(-14deg)}
+.esquina.dentro{animation:sube .4s steps(4,end) forwards}
+.esquina.quieta{transform:rotate(-14deg)}
+@keyframes sube{from{transform:translateY(80%) rotate(-14deg)}to{transform:translateY(0) rotate(-14deg)}}
+.datos{padding:12px 16px 14px}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fila b{font-size:21px;font-weight:900}
+.pill{background:#eef1f5;border-radius:10px;padding:4px 9px;font-weight:900;font-size:14px;color:#4a5465;white-space:nowrap}
+.barra-p{position:relative;height:18px;border-radius:999px;background:#e5e9ef;margin-top:10px;overflow:hidden}
+.barra-p i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--cel)}
+.barra-p i::after{content:"";position:absolute;left:10px;right:10px;top:4px;height:4px;border-radius:9px;background:rgba(255,255,255,.35)}
+.barra-p.lila i{background:#a97bf0}
+.accion{position:absolute;left:16px;right:16px;bottom:22px}
+.accion .btn{width:100%}
+/* 3 · sólo la cabeza */
+.tarjeta-fin{position:absolute;left:16px;right:16px;top:96px;background:var(--tarj);color:var(--tinta);border-radius:22px;padding:22px 18px;text-align:center;box-shadow:0 4px 0 #d4d9e1}
+.tarjeta-fin b{font-size:22px;font-weight:900;display:block}
+.tarjeta-fin span{font-size:14px;color:#5b6575;font-weight:700}
+.fichas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.ficha{border:2px solid #dfe5ee;border-radius:14px;padding:8px 4px;font-weight:900;font-size:18px}
+.ficha small{display:block;font-size:11px;color:#6b7686;font-weight:800}
+.cabeza{position:absolute;left:16px;right:16px;top:330px;display:flex;align-items:center;justify-content:flex-end;gap:14px;opacity:0;transform:translateY(-10px)}
+.cabeza.ve{animation:pop .3s steps(3,end) forwards}
+@keyframes pop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.cara{width:86px;height:82px;flex:none;position:relative;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.cara canvas{position:absolute;left:-56px;top:0;animation:flota 1.6s steps(1,end) infinite}
+@keyframes flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.cara canvas{animation:none}}
+.chip{position:relative;background:#fff;color:var(--tinta);font-weight:900;border-radius:16px;padding:10px 14px;font-size:16px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.chip::after{content:"";position:absolute;right:-9px;top:50%;margin-top:-8px;border:8px solid transparent;border-left:11px solid #fff;border-right:0}
+.pie{margin-top:12px}
+.pie h2{font-size:18px;margin:0 0 2px;font-weight:900;color:#fff}
+.pie p{font-size:14px;margin:0 0 10px}
+.nota{font-size:13px}
+@media(prefers-reduced-motion:reduce){.asoma.dentro,.asoma.fuera,.cabeza.ve{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<section class="band"><div class="in">
+<h1>El gorila tomando mate, en tres usos</h1>
+<p>Primera prueba de la dirección del 04/12: la app sobria, con fondos grises desenfocados y tarjetas claras, y el pixel art sólo en el mono, haciendo algo del camionero. Nueve cuadros dibujados, sostenidos como en Street Fighter 2, sin estirar ni suavizar.</p>
+<div class="barra"><button class="btn" id="todo">Repetir todo</button><button class="btn sec" id="sonido" aria-pressed="false">Sonido: apagado</button></div>
+<p class="nota" style="margin-top:10px">El vapor está dibujado aparte. La vibración la prueba el teléfono, no esta página.</p>
+
+<div class="tels">
+ <div>
+  <div class="tel"><div class="fondo"></div><div class="grano"></div>
+   <div class="cab">Mis camiones<small>Tu flota</small></div>
+   <div class="escena1"><div class="piso"></div><canvas id="c1" width="89" height="88" style="width:267px;height:264px"></canvas></div>
+   <div class="lema">Pausa para el mate<span>La acción entera, en loop</span></div>
+  </div>
+  <div class="pie"><h2>1 · La acción entera</h2><p>Para un estado de espera o una pantalla vacía: ceba, toma, larga el vapor y te convida.</p><button class="btn sec" data-rep="1">Repetir</button></div>
+ </div>
+
+ <div>
+  <div class="tel"><div class="fondo"></div><div class="grano"></div>
+   <div class="cab">Mis camiones<small>2 camiones</small></div>
+   <div class="lista">
+    <div class="tj"><div class="escenario"><div class="globo2" id="g2">¿Un matecito? Al Atego le faltan los ejes.</div><div class="esquina" id="a2"><canvas id="c2" width="89" height="88" style="width:214px;height:212px"></canvas></div></div>
+     <div class="datos"><div class="fila"><b>Mercedes Atego</b><span class="pill">16 t · 4,1 m</span></div><div class="barra-p"><i style="width:80%"></i></div></div></div>
+    <div class="tj"><div class="escenario lila"><div class="globo2 ve">Este está completo. ¡A rodar!</div><div class="esquina quieta"><canvas id="c2b" width="89" height="88" style="width:214px;height:212px"></canvas></div></div>
+     <div class="datos"><div class="fila"><b>Iveco Tector</b><span class="pill">12 t · 3,8 m</span></div><div class="barra-p lila"><i style="width:100%"></i></div></div></div>
+   </div>
+  </div>
+  <div class="pie"><h2>2 · Asoma desde la esquina</h2><p>Como en la referencia: sube inclinado desde la esquina de la tarjeta, cortado por su borde, con el globo encima. Toma el mate mientras leés y te convida.</p><button class="btn sec" data-rep="2">Repetir</button></div>
+ </div>
+
+ <div>
+  <div class="tel"><div class="fondo"></div><div class="grano"></div>
+   <div class="cab">Llegaste<small>Fin del viaje</small></div>
+   <div class="tarjeta-fin"><b>¡Viaje terminado!</b><span>Constitución → Mercado Central</span>
+    <div class="fichas"><div class="ficha"><small>KM</small>18,4</div><div class="ficha"><small>TIEMPO</small>42 min</div><div class="ficha"><small>EXP</small>+120</div></div></div>
+   <div class="cabeza" id="k3"><div class="chip">¡Bien ahí, che!</div><div class="cara"><canvas id="c3" data-cabeza="1" width="89" height="88" style="width:178px;height:176px"></canvas></div></div>
+   <div class="accion"><button class="btn">CONTINUAR</button></div>
+  </div>
+  <div class="pie"><h2>3 · Sólo la cabeza</h2><p>Un festejo corto sin tapar nada: la cabeza recortada por su contorno, flotando, mirando al globo de la frase.</p><button class="btn sec" data-rep="3">Repetir</button></div>
+ </div>
+</div>
+</div></section>
+
+<script type="module">
+import H from './gorila-mate.js';
+{
+const pal = H.paleta, W = H.W, Hh = H.H;
+const img = H.frames.map(b64 => { const bin = atob(b64), d = new ImageData(W, Hh);
+  for (let i = 0; i < bin.length; i++) { const k = bin.charCodeAt(i); if (k === 255) continue; const c = pal[k]; d.data.set([c[0], c[1], c[2], 255], i * 4); } return d; });
+// tiempos de cada cuadro, en ms: los extremos se sostienen, el movimiento pasa rápido
+const T = [900, 420, 520, 280, 650, 480, 560, 900, 1300];
+// el vapor, en píxeles del dibujo: dónde sale en cada cuadro (si sale)
+const VAPOR = { 2: [22, 52], 6: [46, 38] };
+// sólo la cabeza: la mancha que se conecta con la cara por encima del cuello, sacada del cuadro 0 y
+// aplicada a todos (la cabeza no se mueve de lugar). Donde el corte pasa por algo dibujado, se cierra
+// con el contorno negro: así queda la forma de la cabeza, no un borde recto.
+const CUELLO = 40, SEMILLA = [50, 20];
+// debajo de la fila 28 la cabeza se cierra en curva, como una mandíbula: centro y radios en píxeles del dibujo
+const MANDIBULA = { cx: 48, cy: 28, rx: 22, ry: 12 };
+const enCabeza = (x, y) => y <= MANDIBULA.cy || ((x - MANDIBULA.cx) / MANDIBULA.rx) ** 2 + ((y - MANDIBULA.cy) / MANDIBULA.ry) ** 2 <= 1;
+const lleno = H.frames.map(b64 => { const bin = atob(b64), a = new Uint8Array(W * Hh); for (let i = 0; i < a.length; i++) a[i] = bin.charCodeAt(i) !== 255; return a; });
+const mascara = new Uint8Array(W * Hh); { const pila = [SEMILLA[1] * W + SEMILLA[0]];
+  while (pila.length) { const i = pila.pop(); if (mascara[i] || !lleno[0][i]) continue; const x = i % W, y = (i / W) | 0; if (y > CUELLO || !enCabeza(x, y)) continue;
+    mascara[i] = 1; if (x > 0) pila.push(i - 1); if (x < W - 1) pila.push(i + 1); if (y > 0) pila.push(i - W); if (y < Hh - 1) pila.push(i + W); } }
+const OSCURO = pal.reduce((m, c, k) => c[0] + c[1] + c[2] < pal[m][0] + pal[m][1] + pal[m][2] ? k : m, 0);
+const cabezas = img.map((d, n) => { const o = new ImageData(W, Hh), c = pal[OSCURO];
+  for (let i = 0; i < W * Hh; i++) { if (!mascara[i]) continue; const x = i % W;
+    const corte = [i - 1, i + 1, i - W, i + W].some(j => j >= 0 && j < W * Hh && !mascara[j] && lleno[n][j] && Math.abs((j % W) - x) <= 1);
+    if (corte) o.data.set([c[0], c[1], c[2], 255], i * 4); else o.data.set(d.data.subarray(i * 4, i * 4 + 4), i * 4); }
+  return o; });
+const pintar = (cv, n, t = 0) => { const x = cv.getContext('2d'); x.clearRect(0, 0, W, Hh); if (cv.dataset.cabeza) { x.putImageData(cabezas[n], 0, 0); return; } x.putImageData(img[n], 0, 0);
+  const v = VAPOR[n]; if (v) { const s = Math.floor(t / 130) % 4; x.fillStyle = 'rgba(255,255,255,.85)';
+    for (const [dx, dy] of [[0, 0], [2, -2], [-1, -4], [1, -6]].slice(0, s + 1)) x.fillRect(v[0] + dx, v[1] + dy - s * 2, 2, 2); } };
+
+// sonido: sólo con permiso del usuario (un toque), sintetizado
+let ac = null, sonar = false;
+const tono = (f0, f1, dur, vol = .08, tipo = 'sine') => { if (!sonar || !ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur); };
+const sorbo = () => { if (!sonar || !ac) return; const t = ac.currentTime, n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .35, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / 90)); n.buffer = b; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3;
+  const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.18, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .35); n.connect(f).connect(g).connect(ac.destination); n.start(t); };
+// la vibración sólo después de un toque (prender el sonido): antes el navegador la bloquea
+const vibrar = p => { if (!sonar) return; try { navigator.vibrate?.(p); } catch {} };
+document.getElementById('sonido').addEventListener('click', e => { try { ac = ac || new AudioContext(); ac.resume(); } catch {} sonar = !sonar;
+  e.currentTarget.textContent = 'Sonido: ' + (sonar ? 'prendido' : 'apagado'); e.currentTarget.setAttribute('aria-pressed', sonar); if (sonar) tono(520, 780, .12); });
+
+// un reproductor por lienzo: recorre los cuadros con sus tiempos
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function reproductor(cv, { cuadros = [0,1,2,3,4,5,6,7,8], loop = true, alCuadro } = {}) {
+  let i = 0, desde = performance.now(), vivo = true;
+  const lazo = ahora => { if (!vivo) return; requestAnimationFrame(lazo); try {
+    const n = cuadros[i]; if (ahora - desde >= T[n]) { i++; desde = ahora; if (i >= cuadros.length) { if (!loop) { vivo = false; return; } i = 0; } alCuadro?.(cuadros[i]); }
+    pintar(cv, cuadros[i], ahora - desde); } catch (e) { console.error(e); } };
+  if (quieto) { pintar(cv, cuadros.at(-1)); return { parar() {} }; }
+  requestAnimationFrame(lazo); alCuadro?.(cuadros[0]); return { parar() { vivo = false; } };
+}
+const sonidos = n => { if (n === 4) sorbo(); if (n === 8) { tono(660, 990, .1); vibrar([0, 30]); } };
+
+// 1 · la acción entera
+let r1; const e1 = () => { r1?.parar(); r1 = reproductor(document.getElementById('c1'), { alCuadro: sonidos }); };
+// 2 · asoma desde la esquina de la tarjeta
+let r2, tt2 = []; const a2 = document.getElementById('a2'), g2 = document.getElementById('g2');
+pintar(document.getElementById('c2b'), 7);
+const e2 = () => { r2?.parar(); tt2.forEach(clearTimeout); tt2 = []; a2.className = 'esquina'; g2.classList.remove('ve'); void a2.offsetWidth;
+  pintar(document.getElementById('c2'), 0);
+  tt2.push(setTimeout(() => { a2.classList.add('dentro'); tono(300, 600, .14, .06, 'triangle'); vibrar([0, 20]); }, 400));
+  tt2.push(setTimeout(() => { g2.classList.add('ve'); r2 = reproductor(document.getElementById('c2'), { alCuadro: sonidos }); }, 850)); };
+// 3 · sólo la cabeza
+const k3 = document.getElementById('k3'); let r3, tt3;
+const e3 = () => { r3?.parar(); clearTimeout(tt3); k3.classList.remove('ve'); void k3.offsetWidth; pintar(document.getElementById('c3'), 0);
+  tt3 = setTimeout(() => { k3.classList.add('ve'); tono(700, 1050, .1); vibrar([0, 25, 60, 25]); r3 = reproductor(document.getElementById('c3'), { cuadros: [0, 7, 8, 8, 7], loop: false }); }, 600); };
+
+const rep = { 1: e1, 2: e2, 3: e3 };
+document.querySelectorAll('[data-rep]').forEach(b => b.addEventListener('click', () => rep[b.dataset.rep]()));
+document.getElementById('todo').addEventListener('click', () => { e1(); e2(); e3(); });
+e1(); e2(); e3();
+}
+</script>
+</body>
+</html>

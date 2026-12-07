@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muecas de TBF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fondo: #0d1420; --carta: #151f30; --carta-2: #1b2840; --filo: #263652; --texto: #e8eef8; --apagado: #8ea0bd;
+    --marca: #35b8e8; --marca-osc: #1a6f9a; --globo: #f4f7fb; --globo-texto: #10203a;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fondo: #0d1420; } }
+  :root[data-theme="dark"] { --fondo: #0d1420; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.45 Inter, system-ui, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.01em; }
+  .bajada { color: var(--apagado); margin: 0 0 22px; max-width: 66ch; }
+  .fps { position: fixed; top: 10px; right: 12px; font: 600 12px/1 Inter, sans-serif; color: var(--apagado); background: var(--carta);
+    border: 1px solid var(--filo); border-radius: 999px; padding: 6px 10px; z-index: 2; }
+  .cartas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 18px; }
+  .carta { background: var(--carta); border: 1px solid var(--filo); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .cabecera { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .cabecera h2 { margin: 0; font-size: 18px; }
+  .rol { font-size: 12px; font-weight: 600; color: var(--marca); background: rgba(53,184,232,.12); border-radius: 999px; padding: 3px 9px; }
+  .escena { position: relative; display: flex; justify-content: center; align-items: flex-end; min-height: 300px; padding-top: 64px;
+    background: radial-gradient(120% 90% at 50% 30%, #22375a 0%, var(--carta-2) 55%, #121b2b 100%); border-radius: 14px; overflow: hidden; touch-action: pan-y; }
+  .escena canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .globo { position: absolute; left: 50%; top: 12px; transform: translateX(-50%) scale(.65); opacity: 0; transform-origin: 50% 100%;
+    background: var(--globo); color: var(--globo-texto); font-weight: 600; font-size: 14px; line-height: 1.3; padding: 9px 13px; border-radius: 14px;
+    max-width: min(280px, 90%); width: max-content; text-align: center; box-shadow: 0 2px 0 #c9d3e2; pointer-events: none; }
+  .globo::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--globo); }
+  .globo.ve { animation: pop .6s cubic-bezier(0,.78,.23,1) forwards; }
+  .globo.se { animation: sale .3s ease forwards; }
+  @keyframes pop { from { opacity: 0; transform: translateX(-50%) scale(.65, .6); } 40% { opacity: 1; } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+  @keyframes sale { from { opacity: 1; transform: translateX(-50%) scale(1); } to { opacity: 0; transform: translateX(-50%) scale(.9); } }
+  .etiqueta { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--apagado); text-transform: uppercase; margin: 2px 0 -4px; }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; }
+  .botones button { font: 700 13px/1 Inter, sans-serif; color: var(--texto); background: var(--carta-2); border: 2px solid var(--filo);
+    border-bottom-width: 4px; border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+  .botones button:active { transform: translateY(2px); border-bottom-width: 2px; }
+  .botones button.uno { background: var(--marca); border-color: var(--marca-osc); color: #06202e; }
+  .grande { grid-column: 1 / -1; }
+  .escena.ancha { min-height: 0; padding: 0; display: block; }
+  .escena.ancha canvas { width: 100%; height: auto; }
+  .barra-nivel { position: absolute; right: 4%; top: 30%; width: 34%; background: rgba(13,20,32,.72); border: 2px solid var(--filo); border-radius: 16px; padding: 10px 12px 12px;
+    opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .35s, transform .45s cubic-bezier(0,.78,.23,1); }
+  .barra-nivel.ve { opacity: 1; transform: none; }
+  .barra-nivel .et { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--apagado); text-transform: uppercase; margin-bottom: 6px; }
+  .barra-nivel .pista { position: relative; height: 20px; border-radius: 999px; background: #2a3954; overflow: hidden; }
+  .barra-nivel .lleno { position: absolute; inset: 0 auto 0 0; width: 70%; border-radius: 999px; background: linear-gradient(180deg, #8fd8f5, #35b8e8 55%, #1f8fc0); transition: width .5s cubic-bezier(.3,1.4,.5,1); }
+  .barra-nivel .num { position: absolute; inset: 0; display: grid; place-items: center; font: 800 12px/1 Inter, sans-serif; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.45); }
+  .barra-nivel.listo .pista { animation: brilla .6s ease 2; }
+  @keyframes brilla { 50% { box-shadow: 0 0 0 4px rgba(53,184,232,.45); } }
+  .escena.ancha .globo { top: 4%; }
+  @media (max-width: 520px) { .barra-nivel { width: 42%; padding: 7px 8px 9px; } .barra-nivel .et { font-size: 8px; } }
+  .tabs { display: flex; gap: 8px; margin: 0 0 18px; flex-wrap: wrap; }
+  .tabs button { font: 800 14px/1 Inter, sans-serif; color: var(--apagado); background: transparent; border: 2px solid var(--filo); border-bottom-width: 4px; border-radius: 12px; padding: 11px 14px; cursor: pointer; }
+  .tabs button.activo { color: var(--texto); border-color: var(--marca); background: rgba(53,184,232,.12); }
+  .seccion { font-size: 22px; margin: 26px 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tira { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+  .tira figure { margin: 0; background: var(--carta-2); border-radius: 10px; padding: 4px; text-align: center; font-size: 10px; color: var(--apagado); cursor: pointer; }
+  .tira canvas { width: 100%; image-rendering: pixelated; display: block; }
+  .nota { color: var(--apagado); font-size: 13px; margin: 18px 0 0; max-width: 70ch; }
+</style>
+</head>
+<body>
+<div class="fps" id="fps">— fps</div><div id="estado" style="position:fixed;bottom:8px;right:12px;font:11px monospace;color:#8ea0bd">estado…</div>
+<pre id="diag" style="display:none;white-space:pre-wrap;background:#3a1420;color:#ffd7dc;padding:12px;margin:12px;border-radius:10px;font:12px/1.4 monospace"></pre>
+<script>
+// diagnóstico a la vista: si algo no carga o falla, se escribe acá en vez de dejar la escena vacía
+(function () { const d = () => { const e = document.getElementById('diag'); e.style.display = 'block'; return e; };
+  addEventListener('error', e => { d().textContent += 'Error: ' + (e.message || ('no cargó ' + (e.target && (e.target.src || e.target.href || e.target.tagName)))) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '') + ' | '; }, true);
+  addEventListener('unhandledrejection', e => { d().textContent += 'Error: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason) + ' | '; });
+  // (el aviso de 6 s se sacó: en una pestaña cargada de fondo el navegador frena la animación y daba una falsa alarma)
+  // estado: cuántos cuadros y cuántos ticks de reloj corrieron (para ver qué se traba)
+  window.__raf = 0; window.__tick = 0; window.__paso = '';
+  setInterval(() => { window.__tick++; const e = document.getElementById('estado'); if (e) e.textContent = 'raf ' + window.__raf + ' · reloj ' + window.__tick + ' · ' + window.__paso; }, 500); })();
+</script>
+<script>
+</script>
+<main>
+  <h1>Las muecas de TBF</h1>
+  <p class="bajada"><b>Versión 11 · elegí el reposo.</b> Tres formas de moverse en reposo, siempre sólo la cabeza y con la ropa quieta. Elegí una y se aplica a los cuatro.</p>
+  <div class="botones" id="modos" style="margin:0 0 10px">
+    <button data-modo="cabeceo" class="uno">A · Cabeceo lento</button>
+    <button data-modo="respiro">B · Respiración (1 píxel)</button>
+    <button data-modo="quieta">C · Quieta: sólo parpadeo y brillo</button>
+  </div>
+  <p class="nota" id="modo-txt" style="margin:0 0 18px">A: la cabeza baja 1 y 2 píxeles y vuelve, como el orangután de antes, pero más lento.</p>
+  <div class="cartas"><div id="p-mono-cartas" style="display:contents"></div><div id="p-mandril-cartas" style="display:contents"></div><div id="p-orangutan-cartas" style="display:contents"></div><div id="p-gorila-cartas" style="display:contents"></div></div>
+  <p class="nota">El cuerpo de las muecas sale siempre del cuadro neutral y de cada mueca se toma sólo la cara, así la ropa no titila al cambiar de gesto. La boca al hablar alterna la A y la O dibujadas. Todo con los colores del dibujo, sin suavizar.</p>
+</main>
+<script type="module">
+const V = '?v=22';
+const [GOR, ORA, MON, MAN, MOT] = await Promise.all(['./js/gorila-sf2.js', './js/orangutan-sf2.js', './js/mono-sf2.js', './js/mandril-sf2.js', './js/motor-v9.js'].map(u => import(u + V)));
+const { decodificar, Busto, Cuerpo, pintar, pintarEn, ZONAS_GORILA, ZONAS_ORANGUTAN } = MOT;
+
+const b64 = s => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const PERSONAJES = [
+  { id: 'mono', nombre: 'Mono TBF', rol: 'Anfitrión', muecas: MON.MUECAS,
+    busto: { parpadeoConCuadro: false, anteojos: true, densidad: 26, margen: 2, quieto: true, vaiven: true, antes: { 5: 14, 6: 15, 7: 16, 8: 17, 9: 18 }, cabeza: [[28,0],[92,0],[98,25],[104,38],[108,40],[108,66],[96,66],[92,78],[84,85],[72,89],[52,89],[44,84],[40,78],[36,66],[20,66],[17,40],[28,36],[30,25]] },
+    caras: [[5, 'Contento'], [6, 'Sorpresa'], [7, 'Serio'], [8, 'Triste'], [9, 'Pícaro'], [4, 'Relajado']],
+    frases: ['¡Buenas! Soy el Mono y te acompaño en cada viaje.', 'Tranqui, la ruta la armamos juntos.', '¿Arrancamos? Elegí el destino y vamos.'] },
+  { id: 'mandril', nombre: 'Mandril', rol: 'Competir', muecas: MAN.MUECAS,
+    busto: { ropa: 90, quieto: true, vaiven: true, antes: { 5: 14, 6: 15, 7: 16, 8: 17, 9: 18 }, cabeza: [[45,0],[75,0],[86,20],[86,38],[96,38],[97,62],[88,66],[80,76],[74,84],[66,89],[50,89],[42,84],[36,76],[28,66],[20,62],[20,38],[30,38],[32,20]] },
+    caras: [[5, 'Contento'], [6, 'Sorpresa'], [7, 'Enojado'], [8, 'Triste'], [9, 'Guiño']],
+    frases: ['¿Duelo? Dale, a ver quién sabe más.', 'Esta semana la liga es mía, avisá.', 'Te desafío a la trivia. ¿Te animás?'] },
+  { id: 'orangutan', nombre: 'Orangután', rol: 'Paradas y comida', muecas: ORA.MUECAS, poses: ORA.POSES, zonas: ZONAS_ORANGUTAN,
+    busto: { parpadeoConCuadro: false, anteojos: true, densidad: 26, margen: 2, quieto: true, vaiven: true, antes: { 5: 14, 6: 15, 7: 16, 8: 17, 9: 18 }, cabeza: [[45,0],[105,0],[110,30],[128,42],[130,58],[118,62],[112,80],[100,85],[96,100],[80,108],[68,104],[56,96],[50,82],[36,78],[32,62],[22,58],[24,42],[42,30]] }, cuerpo: { lentes: { x0: 40, x1: 100, y0: 18, y1: 42 } },
+    caras: [[5, 'Contento'], [6, 'Sorpresa'], [7, 'Serio'], [8, 'Triste'], [9, 'Pícaro'], [4, 'Relajado']],
+    posesB: [[2, 'Pulgar'], [3, 'Saludo'], [4, 'Señalar'], [5, 'Panza'], [6, 'Mate'], [7, 'Sánguche'], [8, 'Festejo'], [9, 'Pensando']],
+    frases: ['¿Paramos a comer? Conozco un lugar.', 'Ese sánguche tiene que estar bueno.', '¿Los baños, limpios? Votá con un toque.'],
+    momentos: [['Hora de parar', 5, 0, 'Llevás 4 horas manejando. ¿Paramos a comer?'], ['Recomendación', 7, 5, 'Acá el sánguche de milanesa es enorme.'],
+      ['Valorá la parada', 2, 9, '¿Qué tal estuvo? Contame con un toque.'], ['Un mate', 6, 4, 'Un mate y seguimos viaje.']] },
+  { id: 'gorila', nombre: 'Gorila mecánico', rol: 'Camión, metas y nivel', muecas: GOR.MUECAS, busto: { quieto: true, vaiven: true, antes: { 5: 14, 6: 15, 7: 16, 8: 17, 9: 18 }, cabeza: [[38,0],[92,0],[94,28],[103,30],[103,58],[96,66],[90,72],[82,80],[76,84],[52,84],[44,78],[36,70],[28,62],[24,30],[36,28]] },
+    caras: [[5, 'Contento'], [6, 'Sorpresa'], [7, 'Serio'], [8, 'Triste'], [9, 'Guiño']],
+    posesB: [[2, 'Pulgar'], [3, 'Saludo'], [4, 'Señalar'], [5, 'Puño'], [6, 'Brazos cruzados'], [7, 'Llave'], [8, 'Festejo'], [9, 'Pensando']],
+    frases: ['Revisé el camión: todo en orden.', 'Te faltan 200 km para la próxima meta.', '¡Buenas! Soy el mecánico de TBF.'],
+    momentos: [['Subiste de nivel', 8, 5, '¡Subiste a Fletero! El camión está listo.'], ['Meta cumplida', 5, 5, 'Meta cumplida: 1.200 km. ¡Vamos por la próxima!'],
+      ['Bienvenida', 3, 0, '¡Hola! Yo me encargo de tu camión.'], ['Revisión del camión', 7, 7, 'Dejame revisar… frenos, cubiertas, luces.']] },
+];
+
+function montar(raiz, hoja, Clase, M, ...args) {
+  const h = decodificar(hoja, b64), cv = raiz.querySelector('canvas'), globo = raiz.querySelector('.globo');
+  cv.width = h.W + 2 * M; cv.height = h.H + 2 * M; const ctx = cv.getContext('2d'), img = ctx.createImageData(cv.width, cv.height);
+  const ser = new Clase(h, ...args); if (quieto) ser.respira = false;
+  let tGlobo = 0;
+  const decir = (txt, ms) => { globo.textContent = txt; globo.className = 'globo'; void globo.offsetWidth; globo.className = 'globo ve';
+    clearTimeout(tGlobo); tGlobo = setTimeout(() => { globo.className = 'globo se'; }, ms); };
+  const v = { h, raiz, cv, ctx, img, ser, M, decir, visible: true };
+  // se dibujan siempre: son cuatro lienzos chicos, y el observador de visibilidad podía quedar en falso y congelar las muecas
+  return v;
+}
+const vivos = [];
+for (const P of PERSONAJES) {
+  const caja = document.getElementById('p-' + P.id + '-cartas');
+  caja.insertAdjacentHTML('beforeend', `<section class="carta"><div class="cabecera"><h2>${P.nombre}</h2><span class="rol">${P.rol}</span></div>
+      <div class="escena"><canvas></canvas><div class="globo"></div></div>
+      <div class="botones"><button class="uno" data-a="hablar">Hablar</button>${P.caras.map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('')}</div></section>`);
+  const cb = caja.querySelector('.carta:last-child');
+  const busto = montar(cb, P.muecas, Busto, 6, P.busto);
+  vivos.push(busto); let frase = 0;
+  // los cuadros dibujados nuevos, a la vista: reposo y anticipaciones (tocar uno muestra la mueca que anticipa)
+  if (P.busto.antes) { const tira = document.createElement('div'); tira.innerHTML = '<p class="etiqueta">Cuadros de anticipación (tocá uno para ver la mueca)</p><div class="tira"></div>';
+    cb.append(tira); const grid = tira.querySelector('.tira');
+    const nombres = [].concat(Object.entries(P.busto.antes).map(([cara, k]) => [k, 'Antes de ' + P.caras.find(c => c[0] === +cara)[1].toLowerCase(), +cara]));
+    for (const [k, txt, cara] of nombres) { const f = document.createElement('figure'), c = document.createElement('canvas'); c.width = busto.h.W; c.height = busto.h.H;
+      const x = c.getContext('2d'), im = x.createImageData(c.width, c.height); pintar(busto.h, { buf: busto.h.frames[k - 1], sx: 1, sy: 1, dy: 0 }, im, 0); x.putImageData(im, 0, 0);
+      f.append(c, txt); if (cara) f.onclick = () => busto.ser.poner(cara); grid.append(f); } }
+  cb.querySelector('.botones').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'hablar') { const txt = P.frases[frase++ % P.frases.length]; busto.decir(txt, busto.ser.hablar(txt) + 900); } else busto.ser.poner(+b.dataset.m); });
+  const esc = cb.querySelector('.escena');
+  const seguir = ev => { const r = busto.cv.getBoundingClientRect(); busto.ser.puntero = [(ev.clientX - (r.left + r.width / 2)) / (r.width * 0.6), 0]; };
+  esc.addEventListener('pointermove', seguir); esc.addEventListener('pointerdown', seguir); esc.addEventListener('pointerleave', () => { busto.ser.puntero = null; });
+}
+// escala entera: cada píxel del dibujo del mismo tamaño
+function escalar() { for (const v of vivos) { const ancho = v.raiz.querySelector('.escena').clientWidth - 16;
+  const e = Math.max(1, Math.min(3, Math.floor(ancho / v.cv.width))); v.cv.style.width = v.cv.width * e + 'px'; v.cv.style.height = v.cv.height * e + 'px'; } }
+addEventListener('resize', escalar); escalar();
+
+let antes = performance.now(), cuadros = 0, tFps = antes; const fps = document.getElementById('fps');
+function cuadro(ahora) {
+  window.__raf++; requestAnimationFrame(cuadro);
+  const dt = Math.max(0, Math.min(250, ahora - antes)); antes = ahora;
+  try { for (const v of vivos) { if (!v.visible) continue; v.ser.paso(dt); pintar(v.h, v.ser.dibujar(), v.img, v.M); v.ctx.putImageData(v.img, 0, 0); }
+    window.__paso = 'ok, visibles ' + vivos.filter(v => v.visible).length; }
+  catch (e) { window.__paso = 'error: ' + e.message; }
+  window.__arranco = true; cuadros++; if (ahora - tFps > 500) { fps.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps'; cuadros = 0; tFps = ahora; }
+}
+const TXT = { cabeceo: 'A: la cabeza baja 1 y 2 píxeles y vuelve, como el orangután de antes, pero más lento.', respiro: 'B: la cabeza baja un solo píxel y vuelve, cada casi un segundo, como al respirar.', quieta: 'C: la cabeza no se mueve; sólo parpadean y les brillan los anteojos.' };
+document.getElementById('modos').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return;
+  for (const x of document.querySelectorAll('#modos button')) x.classList.toggle('uno', x === b);
+  for (const v of vivos) v.ser.modo = b.dataset.modo; document.getElementById('modo-txt').textContent = TXT[b.dataset.modo]; });
+window.__paso = 'módulo listo';
+requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>

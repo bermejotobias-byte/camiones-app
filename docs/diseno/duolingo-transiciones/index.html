@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transiciones de Duolingo, a la app</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: un informe de trabajo para el equipo: lo medido primero, después qué hacemos.
+IDEA: el guion de animación (storyboard) de una app: cuadros de teléfono con tiempos.
+PICTURE: los cinco esqueletos de Duolingo dibujados como teléfonos de alambre, con sus medidas.
+COLOUR and TYPE: los de la app: fondo azul noche, celeste #35b8e8, violeta #a97bf0; verde y rojo sólo para acierto y error. Nunito.
+LAYOUT: una banda por pregunta: esqueletos, transiciones, el mono, cómo lo hacemos, qué falta decidir.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fb,#0f1724);--sup:light-dark(#ffffff,#172235);--ink:light-dark(#152033,#e8eef8);--mute:light-dark(#5a6780,#93a3bd);--line:light-dark(#d9e1ee,#26344c);--cel:#35b8e8;--vio:#a97bf0;--ok:#43c98b;--mal:#f0736a;--amb:#e8b13c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 14px;font-weight:900;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:900;text-wrap:balance}
+h3{font-size:18px;margin:0 0 4px;font-weight:800}
+p{margin:0 0 12px;max-width:70ch}
+.mute{color:var(--mute)}
+.lead{font-size:18px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--sup)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+.nav a:hover{border-color:var(--cel)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:2}}
+html{scroll-padding-top:72px}
+/* teléfonos de alambre */
+.tels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin-top:22px}
+.tel{position:relative;aspect-ratio:720/1640;border-radius:18px;border:2px solid var(--line);background:var(--sup);overflow:hidden}
+.z{position:absolute;left:6%;right:6%;border-radius:6px;font-size:10px;font-weight:800;display:grid;place-items:center;text-align:center;line-height:1.1;padding:2px}
+.z.a{background:color-mix(in srgb,var(--cel) 22%,transparent);color:var(--cel)}
+.z.v{background:color-mix(in srgb,var(--vio) 24%,transparent);color:var(--vio)}
+.z.g{background:color-mix(in srgb,var(--mute) 18%,transparent);color:var(--mute)}
+.z.ok{background:color-mix(in srgb,var(--ok) 26%,transparent);color:var(--ok)}
+.z.full{left:0;right:0;border-radius:0}
+.cap h3{margin-top:10px}.cap p{font-size:14px;color:var(--mute);margin:0}
+/* tablas */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:800}
+td b{font-weight:800}
+.dur{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--cel);font-weight:800}
+/* línea de tiempo de una transición */
+.cinta{display:flex;gap:3px;margin:8px 0 4px;height:26px}
+.cinta span{border-radius:5px;font-size:11px;font-weight:800;display:grid;place-items:center;color:#0f1724;white-space:nowrap;overflow:hidden;padding:0 4px}
+.c1{background:var(--cel)}.c2{background:var(--vio)}.c3{background:var(--ok)}.c4{background:var(--mal)}.c5{background:var(--amb)}.c6{background:#7f8da6}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;margin-top:18px}
+.tj{background:var(--sup);border:1px solid var(--line);border-radius:16px;padding:18px}
+.tj p{font-size:15px}
+.chip{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--cel) 18%,transparent);color:var(--cel);margin-right:4px}
+.chip.v{background:color-mix(in srgb,var(--vio) 20%,transparent);color:var(--vio)}
+.chip.n{background:color-mix(in srgb,var(--mal) 20%,transparent);color:var(--mal)}
+ol.fases{counter-reset:f;list-style:none;padding:0;margin:18px 0 0;display:grid;gap:14px}
+ol.fases li{counter-increment:f;background:var(--sup);border:1px solid var(--line);border-radius:16px;padding:16px 18px 16px 66px;position:relative}
+ol.fases li::before{content:counter(f);position:absolute;left:18px;top:16px;width:34px;height:34px;border-radius:10px;background:var(--cel);color:#0f1724;font-weight:900;display:grid;place-items:center}
+.pregunta{border-left:4px solid var(--vio);padding:4px 0 4px 14px;margin:14px 0}
+code{font-size:14px;background:color-mix(in srgb,var(--mute) 15%,transparent);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:800}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band"><div class="in">
+<h1>Duolingo arma todo con cinco esqueletos y una cola de festejos</h1>
+<p class="lead">Grabé 18 minutos en el teléfono, en dos tandas: dos lecciones completas, un error, un logro con su premio, el camino de recompensas, el perfil, la liga, la racha y la tienda de energía. También guardé la estructura de pantalla cada 4 a 8 segundos (230 volcados con la medida de cada pieza). Lo que más importa:</p>
+<p><b>Duolingo no tiene una animación por cada cosa.</b> Tiene pocas formas de pantalla y las reusa. Cada festejo (terminaste, combo, racha, liga, disfraz, logro) es <b>la misma tarjeta a pantalla completa</b>: dibujo arriba, título, texto, uno o dos botones abajo. Se encolan una detrás de otra al final de la lección. Eso es lo que conviene copiar: una sola pieza de festejo con cola, no veinte pantallas.</p>
+<p class="mute">Saqué de este informe los nombres de otras personas, el usuario y las publicidades. Sin imágenes de Duolingo: los dibujos son esquemas propios con las medidas tomadas de la grabación.</p>
+</div></section>
+
+<nav class="nav scroll" aria-label="Secciones">
+<a href="#esqueletos">Los cinco esqueletos</a><a href="#transiciones">Transiciones medidas</a><a href="#mono">Cuándo aparece el personaje</a><a href="#progreso">Progreso, logros y premios</a><a href="#app">Cómo lo hacemos en la app</a><a href="#fases">Fases</a><a href="#decidir">Para decidir</a>
+</nav>
+
+<section class="band" id="esqueletos"><div class="in">
+<h2>Los cinco esqueletos</h2>
+<p>Medidas en un teléfono de 720 × 1640. Cada zona va en su proporción real.</p>
+<div class="tels">
+ <div class="cap"><div class="tel">
+  <div class="z a full" style="top:0;height:13%">Barra: avatar · curso · racha · moneda · energía</div>
+  <div class="z v" style="top:15%;height:7%">Unidad actual</div>
+  <div class="z g" style="top:24%;height:58%">Camino de nodos<br>el próximo late</div>
+  <div class="z a full" style="top:84.4%;height:15.6%">Zócalo: 6 íconos</div>
+ </div><h3>1 · Inicio</h3><p>Los contadores arriba son tocables y cada uno abre su hoja. Los avisos salen <i>encima</i> del camino, con el zócalo oscurecido.</p></div>
+
+ <div class="cap"><div class="tel">
+  <div class="z g" style="top:4.7%;height:7.5%">✕ · barra de progreso · energía</div>
+  <div class="z v" style="top:12.5%;height:7%">Consigna</div>
+  <div class="z a" style="top:22%;height:23%">Personaje + globo</div>
+  <div class="z g" style="top:47%;height:24%">Respuesta</div>
+  <div class="z ok full" style="top:72%;height:28%">Pie que sube:<br>¡BUEN TRABAJO! / Incorrecto<br>+ CONTINUAR</div>
+ </div><h3>2 · Ejercicio</h3><p>La respuesta no es un cartel: el pie sube desde abajo, se pinta del resultado y el mismo botón cambia de color y de texto.</p></div>
+
+ <div class="cap"><div class="tel">
+  <div class="z v" style="top:16%;height:32%">Dibujo / personaje<br>(un tercio de la pantalla)</div>
+  <div class="z a" style="top:52%;height:7.5%">Título</div>
+  <div class="z g" style="top:61%;height:6%">Texto</div>
+  <div class="z g" style="top:68%;height:6%">Fichas (opcional)</div>
+  <div class="z a" style="top:78.5%;height:6%">Botón principal</div>
+  <div class="z g" style="top:86.5%;height:6%">Secundario</div>
+ </div><h3>3 · Tarjeta de festejo</h3><p>La misma para fin de lección, combo, racha, liga, disfraz, amigos y avisos. Pasan de una a otra en cola (<code>sessionEndViewPager</code>).</p></div>
+
+ <div class="cap"><div class="tel">
+  <div class="z g" style="top:6.5%;height:4%">← · compartir</div>
+  <div class="z v" style="top:13.5%;height:40%">Insignia enorme<br>(70% del ancho)</div>
+  <div class="z g" style="top:54.5%;height:4%">Fecha</div>
+  <div class="z a" style="top:61%;height:11%">Qué hiciste</div>
+  <div class="z a" style="top:86.5%;height:6%">RECIBE TU RECOMPENSA</div>
+ </div><h3>4 · Logro / premio</h3><p>Sirve para el logro recién ganado y para mirar uno viejo. Lo bloqueado es la misma pantalla en gris, con una barra <b>4 / 10</b>.</p></div>
+
+ <div class="cap"><div class="tel">
+  <div class="z a full" style="top:0;height:27%">Banda de color con el avatar<br>(se achica al bajar)</div>
+  <div class="z g" style="top:29%;height:6%">Usuario · cifras sociales</div>
+  <div class="z v" style="top:37%;height:10%">Aviso del evento</div>
+  <div class="z g" style="top:49%;height:12%">RESUMEN 2×2</div>
+  <div class="z g" style="top:63%;height:12%">Medallas del mes</div>
+  <div class="z v" style="top:77%;height:15%">LOGROS en fila</div>
+ </div><h3>5 · Perfil</h3><p>No es una pestaña: sube como hoja sobre el inicio y se cierra con ✕. Al bajar, la banda del avatar se pliega y queda el nombre fijo arriba.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="transiciones" style="background:var(--sup)"><div class="in">
+<h2>Las transiciones, medidas cuadro a cuadro</h2>
+<p>Tiempos sacados de la grabación (30 cuadros por segundo, mirados de a 0,25 s).</p>
+
+<div class="tarjetas">
+ <div class="tj"><h3>Acierto con combo</h3>
+  <div class="cinta"><span class="c1" style="flex:2">rayo</span><span class="c3" style="flex:3">pie verde sube</span><span class="c2" style="flex:5">personaje baila</span></div>
+  <p>Un rayo celeste cae desde la barra de progreso hasta el pie (≈0,5 s), el botón destella celeste y queda verde, y el personaje del ejercicio cambia de pose. Arriba de la barra aparece <b>COMBO ×N</b>. Sin combo, el pie verde sube sin rayo.</p></div>
+ <div class="tj"><h3>Error</h3>
+  <div class="cinta"><span class="c4" style="flex:3">pie rojo sube</span><span class="c6" style="flex:4">personaje triste</span><span class="c4" style="flex:2">−1 energía</span></div>
+  <p>El pie se pinta de rojo con <b>Incorrecto</b> y la respuesta correcta; el botón pasa a <b>ENTENDIDO</b> en rojo. La energía de arriba baja recién al tocarlo (24 → 23). No hay sacudida de pantalla ni sonido largo: el castigo es chico y rápido.</p></div>
+ <div class="tj"><h3>Racha dentro de la lección</h3>
+  <div class="cinta"><span class="c2" style="flex:2">cae</span><span class="c1" style="flex:3">«¡10 seguidas!» + pose</span><span class="c2" style="flex:2">se va</span></div>
+  <p>Entre un ejercicio y el siguiente, la pantalla se vacía, la mascota <b>cae desde arriba</b>, hace fuerza con un borde eléctrico y <b>se va por abajo</b>. Dura ≈1,5 s y no pide toque.</p></div>
+ <div class="tj"><h3>Fin de la lección</h3>
+  <div class="cinta"><span class="c6" style="flex:3">cargando</span><span class="c1" style="flex:2">barrido</span><span class="c2" style="flex:2">título</span><span class="c3" style="flex:4">3 fichas, de a una</span></div>
+  <p>Tres puntos de espera (≈1,5 s), un <b>barrido diagonal celeste</b> con la mascota volando y <i>¡Terminaste la lección!</i>, un destello, y la tarjeta del combo: mascota, título y <b>tres fichas que aparecen de a una</b> con chispas (EXP, combo, tiempo), ≈0,6 s entre cada una. Recién ahí se habilita <b>RECIBIR EXP</b>.</p></div>
+ <div class="tj"><h3>Racha del día</h3>
+  <div class="cinta"><span class="c5" style="flex:2">llama + salto</span><span class="c2" style="flex:3">globo se escribe</span><span class="c5" style="flex:3">fila de 7 días</span></div>
+  <p>La llama y la mascota entran con un estallido de nubes, el globo de diálogo se escribe solo y el círculo de hoy se llena en la fila de la semana.</p></div>
+ <div class="tj"><h3>Logro → cofre</h3>
+  <div class="cinta"><span class="c2" style="flex:3">insignia</span><span class="c5" style="flex:4">cofre: tocá 3 veces</span><span class="c1" style="flex:3">estalla y suma</span></div>
+  <p>La insignia grande con <b>RECIBE TU RECOMPENSA</b>. Después entra un cofre de costado con tres puntos: cada toque lo sacude y <b>puede subir de categoría</b> (común → raro → épico, con el fondo que cambia de color), <i>¡Última oportunidad!</i>, <i>¡Pulsa para abrir!</i>, se abre, el premio cae y se apila, y el contador de la esquina sube.</p></div>
+ <div class="tj"><h3>Disfraz desbloqueado</h3>
+  <div class="cinta"><span class="c1" style="flex:2">fundido</span><span class="c2" style="flex:5">avatar con el disfraz, parpadea</span><span class="c6" style="flex:2">botón trabado</span></div>
+  <p>El avatar del usuario aparece puesto con el disfraz, parpadea y <b>cambia de cara</b>. El botón queda gris un instante para que un toque apurado no lo saltee.</p></div>
+ <div class="tj"><h3>Salir a mitad</h3>
+  <div class="cinta"><span class="c6" style="flex:2">oscurece</span><span class="c2" style="flex:4">hoja con la mascota triste</span></div>
+  <p>Una hoja desde abajo con la mascota afligida, <i>Perderás todo tu progreso</i>, <b>SIGUE APRENDIENDO</b> como botón principal y el abandono en letra roja, sin botón.</p></div>
+ <div class="tj"><h3>Abrir el perfil y cambiar de pestaña</h3>
+  <div class="cinta"><span class="c1" style="flex:3">sube la hoja</span><span class="c6" style="flex:3">banda se pliega</span></div>
+  <p>El perfil sube sobre el inicio (≈0,4 s). Las pestañas del zócalo cambian con un fundido corto, y <b>MÁS</b> abre una hoja que oscurece lo de atrás, como ya hace nuestra app.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="mono"><div class="in">
+<h2>Cuándo aparece el personaje, y cuándo no</h2>
+<p>La mascota de Duolingo aparece en <b>momentos de cambio de estado</b>, nunca para decorar una pantalla quieta. Los personajes de los ejercicios son otros: actúan la consigna (hablan, bailan si acertaste, se entristecen si no).</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Momento</th><th>Qué hace</th><th>Con nuestros monos</th></tr></thead>
+<tbody>
+<tr><td><b>Racha a mitad del juego</b></td><td>Cae, hace fuerza, se va. Sin toque.</td><td>Un mono asoma desde abajo con una mueca de festejo: sólo se mueve la cabeza, como pide la regla de las mascotas.</td></tr>
+<tr><td><b>Fin de partida</b></td><td>Entra volando con el barrido y queda sobre las fichas.</td><td>El mono del jugador, de busto, en la tarjeta de festejo.</td></tr>
+<tr><td><b>Error</b></td><td>No aparece: actúa el personaje del ejercicio.</td><td>La mueca de "uy" del mono en el pie rojo, chica. Ya existe la pose de error en la trivia.</td></tr>
+<tr><td><b>Salir a mitad</b></td><td>Triste en la hoja.</td><td>Mueca triste en la hoja de "¿Seguro que salís?".</td></tr>
+<tr><td><b>Racha y liga</b></td><td>Con la llama o el trofeo, hablando en un globo.</td><td>El mono con un globo que se escribe solo.</td></tr>
+<tr><td><b>Disfraz nuevo</b></td><td>No es la mascota: es el avatar del usuario puesto con el premio, parpadeando.</td><td>El avatar del pase con la skin nueva, con sus muecas.</td></tr>
+<tr><td><b>GPS</b></td><td>No aplica.</td><td><b>Nunca.</b> Nada de esto entra a la pantalla del viaje.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="progreso" style="background:var(--sup)"><div class="in">
+<h2>Progreso, metas, logros y premios: cómo los ordena</h2>
+<div class="tarjetas">
+ <div class="tj"><h3>Tres relojes distintos</h3><p>La <b>EXP</b> se gana en cada lección y alimenta la liga semanal. La <b>racha</b> es por día. Las <b>metas</b> del día y del mes llevan su temporizador (<i>2 DÍAS</i>, <i>27 DÍAS</i>). Nunca se mezclan en una misma barra.</p></div>
+ <div class="tj"><h3>Logros con escalones</h3><p>Cada logro tiene niveles (el número en la insignia). Ganado es a color con <b>NUEVO</b>, bloqueado es silueta gris con barra <b>4 / 10</b>. Se cobra a mano: el logro queda esperando hasta tocar RECIBIR, y eso crea una visita.</p></div>
+ <div class="tj"><h3>Colecciones y camino de premios</h3><p>Un <b>camino vertical por días</b> (día 1 disfraz, día 2 moneda, día 3 otro disfraz, día 4 cofre) y un <b>rompecabezas de 3 × 3</b> que se completa jugando y da un disfraz raro. Lo que viene se ve en silueta.</p></div>
+ <div class="tj"><h3>El final es una cola</h3><p>Después de una lección encadenó: combo → evento → disfraz → recordatorio → año → widget, o combo → racha → liga → amigos. Cada tarjeta se cierra con un botón y la siguiente entra igual.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="app"><div class="in">
+<h2>Cómo lo hacemos en la app</h2>
+<p>La propuesta: <b>cuatro piezas compartidas</b> en <code>wwwroot/js/escenas/</code>, usadas por todo lo que no es el GPS. Cada pantalla nueva o vieja las pide, no inventa su propia animación. Todas respetan <code>prefers-reduced-motion</code> (quedan quietas y en el estado final) y ninguna se monta durante un viaje.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Pieza</th><th>Qué es</th><th>Dónde se usa</th></tr></thead>
+<tbody>
+<tr><td><b>Cola de festejos</b></td><td><code>festejar([tarjetas])</code>: la tarjeta a pantalla completa del esqueleto 3, con entrada y salida, fichas que cuentan de a una, botón trabado un instante y la siguiente en cola.</td><td>Fin de viaje (ya existe: se pasa a la cola), fin de la Trivia, de ¿DÓNDE ESTOY?, de un duelo, subir de nivel, entrar a la liga, el premio de la semana, skin nueva.</td></tr>
+<tr><td><b>Pie de respuesta</b></td><td>El pie que sube con verde, rojo o ámbar (tiempo), el botón que cambia y el rayo del combo.</td><td>Trivia y duelos (hoy la trivia ya tiene pie: se le cambia la piel y la entrada). ¿DÓNDE ESTOY? al confirmar el pin.</td></tr>
+<tr><td><b>Aparición del mono</b></td><td><code>asomar(mono, mueca)</code>: entra, hace la mueca y se va, sin toque. Con los bustos aprobados y su motor de muecas.</td><td>Racha de aciertos a mitad de la trivia, el pie de error (chico), la hoja de salir.</td></tr>
+<tr><td><b>Revelar un premio</b></td><td>El esqueleto 4: insignia o skin grande, fecha, qué hiciste, <b>RECIBIR</b>, y el número que sube en el lugar donde vive (la EXP en el perfil, la skin en el avatar).</td><td>Logros, metas de la trivia, escalones de kilómetros, premio de la liga.</td></tr>
+</tbody></table></div>
+
+<h3 style="margin-top:22px">Lo que ya tenemos y se acomoda</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>De Duolingo</th><th>Nuestro equivalente</th><th>Cambio</th></tr></thead>
+<tbody>
+<tr><td>Lección</td><td>Partida de Trivia, foto de ¿DÓNDE ESTOY?, duelo; y el viaje terminado</td><td>Todas terminan en la cola de festejos.</td></tr>
+<tr><td>Energía</td><td>Las ruedas de la trivia (el pinchazo)</td><td>El pinchazo pasa al pie rojo: la rueda se desinfla al tocar ENTENDIDO, no antes.</td></tr>
+<tr><td>Combo</td><td>Aciertos seguidos en la trivia</td><td>Nuevo: el rótulo COMBO ×N sobre la barra y el rayo al pie.</td></tr>
+<tr><td>Nivel / EXP</td><td>Nivel por kilómetros; EXP de la trivia aparte</td><td>Sin cambios de reglas: sólo cómo se muestran al sumar.</td></tr>
+<tr><td>Logros con escalones</td><td><code>logros.js</code>, 10 escalones por pista</td><td>Ganado sin cobrar con <b>NUEVO</b>, la pantalla de detalle y RECIBIR.</td></tr>
+<tr><td>Disfraces</td><td>Skins que desbloquean las metas</td><td>La tarjeta del avatar puesto, con <b>EQUIPAR AHORA</b>.</td></tr>
+<tr><td>Liga</td><td>La liga semanal de 15 por juego</td><td>La bienvenida y el cierre como tarjetas de la cola.</td></tr>
+<tr><td>Perfil que sube</td><td>Perfil desde el zócalo</td><td>La banda del avatar que se pliega al bajar.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="fases" style="background:var(--sup)"><div class="in">
+<h2>En qué orden</h2>
+<p>Cada fase se entrega sola y se prueba en el teléfono. Antes de cada una, un boceto en <code>docs/diseno/</code> para aprobar, como con el perfil arcade.</p>
+<ol class="fases">
+ <li><h3>La cola de festejos</h3><p>La pieza base, estrenada en el fin de la Trivia y el fin de viaje. Es la que más se ve y la que ordena el resto.</p><span class="chip">festejar()</span><span class="chip v">fin de partida</span><span class="chip v">fin de viaje</span></li>
+ <li><h3>El pie de respuesta y el combo</h3><p>Acierto, error y tiempo en la Trivia y en los duelos, con el rayo del combo y la rueda que se pincha al tocar ENTENDIDO.</p><span class="chip">pie</span><span class="chip n">error</span></li>
+ <li><h3>Los monos en escena</h3><p>Llevar los bustos aprobados y su motor de muecas a la web, y <code>asomar()</code> en los cuatro momentos de arriba. Fuera del GPS siempre.</p><span class="chip">asomar()</span><span class="chip v">muecas</span></li>
+ <li><h3>Logros, metas y skins para cobrar</h3><p>El detalle del logro, RECIBIR, el NUEVO, el desbloqueo de la skin con EQUIPAR AHORA y el número que sube en el perfil.</p><span class="chip">revelar()</span></li>
+</ol>
+</div></section>
+
+<section class="band" id="decidir"><div class="in">
+<h2>Para decidir antes de arrancar</h2>
+<div class="pregunta"><h3>¿Cofre para tocar, o no?</h3><p>El toque que sube de categoría es lo más adictivo que se grabó, pero los cofres quedaron congelados (09/09/2026) y no hay moneda. Se podría hacer sin moneda: el cofre de un logro sube de <i>común</i> a <i>raro</i> y lo que cambia es la skin que da. Mi propuesta es dejarlo afuera de estas fases.</p></div>
+<div class="pregunta"><h3>¿Racha por día?</h3><p>Duolingo vive de la racha. Para un camionero podría ser "días con un viaje o una partida". Hoy no existe y cambia reglas, no sólo pantallas: iría aparte.</p></div>
+<div class="pregunta"><h3>¿Por qué fase empezamos?</h3><p>Recomiendo la 1: con la cola andando, todo lo demás se enchufa ahí.</p></div>
+<p class="mute">No se vio en la grabación: el editor de avatar y la subida de nivel. Si los querés, conviene una tercera grabación entrando al editor y cambiando un par de piezas.</p>
+</div></section>
+
+</body>
+</html>

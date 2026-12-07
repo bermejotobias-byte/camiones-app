@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zócalo con anillo de neón</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Manrope:wght@500;700&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: prototipo de interacción, sobrio
+   IDEA: barra recta; la elegida sube a una bola que asoma un poco, con un cometa de neón girando a su alrededor
+   PICTURE: el teléfono con el Perfil v4 y la barra abajo
+   COLOUR and TYPE: un color por pestaña, a pleno; el neón con el centro encandilante y poco resplandor; Manrope o DM Sans
+   LAYOUT: teléfono a la izquierda, letras y paleta a la derecha; apilado en el teléfono */
+:root{color-scheme:dark;--bg:#07070b;--ink:#f2f3f7;--suave:#9aa0b4;--letra:Manrope;--barra:#0f0f16}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+.pagina{max-width:1000px;margin:0 auto;padding:28px max(5vw,16px) 48px;display:grid;grid-template-columns:390px minmax(0,1fr);gap:48px;align-items:start}
+h1{font-size:32px;line-height:1.05;margin:0 0 8px;font-weight:800}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--suave);margin:24px 0 10px;font-weight:600}
+p{margin:0 0 16px;color:var(--suave);max-width:60ch}
+.tel{position:relative;width:390px;max-width:100%;height:780px;border-radius:34px;overflow:hidden;border:1px solid #1d1e28;box-shadow:0 30px 70px rgba(0,0,0,.6);background:#0b0b10}
+.contenido{position:absolute;inset:0 0 50px;overflow-y:auto;scrollbar-width:none}
+.contenido::-webkit-scrollbar{display:none}
+.recorte{height:1224px;overflow:hidden}
+.recorte img{display:block;width:100%}
+
+/* 56 de alto: 6 que asoma la bola y 50 de barra recta */
+.zocalo{position:absolute;left:0;right:0;bottom:0;height:56px;z-index:2}
+.zocalo svg.fondo{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bola{position:absolute;top:0;left:0;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:var(--barra);display:grid;place-items:center}
+.bola .dibujo{line-height:0;animation:aparece .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes aparece{from{transform:scale(.5);opacity:0}}
+/* Un solo resplandor, parejo, para todo el anillo */
+.anillo{position:absolute;inset:0;pointer-events:none;
+  filter:drop-shadow(0 0 1.5px var(--c)) drop-shadow(0 0 3px color-mix(in srgb,var(--c) 70%,transparent))}
+/* Un cometa que gira sin parar: la punta blanca adelante y la cola que se va apagando
+   antes de cerrar la vuelta. La cola es un degradé cónico continuo, sin escalones */
+.pulso{position:absolute;inset:0;animation:gira 2.6s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.cola{position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 18%,color-mix(in srgb,var(--c) 18%,transparent) 40%,
+    color-mix(in srgb,var(--c) 60%,transparent) 66%,var(--c) 86%,color-mix(in srgb,var(--c) 45%,#fff) 96%,#fff 99.6%,transparent 99.6%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 2px),#000 calc(100% - .6px),transparent 100%);
+          mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 2px),#000 calc(100% - .6px),transparent 100%)}
+/* La punta: un punto blanco encandilante sobre la línea, arriba, que gira con la cola */
+.punta{position:absolute;left:50%;top:1.6px;width:3.4px;height:3.4px;margin:-1.7px 0 0 -1.7px;border-radius:50%;background:#fff;
+  box-shadow:0 0 2px #fff,0 0 4px var(--c)}
+
+.items{position:absolute;left:0;right:0;top:6px;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.item{border:0;background:none;padding:0;cursor:pointer;color:inherit;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.item:focus-visible{outline:none}
+.item:focus-visible .ico{outline:2px solid rgba(255,255,255,.5);outline-offset:4px;border-radius:6px}
+.ico{line-height:0;transition:opacity .2s,transform .3s cubic-bezier(.3,1.4,.5,1)}
+.item[aria-current=page] .ico{opacity:0;transform:translateY(-10px) scale(.6)}
+.item:active .ico{transform:scale(.88)}
+.paleta{display:grid;gap:8px}
+.fila{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:center;padding:9px 14px;border-radius:14px;background:#11121a;border:1px solid #1d1e28;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.fila b{font-weight:700}
+.fila code{font:500 13px ui-monospace,monospace;color:var(--suave)}
+.fila .ico-p{line-height:0}
+@media(max-width:860px){.pagina{grid-template-columns:minmax(0,1fr)}.tel{margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.pulso{animation:none}.ico,.bola .dibujo{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <div class="tel">
+    <div class="contenido"><div class="recorte"><img src="perfil.png" alt="Perfil v4"></div></div>
+    <nav class="zocalo" id="zocalo" aria-label="Secciones">
+      <svg class="fondo" viewBox="0 0 390 56" preserveAspectRatio="none" aria-hidden="true">
+        <path id="barra" fill="#0f0f16"/><path id="filo" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+      </svg>
+      <div class="bola" id="bola"><span class="dibujo" id="dibujo"></span></div>
+      <div class="items" id="items"></div>
+    </nav>
+  </div>
+  <div>
+    <h1>Zócalo con anillo de neón</h1>
+    <p>La barra es recta y va a todo el ancho. Al elegir una pestaña, su dibujo sube a una bola que asoma 6 px por encima. La bola viaja hasta la pestaña nueva y la barra se le abre por debajo. Alrededor gira sin parar un cometa de neón en el color de la pestaña. Lleva la punta blanca adelante, y la cola se va apagando antes de cerrar la vuelta. Da una vuelta cada 2,6 segundos. Sin nombres, la barra mide 50 px.</p>
+    <h2>Pestañas</h2>
+    <div class="paleta" id="paleta"></div>
+  </div>
+</div>
+<script>
+{
+  const SECCIONES = [
+    {id:'gps',    nombre:'GPS',    c:'#00D4F0', s:'#007f94'},
+    {id:'juegos', nombre:'Juegos', c:'#B57BFF', s:'#7444c9'},
+    {id:'perfil', nombre:'Perfil', c:'#FF8A2A', s:'#b4520c'},
+    {id:'chat',   nombre:'Chat',   c:'#FF5FAE', s:'#a82a6a'},
+    {id:'mas',    nombre:'Más',    c:'#FFD93D', s:'#a88400'}
+  ];
+  const DIBUJO = {
+    gps:   (c,s)=>`<g transform="translate(0 -1)"><path d="M16 5 L26 27 L16 22 L6 27 Z" fill="${s}" transform="translate(0 2)"/><path d="M16 5 L26 27 L16 22 L6 27 Z" fill="${c}"/><path d="M16 5 L26 27 L16 22 Z" fill="#fff" opacity=".28"/></g>`,
+    juegos:(c,s)=>{const d='M9 10h14a6 6 0 0 1 6 6l-1 7a3.5 3.5 0 0 1-6 2l-2-3h-8l-2 3a3.5 3.5 0 0 1-6-2l-1-7a6 6 0 0 1 6-6z';return `<g transform="translate(0 -2)"><path d="${d}" fill="${s}" transform="translate(0 2)"/><path d="${d}" fill="${c}"/><path d="M10.5 14v6M7.5 17h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="22" cy="15.5" r="1.6" fill="#fff"/><circle cx="25" cy="18.5" r="1.6" fill="#fff"/></g>`},
+    perfil:(c,s)=>{const f=col=>`<circle fill="${col}" cx="16" cy="10" r="6"/><path fill="${col}" d="M5 27c0-6 5-9 11-9s11 3 11 9z"/>`;return `<g transform="translate(0 -1)"><g transform="translate(0 2)">${f(s)}</g>${f(c)}</g>`},
+    chat:  (c,s)=>{const d='M28 15a10 10 0 0 1-10 10H6l3-4a10 10 0 1 1 19-6z';return `<g transform="translate(-1 0)"><path d="${d}" fill="${s}" transform="translate(0 2)"/><path d="${d}" fill="${c}"/><circle cx="12" cy="15" r="1.7" fill="#fff"/><circle cx="17.5" cy="15" r="1.7" fill="#fff"/><circle cx="23" cy="15" r="1.7" fill="#fff"/></g>`},
+    mas:   (c,s)=>`<g transform="translate(0 -1)"><circle cx="16" cy="18" r="12" fill="${s}"/><circle cx="16" cy="16" r="12" fill="${c}"/><circle cx="10" cy="16" r="2.1" fill="#3a2f00"/><circle cx="16" cy="16" r="2.1" fill="#3a2f00"/><circle cx="22" cy="16" r="2.1" fill="#3a2f00"/></g>`
+  };
+  const icono = (s, t=22) => `<svg viewBox="0 0 32 32" width="${t}" height="${t}" aria-hidden="true">${DIBUJO[s.id](s.c,s.s)}</svg>`;
+  const ANILLO = `<span class="anillo" aria-hidden="true"><span class="pulso"><span class="cola"></span><span class="punta"></span></span></span>`;
+
+  const zocalo = document.getElementById('zocalo'), items = document.getElementById('items'), bola = document.getElementById('bola');
+  const barra = document.getElementById('barra'), filo = document.getElementById('filo');
+  items.innerHTML = SECCIONES.map((s,i)=>`<button class="item" data-i="${i}" aria-label="${s.nombre}"><span class="ico">${icono(s, 24)}</span></button>`).join('');
+  document.getElementById('paleta').innerHTML = SECCIONES.map((s,i)=>`<button class="fila" data-i="${i}"><span class="ico-p">${icono(s,30)}</span><b style="color:${s.c}">${s.nombre}</b><code>${s.c}</code></button>`).join('');
+
+  // Caja de 390 × 56. La barra empieza en Y; la bola (diámetro 38) va de 0 a 38, y la barra se abre debajo con 4 de aire.
+  const W = 390, H = 56, Y = 6, ANCHO = 33, HONDO = 42;
+  const hueco = cx => `L${cx-ANCHO},${Y} C${cx-ANCHO+13},${Y} ${cx-24},${HONDO} ${cx},${HONDO} C${cx+24},${HONDO} ${cx+ANCHO-13},${Y} ${cx+ANCHO},${Y}`;
+  const pintar = () => {
+    barra.setAttribute('d', `M0,${Y} ${hueco(x)} L${W},${Y} L${W},${H} L0,${H} Z`);
+    filo.setAttribute('d', `M0,${Y} ${hueco(x)} L${W},${Y}`);
+    bola.style.left = (x * zocalo.clientWidth / W) + 'px';
+  };
+  const centro = i => (W/5)*(i+0.5);
+  // El viaje de la bola: tiempo fijo con entrada y salida suaves; más lejos, un poco más de tiempo
+  let x = centro(2), desde = x, destino = x, t0 = 0, dur = 0, activo = -1, anim = null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const suave = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+  const paso = ahora => {
+    const t = Math.min(1, (ahora - t0) / dur);
+    x = desde + (destino - desde) * suave(t); pintar();
+    anim = t < 1 ? requestAnimationFrame(paso) : null;
+  };
+  const elegir = i => {
+    if (i === activo) return;
+    activo = i; desde = x; destino = centro(i);
+    dur = 420 + 90 * Math.abs(destino - desde) / (W/5); t0 = performance.now();
+    const s = SECCIONES[i];
+    bola.style.setProperty('--c', s.c);
+    bola.innerHTML = `<span class="dibujo">${icono(s)}</span>${ANILLO}`;
+    items.querySelectorAll('.item').forEach((b,j)=>{ if (j===i) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+    if (reduce) { x = destino; pintar(); return; }
+    if (!anim) anim = requestAnimationFrame(paso);
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('.item,.fila'); if (b) elegir(+b.dataset.i); });
+  document.addEventListener('keydown', e => { if (e.key==='ArrowRight') elegir(Math.min(4,activo+1)); if (e.key==='ArrowLeft') elegir(Math.max(0,activo-1)); });
+  new ResizeObserver(pintar).observe(zocalo);
+  elegir(2); x = destino; pintar();
+}
+</script>
+</body>
+</html>
