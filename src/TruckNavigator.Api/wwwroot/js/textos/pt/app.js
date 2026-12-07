@@ -68,6 +68,8 @@ export default {
   'Hablar con otros camioneros': 'Falar com outros caminhoneiros',
   'Idioma, bloqueados y de dónde salen los datos': 'Idioma, bloqueados e de onde vêm os dados',
   'Para que tus kilómetros sumen y puedas reportar': 'Para seus quilômetros contarem e você poder criar alertas',
+  'Iniciar sesión': 'Entrar',
+  'Entrá con tu cuenta y recuperá tus viajes': 'Entre com sua conta e recupere suas viagens',
   'Navegación principal': 'Navegação principal',
   '{acceso}, {n} sin leer': '{acceso}, {n} não lidas',
 
