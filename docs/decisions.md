@@ -4830,3 +4830,83 @@ demás de AD-53 (siempre visible, la más ancha, debajo de la ruta) sigue.
 
 Lo que no se midió todavía: cuántos nombres de la Red entran a zoom 10 y 12 en el teléfono, y el resplandor de día al
 sol.
+
+## AD-67 · El mapa en 3D: los lugares como gotas, los gálibos y radares como globos, y el camión de verdad
+
+**14/11/2026.** Pedido del usuario después de los bocetos de `docs/diseno/prototipo-mapa-3d/`: el camión del viaje
+*"detallado"*, los lugares como un pin *"en forma de gota, no un círculo"*, y los gálibos y radares *"no como pin pero sí
+un globo proyectado de aviso con la señalización dentro"*. Holograma que nace del piso, vidrioso, sin neón proyectado en
+el piso (sólo un halo chico) y que casi no se inclina. Alcance elegido: viaje y reposo.
+
+- **Una capa `custom` de MapLibre con three.js** (`mapa/holograma.js`, id `holograma`, `renderingMode: '3d'`), que
+  comparte el contexto WebGL del mapa: nada de un segundo lienzo. three@0.169.0 vive en `wwwroot/vendor/three/` (MIT, 690
+  KB), como `qrcode-generator`: la app no tiene paso de compilación (AD-21) y el APK no puede depender de un CDN.
+- **Lo que decide es puro y tiene test** (`mapa/holograma-reglas.js`): el color de cada lugar, qué gálibo se proyecta,
+  el tamaño mínimo en pantalla, cuánto se inclina y cuáles se ven sin pisarse.
+- **Los colores**: talleres turquesa `#19d3ff`, gomerías magenta `#ff2bd6`, estaciones naranja `#ff6a2b`, comer aguamarina
+  `#14ffd2`, **auxilio violeta `#b45cff`** (dejó el rojo para que el rojo sea sólo *"tu camión no pasa"*, AD-38) y
+  **playas `#5c7cff`** (salió del lila, que con el auxilio violeta no se distinguía). Ningún lugar es rojo ni verde: lo
+  fija un test. El anillo de la cara conserva el sello de AD-46 (verificado, comunidad, sin valorar).
+- **Sólo se proyecta el gálibo que importa**: rojo si tu camión no pasa, ámbar si pasa con menos de 0,30 m
+  (`MARGEN_JUSTO`, el mismo de la chapa plana); con aire no se proyecta. El Paseo del Bajo era una pared de carteles.
+  Sin camión elegido no se proyecta ninguno. El radar es un globo ámbar.
+- **Lejos no es igual que cerca.** Desde zoom 13; a zoom menor que 16,5 y con ruta, sólo los lugares a 220 m de la ruta y
+  los globos a 60. Nunca más de 12 a la vez, nada encima del camión, el lugar de la ficha abierta siempre, y en el resto
+  gana la prioridad y después la cercanía. Todo mide al menos 72 px en pantalla (el camión) o su tamaño mínimo.
+- **El plano es el respaldo, no un hueco.** Las chapas de gálibo y radar y los pines de lugares se esconden **recién**
+  cuando la capa 3D quedó agregada; si three.js o WebGL fallan, el mapa queda como estaba y el chevron sigue siendo el
+  camión. El cuadro de la hoja de capas manda sobre los globos.
+- **Tocar** pasa por `tocarHolograma`, que proyecta cada holograma con la matriz del último cuadro y devuelve lo mismo
+  que la capa plana (`lugar-pin`, `altura-senal`, `radar-punto`): `navigate.js` no cambió.
+- **25 cuadros por segundo** mientras algo se anima, nada de animación con `prefers-reduced-motion`, y las mallas se
+  arman sólo para lo visible y se liberan al desaparecer.
+
+- **Enmienda del mismo día, después del teléfono**: los hologramas se ven desde el **zoom 11** (eran 13, pedido del
+  usuario), y de los 12 a la vez **4 quedan para los lugares** cuando hay a la vista: si no, de lejos los gálibos rojos
+  se llevaban todo. Y **nada del mapa espera `idle`** (`mapa/estilo-listo.js`): desde el destello de AD-66 ese evento no
+  llega, y los lugares prendidos no aparecían al abrir la app hasta tocar una categoría.
+- **Lo que no llega a holograma queda como destello**, a cualquier zoom (pedido del usuario: mirando toda la Ciudad
+  tiene que verse que los lugares prendidos están ahí). Un punto de luz de su color que late, de 10 px de lejos a 18 desde
+  el zoom 15 (`tamanoDeSena`), hasta 600, todos en un solo `THREE.Points`. Respeta la hoja de capas como el holograma.
+
+Lo que no se midió: el teléfono (cuadros por segundo con la Red y el destello, el peso en el APK, la batería en un viaje
+largo) y el día al sol.
+
+- **Enmienda del 15/11/2026: los íconos y las caras** (bocetos en `docs/diseno/prototipo-iconos/`, aprobados por el
+  usuario uno por uno). Los íconos de los lugares y de la hoja de capas dejan el trazo propio por **glifos rellenos de
+  paquetes con licencia libre**: Phosphor (MIT) para gomería, taller, playa, gálibo, paso a nivel, radar, zona y reportes,
+  y Material Design Icons (Pictogrammers, Apache 2.0) para la estación, comer y el auxilio, que en Phosphor no había. Viven
+  en `GLIFOS` de `piezas.js` con su caja (256 o 24) y se llevan a la de 24 con una escala; los SVG y las licencias están en
+  `docs/diseno/prototipo-iconos/paquetes/`. Los reportes del GPS siguen con el trazo del lienzo del 08/11.
+  La **cara de la gota** es el disco blanco con el anillo del sello, un aro fino del color del lugar y el glifo grande en
+  su color pleno con un contorno oscuro de 10 px; **la P de la playa va sin contorno** (pedido del usuario: la ensuciaba).
+  La **cara del gálibo deja la señal de altura máxima**: una placa de vidrio oscuro, una flecha fina, la medida con dos
+  decimales en Inter 700 y METROS chico debajo, más grande en el globo (2,08 × 1,82 contra 1,86 × 1,62). Se probaron un
+  contorno grueso (*"grotesco"*), la señal oscura y siete fuentes; quedó Inter, que ya está en la app.
+- **Enmienda del 15/11/2026: los gálibos que pasás y la estela** (pedido del usuario, probado en el navegador). Cada
+  gálibo tiene su color: **rojo** no pasás, **verde** pasás, **ámbar** (`#ff8a00`, naranja de verdad) pasás con
+  menos de **15 cm** de aire (`MARGEN_JUSTO`, que antes era 0,30) y el radar sigue **amarillo**: con el ámbar y el
+  radar del mismo tono, *pasás justo* se leía como *cámara*. Lo que pasás ahora se proyecta, en verde y con la menor
+  prioridad. Para que una serie de puentes no sea una pared de globos, los gálibos a menos de 150 m en cadena forman
+  una **serie** (`seriesDeGalibos`): de los verdes sólo las dos puntas llevan globo; rojos y ámbar, siempre. Y cada
+  serie, de cualquier color, se une con **la estela**: un flujo de energía por la calle (`trazosDeSeries`, el árbol
+  más corto, cada tramo del color de su punta peor). Son tres **hebras** que ondulan, se trenzan y tiemblan
+  (`mapa/estela.js`), calculadas una vez por camión, sobre el resplandor y el halo de la versión anterior; sólo se
+  anima una chispa que corre por ellas y el núcleo que respira, dos cambios de pintura por latido del destello de la
+  Red. **La chispa usa 28 patrones fijos**: con el corrimiento sacado del reloj cada latido era un `line-dasharray`
+  nuevo, el atlas de guiones de MapLibre se llenaba en segundos y cada cuadro tiraba `Cannot read properties of null
+  (reading 'width')` (los globos titilaban). Los **destellos** de lejos pasaron de un degradé difuso a un núcleo chico
+  y un aro fino de vidrio, y se dibujan **antes** que los globos y las gotas: los tapan y no los manchan. La estela va
+  también sin 3D, con las chapas planas, que toman los mismos colores; sin camión elegido la chapa queda gris.
+
+**Enmienda del 15/11/2026 (tercera): la ruta del viaje es una cinta turquesa.** La ruta celeste con canto blanco se
+confundía con la Red, que es azul neón, y las dos son lo más importante del mapa: una es el camino a seguir y la otra
+dice qué arterias permitidas hay cerca. La ruta pasó a la familia del turquesa de Google (`--gps-ruta` `#19e6d4` de
+noche, `#12c2b2` de día; matiz entre 165° y 185°, el de la Red anda por 202°) y la arma `mapa/cinta.js`: un brillo
+suave, un **contorno negro finito** (0,9 px por lado, opaco, que la corta de la Red donde se cruzan), la turquesa con
+el ancho de siempre, un **relieve sin blanco** (una luz de turquesa clara a un lado y una sombra oscura al otro, con
+`line-offset`, que en la ruta sirve porque es una sola línea en el sentido del viaje) y **chevrones blancos** con un
+filo oscuro, como imagen de lienzo apoyada en el piso. La Red se apila debajo del brillo (`anclaDeLaRed`). Se
+eligió entre cuatro bocetos sobre el cruce de Dorrego y Bullrich (`docs/diseno/prototipo-iconos/ruta-viaje-boceto*.png`):
+la cinta plana de Google, la de energía con el centro blanco y la misma con la Red apagada durante el viaje
+quedaron afuera; la Red no se toca.

@@ -248,6 +248,26 @@ export function instalarLugares(map) {
     },
     paint: { 'text-color': '#ffffff' }
   });
+
+  aplicarPinesPlanos(map);
+}
+
+/**
+ * Con el mapa en 3D (AD-67) los lugares son gotas holograficas y los pines
+ * planos se esconden; si el 3D no anda, vuelven. Se recuerda para reaplicarlo
+ * cuando un estilo nuevo reinstala las capas.
+ */
+let pinesEnHolograma = false;
+
+export function ocultarPinesPlanos(map, si) {
+  pinesEnHolograma = Boolean(si);
+  aplicarPinesPlanos(map);
+}
+
+function aplicarPinesPlanos(map) {
+  for (const id of [CAPA_LUGARES, CAPA_CONTADOR]) {
+    if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', pinesEnHolograma ? 'none' : 'visible');
+  }
 }
 
 /** Pone estos lugares en el mapa (o ninguno), con el de la ficha abierta destacado si hay. */

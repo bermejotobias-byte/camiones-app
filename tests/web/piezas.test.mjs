@@ -13,6 +13,8 @@ import {
   iconoDeManiobra,
   CALCOMANIAS,
   TRAZOS,
+  GLIFOS,
+  COLOR_DEL_GLIFO,
   calcomania,
   dibujoDelPin,
   partesDelTrazo,
@@ -68,18 +70,30 @@ test('una calcomanía que no existe no dibuja nada, sin romper', () => {
    Los íconos de trazo del GPS sobrio (lienzo del 08/11/2026)
 --------------------------------------------------------------------------- */
 
-const SENALES_Y_LUGARES = ['gomeria', 'taller', 'estacion', 'comer', 'auxilio', 'playa', 'galibo', 'galiboOk', 'paso',
-  'radar', 'zona', 'casa', 'deposito', 'comunidad', 'accidente', 'transito', 'control', 'policia', 'camaraComunidad',
+// Los lugares y las capas son glifos rellenos de Phosphor y de Material Design Icons (15/11/2026);
+// los reportes y lo demás del GPS siguen con el trazo fino del lienzo del 08/11/2026.
+const LUGARES_Y_CAPAS = ['gomeria', 'taller', 'estacion', 'comer', 'auxilio', 'playa', 'galiboOk', 'paso', 'radar', 'zona', 'reporte'];
+const CON_TRAZO = ['galibo', 'casa', 'deposito', 'comunidad', 'accidente', 'transito', 'control', 'policia', 'camaraComunidad',
   'obra', 'bache', 'peligro', 'calleCerrada', 'galiboReporte'];
 
-test('los lugares, las señales del mapa y los reportes se dibujan con el trazo fino, en su caja de 24', () => {
-  for (const nombre of SENALES_Y_LUGARES) {
-    assert.ok(TRAZOS[nombre], `falta el trazo ${nombre}`);
+test('los lugares y las capas son glifos rellenos, cada uno con su color, llevados a la caja de 24', () => {
+  assert.deepEqual(Object.keys(GLIFOS).sort(), [...LUGARES_Y_CAPAS].sort());
+  for (const nombre of LUGARES_Y_CAPAS) {
+    const { caja, d } = GLIFOS[nombre];
+    assert.ok(caja === 256 || caja === 24, `${nombre}: Phosphor es de 256 y MDI de 24`);
+    assert.ok(d.length > 20, nombre);
+    assert.match(COLOR_DEL_GLIFO[nombre], /^#[0-9a-f]{6}$/i, nombre);
+    assert.ok(TRAZOS[nombre].includes(`transform="scale(${24 / caja})"`), nombre);
     assert.ok(calcomania(nombre, 20).startsWith('<svg viewBox="0 0 24 24" width="20" height="20"'), nombre);
-    // Trazo de 1,75 y el relleno suave: el ícono del lienzo, no la calcomanía de antes.
+  }
+  // Los tres de Material Design Icons que eligió el usuario; los demás son de Phosphor.
+  for (const nombre of ['estacion', 'comer', 'auxilio']) assert.equal(GLIFOS[nombre].caja, 24, nombre);
+});
+
+test('los reportes y lo demás del GPS siguen con el trazo fino, en su caja de 24', () => {
+  for (const nombre of CON_TRAZO) {
+    assert.ok(TRAZOS[nombre], `falta el trazo ${nombre}`);
     assert.match(TRAZOS[nombre], /stroke-width="1.75"/, nombre);
-    // Los cubiertos son sólo líneas en el lienzo: no tienen superficie que rellenar.
-    if (nombre !== 'comer') assert.match(TRAZOS[nombre], /fill-opacity=".22"/, nombre);
   }
 });
 
@@ -94,18 +108,22 @@ test('el pin pide el trazo en su caja de 24, o la calcomanía en la de 32', () =
   assert.deepEqual(dibujoDelPin('inexistente'), { inner: '', caja: 32 });
 });
 
-test('las partes del trazo, para dibujarlo en un lienzo: el color, el relleno y cada línea', () => {
+test('las partes de un glifo, para dibujarlo en un lienzo: el color, la figura y su escala', () => {
   const p = partesDelTrazo('gomeria');
-  assert.equal(p.color, '#a79bff');
-  assert.equal(p.relleno, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z');
-  assert.equal(p.lineas.length, 6);
-  assert.equal(p.lineas[0], p.relleno);
+  assert.equal(p.color, COLOR_DEL_GLIFO.gomeria);
+  assert.equal(p.glifo, GLIFOS.gomeria.d);
+  assert.equal(p.escala, 24 / 256);
+  assert.equal(partesDelTrazo('estacion').escala, 1);
+  assert.deepEqual(p.lineas, []);
   assert.equal(partesDelTrazo('inexistente'), null);
-  for (const nombre of ['paso', 'radar', 'zona', 'galiboOk']) {
-    const q = partesDelTrazo(nombre);
-    assert.match(q.color, /^#[0-9a-f]{6}$/i, nombre);
-    assert.ok(q.lineas.length > 0, nombre);
-  }
+});
+
+test('las partes de un trazo de línea: el color, el relleno y cada línea', () => {
+  const q = partesDelTrazo('galiboReporte');
+  assert.match(q.color, /^#[0-9a-f]{6}$/i);
+  assert.ok(q.relleno);
+  assert.ok(q.lineas.length > 0);
+  assert.equal(q.glifo, undefined);
 });
 
 /* ---------------------------------------------------------------------------

@@ -20,7 +20,7 @@ export const CAPAS_DEL_CAMION = [
   { id: 'paso', calcomania: 'paso', nombre: 'Pasos a nivel', nota: 'sólo en viaje' },
   { id: 'radar', calcomania: 'radar', nombre: 'Radares' },
   { id: 'zona', calcomania: 'zona', nombre: 'Zonas peligrosas', nota: 'comunidad' },
-  { id: 'reporte', calcomania: 'peligro', nombre: 'Reportes', nota: 'comunidad' }
+  { id: 'reporte', calcomania: 'reporte', nombre: 'Reportes', nota: 'comunidad' }
 ];
 
 /**

@@ -9,10 +9,13 @@
  * Todo lo que sabe de MapLibre vive en map.js; esto es lo que sabe de camiones.
  */
 
-import { lineasDeLaRed, nombreDeLaRed, anclaDeLaRed, nombresDeLaRed, colorDelBrillo, destello, unirTramos } from './mapa/red.js';
+import { lineasDeLaRed, nombreDeLaRed, anclaDeLaRed, nombresDeLaRed, colorDelBrillo, destello, unirTramos, mezclar } from './mapa/red.js';
 import { filtroCallesNombre } from './mapa/estilo-mapa.js';
 import { unirCapas } from './mapa/provincias.js';
 import { partesDelTrazo } from './mapa/piezas.js';
+import { estiloCargado } from './mapa/estilo-listo.js';
+import { MARGEN_JUSTO, COLOR_DE_AVISO, globoDeGalibo, trazosDeSeries } from './mapa/holograma-reglas.js';
+import { dashDeLaChispa, hebras, respiro } from './mapa/estela.js';
 
 const SOURCES = {
   red: 'data/red-transito-pesado.geojson',
@@ -37,7 +40,7 @@ const SOURCES = {
  * los tocara, prender la capa los haria aparecer fuera del viaje.
  */
 const GRUPOS = {
-  galibo: ['altura-senal'],
+  galibo: ['altura-senal', 'estela-galibos-brillo', 'estela-galibos-halo', 'estela-galibos', 'estela-galibos-chispa'],
   paso: ['paso-senal'],
   radar: ['radar-punto'],
   zona: ['zona-riesgo-calor', 'zona-riesgo', 'zona-riesgo-senal'],
@@ -48,10 +51,28 @@ const GRUPOS = {
 const visibles = { galibo: true, paso: true, radar: true, zona: false, reporte: true };
 let navigating = false;
 
-function aplicarGrupo(map, grupo) {
-  const visible = grupo === 'paso' ? visibles.paso && navigating : visibles[grupo];
+/**
+ * Con el mapa en 3D (AD-67) los galibos y los radares son globos holograficos y
+ * las chapas planas se esconden; el cuadro de la hoja de capas sigue mandando,
+ * pero sobre los globos (`grupoVisible`).
+ */
+let senalesEnHolograma = false;
+const EN_HOLOGRAMA = new Set(['galibo', 'radar']);
+/** De esos grupos, lo que el 3D reemplaza: la estela de los galibos no, es la misma en los dos. */
+const SOLO_PLANAS = new Set(['altura-senal', 'radar-punto']);
 
+export const grupoVisible = (grupo) => Boolean(visibles[grupo]);
+
+export function ocultarSenalesPlanas(map, si) {
+  senalesEnHolograma = Boolean(si);
+  for (const grupo of EN_HOLOGRAMA) aplicarGrupo(map, grupo);
+}
+
+function aplicarGrupo(map, grupo) {
   for (const id of GRUPOS[grupo]) {
+    const visible = grupo === 'paso'
+      ? visibles.paso && navigating
+      : visibles[grupo] && !(senalesEnHolograma && EN_HOLOGRAMA.has(grupo) && SOLO_PLANAS.has(id));
     if (map?.getLayer(id)) {
       map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
     }
@@ -110,6 +131,7 @@ export function sumarProvincia(map, { red, alturas }) {
     descargados[key] = conLoSumado(key);
     map?.getSource(key)?.setData(paraElMapa(key, descargados[key]));
   }
+  actualizarEstela(map);
 }
 
 /**
@@ -135,7 +157,7 @@ let truckHeight = null;
  * tecnicamente pase: la altura declarada en OSM no siempre contempla el
  * repavimentado, y un camion cargado se asienta distinto que uno vacio.
  */
-const TIGHT_MARGIN = 0.3;
+const TIGHT_MARGIN = MARGEN_JUSTO;
 
 export async function installTruckLayers(map) {
   if (!map) return;
@@ -145,7 +167,7 @@ export async function installTruckLayers(map) {
   // de red, es facil taparlo con el mismo catch y quedarse sin capas sin
   // entender por que. Se espera y se reintenta.
   if (!map.isStyleLoaded()) {
-    await new Promise((ready) => map.once('idle', ready));
+    await estiloCargado(map);
   }
 
   // La descarga y el alta en el mapa se separan a proposito: son dos fallas
@@ -195,6 +217,7 @@ export async function installTruckLayers(map) {
     ['zonas de riesgo', addRiskZoneLayers],
     ['Red de Transito Pesado', addRedLayers],
     ['galibos', addHeightLayers],
+    ['estela de galibos', addEstelaLayers],
     ['pasos a nivel', addCrossingLayers],
     ['radares', addSpeedCameraLayers]
   ];
@@ -430,7 +453,8 @@ export function applyLayerGroups(map, capas) {
  * oscuro con el trazo de linea fina de la hoja de capas adentro: el mismo dibujo
  * que el cuadro que la prende. El color del trazo sigue diciendo cuanto te afecta:
  *
- *   rojo / ambar / gris  →  el galibo segun tu camion: no pasas, justo, pasas
+ *   rojo / ambar / verde →  el galibo segun tu camion: no pasas, muy justo, pasas
+ *                           (los colores de los globos, COLOR_DE_AVISO; 15/11/2026)
  *   el color propio      →  paso a nivel, radar y zona, como en la hoja de capas
  */
 const SENAL = {
@@ -508,6 +532,14 @@ function chapaConTrazo(nombre, { color, filo = SENAL.filo } = {}) {
   ctx.translate((LADO - lado) / 2, (LADO - lado) / 2);
   ctx.scale(escala, escala);
 
+  if (partes.glifo) {
+    ctx.scale(partes.escala, partes.escala);
+    ctx.fillStyle = tinta;
+    ctx.fill(new Path2D(partes.glifo));
+    ctx.restore();
+    return ctx.getImageData(0, 0, LADO, LADO);
+  }
+
   if (partes.relleno) {
     ctx.globalAlpha = 0.22;
     ctx.fillStyle = tinta;
@@ -536,8 +568,10 @@ const senalGalibo = (color) => chapaConTrazo('galiboOk', { color, filo: color ==
 function registrarIconos(map) {
   const senales = {
     'senal-galibo-no-pasa': () => senalGalibo(SENAL.peligro),
-    'senal-galibo-justo':   () => senalGalibo(SENAL.atencion),
-    'senal-galibo-pasa':    () => senalGalibo(SENAL.neutro),
+    'senal-galibo-justo':   () => senalGalibo(COLOR_DE_AVISO.justo),
+    'senal-galibo-pasa':    () => senalGalibo(COLOR_DE_AVISO.pasa),
+    // Sin camion elegido no se sabe si pasa: ni verde ni ambar.
+    'senal-galibo-sin-camion': () => senalGalibo(SENAL.neutro),
     // Uno solo: la gravedad de un paso a nivel no depende del camion y el tipo
     // de barrera es un dato que se lee al tocarlo.
     'senal-paso': () => chapaConTrazo('paso'),
@@ -640,6 +674,7 @@ function encenderDestello(map) {
   const apagar = destello({
     quieto,
     aplicar: (intensidad) => {
+      avanzarEstela(map);
       if (!coloresActuales || !map.getLayer('red-centro')) return;
 
       const t0 = performance.now();
@@ -679,7 +714,7 @@ function encenderDestello(map) {
 /** Que señal le corresponde a cada galibo, segun el riesgo para este camion. */
 function senalDeGalibo() {
   if (truckHeight === null) {
-    return 'senal-galibo-pasa';
+    return 'senal-galibo-sin-camion';
   }
 
   return [
@@ -765,6 +800,90 @@ function addHeightLayers(map) {
 }
 
 /* ---------------------------------------------------------------------------
+   La estela de los galibos (15/11/2026)
+
+   Una serie de puentes no es una fila de globos: es un flujo de energia por la
+   calle que los une, del color de lo que le dicen a tu camion —rojo, ambar o
+   verde, tramo por tramo—, y de los verdes sólo las puntas llevan globo
+   (seriesDeGalibos). No es una linea: un resplandor y un halo rectos debajo y, encima, las
+   hebras de mapa/estela.js, que ondulan, se trenzan y tiemblan. Las hebras se
+   calculan una vez por camion; lo unico que se anima es la chispa que corre por
+   ellas y el nucleo que respira: dos cambios de pintura por latido del destello
+   de la Red. Va en el plano y en el 3D por igual.
+--------------------------------------------------------------------------- */
+
+const VACIO = { type: 'FeatureCollection', features: [] };
+
+/** Los tramos de la estela para el camion elegido; sin camion no hay con que comparar. */
+function tramosDeLaEstela() {
+  const alturas = descargados.alturas;
+  if (truckHeight === null || !alturas?.features) return [];
+  const galibos = alturas.features
+    .filter((f) => f.geometry?.type === 'Point')
+    .map((f) => ({ lngLat: f.geometry.coordinates, estado: globoDeGalibo(f.properties?.metres, truckHeight)?.estado }));
+  return trazosDeSeries(galibos);
+}
+
+const coleccion = (features) => ({ type: 'FeatureCollection', features });
+
+function datosDeLaEstela(tramos = tramosDeLaEstela()) {
+  return {
+    recta: coleccion(tramos.map(({ tramo, estado }) => ({ type: 'Feature', properties: { estado }, geometry: { type: 'LineString', coordinates: tramo } }))),
+    hebras: coleccion(tramos.map(({ tramo, estado }) => ({ type: 'Feature', properties: { estado }, geometry: { type: 'MultiLineString', coordinates: hebras(tramo) } })))
+  };
+}
+
+function actualizarEstela(map) {
+  if (!map?.getSource('estela-galibos')) return;
+  const { recta, hebras: trenza } = datosDeLaEstela();
+  map.getSource('estela-galibos').setData(recta);
+  map.getSource('estela-galibos-hebras')?.setData(trenza);
+}
+
+/** El color de cada tramo segun su estado, aclarado hacia el blanco en `blanco`. */
+const colorDeLaEstela = (blanco = 0) => [
+  'match', ['get', 'estado'],
+  'no-pasa', mezclar(COLOR_DE_AVISO.noPasa, '#ffffff', blanco),
+  'justo', mezclar(COLOR_DE_AVISO.justo, '#ffffff', blanco),
+  mezclar(COLOR_DE_AVISO.pasa, '#ffffff', blanco)
+];
+
+/** Un latido del flujo: la chispa corre segun el reloj (no por paso, asi no salta) y el nucleo respira. */
+function avanzarEstela(map) {
+  if (truckHeight === null || !map.getLayer('estela-galibos-chispa')) return;
+  if (map.getLayoutProperty('estela-galibos-chispa', 'visibility') === 'none' || map.getZoom() < 12) return;
+  const ms = performance.now();
+  // Sólo cuando cambia, y siempre uno de pocos patrones fijos: ver PASOS_DE_LA_CHISPA.
+  const dash = dashDeLaChispa(ms);
+  if (dash.join() !== map.getPaintProperty('estela-galibos-chispa', 'line-dasharray')?.join()) {
+    map.setPaintProperty('estela-galibos-chispa', 'line-dasharray', dash);
+  }
+  map.setPaintProperty('estela-galibos', 'line-opacity', respiro(ms));
+}
+
+function addEstelaLayers(map) {
+  if (map.getLayer('estela-galibos')) return;
+  const { recta, hebras: trenza } = datosDeLaEstela();
+  if (!map.getSource('estela-galibos')) map.addSource('estela-galibos', { type: 'geojson', data: recta });
+  if (!map.getSource('estela-galibos-hebras')) map.addSource('estela-galibos-hebras', { type: 'geojson', data: trenza });
+
+  const encima = map.getLayer('altura-senal') ? 'altura-senal' : undefined;
+  const ancho = (a, b) => ['interpolate', ['linear'], ['zoom'], 12, a, 17, b];
+  const redonda = { 'line-cap': 'round', 'line-join': 'round' };
+
+  // El resplandor y el halo de la version fluida (el usuario los eligio, 15/11/2026), rectos, debajo de las hebras.
+  map.addLayer({ id: 'estela-galibos-brillo', type: 'line', source: 'estela-galibos', minzoom: 12, layout: redonda,
+    paint: { 'line-color': colorDeLaEstela(), 'line-width': ancho(12, 30), 'line-blur': ancho(9, 22), 'line-opacity': 0.28 } }, encima);
+  map.addLayer({ id: 'estela-galibos-halo', type: 'line', source: 'estela-galibos', minzoom: 12, layout: redonda,
+    paint: { 'line-color': colorDeLaEstela(0.15), 'line-width': ancho(5, 12), 'line-blur': ancho(3, 7), 'line-opacity': 0.4 } }, encima);
+  map.addLayer({ id: 'estela-galibos', type: 'line', source: 'estela-galibos-hebras', minzoom: 12, layout: redonda,
+    paint: { 'line-color': colorDeLaEstela(0.3), 'line-width': ancho(0.8, 1.8), 'line-blur': 0.4, 'line-opacity': 0.85 } }, encima);
+  map.addLayer({ id: 'estela-galibos-chispa', type: 'line', source: 'estela-galibos-hebras', minzoom: 12, layout: { 'line-join': 'round' },
+    paint: { 'line-color': colorDeLaEstela(0.85), 'line-width': ancho(1.4, 3), 'line-blur': 0.6,
+      'line-dasharray': dashDeLaChispa(0) } }, encima);
+}
+
+/* ---------------------------------------------------------------------------
    Pasos a nivel
 
    Los "sapitos". Lo que le importa al camionero no es que exista el cruce sino
@@ -837,6 +956,7 @@ export function setTruckHeight(map, metres) {
   if (map?.getLayer('altura-senal')) {
     map.setLayoutProperty('altura-senal', 'icon-image', senalDeGalibo());
   }
+  actualizarEstela(map);
 }
 
 /** Vuelve a leer los colores del tema. Se llama al cambiar entre dia y noche. */

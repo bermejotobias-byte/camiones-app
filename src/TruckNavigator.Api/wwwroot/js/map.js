@@ -6,16 +6,41 @@
  * manana se cambia de biblioteca de mapas, se reescribe este archivo y nada mas.
  */
 
-import { installTruckLayers, sumarProvincia as sumarALasCapas, setLayerGroupVisible, applyLayerGroups, setCrossingsVisible, setTruckHeight, refreshLayerColors, truckDataset } from './layers.js';
+import { installTruckLayers, sumarProvincia as sumarALasCapas, setLayerGroupVisible, applyLayerGroups, setCrossingsVisible, setTruckHeight, refreshLayerColors, truckDataset, grupoVisible, ocultarSenalesPlanas } from './layers.js';
 import { registerPmtilesProtocol, buildBasemapStyle, ANCHO_DE_RUTA, TAMANO_DE_PUNTA } from './mapa/estilo-mapa.js';
 import { calcomania } from './mapa/piezas.js';
-import { instalarLugares, mostrarLugares, CAPA_LUGARES } from './mapa/lugares.js';
+import { capasDeLaRuta, capaDeChevrones, dibujarChevron, IMAGEN_CHEVRON, CAPAS_DE_LA_CINTA } from './mapa/cinta.js';
+import { instalarLugares, mostrarLugares, CAPA_LUGARES, ocultarPinesPlanos } from './mapa/lugares.js';
+import { cuandoCargueElEstilo } from './mapa/estilo-listo.js';
+import {
+  instalarHolograma, hologramaActivo, hologramaLugares, hologramaCamion, hologramaAltoCamion, hologramaRuta, hologramaTrayecto,
+  tocarHolograma, usarGruposVisibles, usarDatasets
+} from './mapa/holograma.js';
 import { instalarReportes, mostrarReportes, CAPA_REPORTES } from './mapa/reportes.js';
 import { currentApiBase } from './api.js';
 import { GESTOS_QUE_SUELTAN, sueltaLaCamara } from './mapa/camara.js';
 import { debeCaerAlRaster, colaDeReintentos } from './mapa/tiles.js';
 
 const CABA_CENTER = [-58.4370, -34.6083];
+
+// El mapa en 3D (AD-67) lee lo mismo que las capas planas: que grupo prendio la
+// hoja de capas y los galibos y radares descargados.
+usarGruposVisibles(grupoVisible);
+usarDatasets(truckDataset);
+
+/**
+ * Pone el 3D en este mapa. Las señales y los pines planos se esconden recien
+ * cuando la capa quedo andando: si three.js o WebGL fallan, el mapa sigue como
+ * estaba, sin un hueco.
+ */
+function instalar3D(propio) {
+  instalarHolograma(propio, {
+    ocultarPlanos: (si) => {
+      ocultarSenalesPlanas(propio, si);
+      ocultarPinesPlanos(propio, si);
+    }
+  });
+}
 
 /**
  * Tiles raster de OpenStreetMap.
@@ -197,6 +222,7 @@ export function createMap(container, handlers = {}) {
     if (!sigueVivo()) return;
     instalarLugares(map);
     instalarReportes(map);
+    instalar3D(map);
     handlers.onReady?.();
   });
 
@@ -217,6 +243,7 @@ export function createMap(container, handlers = {}) {
     if (!sigueVivo()) return;
     instalarLugares(map);
     instalarReportes(map);
+    instalar3D(map);
   });
 
   installLongPress();
@@ -509,7 +536,7 @@ function gpsElement() {
    Waze dibuja ademas de la banda, y se mueve cuando cambia la maniobra.
 --------------------------------------------------------------------------- */
 
-const ROUTE_LAYERS = ['route-casing', 'route-line', 'route-access', 'maniobra-canto', 'maniobra-linea', 'maniobra-punta', 'globo', 'globo-punto'];
+const ROUTE_LAYERS = [...CAPAS_DE_LA_CINTA, 'route-access', 'maniobra-canto', 'maniobra-linea', 'maniobra-punta', 'globo', 'globo-punto'];
 const ROUTE_SOURCES = ['route', 'route-access', 'maniobra', 'maniobra-fin', 'globos'];
 
 /** Que maniobra tiene la flecha puesta, para no rehacerla en cada latido. */
@@ -523,6 +550,7 @@ export function clearRoute() {
 
   ROUTE_LAYERS.forEach((id) => map.getLayer(id) && map.removeLayer(id));
   ROUTE_SOURCES.forEach((id) => map.getSource(id) && map.removeSource(id));
+  hologramaRuta(null);
   maniobraDibujada = null;
   globosDibujados = null;
 }
@@ -541,9 +569,10 @@ export function drawRoute(route, accessLegs = [], encuadre = undefined) {
   // la excepcion sube hasta el llamador y la ruta no se dibuja nunca.
   //
   // Es intermitente por naturaleza —depende de si contesto antes el servidor o
-  // los tiles—, asi que se espera a que el mapa quede quieto y se reintenta.
+  // los tiles—, asi que se espera a que cargue el estilo y se reintenta. No con
+  // 'idle': con el destello de la Red el mapa nunca queda quieto (estilo-listo.js).
   if (!map.isStyleLoaded()) {
-    map.once('idle', () => drawRoute(route, accessLegs, encuadre));
+    cuandoCargueElEstilo(map, 'ruta', () => drawRoute(route, accessLegs, encuadre));
     return;
   }
 
@@ -551,6 +580,7 @@ export function drawRoute(route, accessLegs = [], encuadre = undefined) {
 
   const coordinates = route.geometry.coordinates;
 
+  hologramaRuta(coordinates);
   onRouteDrawn?.(coordinates);
 
   map.addSource('route', {
@@ -568,23 +598,16 @@ export function drawRoute(route, accessLegs = [], encuadre = undefined) {
 
   // El ancho sigue al zoom (ANCHO_DE_RUTA, AD-53): con 8 px fijos tapaba a las
   // calles vecinas de lejos y era un hilo en el medio de la calzada de cerca.
-  // La Red se instala SIEMPRE debajo de route-casing (anclaDeLaRed).
+  // La Red se instala SIEMPRE debajo de route-brillo (anclaDeLaRed).
 
-  map.addLayer({
-    id: 'route-casing',
-    type: 'line',
-    source: 'route',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#ffffff', 'line-width': ANCHO_DE_RUTA.canto, 'line-opacity': .35 }
-  }, antesDeNombres);
-
-  map.addLayer({
-    id: 'route-line',
-    type: 'line',
-    source: 'route',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': token('--gps-ruta'), 'line-width': ANCHO_DE_RUTA.linea }
-  }, antesDeNombres);
+  // La cinta turquesa (mapa/cinta.js): brillo, contorno negro finito, la
+  // turquesa y su relieve. Se separa de la Red por el color y por el contorno.
+  for (const capa of capasDeLaRuta({
+    ruta: token('--gps-ruta'),
+    luz: token('--gps-ruta-luz'),
+    sombra: token('--gps-ruta-sombra'),
+    canto: token('--gps-ruta-canto')
+  })) map.addLayer(capa, antesDeNombres);
 
   // Los tramos de acceso vienen como rangos de indices sobre la geometria.
   const segments = accessLegs
@@ -608,6 +631,17 @@ export function drawRoute(route, accessLegs = [], encuadre = undefined) {
       paint: { 'line-color': token('--gps-amarillo'), 'line-width': ANCHO_DE_RUTA.linea }
     }, antesDeNombres);
   }
+
+  // Los chevrones, encima de los tramos de acceso: dicen hacia donde se va en
+  // toda la ruta. La imagen se pierde con cada cambio de estilo.
+  if (!map.hasImage(IMAGEN_CHEVRON)) {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = lienzo.height = 48;
+    const g = lienzo.getContext('2d');
+    dibujarChevron(g);
+    map.addImage(IMAGEN_CHEVRON, g.getImageData(0, 0, 48, 48), { pixelRatio: 2 });
+  }
+  map.addLayer(capaDeChevrones(), antesDeNombres);
 
   fitTo(coordinates, encuadre);
 }
@@ -633,7 +667,7 @@ export function showManeuver(flecha, clave = null) {
   if (clave !== null && clave === maniobraDibujada) return;
 
   if (!map.isStyleLoaded() || !map.getLayer('route-line')) {
-    map.once('idle', () => showManeuver(flecha, clave));
+    cuandoCargueElEstilo(map, 'maniobra', () => showManeuver(flecha, clave));
     return;
   }
 
@@ -777,7 +811,7 @@ export function showBalloons(globos, clave = null) {
   if (clave !== null && clave === globosDibujados) return;
 
   if (!map.isStyleLoaded()) {
-    map.once('idle', () => showBalloons(globos, clave));
+    cuandoCargueElEstilo(map, 'globos', () => showBalloons(globos, clave));
     return;
   }
 
@@ -1051,6 +1085,7 @@ export function exitNavigationMode() {
 
   vehicleMarker?.remove();
   vehicleMarker = null;
+  hologramaCamion(null);
 
   // Se vuelve a la vista cenital mirando al norte, y la rotacion que se prendio
   // al entrar se apaga: fuera del viaje el mapa no se inclina ni gira por ningun
@@ -1106,6 +1141,16 @@ export function setFollowing(si) {
 }
 
 function placeVehicle(coords, bearing) {
+  // Con el mapa en 3D el que va es el camion de verdad (AD-67); el chevron queda
+  // de respaldo para cuando el 3D no anda.
+  if (hologramaActivo(map)) {
+    vehicleMarker?.remove();
+    vehicleMarker = null;
+    hologramaCamion(coords, bearing);
+    return;
+  }
+  hologramaCamion(null);
+
   if (!vehicleMarker) {
     // El chevron de Waze (waze-06, medido): 40 x 39, celeste con canto blanco
     // y una base clara que lo hace ver apoyado sobre el mapa, encima de un
@@ -1137,6 +1182,7 @@ function placeVehicle(coords, bearing) {
 export function trimRoute(coordinates, fromIndex, snappedPoint) {
   if (!map || !map.getSource('route')) return;
 
+  hologramaTrayecto(fromIndex);
   const rest = [[snappedPoint.lng, snappedPoint.lat], ...coordinates.slice(fromIndex + 1)];
 
   if (rest.length < 2) return;
@@ -1164,7 +1210,10 @@ export const datasets = () => ({
   pasos: truckDataset('pasos'),
   radares: truckDataset('radares')
 });
-export const useTruckHeight = (metres) => setTruckHeight(map, metres);
+export const useTruckHeight = (metres) => {
+  setTruckHeight(map, metres);
+  hologramaAltoCamion(metres);
+};
 export const refreshColors = () => refreshLayerColors(map);
 
 /** El centro del mapa, donde cae el pin fijo al marcar un lugar. */
@@ -1183,12 +1232,13 @@ export function showPlaces(pois, elegido = null) {
   if (!map) return;
 
   if (!map.isStyleLoaded()) {
-    map.once('idle', () => showPlaces(pois, elegido));
+    cuandoCargueElEstilo(map, 'lugares', () => showPlaces(pois, elegido));
     return;
   }
 
   instalarLugares(map);
   mostrarLugares(map, pois, elegido);
+  hologramaLugares(pois, elegido);
 }
 
 /** Los reportes de la comunidad sobre el mapa, como pines. Misma espera que los lugares. */
@@ -1196,7 +1246,7 @@ export function showReports(reportes) {
   if (!map) return;
 
   if (!map.isStyleLoaded()) {
-    map.once('idle', () => showReports(reportes));
+    cuandoCargueElEstilo(map, 'reportes', () => showReports(reportes));
     return;
   }
 
@@ -1254,6 +1304,12 @@ export function featureAt(point) {
   const orden = [CAPA_REPORTES, CAPA_LUGARES, 'altura-senal', 'paso-senal', 'radar-punto', 'zona-riesgo-senal', 'zona-riesgo'];
 
   for (const id of orden) {
+    // Los lugares, los galibos y los radares en 3D se tocan por su holograma,
+    // que flota arriba del punto: devuelve lo mismo que la capa plana.
+    if (id === CAPA_LUGARES && hologramaActivo(map)) {
+      const tocado = tocarHolograma(map, point);
+      if (tocado) return tocado;
+    }
     if (!map.getLayer(id)) continue;
 
     const found = map.queryRenderedFeatures(point, { layers: [id] });

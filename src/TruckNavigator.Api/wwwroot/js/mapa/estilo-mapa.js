@@ -139,13 +139,12 @@ const conBorde = (clase) => ancho(PARADAS[clase], { mas: 2 });
 /**
  * Los anchos de la ruta y de la flecha de la maniobra, que dibuja map.js.
  *
- * El canto blanco es 3 px mas ancho. La flecha mide tres cuartos de la ruta,
+ * El contorno y el relieve de la ruta los arma mapa/cinta.js. La flecha mide tres cuartos de la ruta,
  * con su propio canto, y la punta se dibujo para una linea de 6 px: escala en
  * la misma proporcion para no quedar mas angosta que la linea que marca.
  */
 export const ANCHO_DE_RUTA = {
   linea: ancho(PARADAS.ruta),
-  canto: ancho(PARADAS.ruta, { mas: 3 }),
   flecha: ancho(PARADAS.ruta, { por: 0.75 }),
   flechaCanto: ancho(PARADAS.ruta, { por: 0.75, mas: 3 })
 };

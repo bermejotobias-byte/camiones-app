@@ -283,7 +283,10 @@ test('las imágenes del elegido se registran de antemano, una por categoría, ap
 
 test('la capa agranda el pin elegido, lo deja opaco y esconde su contador', () => {
   const capas = [];
-  const mapa = { on() {}, hasImage: () => true, getSource: () => null, addSource() {}, addLayer: (c) => capas.push(c) };
+  const mapa = {
+    on() {}, hasImage: () => true, getSource: () => null, addSource() {}, addLayer: (c) => capas.push(c),
+    getLayer: (id) => capas.find((c) => c.id === id), setLayoutProperty() {}
+  };
   instalarLugares(mapa);
 
   const pines = capas.find((c) => c.id === 'lugar-pin');
